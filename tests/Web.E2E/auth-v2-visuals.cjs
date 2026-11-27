@@ -1,5 +1,5 @@
 const fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{check}=require('./personnel-v2.cjs'),{contrastInPage}=require('./personnel-v2-edges.cjs');
-const origin='http://127.0.0.1:5197',out=path.resolve('docs/ui-redesign/previews/auth-phase8'),widths=[360,390,768,1024,1440,1920];
+const origin='http://127.0.0.1:6197',out=path.resolve('docs/ui-redesign/previews/auth-phase8'),widths=[360,390,768,1024,1440,1920];
 const screens=['login','forgot','owner-code','staff-code','invitation','mfa','recovery','setup','enable','codes','link-reset','email-confirm','invalid-link'];
 async function open(page,name,mode='normal',options={}){
  const baseOrigin=options.origin??origin;

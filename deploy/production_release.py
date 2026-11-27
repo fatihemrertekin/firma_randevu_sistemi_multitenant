@@ -611,6 +611,8 @@ def main():
     parser.add_argument("--ci-run")
     parser.add_argument("--config", type=Path)
     args = parser.parse_args()
+    if __name__ == "__main__" and args.operation == "release":
+        parser.error("MT production release kapalı.")
     if (args.operation in ("package", "fetch")) != (args.directory is not None):
         parser.error("--directory yalnız package ve fetch için zorunlu")
     if (args.operation == "release") != (args.config is not None):

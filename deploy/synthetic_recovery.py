@@ -25,7 +25,7 @@ SQL_FILES = ('app-user-grants.sql', 'subscription-operator-target.sql', 'Invalid
 
 def binary(args, data=None):
     try:
-        result = subprocess.run(args, input=data, capture_output=True, timeout=120, cwd=fixture.ROOT)
+        result = subprocess.run(fixture.mt_docker_args(args), input=data, capture_output=True, timeout=120, cwd=fixture.ROOT)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise RuntimeError('Kurtarma alt işlemi çalışmadı; kaynaklar korunuyor.') from error
     fixture.require(result.returncode == 0, 'Kurtarma alt işlemi başarısız; sır içerebilen çıktı gizlendi.')
@@ -99,7 +99,7 @@ def backup(source, package, key):
     source, package, key = map(local_path, (source, package, key))
     manifest = json.loads((source/'manifest.json').read_text())
     config = manifest['config']
-    fixture.require(manifest['state'] == 'ready' and re.fullmatch(r'fr-synthetic-[a-z0-9-]+', config['instance']), 'Yalnız hazır sentetik kaynak kabul edilir.')
+    fixture.require(manifest['state'] == 'ready' and re.fullmatch(r'fr-synthetic-mt-[a-z0-9-]+', config['instance']), 'Yalnız hazır sentetik kaynak kabul edilir.')
     fixture.require(source == fixture.ROOT/'.local/synthetic'/config['instance'], 'Kaynak kökü farklı.')
     fixture.require(not package.exists() and not key.exists() and package.parent != key.parent, 'Paket/anahtar yeni ve ayrı dizinlerde olmalı.')
     fixture.require(not package.parent.exists() and not key.parent.exists(), 'Yeni paket/anahtar dizini gerekli.')
@@ -161,7 +161,7 @@ def read_package(package, key, expected_firm):
         fixture.require(allowed <= set(names) and any(n.startswith('keys/') for n in names), 'Paket bileşeni eksik.')
         files = {n: stream.read(n) for n in names}
     manifest = json.loads(files.pop('manifest.json'))
-    fixture.require(manifest['version'] == 1 and manifest['firm'] == expected_firm and re.fullmatch(r'fr-synthetic-[a-z0-9-]+-a', expected_firm), 'Paket firma/sürüm eşleşmesi yanlış.')
+    fixture.require(manifest['version'] == 1 and manifest['firm'] == expected_firm and re.fullmatch(r'fr-synthetic-mt-[a-z0-9-]+-a', expected_firm), 'Paket firma/sürüm eşleşmesi yanlış.')
     fixture.require(isinstance(manifest['images'],list) and len(manifest['images'])==2 and
         all(isinstance(image,str) and re.fullmatch(r'sha256:[0-9a-f]{64}',image) for image in manifest['images']), 'Paket iki sabit imaj kimliği içermeli.')
     fixture.require(manifest['files'] == {n:hashlib.sha256(v).hexdigest() for n,v in files.items()}, 'Paket bütünlüğü yanlış.')
@@ -186,7 +186,7 @@ def ready(port):
 
 
 def restore(package, key, expected_firm, target, port):
-    fixture.require(Path.cwd().resolve() == fixture.ROOT and re.fullmatch(r'fr-restore-[a-z0-9][a-z0-9-]{0,24}', target), 'Açık yeni fr-restore hedefi gerekli.')
+    fixture.require(Path.cwd().resolve() == fixture.ROOT and re.fullmatch(r'fr-restore-mt-[a-z0-9][a-z0-9-]{0,24}', target), 'Açık yeni fr-restore hedefi gerekli.')
     fixture.require(1024 <= port <= 65535 and port != 8080, 'Ana8080/yanlış port reddedildi.')
     manifest, files, env = read_package(package, key, expected_firm)
     root = local_path(fixture.ROOT/'.local/recovery-targets'/target)

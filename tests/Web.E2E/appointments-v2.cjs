@@ -1,4 +1,5 @@
-// This suite only writes synthetic data to the separately provisioned 8099 fixture.
+const mtDocker = require('./mt-docker.cjs')
+// This suite only writes synthetic data to the separately provisioned 9099 fixture.
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
@@ -112,7 +113,7 @@ async function capture(state, selectedWidths, targets) {
       if (reference) {
         await reference.setViewportSize({ width, height: 1000 })
         for (const screen of ['day', 'week', 'appointment-new']) {
-          await reference.goto('http://127.0.0.1:5184/docs/ui-redesign/previews/v2-overhaul/index.html?screen=' + screen)
+          await reference.goto('http://127.0.0.1:6184/docs/ui-redesign/previews/v2-overhaul/index.html?screen=' + screen)
           await reference.addStyleTag({ content: '.review-bar{display:none!important}' })
           await settle(reference)
           await reference.screenshot({ path: path.join(out, 'target', `${screen}-${width}.png`), fullPage: true })
@@ -282,11 +283,11 @@ async function extended(state) {
     const past = fixture.extended.past ??= [await create(day(3), '10:00', 'Tamamlanan Sentetik'), await create(day(3), '11:00', 'Gelmeyen Sentetik')]
     // Existing schema; only these two newly created synthetic IDs are moved into the past for real status-API acceptance.
     const compose = '.local/appointments-v2/compose.yaml'
-    assert.match(await fs.readFile(compose, 'utf8'), /^name: firma-randevu-appointments-v2-test/)
+    assert.match(await fs.readFile(compose, 'utf8'), /^name: firma-randevu-mt-appointments-v2-test/)
     const ids = past.map(x => { assert.match(x.id, /^[0-9a-f-]{36}$/); return "'" + x.id + "'" }).join(',')
     const sql = `UPDATE "AppointmentTimeBlocks" SET "StartsAt"="StartsAt"-INTERVAL '7 days',"EndsAt"="EndsAt"-INTERVAL '7 days',"OccupiedStartsAt"="OccupiedStartsAt"-INTERVAL '7 days',"OccupiedEndsAt"="OccupiedEndsAt"-INTERVAL '7 days' WHERE "AppointmentId" IN (${ids}) RETURNING "AppointmentId";`
     if (!fixture.extended.pastSeeded) {
-      const result = require('node:child_process').execFileSync('docker', ['compose', '-p', 'firma-randevu-appointments-v2-test', '-f', compose, 'exec', '-T', 'db', 'psql', '-U', 'postgres', '-d', 'auth_design', '-v', 'ON_ERROR_STOP=1', '-At'], { input: sql, encoding: 'utf8' })
+      const result = require('node:child_process').mtDocker(['compose', '-p', 'firma-randevu-mt-appointments-v2-test', '-f', compose, 'exec', '-T', 'db', 'psql', '-U', 'postgres', '-d', 'auth_design', '-v', 'ON_ERROR_STOP=1', '-At'], { input: sql, encoding: 'utf8' })
       expect(past.every(x => result.includes(x.id)), 'Two isolated synthetic past fixtures only; no schema or existing business data change')
       fixture.extended.pastSeeded = true
     }
@@ -414,7 +415,7 @@ async function refreshLists(state) {
 }
 
 module.exports.run = async (state, op) => {
-  assert.equal(state.origin, 'http://127.0.0.1:5192', 'Only isolated Vite5192/API8099 fixture')
+  assert.equal(state.origin, 'http://127.0.0.1:6192', 'Only isolated Vite5192/API8099 fixture')
   if (op === 'inspect') return accessibility(state)
   if (op === 'visual') return state.fixture.long ? refreshLists(state) : capture(state, widths, true)
   if (op === 'capture') return extended(state)

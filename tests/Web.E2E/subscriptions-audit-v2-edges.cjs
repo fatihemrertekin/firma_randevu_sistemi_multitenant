@@ -1,6 +1,6 @@
 // Controlled browser states are separate from real API acceptance.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('node:fs/promises'), path = require('node:path'), { check } = require('./personnel-v2.cjs'), { contrastInPage } = require('./personnel-v2-edges.cjs');
-const front = 'http://127.0.0.1:5196', out = path.resolve('docs/ui-redesign/previews/subscriptions-audit-phase7'), fixture = require('../../docs/ui-redesign/previews/subscriptions-audit-phase7/controlled-fixture.json');
+const front = 'http://127.0.0.1:6196', out = path.resolve('docs/ui-redesign/previews/subscriptions-audit-phase7'), fixture = require('../../docs/ui-redesign/previews/subscriptions-audit-phase7/controlled-fixture.json');
 const cases = ['sub-empty', 'sub-no-current', 'sub-restricted', 'sub-error', 'sub-loading', 'sub-huge', 'sub-paid', 'audit-empty', 'audit-error', 'audit-loading', 'audit-long', 'audit-retry'];
 (async () => {
     const browser = await chromium.launch({ channel: 'chrome', headless: true }), frames = [], a11y = [];

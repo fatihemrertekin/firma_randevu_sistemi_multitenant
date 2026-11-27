@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -72,7 +73,19 @@ internal sealed class OperatorTestEnvironment(string instanceId = OperatorTestEn
         var sql = "\\set database_name '" + database + "'\n\\set instance_id '" + (instance ?? (kind == "target" ? instanceId : "synthetic-operator")) +
             "'\n\\set target_password 'Synthetic!Target123'\n\\set identity_password 'Synthetic!Identity123'\n" +
             await File.ReadAllTextAsync(Path.Combine(RepoRoot(), "deploy/subscription-operator-" + kind + ".sql"), token);
-        using var process = new Process { StartInfo = new ProcessStartInfo("docker") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false } };
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo("docker")
+            {
+                RedirectStandardInput = true,
+                StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false
+            }
+        };
+        process.StartInfo.ArgumentList.Add(OperatingSystem.IsWindows() ? "--context" : "--host");
+        process.StartInfo.ArgumentList.Add(OperatingSystem.IsWindows() ? "desktop-linux" : "unix:///var/run/docker.sock");
         foreach (var arg in new[] { "exec", "-i", Database.Id, "psql", "-U", "postgres", "-d", database, "-v", "ON_ERROR_STOP=1" }) process.StartInfo.ArgumentList.Add(arg);
         process.Start(); var output = process.StandardOutput.ReadToEndAsync(token); var error = process.StandardError.ReadToEndAsync(token);
         await process.StandardInput.WriteAsync(sql.AsMemory(), token); process.StandardInput.Close(); await process.WaitForExitAsync(token);

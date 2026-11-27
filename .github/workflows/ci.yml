@@ -76,6 +76,12 @@ jobs:
             src/Server/packages.lock.json
             tests/Server.Tests/packages.lock.json
 
+      - name: MT PostgreSQL test tabanı
+        if: steps.scope.outputs.server == 'true' || steps.scope.outputs.compose == 'true'
+        run: |
+          docker image pull postgres:18.6-trixie
+          docker image tag postgres:18.6-trixie firma-randevu-mt-postgres:18.6-trixie
+
       - name: Web bağımlılıkları
         if: steps.scope.outputs.web == 'true' || steps.scope.outputs.server == 'true' || steps.scope.outputs.webkit_hours == 'true' || steps.scope.outputs.webkit_services == 'true' || steps.scope.outputs.staff_cls == 'true'
         run: npm ci --ignore-scripts
@@ -212,16 +218,15 @@ jobs:
         run: |
           changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- src/Operator src/Server src/Web/operator.html src/Web/src/features/subscription-operator src/Web/src/app/api.ts src/Web/src/app/money.ts src/Web/src/app/format.ts src/Web/src/styles src/Web/src/assets/fonts src/Web/vite.config.ts src/Web/package.json src/Web/package-lock.json deploy/Dockerfile.operator deploy/compose.subscription-operator.yaml deploy/initialize_synthetic.py deploy/New-SyntheticCertificates.ps1 deploy/app-user-grants.sql deploy/subscription-operator-target.sql deploy/synthetic_recovery.py deploy/synthetic_operator_recovery.py deploy/Invalidate-RestoredOperatorAccess.sql deploy/synthetic_update.py deploy/monitor_synthetic.py deploy/Protect-SyntheticRecovery.ps1 deploy/Invalidate-RestoredPublicAccess.sql tests/Deployment Directory.Build.props global.json)"
           if [ -n "$changed" ]; then
-            docker build -f deploy/Dockerfile.operator -t firma-randevu-operator:ci .
-            test "$(docker image inspect firma-randevu-operator:ci --format '{{.Config.User}}')" != root
+            docker build -f deploy/Dockerfile.operator -t firma-randevu-mt-operator:ci .
+            test "$(docker image inspect firma-randevu-mt-operator:ci --format '{{.Config.User}}')" != root
           fi
 
       - name: Geçici yerel test parolaları
         if: steps.scope.outputs.compose == 'true'
         run: |
-          echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" >> deploy/.env
-          echo "APP_DB_PASSWORD=$(openssl rand -hex 32)" >> deploy/.env
-          echo 'DB_PORT=55432' >> deploy/.env
+          echo "MT_POSTGRES_PASSWORD=$(openssl rand -hex 32)" >> deploy/.env
+          echo "MT_APP_DB_PASSWORD=$(openssl rand -hex 32)" >> deploy/.env
 
       - name: Compose ve imaj
         if: steps.scope.outputs.compose == 'true'
@@ -239,35 +244,35 @@ jobs:
           mkdir -p .local
           dotnet tool run dotnet-ef migrations script 0 --no-build --project src/Server \
             --output .local/ci-compose-migrations.sql
-          "${compose[@]}" exec -T db psql -X -q -U postgres -d firma_randevu -v ON_ERROR_STOP=1 \
+          "${compose[@]}" exec -T db psql -X -q -U postgres -d firma_randevu_mt -v ON_ERROR_STOP=1 \
             < .local/ci-compose-migrations.sql
-          "${compose[@]}" exec -T db psql -X -q -U postgres -d firma_randevu -v ON_ERROR_STOP=1 \
+          "${compose[@]}" exec -T db psql -X -q -U postgres -d firma_randevu_mt -v ON_ERROR_STOP=1 \
             < deploy/app-user-grants.sql
           "${compose[@]}" build --build-arg SOURCE_COMMIT="$GITHUB_SHA" app
           "${compose[@]}" up -d --no-build --wait app
-          test "$(docker image inspect firma-randevu:local --format '{{.Config.User}}')" != root
-          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/health/live
-          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/health/ready \
+          test "$(docker image inspect firma-randevu-mt:local --format '{{.Config.User}}')" != root
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:9080/health/live
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:9080/health/ready \
             | jq -e --arg revision "$GITHUB_SHA" '.status == "ready" and .revision == $revision'
-          curl --fail --silent --show-error http://127.0.0.1:8080/ | grep 'lang="tr"'
+          curl --fail --silent --show-error http://127.0.0.1:9080/ | grep 'lang="tr"'
 
       - name: Veritabanı yeniden başlatma kanıtı
         if: steps.scope.outputs.compose == 'true'
         run: |
           docker compose --env-file deploy/.env -f deploy/compose.local.yaml exec -T db \
-            psql -U postgres -d firma_randevu -v ON_ERROR_STOP=1 \
+            psql -U postgres -d firma_randevu_mt -v ON_ERROR_STOP=1 \
             -c "CREATE TABLE p01_restart_check (value text NOT NULL); INSERT INTO p01_restart_check VALUES ('korundu');"
           docker compose --env-file deploy/.env -f deploy/compose.local.yaml restart db
           for attempt in $(seq 1 20); do
             if docker compose --env-file deploy/.env -f deploy/compose.local.yaml exec -T db \
-              pg_isready -U postgres -d firma_randevu >/dev/null 2>&1; then
+              pg_isready -U postgres -d firma_randevu_mt >/dev/null 2>&1; then
               break
             fi
             sleep 2
           done
           test "$(docker compose --env-file deploy/.env -f deploy/compose.local.yaml exec -T db \
-            psql -U postgres -d firma_randevu -tAc 'SELECT value FROM p01_restart_check;')" = korundu
-          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/health/ready
+            psql -U postgres -d firma_randevu_mt -tAc 'SELECT value FROM p01_restart_check;')" = korundu
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:9080/health/ready
 
       - name: İlgili production pilot şablonu kabulü
         if: steps.scope.outputs.compose == 'true'
@@ -299,10 +304,10 @@ jobs:
             dotnet restore src/Server/Server.csproj --locked-mode
             dotnet build src/Server/Server.csproj --no-restore
             dotnet tool restore
-            python3 tests/Deployment/verify_hmac_recovery.py --instance fr-synthetic-hmac-ci --ports 8363 8364 8365 \
-              --app-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
-              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
-              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/verify_hmac_recovery.py --instance fr-synthetic-mt-hmac-ci --ports 8363 8364 8365 \
+              --app-image "$(docker image inspect firma-randevu-mt:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-mt-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}')"
             python3 tests/Deployment/retire_ci_fixtures.py
           fi
 
@@ -315,10 +320,10 @@ jobs:
           changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- deploy/initialize_synthetic.py deploy/New-SyntheticCertificates.ps1 deploy/app-user-grants.sql tests/Deployment/verify_synthetic.py tests/Deployment/verify_isolation.py)"
           if [ -n "$changed" ]; then
             dotnet tool restore
-            python3 tests/Deployment/verify_synthetic.py --instance fr-synthetic-ci --ports 8203 8204 8205 \
-              --app-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
-              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
-              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/verify_synthetic.py --instance fr-synthetic-mt-ci --ports 8203 8204 8205 \
+              --app-image "$(docker image inspect firma-randevu-mt:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-mt-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}')"
             python3 tests/Deployment/retire_ci_fixtures.py
           fi
 
@@ -331,10 +336,10 @@ jobs:
           changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- deploy/synthetic_recovery.py deploy/Protect-SyntheticRecovery.ps1 deploy/Invalidate-RestoredPublicAccess.sql deploy/initialize_synthetic.py deploy/New-SyntheticCertificates.ps1 deploy/app-user-grants.sql deploy/subscription-operator-target.sql tests/Deployment/verify_recovery.py)"
           if [ -n "$changed" ]; then
             dotnet tool restore
-            python3 tests/Deployment/verify_recovery.py --instance fr-synthetic-recovery-ci --ports 8243 8244 8245 \
-              --app-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
-              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
-              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/verify_recovery.py --instance fr-synthetic-mt-recovery-ci --ports 8243 8244 8245 \
+              --app-image "$(docker image inspect firma-randevu-mt:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-mt-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}')"
             python3 tests/Deployment/retire_ci_fixtures.py
           fi
 
@@ -348,10 +353,10 @@ jobs:
           if [ -n "$changed" ]; then
             dotnet tool restore
             python3 -m unittest discover -s tests/Deployment -p 'test_update_baseline.py'
-            python3 tests/Deployment/verify_update.py --instance fr-synthetic-update-ci --ports 8263 8264 8265 \
-              --candidate-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
-              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
-              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/verify_update.py --instance fr-synthetic-mt-update-ci --ports 8263 8264 8265 \
+              --candidate-image "$(docker image inspect firma-randevu-mt:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-mt-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}')"
             python3 tests/Deployment/retire_ci_fixtures.py
           fi
 
@@ -366,10 +371,10 @@ jobs:
             dotnet restore src/Server/Server.csproj --locked-mode
             dotnet build src/Server/Server.csproj --no-restore
             dotnet tool restore
-            python3 tests/Deployment/verify_monitoring.py --instance fr-synthetic-monitor-ci --ports 8383 8384 8385 \
-              --app-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
-              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
-              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/verify_monitoring.py --instance fr-synthetic-mt-monitor-ci --ports 8383 8384 8385 \
+              --app-image "$(docker image inspect firma-randevu-mt:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-mt-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}')"
             python3 tests/Deployment/retire_ci_fixtures.py
           fi
 
@@ -383,10 +388,10 @@ jobs:
           if [ -n "$changed" ]; then
             python3 -m unittest discover -s tests/Deployment -p 'test_readiness_health.py'
             dotnet tool restore
-            python3 tests/Deployment/verify_readiness.py --instance fr-synthetic-ready-ci --ports 8303 8304 8305 \
-              --app-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
-              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
-              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/verify_readiness.py --instance fr-synthetic-mt-ready-ci --ports 8303 8304 8305 \
+              --app-image "$(docker image inspect firma-randevu-mt:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-mt-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}')"
             python3 tests/Deployment/retire_ci_fixtures.py
           fi
 
@@ -401,10 +406,10 @@ jobs:
             dotnet restore src/Server/Server.csproj --locked-mode
             dotnet build src/Server/Server.csproj --no-restore
             dotnet tool restore
-            python3 tests/Deployment/verify_operator_recovery.py --instance fr-synthetic-oprec-ci --ports 8323 8324 8325 \
-              --app-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
-              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
-              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/verify_operator_recovery.py --instance fr-synthetic-mt-oprec-ci --ports 8323 8324 8325 \
+              --app-image "$(docker image inspect firma-randevu-mt:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-mt-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}')"
             python3 tests/Deployment/retire_ci_fixtures.py
           fi
 
@@ -442,7 +447,7 @@ jobs:
           retention-days: 14
 
   publish-image:
-    if: vars.FR_PUBLISH_GHCR == 'true'
+    if: ${{ false }}  # MT image publication needs separate authorization
     needs: prepare-release
     runs-on: ubuntu-24.04
     timeout-minutes: 30

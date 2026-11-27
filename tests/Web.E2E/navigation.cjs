@@ -3,11 +3,13 @@ const assert = require('node:assert/strict')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
+const { guard } = require('./auth-v2-fixture.cjs')
 
-const origin = process.env.NAVIGATION_TEST_ORIGIN || 'http://127.0.0.1:8092'
-if (origin !== 'http://127.0.0.1:8092' && !(process.env.CI === 'true' && origin === 'http://127.0.0.1:8080')) {
-  throw new Error('Yalnız ayrı yerel sentetik ortam veya geçici CI ortamı kabul edilir.')
+const origin = 'http://127.0.0.1:9104'
+if (process.env.NAVIGATION_TEST_ORIGIN && process.env.NAVIGATION_TEST_ORIGIN !== origin) {
+  throw new Error('Yalnız geçici MT Auth fixture kabul edilir.')
 }
+guard()
 const out = path.resolve(__dirname, process.env.MINIMAL_TEST === 'true' ? '../../.local/minimal-navigation/browser' : process.env.MENU_TEST === 'true' ? '../../.local/menu-login/browser' : process.env.T04_TEST === 'true' ? '../../.local/t04/browser' : '../../.local/url-navigation/browser')
 fs.mkdirSync(out, { recursive: true })
 const widths = [320, 390, 768, 1280], states = [], errors = [], assets = {}, failedAssets = []

@@ -53,7 +53,7 @@ def rollback_allowed(history,current,target):
 
 
 def switch(instance,firm,expected_image,image,mode,catalog,package,key):
-    fixture.require(Path.cwd().resolve()==fixture.ROOT and re.fullmatch(r'fr-synthetic-[a-z0-9][a-z0-9-]{0,24}',instance), 'Depo kökü ve sentetik kurulum gerekli.')
+    fixture.require(Path.cwd().resolve()==fixture.ROOT and re.fullmatch(r'fr-synthetic-mt-[a-z0-9][a-z0-9-]{0,24}',instance), 'Depo kökü ve sentetik kurulum gerekli.')
     fixture.require(firm==instance+'-a' and mode in ('upgrade','rollback'), 'Yalnız açık A firma hedefi/işlem modu kabul edilir.')
     root=recovery.local_path(fixture.ROOT/'.local/synthetic'/instance)
     catalog=recovery.local_path(catalog);package=recovery.local_path(package);key=recovery.local_path(key)

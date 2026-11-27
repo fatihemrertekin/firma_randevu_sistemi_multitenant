@@ -93,12 +93,18 @@ public static class IdentityStartupExtensions
             })));
     }
 
+    private static string DevelopmentCookieName(WebApplicationBuilder builder, string name)
+    {
+        var instance = builder.Configuration["Auth:InstanceId"];
+        return instance?.StartsWith("firma-randevu-mt-", StringComparison.Ordinal) == true ? $"{name}.{instance}" : name;
+    }
+
     private static void ConfigureCookies(WebApplicationBuilder builder, CookieSecurePolicy secureCookie)
     {
         builder.Services.ConfigureApplicationCookie(options =>
         {
             options.Cookie.Name = builder.Environment.IsDevelopment()
-                ? "FirmaRandevu.Dev"
+                ? DevelopmentCookieName(builder, "FirmaRandevu.Dev")
                 : "__Host-FirmaRandevu";
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = secureCookie;
@@ -134,7 +140,7 @@ public static class IdentityStartupExtensions
         builder.Services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme, options =>
         {
             options.Cookie.Name = builder.Environment.IsDevelopment()
-                ? "FirmaRandevu.TwoFactor.Dev"
+                ? DevelopmentCookieName(builder, "FirmaRandevu.TwoFactor.Dev")
                 : "__Host-FirmaRandevu.TwoFactor";
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = secureCookie;
@@ -199,6 +205,9 @@ public static class IdentityStartupExtensions
         builder.Services.AddAntiforgery(options =>
         {
             options.HeaderName = "X-CSRF-TOKEN";
+            if (builder.Environment.IsDevelopment() &&
+                builder.Configuration["Auth:InstanceId"]?.StartsWith("firma-randevu-mt-", StringComparison.Ordinal) == true)
+                options.Cookie.Name = DevelopmentCookieName(builder, "FirmaRandevu.Csrf.Dev");
             options.Cookie.SecurePolicy = secureCookie;
             options.Cookie.SameSite = SameSiteMode.Strict;
             options.Cookie.HttpOnly = true;

@@ -1,3 +1,4 @@
+using Server.Tests.Support;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Net;
@@ -10,7 +11,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Server.Infrastructure;
-using Testcontainers.PostgreSql;
 using Xunit;
 using static Server.Tests.Support.TestAccounts;
 using static Server.Tests.Support.AuthenticationTestSupport;
@@ -24,7 +24,7 @@ public sealed class OwnerMfaTests
     [Fact]
     public async Task OwnerNeedsAuthenticatorOrUnusedRecoveryCodeAfterMfaIsEnabled()
     {
-        await using var database = new PostgreSqlBuilder("postgres:18.6-trixie")
+        await using var database = IdentityTestEnvironment.MtPostgres()
             .WithDatabase("p02_mfa")
             .WithUsername("postgres")
             .WithPassword("Synthetic!Postgres123")

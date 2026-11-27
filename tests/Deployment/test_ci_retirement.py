@@ -16,7 +16,7 @@ class RetirementTests(unittest.TestCase):
 
     def exercise(self, running=False, foreign=False):
         with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory).resolve();folder=root/'.local/recovery-targets/fr-restore-test-ci';folder.mkdir(parents=True)
+            root=Path(directory).resolve();folder=root/'.local/recovery-targets/fr-restore-mt-test-ci';folder.mkdir(parents=True)
             owner='a'*48;name=folder.name
             names={'container':[name+'-app'],'volume':[name+'-data'],'network':[name+'-net']}
             (folder/'manifest.json').write_text(json.dumps(dict(owner=owner,names=names)))

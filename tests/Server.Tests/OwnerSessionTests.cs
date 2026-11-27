@@ -1,3 +1,4 @@
+using Server.Tests.Support;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
@@ -7,7 +8,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Server.Features.Identity;
 using Server.Infrastructure;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace Server.Tests;
@@ -17,7 +17,7 @@ public sealed class OwnerSessionTests
     [Fact]
     public async Task OwnerBootstrapAndSessionRequirePasswordAndCsrf()
     {
-        await using var database = new PostgreSqlBuilder("postgres:18.6-trixie")
+        await using var database = IdentityTestEnvironment.MtPostgres()
             .WithDatabase("p02_identity")
             .WithUsername("postgres")
             .WithPassword("Synthetic!Postgres123")

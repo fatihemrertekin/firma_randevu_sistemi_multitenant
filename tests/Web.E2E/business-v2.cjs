@@ -87,7 +87,7 @@ async function capture(state) {
       console.log(JSON.stringify({ realApiVisual: width, screens: 3 }))
     }
     assert.deepEqual(errors, [])
-    await write('visual-report', { pass: true, frontend: origin, api: 'http://127.0.0.1:8100', mode: 'Actual React routes and real isolated synthetic API; independent static target HTML', frames, errors, main8080Reads: 0, productionAccess: false, authPersisted: false })
+    await write('visual-report', { pass: true, frontend: origin, api: 'http://127.0.0.1:9100', mode: 'Actual React routes and real isolated synthetic API; independent static target HTML', frames, errors, main8080Reads: 0, productionAccess: false, authPersisted: false })
     return { pass: true, realApiFrames: frames.length, targetFrames: frames.length }
   } finally { await page.close() }
 }
@@ -319,16 +319,16 @@ async function recheckHours(state) {
   } finally { await page.close() }
 }
 async function localInstanceIsolation(state) {
-  const { execFileSync } = require('node:child_process')
-  const context = execFileSync('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { encoding: 'utf8' }).trim()
+  const mtDocker = require('./mt-docker.cjs')
+  const context = mtDocker(['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { encoding: 'utf8' }).trim()
   assert.ok(context.startsWith('npipe:'), 'Manual Windows check requires the local Docker Desktop engine')
-  const app = JSON.parse(execFileSync('docker', ['inspect', 'firma-randevu-local-app-1'], { encoding: 'utf8' }))[0]
-  assert.equal(app.Config.Labels['com.docker.compose.project'], 'firma-randevu-local')
-  assert.ok(app.Config.Env.some(value => value.startsWith('ConnectionStrings__AppDatabase=Host=db;') && value.includes('Database=firma_randevu;')))
+  const app = JSON.parse(mtDocker(['inspect', 'firma-randevu-mt-local-app-1'], { encoding: 'utf8' }))[0]
+  assert.equal(app.Config.Labels['com.docker.compose.project'], 'firma-randevu-mt-local')
+  assert.ok(app.Config.Env.some(value => value.startsWith('ConnectionStrings__AppDatabase=Host=db;') && value.includes('Database=firma_randevu_mt;')))
   assert.ok(app.HostConfig.PortBindings['8080/tcp'].some(port => port.HostIp === '127.0.0.1' && port.HostPort === '8080'))
   const results = []
   for (const endpoint of ['/api/business-profile/', '/api/business-hours/', '/api/booking-policy/']) {
-    const response = await state.owner.request.get('http://127.0.0.1:8080' + endpoint)
+    const response = await state.owner.request.get('http://127.0.0.1:9080' + endpoint)
     assert.equal(response.status(), 401, 'A synthetic test-instance cookie must not authenticate in local main')
     results.push({ endpoint, status: response.status() })
   }
@@ -336,7 +336,7 @@ async function localInstanceIsolation(state) {
   return { pass: true, localCrossInstanceCookieRejections: results.length }
 }
 module.exports.run = async (state, op) => {
-  assert.equal(state.origin, 'http://127.0.0.1:5193', 'Only the explicit isolated local test fixture is allowed')
+  assert.equal(state.origin, 'http://127.0.0.1:6193', 'Only the explicit isolated local test fixture is allowed')
   if (op === 'prepare') { await prepareVisualData(state); return { pass: true, syntheticVisualDataReady: true } }
   if (op === 'visual') return capture(state)
   if (op === 'regression') return regression(state)
@@ -353,7 +353,7 @@ if (require.main === module) {
   ;(async () => {
     const browser = await chromium.launch({ channel: 'chrome', headless: true })
     try {
-      const state = { ...await require('./appointments-v2-fixture.cjs')(browser, 'http://127.0.0.1:5193'), browser }
+      const state = { ...await require('./appointments-v2-fixture.cjs')(browser, 'http://127.0.0.1:6193'), browser }
       for (const op of ['visual', 'regression', 'edges', 'accessibility', 'prepare']) console.log(JSON.stringify(await module.exports.run(state, op)))
     } finally { await browser.close() }
   })().catch(error => { console.error(error); process.exitCode = 1 })

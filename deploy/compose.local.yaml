@@ -1,20 +1,21 @@
-name: firma-randevu-local
+name: firma-randevu-mt-local
 
 services:
   db:
-    image: postgres:18.6-trixie
+    image: firma-randevu-mt-postgres:18.6-trixie
+    pull_policy: never
     environment:
-      POSTGRES_DB: firma_randevu
+      POSTGRES_DB: firma_randevu_mt
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?deploy/.env içinde POSTGRES_PASSWORD gerekli}
-      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?deploy/.env içinde APP_DB_PASSWORD gerekli}
+      POSTGRES_PASSWORD: ${MT_POSTGRES_PASSWORD:?Run Initialize-LocalEnv.ps1}
+      APP_DB_PASSWORD: ${MT_APP_DB_PASSWORD:?Run Initialize-LocalEnv.ps1}
     ports:
-      - "127.0.0.1:${DB_PORT:-55432}:5432"
+      - "127.0.0.1:56432:5432"
     volumes:
       - db_data:/var/lib/postgresql
       - ./initdb/01-app-user.sh:/docker-entrypoint-initdb.d/01-app-user.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d firma_randevu"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d firma_randevu_mt"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -24,23 +25,33 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    image: firma-randevu:local
-    env_file:
-      - path: ../.local/identity-email-private/app.env
-        required: false
+    image: firma-randevu-mt:local
+    pull_policy: never
     depends_on:
       db:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      HTTP_PROXY: http://127.0.0.1:1
+      HTTPS_PROXY: http://127.0.0.1:1
+      NO_PROXY: localhost,127.0.0.1
+      http_proxy: http://127.0.0.1:1
+      https_proxy: http://127.0.0.1:1
+      no_proxy: localhost,127.0.0.1
+      AllowedHosts: "localhost;127.0.0.1"
       Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
-      ConnectionStrings__AppDatabase: Host=db;Port=5432;Database=firma_randevu;Username=app_user;Password=${APP_DB_PASSWORD:?deploy/.env içinde APP_DB_PASSWORD gerekli};Timeout=3
-      Auth__InstanceId: firma-randevu-local
+      ConnectionStrings__AppDatabase: Host=db;Port=5432;Database=firma_randevu_mt;Username=app_user;Password=${MT_APP_DB_PASSWORD:?Run Initialize-LocalEnv.ps1};GSS Encryption Mode=Disable;Timeout=3
+      Auth__InstanceId: firma-randevu-mt-local
       Auth__KeysDirectory: /app/keys
+      IdentityEmail__Mode: Local
+      OwnerPasswordReset__Enabled: 'false'
+      OwnerPasswordReset__LocalEnabled: 'false'
+      WhatsApp__Enabled: 'false'
+      WhatsApp__DispatchEnabled: 'false'
     volumes:
       - auth_keys:/app/keys
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9080:8080"
     read_only: true
     tmpfs:
       - /tmp
@@ -50,6 +61,12 @@ services:
       - ALL
     restart: unless-stopped
 
+networks:
+  default:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: 'false'
+      com.docker.network.bridge.host_binding_ipv4: 127.0.0.1
 volumes:
   db_data:
   auth_keys:

@@ -1,5 +1,5 @@
 const fs = require('node:fs/promises'), path = require('node:path'), assert = require('node:assert/strict'), { check } = require('./personnel-v2.cjs');
-const output = path.resolve('docs/ui-redesign/previews/subscriptions-audit-phase7'), widths = [360, 390, 768, 1024, 1440, 1920], front = 'http://127.0.0.1:5196';
+const output = path.resolve('docs/ui-redesign/previews/subscriptions-audit-phase7'), widths = [360, 390, 768, 1024, 1440, 1920], front = 'http://127.0.0.1:6196';
 async function capture(state, phase, viewportWidths = widths) {
     assert.equal(state.origin, front);
     state.guard();
@@ -123,13 +123,13 @@ async function regression(state) {
           assert.equal(ledgerSnapshot(),beforeWrites,'Unsupported writes must not change financial records');
         } finally { await noMfa.close(); }
         checks.push('Real anonymous401/Staff403/Owner without MFA403; normal Owner MFA authentication; unsupported POST/DELETE404 from existing API fallback with unchanged financial snapshot for both read APIs');
-        const { execFileSync } = require('node:child_process');
-        const main = JSON.parse(execFileSync('docker', ['inspect', 'firma-randevu-local-app-1'], { encoding: 'utf8' }))[0];
-        assert.ok(main.Config.Env.includes('Auth__InstanceId=firma-randevu-local'));
-        assert.equal(main.Config.Labels['com.docker.compose.project'], 'firma-randevu-local');
-        assert.ok(main.HostConfig.PortBindings['8080/tcp'].some(p => p.HostIp === '127.0.0.1' && p.HostPort === '8080'));
+        const mtDocker = require('./mt-docker.cjs');
+        const main = JSON.parse(mtDocker(['inspect', 'firma-randevu-mt-local-app-1'], { encoding: 'utf8' }))[0];
+        assert.ok(main.Config.Env.includes('Auth__InstanceId=firma-randevu-mt-local'));
+        assert.equal(main.Config.Labels['com.docker.compose.project'], 'firma-randevu-mt-local');
+        assert.ok(main.HostConfig.PortBindings['8080/tcp'].some(p => p.HostIp === '127.0.0.1' && p.HostPort === '9080'));
         for (const p of ['/api/subscription', '/api/audit-log/'])
-            assert.equal((await owner.request.get('http://127.0.0.1:8080' + p)).status(), 401);
+            assert.equal((await owner.request.get('http://127.0.0.1:9080' + p)).status(), 401);
         checks.push('Separate local main instance rejects F7 cookie401 on subscription+audit; no main data read or changed, no tenant selector/fallback');
         const periods = JSON.parse(sql('SELECT jsonb_agg(to_jsonb(t)) FROM "SubscriptionPeriods" t;')), payments = JSON.parse(sql('SELECT jsonb_agg(to_jsonb(t)) FROM "SubscriptionPayments" t;')), quoted = v => JSON.stringify(v).replaceAll("'", "''");
         try {

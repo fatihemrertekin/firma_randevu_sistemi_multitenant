@@ -29,10 +29,25 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
+def mt_docker_args(args):
+    if args[0] != 'docker':
+        return args
+    require(not any(os.environ.get(key) for key in ('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG'))
+            and not any(key.startswith('COMPOSE_') for key in os.environ),
+            'Docker ve Compose hedefleri ortamdan devralınamaz.')
+    if os.name != 'nt':
+        return ['docker', '--host', 'unix:///var/run/docker.sock', *args[1:]]
+    endpoint = subprocess.run(
+        ['docker', 'context', 'inspect', 'desktop-linux', '--format', '{{.Endpoints.docker.Host}}'],
+        capture_output=True, text=True, timeout=10, check=True).stdout.strip()
+    require(endpoint == 'npipe:////./pipe/dockerDesktopLinuxEngine', 'Yerel Docker Desktop gerekli.')
+    return ['docker', '--context', 'desktop-linux', *args[1:]]
+
+
 def run(args, data=None, env=None):
     # SQL/bootstrap errors may contain secrets. Never forward process output on failure.
     try:
-        result = subprocess.run(args, input=data, text=True, encoding='utf-8',
+        result = subprocess.run(mt_docker_args(args), input=data, text=True, encoding='utf-8',
                                 errors='replace', stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 timeout=240, cwd=ROOT, env=env)
     except (OSError, subprocess.TimeoutExpired) as error:
@@ -156,9 +171,10 @@ def ready(ports, ca):
 
 def initialize(options):
     require(Path.cwd().resolve() == ROOT, 'Komutu depo kökünden çalıştırın.')
-    require(re.fullmatch(r'fr-synthetic-[a-z0-9][a-z0-9-]{0,24}', options.instance), 'Açık fr-synthetic-… kimliği gerekli.')
+    require(re.fullmatch(r'fr-synthetic-mt-[a-z0-9][a-z0-9-]{0,24}', options.instance), 'Açık fr-synthetic-mt-… kimliği gerekli.')
     ports = options.ports
-    require(len(set(ports)) == 3 and all(1024 <= p <= 65535 and p != 8080 for p in ports), 'Üç ayrı port gerekli; ana8080 yasak.')
+    require(len(set(ports)) == 3 and all(1024 <= p <= 65535 and p not in {8080, 8092, 9080, 9092, 9104, 55432, 56432} for p in ports),
+            'Üç ayrı port gerekli; kalıcı kurulum portları yasak.')
     images = [options.app_image, options.operator_image, options.postgres_image]
     require(all(re.fullmatch(r'sha256:[0-9a-f]{64}', i) for i in images), 'İmajlar yerel tam sha256 kimliği olmalı.')
     folder = ROOT / '.local/synthetic' / options.instance
@@ -171,8 +187,12 @@ def initialize(options):
     config = dict(version=1, root=str(folder), instance=options.instance, ports=ports, images=images, source=fingerprint)
     names = resource_names(options.instance)
     with lock():
-        for image in images:
-            require(json.loads(run(['docker', 'image', 'inspect', image]))[0]['Id'] == image, 'Yerel imaj bulunamadı.')
+        for image, repositories in zip(images, (
+            ('firma-randevu-mt', 'firma-randevu-mt-update'), ('firma-randevu-mt-operator',), ('firma-randevu-mt-postgres',),
+        ), strict=True):
+            inspected = json.loads(run(['docker', 'image', 'inspect', image]))[0]
+            require(inspected['Id'] == image and any(tag.rpartition(':')[0] in repositories for tag in inspected.get('RepoTags') or ()),
+                    'Yerel imaj MT etiketine sahip olmalı.')
         current = inventory()
         if folder.exists():
             manifest_path = folder / 'manifest.json'

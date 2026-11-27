@@ -6,7 +6,8 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const output = path.join(root, '.local/ui-foundation/browser');
-const base = process.env.FOUNDATION_URL || 'http://127.0.0.1:5181';
+const base = process.env.FOUNDATION_URL || 'http://127.0.0.1:6181';
+if (base !== 'http://127.0.0.1:6181') throw new Error('Only the MT foundation origin is allowed.');
 const widths = [360, 390, 768, 1024, 1440, 1920];
 const report = { scope: 'Real React foundation; no API integration claim', widths: [], contrasts: [] };
 let server, browser;
@@ -15,7 +16,7 @@ const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected
 async function main() {
   fs.mkdirSync(output, { recursive: true });
   if (!process.env.FOUNDATION_URL) {
-    server = spawn(process.execPath, [path.join(root, 'src/Web/node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5181', '--strictPort'], { cwd: path.join(root, 'src/Web'), stdio: 'ignore' });
+    server = spawn(process.execPath, [path.join(root, 'src/Web/node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '6181', '--strictPort'], { cwd: path.join(root, 'src/Web'), stdio: 'ignore' });
     let ready = false;
     for (let i = 0; i < 100; i++) {
       try { ready = (await fetch(`${base}/foundation.html`, { signal: AbortSignal.timeout(1000) })).ok; } catch { /* Vite is starting. */ }

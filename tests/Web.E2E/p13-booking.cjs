@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=r
 async function run(){
  const origin=process.env.WHATSAPP_TEST_ORIGIN;
  assert.ok(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin));
- const out=path.resolve('docs/ui-redesign/previews/p13');await fs.mkdir(out,{recursive:true});
+ const out=path.resolve('.local/mt/public-booking-e2e');await fs.mkdir(out,{recursive:true});
  const browser=await chromium.launch({channel:'chrome',headless:true});const external=[],writes=[],errors=[];
  try{
   const context=await browser.newContext();await context.route('**/*',route=>{if(route.request().url().startsWith(origin+'/'))return route.continue();external.push(new URL(route.request().url()).hostname);return route.abort()});

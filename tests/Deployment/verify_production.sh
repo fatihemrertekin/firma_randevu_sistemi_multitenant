@@ -12,7 +12,7 @@ export POSTGRES_PASSWORD="$(openssl rand -hex 32)" APP_DB_PASSWORD="$(openssl ra
 fixture="$PWD/.local/$INSTANCE_ID"
 mkdir -p "$fixture/tls"
 export DB_TLS_DIRECTORY="$fixture/tls" DB_CA_FILE="$fixture/tls/ca.crt"
-printf '{"services":{"app":{"image":"firma-randevu:local"},"db":{"image":"postgres:18.6-trixie"}}}\n' > "$fixture/images.json"
+printf '{"services":{"app":{"image":"firma-randevu-mt:local"},"db":{"image":"postgres:18.6-trixie"}}}\n' > "$fixture/images.json"
 dc() { docker compose --project-name "$INSTANCE_ID" --env-file /dev/null -f deploy/compose.production.yaml -f "$fixture/images.json" "$@"; }
 cleanup() {
     dc down >/dev/null 2>&1 || true
@@ -26,7 +26,7 @@ docker volume create "$INSTANCE_ID-keys" >/dev/null
 docker network create --internal "$INSTANCE_ID-database" >/dev/null
 docker network create "$INSTANCE_ID-ingress" >/dev/null
 docker run -d --name "$INSTANCE_ID-proxy" --network "$INSTANCE_ID-ingress" \
-    --entrypoint /bin/sleep firma-randevu:local infinity >/dev/null
+    --entrypoint /bin/sleep firma-randevu-mt:local infinity >/dev/null
 TRUSTED_PROXY_IP="$(docker inspect "$INSTANCE_ID-proxy" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')"
 export TRUSTED_PROXY_IP
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=fixture-ca \

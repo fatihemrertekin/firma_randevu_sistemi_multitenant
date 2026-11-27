@@ -1,7 +1,7 @@
 // Fresh synthetic localhost5194 → API8101 only; never copy main or production data.
 const assert = require('node:assert/strict'), crypto = require('node:crypto')
 module.exports = async browser => {
-  const state = await require('./appointments-v2-fixture.cjs')(browser, 'http://127.0.0.1:5194')
+  const state = await require('./appointments-v2-fixture.cjs')(browser, 'http://127.0.0.1:6194')
   const { owner, post, get, fixture } = state
   const profile = await get(owner, '/api/business-profile/')
   assert.equal((await post(owner, '/api/business-profile/', { ...profile, name: 'Atölye Bakım Salonu' })).status(), 200)

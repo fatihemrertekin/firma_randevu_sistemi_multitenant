@@ -26,7 +26,7 @@ LEVELS={'warning','critical','resolved'}
 
 
 def root(instance):
-    fixture.require(Path.cwd().resolve()==fixture.ROOT and re.fullmatch(r'fr-synthetic-[a-z0-9][a-z0-9-]{0,24}',instance),'Depo kökü ve açık sentetik hedef gerekli.')
+    fixture.require(Path.cwd().resolve()==fixture.ROOT and re.fullmatch(r'fr-synthetic-mt-[a-z0-9][a-z0-9-]{0,24}',instance),'Depo kökü ve açık sentetik hedef gerekli.')
     return recovery.local_path(fixture.ROOT/'.local/monitoring'/instance)
 
 

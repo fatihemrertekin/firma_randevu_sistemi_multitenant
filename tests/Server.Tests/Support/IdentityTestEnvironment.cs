@@ -18,7 +18,33 @@ namespace Server.Tests.Support;
 internal static class IdentityTestEnvironment
 {
 
-    internal static PostgreSqlContainer RecoveryDatabase() => new PostgreSqlBuilder("postgres:18.6-trixie")
+    internal static PostgreSqlBuilder MtPostgres()
+    {
+        if (new[] { "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG", "TESTCONTAINERS_HOST_OVERRIDE", "TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE" }
+            .Any(name => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name))))
+            throw new InvalidOperationException("Docker endpoint overrides are forbidden in MT tests.");
+        var endpoint = OperatingSystem.IsWindows() ? "npipe://./pipe/dockerDesktopLinuxEngine" : "unix:///var/run/docker.sock";
+        var run = Environment.GetEnvironmentVariable("FIRMA_MT_TEST_RUN");
+        if (run is not null && !Guid.TryParseExact(run, "N", out _))
+            throw new InvalidOperationException("Invalid MT test run identity.");
+        var builder = new PostgreSqlBuilder("firma-randevu-mt-postgres:18.6-trixie")
+            .WithDockerEndpoint(endpoint)
+            .WithImagePullPolicy(_ => false)
+            .WithCleanUp(false)
+            .WithLabel("tr.firmarandevu.project", "mt-test")
+            .WithCreateParameterModifier(container =>
+            {
+                if (container.HostConfig is not { PortBindings: { } ports } host ||
+                    !ports.TryGetValue("5432/tcp", out var bindings) || bindings is null || bindings.Count == 0)
+                    throw new InvalidOperationException("MT PostgreSQL port binding is missing.");
+                host.AutoRemove = true;
+                foreach (var binding in bindings)
+                    binding.HostIP = "127.0.0.1";
+            });
+        return run is null ? builder : builder.WithLabel("tr.firmarandevu.test-run", run);
+    }
+
+    internal static PostgreSqlContainer RecoveryDatabase() => MtPostgres()
         .WithDatabase("p02_recovery")
         .WithUsername("postgres")
         .WithPassword("Synthetic!Postgres123")

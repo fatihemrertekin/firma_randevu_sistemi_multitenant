@@ -22,7 +22,7 @@ from preflight import (COOLIFY, CONFIG, FIRM_DB, HELPER, MANAGEMENT_DB, MANIFEST
 from report import Evidence
 
 HERE = Path(__file__).resolve().parent
-INSTANCE = 'fr-synthetic-p2b'
+INSTANCE = 'fr-synthetic-mt-p2b'
 OPERATOR = f'{INSTANCE}-operator'
 FIXTURE = Path('.local/synthetic') / INSTANCE
 PRIVATE = FIXTURE.resolve() / 'private'

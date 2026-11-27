@@ -1,6 +1,6 @@
 // Real shared React component in a development-only quality page; no API writes.
 const {chromium}=require('./node_modules/playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
-const origin='http://127.0.0.1:5190',output=path.resolve(__dirname,'../../docs/ui-redesign/previews/services-phase2/final');fs.mkdirSync(output,{recursive:true})
+const origin='http://127.0.0.1:6190',output=path.resolve(__dirname,'../../docs/ui-redesign/previews/services-phase2/final');fs.mkdirSync(output,{recursive:true})
 ;(async()=>{const browser=await chromium.launch({channel:'chrome',headless:true}),report={pass:false,widths:[],cases:[],contrast:[],errors:[]};try{
 const page=await browser.newPage({reducedMotion:'reduce'});page.on('pageerror',e=>report.errors.push(e.message));await page.goto(origin+'/pagination.html');await page.locator('[data-case="middle"]').first().waitFor();await page.evaluate(()=>document.fonts.ready)
 for(const width of [360,390,768,1024,1440,1920]){

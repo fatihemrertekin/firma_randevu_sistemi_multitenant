@@ -1,9 +1,9 @@
 const {chromium}=require('./node_modules/playwright')
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process')
-const root=path.resolve(__dirname,'../..'),folder=path.join(root,'docs/ui-redesign/previews/global-shell'),origin='http://127.0.0.1:8097',compose='.local/global-app-shell/compose.yaml'
-assert.match(fs.readFileSync(path.join(root,compose),'utf8'),/^name: firma-randevu-shell-test\r?$/m)
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),mtDocker = require('./mt-docker.cjs')
+const root=path.resolve(__dirname,'../..'),folder=path.join(root,'docs/ui-redesign/previews/global-shell'),origin='http://127.0.0.1:9097',compose='.local/global-app-shell/compose.yaml'
+assert.match(fs.readFileSync(path.join(root,compose),'utf8'),/^name: firma-randevu-mt-shell-test\r?$/m)
 // Read only this disposable fixture's synthetic MFA key; never persist it or inspect main/production Identity.
-const key=execFileSync('docker',['compose','-f',compose,'exec','-T','db','psql','-U','postgres','-d','auth_design','-At','-v','ON_ERROR_STOP=1','-c',`SELECT t."Value" FROM "AspNetUserTokens" t JOIN "AspNetUsers" u ON u."Id"=t."UserId" WHERE u."Email"='owner@example.test' AND t."Name"='AuthenticatorKey';`],{cwd:root,encoding:'utf8'}).trim()
+const key=mtDocker(['compose','-f',compose,'exec','-T','db','psql','-U','postgres','-d','auth_design','-At','-v','ON_ERROR_STOP=1','-c',`SELECT t."Value" FROM "AspNetUserTokens" t JOIN "AspNetUsers" u ON u."Id"=t."UserId" WHERE u."Email"='owner@example.test' AND t."Name"='AuthenticatorKey';`],{cwd:root,encoding:'utf8'}).trim()
 assert.match(key,/^[A-Z2-7]+$/)
 function totp(){let bits=0,value=0;const bytes=[];for(const ch of key){value=(value<<5)|'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(ch);bits+=5;if(bits>=8){bits-=8;bytes.push((value>>bits)&255)}}const c=Buffer.alloc(8);c.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));const h=crypto.createHmac('sha1',Buffer.from(bytes)).update(c).digest(),o=h[19]&15;return String((h.readUInt32BE(o)&0x7fffffff)%1000000).padStart(6,'0')}
 (async()=>{

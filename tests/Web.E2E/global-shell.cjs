@@ -1,7 +1,7 @@
 // Isolated real ASP.NET/PostgreSQL fixture only; never the main Owner or production.
 const {chromium}=require('./node_modules/playwright')
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
-const origin='http://127.0.0.1:8097',phase=process.argv[2]
+const origin='http://127.0.0.1:9097',phase=process.argv[2]
 assert.ok(['before','after'].includes(phase),'Use before or after on the dedicated shell-test fixture')
 const folder=path.resolve(__dirname,'../../.local/global-app-shell'),out=path.resolve(__dirname,'../../docs/ui-redesign/previews/global-shell',phase)
 fs.mkdirSync(out,{recursive:true})

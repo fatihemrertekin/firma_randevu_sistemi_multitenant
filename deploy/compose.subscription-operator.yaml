@@ -1,20 +1,49 @@
-name: firma-randevu-subscription-operator
+name: firma-randevu-mt-operator
+
 services:
+  identity-db:
+    image: firma-randevu-mt-postgres:18.6-trixie
+    pull_policy: never
+    environment:
+      POSTGRES_DB: firma_randevu_mt_operator
+      POSTGRES_PASSWORD: ${MT_OPERATOR_ADMIN_PASSWORD:?Run Initialize-LocalEnv.ps1}
+    volumes:
+      - identity_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d firma_randevu_mt_operator"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   operator:
     build:
       context: ..
       dockerfile: deploy/Dockerfile.operator
-    image: firma-randevu-operator:local
-    env_file:
-      - ${OPERATOR_ENV_FILE:?Sırları içeren özel operatör env dosyası gerekli}
+    image: firma-randevu-mt-operator:local
+    pull_policy: never
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      HTTP_PROXY: http://127.0.0.1:1
+      HTTPS_PROXY: http://127.0.0.1:1
+      NO_PROXY: localhost,127.0.0.1
+      http_proxy: http://127.0.0.1:1
+      https_proxy: http://127.0.0.1:1
+      no_proxy: localhost,127.0.0.1
+      AllowedHosts: "localhost;127.0.0.1"
+      Operator__InstanceId: firma-randevu-mt-operator
       Operator__KeysDirectory: /app/keys
+      SubscriptionTarget__InstanceId: firma-randevu-mt-local
+      SubscriptionTarget__Name: Sentetik MT İşletmesi
+      ConnectionStrings__OperatorControl: ""
+      ConnectionStrings__OperatorIdentity: Host=identity-db;Port=5432;Database=firma_randevu_mt_operator;Username=operator_identity_user;Password=${MT_OPERATOR_IDENTITY_PASSWORD:?Run Initialize-LocalEnv.ps1};GSS Encryption Mode=Disable;Timeout=3
+      ConnectionStrings__SubscriptionTarget: Host=db;Port=5432;Database=firma_randevu_mt;Username=subscription_operator;Password=${MT_OPERATOR_TARGET_PASSWORD:?Run Initialize-LocalEnv.ps1};GSS Encryption Mode=Disable;Timeout=3
       Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
     ports:
-      - "127.0.0.1:${OPERATOR_PORT:-8092}:8080"
+      - "127.0.0.1:9092:8080"
     volumes:
       - operator_keys:/app/keys
     networks:
+      - default
       - subscription_db
     read_only: true
     tmpfs:
@@ -23,10 +52,16 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    restart: unless-stopped
+
 networks:
+  default:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: 'false'
+      com.docker.network.bridge.host_binding_ipv4: 127.0.0.1
   subscription_db:
     external: true
-    name: ${SUBSCRIPTION_DB_NETWORK:?İzin verilen tek firmanın DB ağı gerekli}
+    name: firma-randevu-mt-local_default
 volumes:
+  identity_data:
   operator_keys:

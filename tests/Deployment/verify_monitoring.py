@@ -33,11 +33,11 @@ def self_checks(folder):
     for delta,expected in ((2*86400+1,None),(2*86400,'warning'),(86400,'critical'),(0,'critical')):
         check(monitor.signals(dict(sample,tls=now+delta),None,now).get('tls')==expected,'TLS eşik sınırı yanlış.')
     payload=folder/'digest-check.bin';payload.write_bytes(b'SYNTHETIC')
-    receipt=dict(firm='fr-synthetic-unit-a',failed=False,good=dict(package=str(payload.relative_to(ROOT)),sha256=fixture.file_hash(payload),createdUtc=now-86400))
+    receipt=dict(firm='fr-synthetic-mt-unit-a',failed=False,good=dict(package=str(payload.relative_to(ROOT)),sha256=fixture.file_hash(payload),createdUtc=now-86400))
     check('backup_age' not in monitor.signals(sample,receipt,now) and monitor.signals(sample,receipt,now+.01)['backup_age']=='warning','Yedek yaş sınırı yanlış.')
     payload.write_bytes(b'SYNTHETIC-CHANGED')
     check(monitor.signals(sample,receipt,now)['backup_integrity']=='critical','Değişmiş yedek hash alarmı yok.')
-    state=dict(firm='fr-synthetic-unit-a',active={},pending=[],attempts=0,nextAttempt=0,receiverPort=12345)
+    state=dict(firm='fr-synthetic-mt-unit-a',active={},pending=[],attempts=0,nextAttempt=0,receiverPort=12345)
     check(monitor.advance(state,{'database':'critical'},now)==1,'İlk olay yok.')
     event=copy.deepcopy(state['pending'][0]);monitor.validate_event(event,state['firm'])
     check(monitor.advance(state,{'database':'critical'},now)==0 and state['pending']==[event],'Tekrar alarm seli.')
@@ -53,10 +53,10 @@ def self_checks(folder):
 
 
 def verify(options):
-    check(Path.cwd().resolve()==ROOT and re.fullmatch(r'fr-synthetic-[a-z0-9][a-z0-9-]{0,24}',options.instance),'Depo kökü ve sentetik kimlik gerekli.')
+    check(Path.cwd().resolve()==ROOT and re.fullmatch(r'fr-synthetic-mt-[a-z0-9][a-z0-9-]{0,24}',options.instance),'Depo kökü ve sentetik kimlik gerekli.')
     check(len(set(options.ports))==3 and all(1024<=p<=65532 and p!=8080 for p in options.ports) and options.ports[0]+3 not in [8080,*options.ports],'Kabul portları geçersiz.')
     folder=ROOT/'.local/monitoring-acceptance'/options.instance;source=ROOT/'.local/synthetic'/options.instance
-    target='fr-restore-'+options.instance.removeprefix('fr-synthetic-')
+    target='fr-restore-mt-'+options.instance.removeprefix('fr-synthetic-mt-')
     target_root=ROOT/'.local/recovery-targets'/target
     check(not folder.exists() and not source.exists() and not target_root.exists(),'Yeni kabul/kaynak/hedef gerekli.')
     fixture.private_directory(folder);self_checks(folder)
@@ -138,7 +138,8 @@ def verify(options):
         with urllib.request.urlopen(f'https://127.0.0.1:{options.ports[2]}/health/ready',context=ssl.create_default_context(cafile=str(source/'private/ca.pem')),timeout=5) as response:check(response.status==200,'A DB kapalıyken merkez sağlıklı olmalı; firma sağlığı ayrı kalır.')
         fixture.run(compose+['start','db-a']);recovery.ready(options.ports[0]);scan()
         try:
-            disk=subprocess.run(['docker','exec',options.instance+'-app-a','dd','if=/dev/zero','of=/tmp/p06-monitor-limit','bs=1M','count=65','status=none'],capture_output=True,timeout=20)
+            disk=subprocess.run(fixture.mt_docker_args(['docker','exec',options.instance+'-app-a','dd',
+                'if=/dev/zero','of=/tmp/p06-monitor-limit','bs=1M','count=65','status=none']),capture_output=True,timeout=20)
             check(disk.returncode!=0 and b'No space left on device' in disk.stderr,'Gerçek 64MiB tmpfs sınırı yok.')
             check(scan()['active'].get('app_disk')=='critical','Gerçek tmpfs doluluk alarmı yok.')
         finally:fixture.run(['docker','exec',options.instance+'-app-a','rm','-f','/tmp/p06-monitor-limit'])

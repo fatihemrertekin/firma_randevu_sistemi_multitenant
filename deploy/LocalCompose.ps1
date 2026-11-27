@@ -1,10 +1,11 @@
 # Dot-source before using Docker in an MT PowerShell entry point.
 $MtRoot = Split-Path $PSScriptRoot -Parent
 $MtEnvFile = Join-Path $MtRoot '.local/mt/development.env'
-$MtSecretNames = @(
+$MtBaseSecretNames = @(
     'MT_POSTGRES_PASSWORD', 'MT_APP_DB_PASSWORD', 'MT_OPERATOR_ADMIN_PASSWORD',
     'MT_OPERATOR_IDENTITY_PASSWORD', 'MT_OPERATOR_TARGET_PASSWORD'
 )
+$MtSecretNames = $MtBaseSecretNames + @('MT_PLATFORM_OPERATOR_PASSWORD', 'MT_PLATFORM_ROUTER_PASSWORD')
 
 function Get-MtDockerContext {
     if ($env:DOCKER_HOST -or $env:DOCKER_CONTEXT -or $env:DOCKER_CONFIG) {
@@ -19,7 +20,7 @@ function Get-MtDockerContext {
     $context
 }
 
-function Get-MtLocalSecrets {
+function Get-MtLocalSecrets([switch]$AllowMissingPlatform) {
     foreach ($path in @($MtEnvFile, (Split-Path $MtEnvFile -Parent), (Join-Path $MtRoot '.local'))) {
         if ((Get-Item -LiteralPath $path -Force -ErrorAction Stop).Attributes -band [IO.FileAttributes]::ReparsePoint) {
             throw 'MT yerel ortam yolu başka bir konuma yönlendirilemez.'
@@ -32,7 +33,8 @@ function Get-MtLocalSecrets {
         }
         $secrets[$Matches[1]] = $Matches[2]
     }
-    if ($secrets.Count -ne $MtSecretNames.Count) { throw 'MT ortam dosyasında eksik değer var.' }
+    $required = if ($AllowMissingPlatform) { $MtBaseSecretNames } else { $MtSecretNames }
+    if (@($required | Where-Object { -not $secrets.ContainsKey($_) }).Count) { throw 'MT ortam dosyasında eksik değer var.' }
     $secrets
 }
 

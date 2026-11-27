@@ -38,7 +38,7 @@ function ServerRows({ rows, onExpired }: { rows: Server[]; onExpired: () => void
   return <Table columns={['Sunucu', 'Coolify sunucu kimliği', 'Kurulum izni', 'Kayıt tarihi', 'Son güncelleme', 'Coolify bağlantısı']} label="Kayıtlı sunucular">
     {rows.map(row => <tr key={row.id} role="row">
       <th scope="row" role="rowheader"><strong>{row.displayName}</strong><small>{row.code}</small></th>
-      <Cell label="Coolify sunucu kimliği">{row.coolifyServerUuid}</Cell>
+      <Cell label="Coolify sunucu kimliği">{row.coolifyServerUuid ?? '—'}</Cell>
       <Cell label="Kurulum izni" className={inventoryStyles.rowStatus}><span className={`${inventoryStyles.inventoryPill} ${row.enabledForProvisioning ? inventoryStyles.allowed : inventoryStyles.neutral}`}>
         {row.enabledForProvisioning ? 'İzin var' : 'İzin yok'}
       </span></Cell>

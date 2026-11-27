@@ -185,6 +185,14 @@ describe('Merkezi Operatör envanteri', () => {
     await expect(readTargetCatalog(1, signal)).rejects.toMatchObject({ kind: 'network' })
   })
 
+  it('aktif işletmeyi doğrulanmış alan adıyla listeler ve taslak yanıtında reddeder', async () => {
+    const active = { ...installation({ ...draft, domain: 'salon.example.test' }), status: 'Active' }
+    transport(() => list([active]))
+    await expect(readInstallations(1, 10, signal)).resolves.toMatchObject({ items: [active] })
+    transport(() => Response.json(active, { status: 201 }))
+    await expect(createDraft({ ...draft, domain: active.domain })).rejects.toMatchObject({ kind: 'uncertain' })
+  })
+
   it('zaman aşımında otomatik POST tekrarlamaz ve aynı kodun diğer alanlarını ikinci sayfada doğrular', async () => {
     let candidate = installation()
     const fetch = transport((url, init) => {

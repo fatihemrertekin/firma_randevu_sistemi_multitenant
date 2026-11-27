@@ -24,7 +24,10 @@ public sealed class OperatorControlInventoryTests
     private const string Installations = "/api/control/installations";
     private const string Servers = "/api/control/servers";
     private const string IdentityDatabase = "operator_identity";
-    private const string InstanceId = "synthetic-operator";
+    private const string PlatformDatabase = "synthetic_platform";
+    private const string InstanceId = "synthetic-platform";
+    private const string RouterUser = "operator_control_router";
+    private const string RouterPassword = "Synthetic!Router123";
     private const string RuntimeUser = "operator_control_user";
     private const string RuntimePassword = "Synthetic!Inventory123";
     private const string Migrator = "operator_control_migrator";
@@ -156,10 +159,29 @@ public sealed class OperatorControlInventoryTests
         await ExecuteAsync(admin, """ALTER TABLE control."UnavailableHistory" RENAME TO "__EFMigrationsHistory" """);
         await ExpectReadinessAsync(client, HttpStatusCode.OK);
 
-        await ExecuteAsync(admin, """ALTER DATABASE operator_identity SET app.operator_identity = 'wrong-instance'""");
+        await ExecuteAsync(admin, """ALTER DATABASE synthetic_platform SET app.platform_instance = 'wrong-instance'""");
         await ExpectReadinessAsync(client, HttpStatusCode.ServiceUnavailable);
-        await ExecuteAsync(admin, $"""ALTER DATABASE operator_identity SET app.operator_identity = '{InstanceId}'""");
+        var forged = ControlSettings(env);
+        forged["ConnectionStrings:OperatorControl"] = new NpgsqlConnectionStringBuilder(ControlConnection(env))
+            { Options = "-c app.platform_instance=synthetic-platform" }.ConnectionString;
+        await using (var forgedApp = env.Factory(settings: forged))
+        using (var forgedClient = forgedApp.CreateClient())
+            await ExpectReadinessAsync(forgedClient, HttpStatusCode.ServiceUnavailable);
+        await ExecuteAsync(admin, $"""ALTER DATABASE synthetic_platform SET app.platform_instance = '{InstanceId}'""");
         await ExpectReadinessAsync(client, HttpStatusCode.OK);
+
+        var wrongRole = ControlSettings(env);
+        wrongRole["ConnectionStrings:OperatorControl"] = Connect(env, PlatformDatabase, RouterUser, RouterPassword).ConnectionString;
+        await using (var wrongRoleApp = env.Factory(settings: wrongRole))
+        using (var wrongRoleClient = wrongRoleApp.CreateClient())
+            await ExpectReadinessAsync(wrongRoleClient, HttpStatusCode.ServiceUnavailable);
+
+        var wrongTarget = ControlSettings(env);
+        wrongTarget["ConnectionStrings:OperatorControl"] = new NpgsqlConnectionStringBuilder(ControlConnection(env))
+            { Database = IdentityDatabase }.ConnectionString;
+        await using (var wrongTargetApp = env.Factory(settings: wrongTarget))
+        using (var wrongTargetClient = wrongTargetApp.CreateClient())
+            await ExpectReadinessAsync(wrongTargetClient, HttpStatusCode.ServiceUnavailable);
 
         await ExecuteAsync(admin, """DELETE FROM control."__EFMigrationsHistory" """);
         await ExpectReadinessAsync(client, HttpStatusCode.ServiceUnavailable);
@@ -202,10 +224,147 @@ public sealed class OperatorControlInventoryTests
         await ExpectReadinessAsync(client, HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task ExistingControlHistoryAndRowsSurviveThePlatformMigration()
+    {
+        await using var env = new OperatorTestEnvironment();
+        await env.StartAsync();
+        await using var admin = await PrepareScriptsAsync(env);
+        await using var app = env.Factory(settings: ControlSettings(env));
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<OperatorControlDb>();
+        var sql = db.GetService<IMigrator>().GenerateScript(toMigration: "20261123014844_InitialOperatorControl");
+        await ExecuteAsync(admin, "SET ROLE operator_control_owner; CREATE SCHEMA control;");
+        await ExecuteAsync(admin, sql);
+        await ExecuteAsync(admin, $"""
+            INSERT INTO control."Servers" VALUES ('{ServerId}', 'legacy-server', 'Legacy Server', 'uuid-01', 'fixture', false,
+                now(), now(), gen_random_uuid());
+            INSERT INTO control."Installations" VALUES ('{ServerId}', 'legacy-firm', 'Legacy Firm', '{ServerId}', 'legacy-firm.example.test',
+                'Draft', 'historical-target', now(), now(), gen_random_uuid());
+            INSERT INTO control."OperationAuditLogs" ("Id", "OperatorId", "InstallationId", "Operation", "Outcome", "OccurredAt", "CorrelationId")
+              VALUES (gen_random_uuid(), '{ServerId}', '{ServerId}', 'InstallationDraftCreated', 'Succeeded', now(), 'legacy-audit');
+            RESET ROLE;
+            """);
+        await InstallAsync(env);
+        Assert.Equal("20261123014844_InitialOperatorControl,20261127135741_PlatformRoutingInventory",
+            await ScalarAsync<string>(admin, """SELECT string_agg("MigrationId", ',' ORDER BY "MigrationId") FROM control."__EFMigrationsHistory" """));
+        Assert.Equal("historical-target", await ScalarAsync<string>(admin, """SELECT "SubscriptionTargetId" FROM control."Installations" """));
+        Assert.Equal(1L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."OperationAuditLogs" """));
+        Assert.Equal(0L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."RoutingTargets" """));
+    }
+
+    [Fact]
+    public async Task RoutingViewAndDatabaseGrantsIsolateOnlyVerifiedActiveDestinations()
+    {
+        await using var env = new OperatorTestEnvironment();
+        await env.StartAsync();
+        await using var admin = await PrepareScriptsAsync(env);
+        await InstallAsync(env);
+        await BootstrapServerAsync(env);
+        await ExecuteAsync(admin, "CREATE DATABASE synthetic_tenant_b");
+        await ExecuteAsync(admin, """
+            CREATE ROLE tenant_runtime_a LOGIN NOINHERIT PASSWORD 'Synthetic!TenantA123';
+            CREATE ROLE tenant_runtime_b LOGIN NOINHERIT PASSWORD 'Synthetic!TenantB123';
+            REVOKE CONNECT, TEMP ON DATABASE synthetic_tenant_b FROM PUBLIC;
+            GRANT CONNECT ON DATABASE p02_recovery TO tenant_runtime_a;
+            GRANT CONNECT ON DATABASE synthetic_tenant_b TO tenant_runtime_b;
+            """);
+
+        var tenantId = Guid.NewGuid();
+        await using var router = Connect(env, PlatformDatabase, RouterUser, RouterPassword);
+        await router.OpenAsync(Token);
+        const string read = """SELECT count(*) FROM control."RoutingTargets" """;
+        Assert.Equal(0L, await ScalarAsync<long>(router, read));
+        string Add(string code, string domain, string database, string status = "Active", bool verified = true, bool complete = true,
+            Guid? id = null) => $"""
+            INSERT INTO control."Installations" ("Id","Code","DisplayName","ServerId","Domain","Status","CreatedAt","UpdatedAt","Version",
+                "DatabaseName","RuntimeSecretReference","ObservedSchemaVersion","DomainVerified","RoutingRevision")
+            VALUES ('{id ?? Guid.NewGuid()}','{code}','Synthetic tenant','{ServerId}','{domain}','{status}',now(),now(),gen_random_uuid(),
+                '{database}',{(complete ? "'tenant-runtime'" : "NULL")},'20261120005532_StaffAppointmentMoveAudit',{verified},1)
+            """;
+        await ExecuteAsync(admin, Add("draft-tenant", "draft-tenant.example.test", "draft_target", "Draft"));
+        await ExecuteAsync(admin, Add("maintenance-tenant", "maintenance-tenant.example.test", "maintenance_target", "Maintenance"));
+        await ExecuteAsync(admin, Add("suspended-tenant", "suspended-tenant.example.test", "suspended_target", "Suspended"));
+        Assert.Equal(0L, await ScalarAsync<long>(router, read));
+        await using (var manager = Connect(env, PlatformDatabase, RuntimeUser, RuntimePassword))
+        {
+            await manager.OpenAsync(Token);
+            var unauthorizedActivation = Add("rogue", "rogue.example.test", "synthetic_tenant_b");
+            Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, (await Assert.ThrowsAsync<PostgresException>(() =>
+                ExecuteAsync(manager, unauthorizedActivation))).SqlState);
+        }
+        foreach (var rejected in new[]
+        {
+            Add("operator", "reserved.example.test", "bad_target"),
+            Add("reserved", "randevu.firmarandevu.com", "bad_target"),
+            Add("invalid-status", "invalid-status.example.test", "bad_target", "Invalid"),
+            Add("unverified", "unverified.example.test", "bad_target", verified: false),
+            Add("incomplete", "incomplete.example.test", "bad_target", complete: false)
+        })
+            Assert.Equal(PostgresErrorCodes.CheckViolation, (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(admin, rejected))).SqlState);
+
+        await ExecuteAsync(admin, Add("active-tenant", "active-tenant.example.test", "p02_recovery", id: tenantId));
+        Assert.Equal(1L, await ScalarAsync<long>(router, read));
+        Assert.Equal($"{tenantId}/active-tenant/active-tenant.example.test/fixture-postgres/p02_recovery/tenant-runtime/20261120005532_StaffAppointmentMoveAudit/1",
+            await ScalarAsync<string>(router, """
+                SELECT concat_ws('/', "TenantId", "Slug", "Domain", "PostgresEndpointReference", "DatabaseName",
+                    "RuntimeSecretReference", "ObservedSchemaVersion", "RoutingRevision") FROM control."RoutingTargets"
+                """));
+        foreach (var rejected in new[]
+        {
+            Add("active-tenant", "duplicate-slug.example.test", "duplicate_slug"),
+            Add("duplicate-domain", "active-tenant.example.test", "duplicate_domain"),
+            Add("duplicate-target", "duplicate-target.example.test", "p02_recovery")
+        })
+            Assert.Equal(PostgresErrorCodes.UniqueViolation, (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(admin, rejected))).SqlState);
+
+        var before = await ScalarAsync<Guid>(admin, $"""SELECT "Version" FROM control."Installations" WHERE "Id" = '{tenantId}' """);
+        var next = Guid.NewGuid();
+        var update = $"""
+            WITH changed AS (
+                UPDATE control."Installations" SET "Version" = '{next}', "RoutingRevision" = 0
+                WHERE "Id" = '{tenantId}' AND "Version" = '{before}' RETURNING "RoutingRevision")
+            SELECT COALESCE((SELECT "RoutingRevision" FROM changed), -1)
+            """;
+        Assert.Equal(2L, await ScalarAsync<long>(admin, update));
+        Assert.Equal(-1L, await ScalarAsync<long>(admin, update));
+        Assert.Equal(PostgresErrorCodes.CheckViolation, (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(admin,
+            $"""UPDATE control."Installations" SET "Id" = gen_random_uuid() WHERE "Id" = '{tenantId}' """))).SqlState);
+
+        foreach (var forbidden in new[]
+        {
+            """UPDATE control."Installations" SET "Status" = 'Draft'""",
+            """SELECT * FROM control."OperationAuditLogs" """,
+            """SELECT * FROM control."Servers" """,
+            """SELECT * FROM public."AspNetUsers" """,
+            "CREATE SCHEMA denied",
+            "CREATE TEMP TABLE denied(id integer)",
+            "CREATE ROLE denied LOGIN"
+        })
+            Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(router, forbidden))).SqlState);
+        Assert.False(await ScalarAsync<bool>(router,
+            """SELECT has_table_privilege('control."RoutingTargets"', 'INSERT,UPDATE,DELETE,TRUNCATE')"""));
+        Assert.Equal(PostgresErrorCodes.ObjectNotInPrerequisiteState, (await Assert.ThrowsAsync<PostgresException>(() =>
+            ExecuteAsync(router, """DELETE FROM control."RoutingTargets" """))).SqlState);
+
+        await AssertConnectDeniedAsync(env, IdentityDatabase, RouterUser, RouterPassword);
+        await AssertConnectDeniedAsync(env, "p02_recovery", RouterUser, RouterPassword);
+        await AssertConnectDeniedAsync(env, "synthetic_tenant_b", RouterUser, RouterPassword);
+        await AssertConnectDeniedAsync(env, "postgres", RouterUser, RouterPassword);
+        await AssertConnectDeniedAsync(env, "template1", RouterUser, RouterPassword);
+        await AssertConnectDeniedAsync(env, PlatformDatabase, "operator_identity_user", "Synthetic!Identity123");
+        await AssertConnectDeniedAsync(env, "p02_recovery", "operator_identity_user", "Synthetic!Identity123");
+        await AssertConnectDeniedAsync(env, PlatformDatabase, "tenant_runtime_a", "Synthetic!TenantA123");
+        await AssertConnectDeniedAsync(env, "synthetic_tenant_b", "tenant_runtime_a", "Synthetic!TenantA123");
+        await using var runtime = Connect(env, "p02_recovery", "tenant_runtime_a", "Synthetic!TenantA123");
+        await runtime.OpenAsync(Token);
+        Assert.Equal("p02_recovery", await ScalarAsync<string>(runtime, "SELECT current_database()"));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task SqlInstallAfterIdentityBootstrapIsRepeatableAndPreservesMfaAndRoleBoundaries(bool fresh)
+    public async Task SqlInstallOnSeparateDatabaseIsRepeatableAndPreservesMfaAndRoleBoundaries(bool fresh)
     {
         await using var env = new OperatorTestEnvironment();
         await env.StartAsync(bootstrapFromEmpty: fresh);
@@ -215,21 +374,17 @@ public sealed class OperatorControlInventoryTests
 
         var wrongTarget = await ScriptAsync(env, "install", "wrong-instance");
         Assert.NotEqual(0, wrongTarget.ExitCode);
-        Assert.Contains("Identity bootstrap", wrongTarget.Stderr);
+        Assert.Contains("Platform DB marker", wrongTarget.Stderr);
         Assert.False(await ScalarAsync<bool>(admin, "SELECT to_regnamespace('control') IS NOT NULL"));
-        await ExecuteAsync(admin, """CREATE DATABASE uninitialized_operator""");
-        var emptyConnection = new NpgsqlConnectionStringBuilder(env.Database.GetConnectionString()) { Database = "uninitialized_operator" };
-        await using (var empty = new NpgsqlConnection(emptyConnection.ConnectionString))
+        await using (var identityAdmin = Connect(env, IdentityDatabase))
         {
-            await empty.OpenAsync(Token);
-            await ExecuteAsync(empty, """
-                ALTER DATABASE uninitialized_operator SET app.operator_identity = 'synthetic-operator';
-                GRANT CONNECT, CREATE ON DATABASE uninitialized_operator TO operator_control_migrator
-                """);
-            var wrongOrder = await ScriptAsync(env, "install", database: "uninitialized_operator");
-            Assert.NotEqual(0, wrongOrder.ExitCode);
-            Assert.Contains("Identity bootstrap", wrongOrder.Stderr);
-            Assert.False(await ScalarAsync<bool>(empty, "SELECT to_regnamespace('control') IS NOT NULL"));
+            await identityAdmin.OpenAsync(Token);
+            await ExecuteAsync(identityAdmin, "GRANT CONNECT ON DATABASE operator_identity TO operator_control_migrator");
+            var wrongDatabase = await ScriptAsync(env, "install", database: IdentityDatabase);
+            Assert.NotEqual(0, wrongDatabase.ExitCode);
+            Assert.Contains("Platform DB marker", wrongDatabase.Stderr);
+            Assert.False(await ScalarAsync<bool>(identityAdmin, "SELECT to_regnamespace('control') IS NOT NULL"));
+            await ExecuteAsync(identityAdmin, "REVOKE CONNECT ON DATABASE operator_identity FROM operator_control_migrator");
         }
         await InstallAsync(env);
         await InstallAsync(env);
@@ -237,7 +392,7 @@ public sealed class OperatorControlInventoryTests
         var serverVersion = await ScalarAsync<Guid>(admin, """SELECT "Version" FROM control."Servers" """);
         await BootstrapServerAsync(env);
         Assert.Equal(serverVersion, await ScalarAsync<Guid>(admin, """SELECT "Version" FROM control."Servers" """));
-        Assert.Equal(1L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."__EFMigrationsHistory" """));
+        Assert.Equal(2L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."__EFMigrationsHistory" """));
         Assert.NotEqual(0, (await ServerScriptAsync(env, Guid.NewGuid())).ExitCode);
         Assert.Equal(1L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."Servers" """));
         Assert.Equal(before, await IdentitySnapshotAsync(env));
@@ -265,8 +420,8 @@ public sealed class OperatorControlInventoryTests
         }
         await using var identity = new NpgsqlConnection(env.IdentityConnection);
         await identity.OpenAsync(Token);
-        var denied = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(identity, """SELECT * FROM control."Installations" """));
-        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, denied.SqlState);
+        Assert.False(await ScalarAsync<bool>(identity, "SELECT to_regnamespace('control') IS NOT NULL"));
+        await AssertConnectDeniedAsync(env, PlatformDatabase, "operator_identity_user", "Synthetic!Identity123");
 
         await using var controlApp = env.Factory(settings: ControlSettings(env));
         using var scope = controlApp.Services.CreateScope();
@@ -375,7 +530,7 @@ public sealed class OperatorControlInventoryTests
             await ExpectGetAsync(offlineFirm, "/api/subscription", HttpStatusCode.ServiceUnavailable);
         }
 
-        await ExecuteAsync(admin, """ALTER DATABASE operator_identity SET app.operator_identity = 'wrong-target'""");
+        await ExecuteAsync(admin, """ALTER DATABASE synthetic_platform SET app.platform_instance = 'wrong-target'""");
         await ExpectGetAsync(client, Installations, HttpStatusCode.ServiceUnavailable);
     }
 
@@ -385,24 +540,48 @@ public sealed class OperatorControlInventoryTests
 
     private static string SqlFile(string name) => Path.Combine(RepoRoot(), "deploy", "operator-control", name + ".sql");
     private static string ControlConnection(OperatorTestEnvironment env) => new NpgsqlConnectionStringBuilder(env.IdentityConnection)
-    { Username = RuntimeUser, Password = RuntimePassword }.ConnectionString;
+    { Database = PlatformDatabase, Username = RuntimeUser, Password = RuntimePassword }.ConnectionString;
 
     private static Dictionary<string, string?> ControlSettings(OperatorTestEnvironment env) =>
-        new() { ["ConnectionStrings:OperatorControl"] = ControlConnection(env) };
+        new() { ["ConnectionStrings:OperatorControl"] = ControlConnection(env), ["Operator:PlatformInstanceId"] = InstanceId };
 
     private static async Task<NpgsqlConnection> PrepareScriptsAsync(OperatorTestEnvironment env)
     {
         foreach (var script in new[] { "check-target", "install", "migrations", "bootstrap-server" })
             await env.Database.CopyAsync(new FileInfo(SqlFile(script)), "/tmp/", ct: Token);
-        var admin = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(env.Database.GetConnectionString()) { Database = IdentityDatabase }.ConnectionString);
-        await admin.OpenAsync(Token);
-        await ExecuteAsync(admin, $"""
+        await using var cluster = Connect(env, "postgres");
+        await cluster.OpenAsync(Token);
+        await ExecuteAsync(cluster, $"""
+            CREATE ROLE operator_control_owner NOLOGIN NOINHERIT;
             CREATE ROLE {Migrator} LOGIN NOINHERIT;
+            GRANT operator_control_owner TO {Migrator} WITH INHERIT FALSE, SET TRUE;
             CREATE ROLE {RuntimeUser} LOGIN NOINHERIT PASSWORD '{RuntimePassword}';
-            GRANT CONNECT, CREATE ON DATABASE {IdentityDatabase} TO {Migrator};
-            GRANT CONNECT ON DATABASE {IdentityDatabase} TO {RuntimeUser}
+            CREATE ROLE {RouterUser} LOGIN NOINHERIT PASSWORD '{RouterPassword}';
             """);
+        await ExecuteAsync(cluster, $"CREATE DATABASE {PlatformDatabase} OWNER operator_control_owner TEMPLATE template0");
+        await ExecuteAsync(cluster, $"""
+            ALTER DATABASE {PlatformDatabase} SET app.platform_instance = '{InstanceId}';
+            REVOKE ALL ON DATABASE {PlatformDatabase} FROM PUBLIC;
+            GRANT CONNECT ON DATABASE {PlatformDatabase} TO {Migrator}, {RuntimeUser}, {RouterUser};
+            REVOKE CONNECT, TEMP ON DATABASE operator_identity, p02_recovery, postgres, template1 FROM PUBLIC;
+            """);
+        var admin = Connect(env, PlatformDatabase);
+        await admin.OpenAsync(Token);
         return admin;
+    }
+
+    private static NpgsqlConnection Connect(OperatorTestEnvironment env, string database, string? user = null, string? password = null)
+    {
+        var settings = new NpgsqlConnectionStringBuilder(env.Database.GetConnectionString()) { Database = database };
+        if (user is not null) { settings.Username = user; settings.Password = password; }
+        return new NpgsqlConnection(settings.ConnectionString);
+    }
+
+    private static async Task AssertConnectDeniedAsync(OperatorTestEnvironment env, string database, string user, string password)
+    {
+        await using var connection = Connect(env, database, user, password);
+        var denied = await Assert.ThrowsAsync<PostgresException>(() => connection.OpenAsync(Token));
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, denied.SqlState);
     }
 
     private static async Task RejectOwnerCookieAsync(OperatorTestEnvironment env, HttpClient control)
@@ -422,7 +601,7 @@ public sealed class OperatorControlInventoryTests
     }
 
     private static Task<DotNet.Testcontainers.Containers.ExecResult> ScriptAsync(OperatorTestEnvironment env, string name,
-        string instance = InstanceId, string database = IdentityDatabase, params string[] variables)
+        string instance = InstanceId, string database = PlatformDatabase, params string[] variables)
     {
         var arguments = new List<string> { "psql", "-X", "-q", "-U", Migrator, "-d", database, "-v", $"database_name={database}", "-v", $"instance_id={instance}" };
         foreach (var variable in variables)
@@ -441,8 +620,9 @@ public sealed class OperatorControlInventoryTests
     }
 
     private static Task<DotNet.Testcontainers.Containers.ExecResult> ServerScriptAsync(OperatorTestEnvironment env, Guid id) =>
-        ScriptAsync(env, "bootstrap-server", InstanceId, IdentityDatabase, $"server_id={id}", "code= Synthetic-Server ",
-            "display_name=Sentetik Sunucu", "coolify_server_uuid=fixture-server-01", "management_reference=fixture");
+        ScriptAsync(env, "bootstrap-server", InstanceId, PlatformDatabase, $"server_id={id}", "code= Synthetic-Server ",
+            "display_name=Sentetik Sunucu", "coolify_server_uuid=fixture-server-01", "management_reference=fixture",
+            "postgres_endpoint_reference=fixture-postgres");
 
     private static async Task BootstrapServerAsync(OperatorTestEnvironment env)
     {

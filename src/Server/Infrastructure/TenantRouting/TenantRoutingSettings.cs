@@ -31,6 +31,14 @@ internal sealed class TenantEndpoint
 {
     public required int LoopbackPort { get; init; }
     public required string ServerAddress { get; init; }
+    private (int Maximum, int IdleSeconds)? BenchmarkPool { get; init; }
+
+    internal TenantEndpoint WithBenchmarkPool(bool variantB) => new()
+    {
+        LoopbackPort = LoopbackPort,
+        ServerAddress = ServerAddress,
+        BenchmarkPool = variantB ? (4, 60) : (2, 30)
+    };
 
     internal NpgsqlConnection Openable(string database, string role, string password)
     {
@@ -46,6 +54,16 @@ internal sealed class TenantEndpoint
             SslMode = SslMode.Disable, Pooling = false, Timeout = 3, CommandTimeout = 5, IncludeErrorDetail = false,
             ApplicationName = "firma-randevu-mt04a"
         };
+        // Only the in-process benchmark can opt in. The local routing profile cannot set these values.
+        if (BenchmarkPool is { } pool)
+        {
+            settings.Pooling = true;
+            settings.MinPoolSize = 0;
+            settings.MaxPoolSize = pool.Maximum;
+            settings.ConnectionIdleLifetime = pool.IdleSeconds;
+            settings.ConnectionPruningInterval = 10;
+            settings.NoResetOnClose = false;
+        }
         settings["GSS Encryption Mode"] = "Disable";
         return new NpgsqlConnection(settings.ConnectionString);
     }

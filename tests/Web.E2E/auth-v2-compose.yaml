@@ -22,6 +22,9 @@ services:
       HTTP_PROXY: http://127.0.0.1:1
       HTTPS_PROXY: http://127.0.0.1:1
       NO_PROXY: localhost,127.0.0.1
+      http_proxy: http://127.0.0.1:1
+      https_proxy: http://127.0.0.1:1
+      no_proxy: localhost,127.0.0.1
       ConnectionStrings__AppDatabase: Host=db;Database=auth_design;Username=app_user;Password=Synthetic!App123;GSS Encryption Mode=Disable;Timeout=3
       Auth__InstanceId: firma-randevu-mt-auth-v2-test
       Auth__KeysDirectory: /app/keys

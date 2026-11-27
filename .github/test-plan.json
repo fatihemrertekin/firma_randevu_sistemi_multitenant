@@ -33,9 +33,11 @@
     "tests/Deployment/verify_readiness.py",
     "tests/Deployment/verify_recovery.py",
     "tests/Deployment/verify_update.py",
+    "tests/Server.Tests/Invoke-MtBackendTests.ps1",
     "tests/Server.Tests/OwnerMfaTests.cs",
     "tests/Server.Tests/OwnerSessionTests.cs",
     "tests/Server.Tests/Support/IdentityTestEnvironment.cs",
+    "tests/Server.Tests/Support/OperatorTestEnvironment.cs",
     "tests/Web.E2E/Initialize-AuthV2.ps1",
     "tests/Web.E2E/README.md",
     "tests/Web.E2E/access-v2-edges.cjs",
@@ -70,7 +72,8 @@
     "tests/Web.E2E/sidebar-brand.cjs",
     "tests/Web.E2E/subscriptions-audit-v2-edges.cjs",
     "tests/Web.E2E/subscriptions-audit-v2-fixture.cjs",
-    "tests/Web.E2E/subscriptions-audit-v2.cjs"
+    "tests/Web.E2E/subscriptions-audit-v2.cjs",
+    "tests/Web.E2E/whatsapp-reminders.cjs"
   ],
   "reason": "MT Compose sahipliği, loopback ve veritabanı kimliği sınırları normal uygulama, operatör, migration ve E2E giriş noktalarını etkiler. Kimlik/çerez, PostgreSQL, izinli dış sağlayıcı davranışı ve rezervasyon senaryoları ilgili çağıranları kapsar.",
   "web": [
@@ -86,7 +89,9 @@
     "Server.Tests.PublicBookingTests",
     "Server.Tests.SmsFreeBookingBrowserTests",
     "Server.Tests.OperatorCoolifyReadTests",
-    "Server.Tests.SubscriptionOperatorTests"
+    "Server.Tests.OperatorRecoveryTests",
+    "Server.Tests.SubscriptionOperatorTests",
+    "Server.Tests.WhatsAppReminderTests"
   ],
   "compose": true
 }

@@ -14,6 +14,17 @@ PASSWORDS = dict.fromkeys((
 
 def config(path):
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("COMPOSE_")}
+    env.update({
+        "HTTP_PROXY": "http://inherited.example.test:3128",
+        "http_proxy": "http://inherited.example.test:3128",
+        "HTTPS_PROXY": "http://inherited.example.test:3128",
+        "https_proxy": "http://inherited.example.test:3128",
+        "NO_PROXY": "*",
+        "no_proxy": "*",
+        "IdentityEmail__Mode": "Smtp",
+        "WhatsApp__Enabled": "true",
+        "ConnectionStrings__OperatorControl": "Host=inherited.example.test",
+    })
     result = subprocess.run(
         ["docker", "compose", "--env-file", os.devnull, "-f", path, "config", "--format", "json"],
         cwd=ROOT, env={**env, **PASSWORDS}, capture_output=True, text=True, check=True, timeout=20,
@@ -39,7 +50,7 @@ class MtComposeTests(unittest.TestCase):
                 self.assertEqual(app["environment"]["IdentityEmail__Mode"], "Local")
                 self.assertEqual(app["environment"]["WhatsApp__Enabled"], "false")
                 self.assertEqual(app["environment"]["WhatsApp__DispatchEnabled"], "false")
-                self.assertEqual(app["environment"]["HTTPS_PROXY"], "http://127.0.0.1:1")
+                self.assert_proxy_isolation(app["environment"])
                 self.assertEqual([(p["host_ip"], p["published"], p["target"]) for p in app["ports"]],
                                  [("127.0.0.1", port, 8080)])
                 for volume in model["volumes"].values():
@@ -65,7 +76,13 @@ class MtComposeTests(unittest.TestCase):
         self.assertIn("Host=identity-db;Port=5432;Database=firma_randevu_mt_operator;",
                       operator["environment"]["ConnectionStrings__OperatorIdentity"])
         self.assertEqual(operator["environment"]["ConnectionStrings__OperatorControl"], "")
+        self.assert_proxy_isolation(operator["environment"])
 
+    def assert_proxy_isolation(self, environment):
+        for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+            self.assertEqual(environment[name], "http://127.0.0.1:1")
+        for name in ("NO_PROXY", "no_proxy"):
+            self.assertEqual(environment[name], "localhost,127.0.0.1")
 
     def test_production_release_cli_rejects_before_any_remote_operation(self):
         import sys

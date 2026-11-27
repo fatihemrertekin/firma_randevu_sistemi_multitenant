@@ -108,7 +108,7 @@ Yerel Compose ağları MT’ye özeldir ve IP masquerade kapalıdır. Windows’
 ./deploy/Invoke-MtCompose.ps1 -Stack Local -Operation Down
 ```
 
-Testcontainers geçici PostgreSQL portları loopback’e bağlanır. Fixture’lar konteyneri doğrudan kapatır; zorla kesilen testte yalnız bu koşunun MT etiketli kaynakları incelenir.
+Testcontainers geçici PostgreSQL portları loopback’e bağlanır. Yerel backend koşuları için derleme sonrası `./tests/Server.Tests/Invoke-MtBackendTests.ps1` kullanın. Komut, test süreci kesilse veya hata döndürse bile yalnız kendi koşu kimliğini taşıyan geçici konteynerleri temizler.
 
 Docker/Compose ortam override'ları, kaynak kurulumun sırları ve harici ağları kullanılamaz. Yerel ağda SMTP ve WhatsApp sağlayıcıları kapalıdır. Auth E2E yerel dosyaya posta yakalar. Doğrudan .NET launch profili çevrimdışı ve geçici loopback portundadır. Canlıya çıkış taslakları yerel kurulum komutu değildir.
 

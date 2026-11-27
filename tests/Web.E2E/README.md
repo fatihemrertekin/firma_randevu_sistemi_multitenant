@@ -42,7 +42,7 @@ Depo kökünde `node tests/Web.E2E/appointments.cjs` çalıştırılır; öncesi
 
 ## Mevcut gezinme kabulü
 
-Bu test yalnız `http://127.0.0.1:9092` üzerinde ayrı, geçici kurulum içindir. Ana uygulamadaki hesap veya veriler kullanılmaz. Test; mevcut şeması uygulanmış boş PostgreSQL, Local e-posta modu, henüz MFA kurulmamış `owner@example.test` / `Synthetic!Owner123` sentetik Owner hesabı ve Chrome gerektirir. Aynı ortama ikinci kez çalıştırmadan önce yalnız test kurulumu yeniden hazırlanır. Üretim parolaları bu dosyaya veya test ortamına girilmez.
+Bu test yalnız `http://127.0.0.1:9104` üzerinde `Initialize-AuthV2.ps1` ile hazırlanan ayrı, geçici MT Auth kurulumunu kullanır. Ana uygulamadaki hesap veya veriler kullanılmaz. Test; mevcut şeması uygulanmış boş PostgreSQL, Local e-posta modu, henüz MFA kurulmamış `owner@example.test` / `Synthetic!Owner123` sentetik Owner hesabı ve Chrome gerektirir. Aynı ortama ikinci kez çalıştırmadan önce yalnız test kurulumu yeniden hazırlanır. Üretim parolaları bu dosyaya veya test ortamına girilmez.
 
 Depo kökünden Windows PowerShell:
 
@@ -60,7 +60,7 @@ T04 hizmet/buton kabulü için aynı boş sentetik ortamda depo kökünden `$env
 
 06.10.2026 mevcut yüzey düzeltmeleri için `$env:T04_TEST='true'; $env:MENU_TEST='true'; node tests/Web.E2E/navigation.cjs` kullanılır. Rapor `.local/menu-login/browser/` içindedir. Seçili grubun tekrar tıklama/Enter ile açılıp kapanması, sağ üst ikon ve mobil odak dönüşü ek olarak doğrulanır. İlk girişte eski buton ölçüleri kullanılır; diğer ekranlarda T04 ortak stili korunur.
 
-Sade menü/sayfalama kabulü için boş .local/minimal-navigation/compose.yaml test kurulumu hazırlandıktan sonra depo kökünden $env:MINIMAL_TEST='true'; $env:MENU_TEST='true'; $env:T04_TEST='true'; node tests/Web.E2E/navigation.cjs çalıştırılır. Bu kip 21 hizmeti API üzerinden, 12 ek sentetik Staff hesabını yalnız test DB'sinde hazırlayıp beş sayfalama yüzeyi, boyut/ilk/son/F5/geçmiş, geçersiz son sayfa, hizmet taslağı/kayıt/liste dönüşü, dar menü/Escape/etiket ve dört genişliği doğrular. SQL hazırlığı gerçek veri veya ana kurulum kullanmaz; API yanıtı taklit edilmez. Yeni menü/sayfalama metni 500/600/700 ağırlıklarıyla T04 işlem butonlarından ayrıdır. Rapor/görüntüler .local/minimal-navigation/browser/ içindedir.
+Sade menü/sayfalama kabulü için ayrı MT Auth fixture boş olarak hazırlandıktan sonra depo kökünden $env:MINIMAL_TEST='true'; $env:MENU_TEST='true'; $env:T04_TEST='true'; node tests/Web.E2E/navigation.cjs çalıştırılır. Bu kip 21 hizmeti API üzerinden, 12 ek sentetik Staff hesabını yalnız test DB'sinde hazırlayıp beş sayfalama yüzeyi, boyut/ilk/son/F5/geçmiş, geçersiz son sayfa, hizmet taslağı/kayıt/liste dönüşü, dar menü/Escape/etiket ve dört genişliği doğrular. SQL hazırlığı gerçek veri veya ana kurulum kullanmaz; API yanıtı taklit edilmez. Yeni menü/sayfalama metni 500/600/700 ağırlıklarıyla T04 işlem butonlarından ayrıdır. Rapor/görüntüler .local/minimal-navigation/browser/ içindedir.
 
 ## V2 Faz 2 — Hizmetler
 

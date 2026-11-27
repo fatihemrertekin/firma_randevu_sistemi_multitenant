@@ -35,6 +35,9 @@ services:
       HTTP_PROXY: http://127.0.0.1:1
       HTTPS_PROXY: http://127.0.0.1:1
       NO_PROXY: localhost,127.0.0.1
+      http_proxy: http://127.0.0.1:1
+      https_proxy: http://127.0.0.1:1
+      no_proxy: localhost,127.0.0.1
       AllowedHosts: "localhost;127.0.0.1"
       Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
       ConnectionStrings__AppDatabase: Host=db;Port=5432;Database=firma_randevu_mt;Username=app_user;Password=${MT_APP_DB_PASSWORD:?Run Initialize-LocalEnv.ps1};GSS Encryption Mode=Disable;Timeout=3

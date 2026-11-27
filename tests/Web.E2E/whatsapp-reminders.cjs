@@ -3,7 +3,7 @@ const fs=require('node:fs/promises'),path=require('node:path'),assert=require('n
 async function run(){
  const origin=process.env.WHATSAPP_TEST_ORIGIN;
  assert.ok(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin),'Only loopback synthetic host is allowed');
- const out=path.resolve('docs/ui-redesign/previews/whatsapp-reminders/real'); await fs.mkdir(out,{recursive:true});
+ const out=path.resolve('.local/whatsapp-acceptance/browser'); await fs.mkdir(out,{recursive:true});
  const browser=await chromium.launch({channel:'chrome',headless:true});
  const checks=[],external=[]; let page;
  try{

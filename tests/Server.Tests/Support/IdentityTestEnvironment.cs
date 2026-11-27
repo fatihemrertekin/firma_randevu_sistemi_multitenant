@@ -24,7 +24,10 @@ internal static class IdentityTestEnvironment
             .Any(name => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name))))
             throw new InvalidOperationException("Docker endpoint overrides are forbidden in MT tests.");
         var endpoint = OperatingSystem.IsWindows() ? "npipe://./pipe/dockerDesktopLinuxEngine" : "unix:///var/run/docker.sock";
-        return new PostgreSqlBuilder("firma-randevu-mt-postgres:18.6-trixie")
+        var run = Environment.GetEnvironmentVariable("FIRMA_MT_TEST_RUN");
+        if (run is not null && !Guid.TryParseExact(run, "N", out _))
+            throw new InvalidOperationException("Invalid MT test run identity.");
+        var builder = new PostgreSqlBuilder("firma-randevu-mt-postgres:18.6-trixie")
             .WithDockerEndpoint(endpoint)
             .WithImagePullPolicy(_ => false)
             .WithCleanUp(false)
@@ -38,6 +41,7 @@ internal static class IdentityTestEnvironment
                 foreach (var binding in bindings)
                     binding.HostIP = "127.0.0.1";
             });
+        return run is null ? builder : builder.WithLabel("tr.firmarandevu.test-run", run);
     }
 
     internal static PostgreSqlContainer RecoveryDatabase() => MtPostgres()

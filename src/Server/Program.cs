@@ -12,6 +12,15 @@ using Server.Features.WhatsApp;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddTrustedReverseProxy();
+if (TenantRoutingHost.SelectSynthetic(builder, args))
+{
+    TenantRoutingHost.Add(builder, TenantRoutingHost.LoadLocal(builder.Environment.ContentRootPath));
+    var synthetic = builder.Build();
+    TenantRoutingHost.Map(synthetic);
+    await synthetic.RunAsync();
+    return;
+}
+
 builder.Services.AddDbContext<AppDbContext>((services, options) =>
     options.UseNpgsql(services.GetRequiredService<IConfiguration>()
         .GetConnectionString("AppDatabase")));

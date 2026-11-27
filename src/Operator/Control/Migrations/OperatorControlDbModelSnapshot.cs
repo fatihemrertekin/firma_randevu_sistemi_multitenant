@@ -120,6 +120,13 @@ namespace Operator.Control.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<string>("RoutingMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Domain");
+
                     b.Property<long>("RoutingRevision")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
@@ -167,7 +174,7 @@ namespace Operator.Control.Migrations
 
                     b.ToTable("Installations", "control", t =>
                         {
-                            t.HasCheckConstraint("CK_Installations_ActiveRoute", "\"Status\" <> 'Active' OR (\"Domain\" IS NOT NULL AND \"DomainVerified\" AND \"DatabaseName\" IS NOT NULL\n    AND \"RuntimeSecretReference\" IS NOT NULL AND \"ObservedSchemaVersion\" IS NOT NULL AND \"RoutingRevision\" > 0)");
+                            t.HasCheckConstraint("CK_Installations_ActiveRoute", "\"Status\" <> 'Active' OR (\"DatabaseName\" IS NOT NULL AND \"RuntimeSecretReference\" IS NOT NULL\n    AND \"ObservedSchemaVersion\" IS NOT NULL AND \"RoutingRevision\" > 0\n    AND (\"RoutingMode\" = 'CentralPath' OR (\"Domain\" IS NOT NULL AND \"DomainVerified\")))");
 
                             t.HasCheckConstraint("CK_Installations_Code", "\"Code\" COLLATE \"C\" ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'");
 
@@ -176,6 +183,8 @@ namespace Operator.Control.Migrations
                             t.HasCheckConstraint("CK_Installations_Name", "btrim(\"DisplayName\") <> ''");
 
                             t.HasCheckConstraint("CK_Installations_ReservedRoute", "\"Code\" NOT IN ('admin','api','localhost','operator','randevu','www') AND (\"Domain\" IS NULL OR\n    (\"Domain\" NOT IN ('firmarandevu.com','firma.test') AND split_part(\"Domain\", '.', 1) NOT IN ('admin','api','localhost','operator','randevu','www')))");
+
+                            t.HasCheckConstraint("CK_Installations_RoutingMode", "\"RoutingMode\" = 'Domain' OR (\"RoutingMode\" = 'CentralPath' AND \"Code\" NOT IN ('admin','api','assets','giris','health','isletme','localhost','operator','panel','randevu','www','favicon','robots','sitemap','hatirlatma','yonetim'))");
 
                             t.HasCheckConstraint("CK_Installations_RoutingValues", "\"RoutingRevision\" >= 0 AND\n(\"DatabaseName\" IS NULL OR (\"DatabaseName\" COLLATE \"C\" ~ '^[a-z][a-z0-9_]{0,62}$'\n    AND \"DatabaseName\" NOT IN ('postgres','template0','template1'))) AND\n(\"RuntimeSecretReference\" IS NULL OR \"RuntimeSecretReference\" COLLATE \"C\" ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$') AND\n(\"ObservedSchemaVersion\" IS NULL OR \"ObservedSchemaVersion\" COLLATE \"C\" ~ '^[0-9]{14}_[A-Za-z0-9_]+$')");
 

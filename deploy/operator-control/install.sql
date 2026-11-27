@@ -36,7 +36,8 @@ BEGIN
     IF (
         SELECT array_agg("MigrationId"::text ORDER BY "MigrationId")
         FROM control."__EFMigrationsHistory"
-    ) IS DISTINCT FROM ARRAY['20261123014844_InitialOperatorControl','20261127135741_PlatformRoutingInventory'] THEN
+    ) IS DISTINCT FROM ARRAY['20261123014844_InitialOperatorControl','20261127135741_PlatformRoutingInventory',
+                             '20261127161141_CentralTenantRoutes'] THEN
         RAISE EXCEPTION 'Control migration geçmişi beklenen sürümle uyuşmuyor.';
     END IF;
 END
@@ -46,7 +47,7 @@ CREATE OR REPLACE FUNCTION control.require_operator_draft() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog AS $draft$
 BEGIN
     IF current_user = 'operator_control_user' AND (
-        NEW."Status" <> 'Draft' OR NEW."DomainVerified" OR NEW."RoutingRevision" <> 0 OR
+        NEW."Status" <> 'Draft' OR NEW."RoutingMode" <> 'Domain' OR NEW."DomainVerified" OR NEW."RoutingRevision" <> 0 OR
         NEW."DatabaseName" IS NOT NULL OR NEW."RuntimeSecretReference" IS NOT NULL OR
         NEW."ObservedSchemaVersion" IS NOT NULL
     ) THEN
@@ -69,5 +70,6 @@ GRANT SELECT ON control."Servers" TO operator_control_user;
 GRANT SELECT, INSERT ON control."Installations" TO operator_control_user;
 GRANT INSERT ON control."OperationAuditLogs" TO operator_control_user;
 GRANT SELECT ("MigrationId") ON control."__EFMigrationsHistory" TO operator_control_user;
+GRANT SELECT ("MigrationId") ON control."__EFMigrationsHistory" TO operator_control_router;
 GRANT SELECT ON control."RoutingTargets" TO operator_control_router;
 COMMIT;

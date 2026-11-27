@@ -318,3 +318,55 @@ BEGIN
     VALUES ('20261127135741_PlatformRoutingInventory', '10.0.12');
     END IF;
 END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127161141_CentralTenantRoutes') THEN
+    ALTER TABLE control."Installations" DROP CONSTRAINT "CK_Installations_ActiveRoute";
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127161141_CentralTenantRoutes') THEN
+    ALTER TABLE control."Installations" ADD "RoutingMode" character varying(16) NOT NULL DEFAULT 'Domain';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127161141_CentralTenantRoutes') THEN
+    ALTER TABLE control."Installations" ADD CONSTRAINT "CK_Installations_ActiveRoute" CHECK ("Status" <> 'Active' OR ("DatabaseName" IS NOT NULL AND "RuntimeSecretReference" IS NOT NULL
+        AND "ObservedSchemaVersion" IS NOT NULL AND "RoutingRevision" > 0
+        AND ("RoutingMode" = 'CentralPath' OR ("Domain" IS NOT NULL AND "DomainVerified"))));
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127161141_CentralTenantRoutes') THEN
+    ALTER TABLE control."Installations" ADD CONSTRAINT "CK_Installations_RoutingMode" CHECK ("RoutingMode" = 'Domain' OR ("RoutingMode" = 'CentralPath' AND "Code" NOT IN ('admin','api','assets','giris','health','isletme','localhost','operator','panel','randevu','www','favicon','robots','sitemap','hatirlatma','yonetim')));
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127161141_CentralTenantRoutes') THEN
+    CREATE OR REPLACE VIEW control."RoutingTargets" WITH (security_barrier = true) AS
+    SELECT i."Id" AS "TenantId", i."Code" AS "Slug", i."DisplayName", i."Domain", i."ServerId",
+        s."PostgresEndpointReference", i."DatabaseName", i."RuntimeSecretReference",
+        i."ObservedSchemaVersion", i."RoutingRevision"
+    FROM control."Installations" i
+    JOIN control."Servers" s ON s."Id" = i."ServerId"
+    WHERE i."Status" = 'Active' AND i."RoutingMode" = 'CentralPath'
+        AND s."PostgresEndpointReference" IS NOT NULL AND i."DatabaseName" <> current_database();
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127161141_CentralTenantRoutes') THEN
+    INSERT INTO control."__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261127161141_CentralTenantRoutes', '10.0.12');
+    END IF;
+END $EF$;

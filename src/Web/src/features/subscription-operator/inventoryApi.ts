@@ -5,7 +5,7 @@ type RecordDto = { id: string; code: string; displayName: string; version: strin
 export type Server = RecordDto & { coolifyServerUuid: string | null; enabledForProvisioning: boolean }
 export type DraftInput = { code: string; displayName: string; serverId: string; domain: string | null; subscriptionTargetId: string | null }
 const installationStatuses = ['Draft', 'Provisioning', 'ReadyForActivation', 'Active', 'Maintenance', 'Suspended', 'Archived', 'Failed'] as const
-export type Installation = RecordDto & DraftInput & { status: typeof installationStatuses[number] }
+export type Installation = RecordDto & DraftInput & { status: typeof installationStatuses[number]; routingMode?: 'Domain' | 'CentralPath' }
 export type InventoryPage<T> = { page: number; pageSize: number; hasMore: boolean; items: T[] }
 export type DraftField = keyof DraftInput
 
@@ -37,7 +37,8 @@ const isServer = (value: unknown): value is Server => base(value) &&
   typeof value.enabledForProvisioning === 'boolean'
 const isInstallation = (value: unknown): value is Installation => base(value) && installationStatuses.some(status => status === value.status) &&
   matches(value.serverId, uuid) && (value.domain === null || text(value.domain, 253) && domainPattern.test(value.domain)) &&
-  (value.status !== 'Active' || value.domain !== null) &&
+  (value.routingMode === undefined || value.routingMode === 'Domain' || value.routingMode === 'CentralPath') &&
+  (value.status !== 'Active' || value.domain !== null || value.routingMode === 'CentralPath') &&
   (value.subscriptionTargetId === null || matches(value.subscriptionTargetId, targetPattern))
 const isTarget = (value: unknown): value is CatalogItem => object(value) && matches(value.id, targetPattern) && text(value.name, 160)
 
@@ -149,7 +150,7 @@ export async function createDraft(input: DraftInput) {
   if ([400, 401, 403, 404, 409, 429].includes(response.status)) throw await responseError(response)
   if (response.status !== 201) throw new InventoryError('uncertain')
   const value: unknown = await response.json().catch(() => null)
-  if (!isInstallation(value) || value.status !== 'Draft' || !sameDraft(value, input)) throw new InventoryError('uncertain')
+  if (!isInstallation(value) || value.status !== 'Draft' || value.routingMode === 'CentralPath' || !sameDraft(value, input)) throw new InventoryError('uncertain')
   return value
 }
 

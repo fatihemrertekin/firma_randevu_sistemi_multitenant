@@ -1,6 +1,8 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**MT03 — platform veritabanı, yerel doğrulama.** Mevcut operatör envanteri ayrı `firma_randevu_mt_platform` DB'sinde. Mevcut PostgreSQL ve Operatör Identity konteynerleri korundu. İki kontrol migration'ı ve dar routing ACL doğrulandı. `9080` ve `9092` readiness HTTP 200. MT04A için MT03 PR incelemesi ve ayrı onay gerekir. [ADR-019](adr/019-multitenant-platform-database.md) · [MT00 başlangıcı](MULTITENANT-BASELINE.md)
+**MT04A — merkezi tenant yönlendirmesi.** Sabit panel/rezervasyon hostları ve slug üzerinden iki sentetik tenant için aynı bağlantıda kalıcı DB kimliği, rol ve EF geçmişi doğrulanır. `9080` single-tenant, sentetik kabul TestServer kapsamındadır. Kimlik ve ürün erişimi için MT04B ve ilgili MT05 onayları gerekir. [ADR-019](adr/019-multitenant-platform-database.md) · [Sentetik kabul adımları](../README.md#mt04a-sentetik-yönlendirme-kabulü)
+
+**MT03 — yerel PoC kabulü.** Ayrı platform DB ve Operatör Identity sınırı korundu. [MT03 birleştirmesi](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/2) · [MT00 başlangıcı](MULTITENANT-BASELINE.md)
 
 **MT01 — yerel PoC için koşullu kabul.** Yerel ortam izolasyonu, eşzamanlı çalışma, veritabanı ve oturum ayrımı ile Docker kaynaklarının korunması kabul edildi. [PR #1 ve kabul kanıtı](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/1)
 

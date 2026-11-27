@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Server.Infrastructure;
 
 namespace SubscriptionOperator.Control;
 
@@ -8,7 +9,7 @@ public sealed class OperatorControlDb(DbContextOptions<OperatorControlDb> option
     internal const string History = "__EFMigrationsHistory";
     internal const string RuntimeRole = "operator_control_user";
     internal const string PlatformMarker = "app.platform_instance";
-    internal const string CodePattern = "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$";
+    internal const string CodePattern = TenantSlug.Pattern;
     internal const string DomainPattern = @"^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]([a-z0-9-]{0,61}[a-z0-9])?)$";
     internal const string InstallationCodeIndex = "UX_Installations_Code";
     internal const string InstallationDomainIndex = "UX_Installations_Domain";
@@ -107,8 +108,12 @@ public sealed class OperatorControlDb(DbContextOptions<OperatorControlDb> option
                 ("ObservedSchemaVersion" IS NULL OR "ObservedSchemaVersion" COLLATE "C" ~ '^[0-9]{14}_[A-Za-z0-9_]+$')
                 """);
             table.HasCheckConstraint("CK_Installations_ActiveRoute", """
-                "Status" <> 'Active' OR ("Domain" IS NOT NULL AND "DomainVerified" AND "DatabaseName" IS NOT NULL
-                    AND "RuntimeSecretReference" IS NOT NULL AND "ObservedSchemaVersion" IS NOT NULL AND "RoutingRevision" > 0)
+                "Status" <> 'Active' OR ("DatabaseName" IS NOT NULL AND "RuntimeSecretReference" IS NOT NULL
+                    AND "ObservedSchemaVersion" IS NOT NULL AND "RoutingRevision" > 0
+                    AND ("RoutingMode" = 'CentralPath' OR ("Domain" IS NOT NULL AND "DomainVerified")))
+                """);
+            table.HasCheckConstraint("CK_Installations_RoutingMode", $"""
+                "RoutingMode" = 'Domain' OR ("RoutingMode" = 'CentralPath' AND "Code" NOT IN ({TenantSlug.ReservedSql}))
                 """);
             table.HasCheckConstraint("CK_Installations_SubscriptionTargetId", """ "SubscriptionTargetId" COLLATE "C" ~ '^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$' """);
         });
@@ -122,6 +127,7 @@ public sealed class OperatorControlDb(DbContextOptions<OperatorControlDb> option
         installation.Property(row => row.RuntimeSecretReference).HasMaxLength(63);
         installation.Property(row => row.ObservedSchemaVersion).HasMaxLength(150);
         installation.Property(row => row.RoutingRevision).HasDefaultValue(0L);
+        installation.Property(row => row.RoutingMode).HasMaxLength(16).HasDefaultValue("Domain");
         installation.Property(row => row.SubscriptionTargetId).HasMaxLength(80);
         installation.Property(row => row.Version).IsConcurrencyToken();
         installation.HasIndex(row => row.Code).IsUnique().HasDatabaseName(InstallationCodeIndex);
@@ -169,6 +175,7 @@ internal sealed class Installation
     public string? RuntimeSecretReference { get; init; }
     public string? ObservedSchemaVersion { get; init; }
     public long RoutingRevision { get; init; }
+    public string RoutingMode { get; init; } = "Domain";
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; init; }
     public Guid Version { get; init; }

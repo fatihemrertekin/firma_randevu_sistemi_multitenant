@@ -8,12 +8,12 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Server.Infrastructure;
 
 namespace SubscriptionOperator.Control;
 
 internal static class OperatorControlEndpoints
 {
-    private static readonly Regex CodePattern = new(OperatorControlDb.CodePattern, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     private static readonly Regex DomainPattern = new(OperatorControlDb.DomainPattern, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     private static readonly string[] ReservedCodes = OperatorControlDb.ReservedCodes.Replace("'", "", StringComparison.Ordinal).Split(',');
     private static readonly string[] ReservedHosts = OperatorControlDb.ReservedHosts.Replace("'", "", StringComparison.Ordinal).Split(',');
@@ -25,7 +25,7 @@ internal static class OperatorControlEndpoints
         bool EnabledForProvisioning, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, Guid Version);
 
     private sealed record InstallationDto(Guid Id, string Code, string DisplayName, Guid ServerId, string? Domain, string Status,
-        string? SubscriptionTargetId, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, Guid Version);
+        string? SubscriptionTargetId, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, Guid Version, string RoutingMode);
 
     internal static void AddOperatorControl(this WebApplicationBuilder builder)
     {
@@ -138,7 +138,7 @@ internal static class OperatorControlEndpoints
         if (!TryPage(request, out var page, out var pageSize)) return Invalid("Sayfa bilgisini kontrol edin.");
         var items = await db.Installations.OrderBy(row => row.Code).Skip((page - 1) * pageSize).Take(pageSize + 1)
             .Select(row => new InstallationDto(row.Id, row.Code, row.DisplayName, row.ServerId, row.Domain, row.Status,
-                row.SubscriptionTargetId, row.CreatedAt, row.UpdatedAt, row.Version)).ToArrayAsync(token);
+                row.SubscriptionTargetId, row.CreatedAt, row.UpdatedAt, row.Version, row.RoutingMode)).ToArrayAsync(token);
         return Page(items, page, pageSize);
     }
 
@@ -172,7 +172,7 @@ internal static class OperatorControlEndpoints
         var name = request.DisplayName?.Trim();
         var domain = request.Domain?.Trim().ToLowerInvariant();
         if (domain?.EndsWith('.') == true) domain = domain[..^1];
-        if (code is not { Length: >= 1 and <= 63 } || !CodePattern.IsMatch(code) || ReservedCodes.Contains(code) ||
+        if (code is null || !TenantSlug.IsValid(code) ||
             name is not { Length: >= 1 and <= 160 } || name.Any(char.IsControl) ||
             request.Domain is not null && (domain is not { Length: >= 1 and <= 253 } || !DomainPattern.IsMatch(domain) ||
                 ReservedHosts.Contains(domain) || ReservedCodes.Contains(domain.Split('.', 2)[0])))
@@ -208,7 +208,7 @@ internal static class OperatorControlEndpoints
         });
         await db.SaveChangesAsync(token);
         return Results.Json(new InstallationDto(draft.Id, draft.Code, draft.DisplayName, draft.ServerId, draft.Domain, draft.Status,
-            draft.SubscriptionTargetId, draft.CreatedAt, draft.UpdatedAt, draft.Version), statusCode: StatusCodes.Status201Created);
+            draft.SubscriptionTargetId, draft.CreatedAt, draft.UpdatedAt, draft.Version, draft.RoutingMode), statusCode: StatusCodes.Status201Created);
     }
 
     private static bool TryPage(HttpRequest request, out int page, out int pageSize)

@@ -246,7 +246,7 @@ public sealed class OperatorControlInventoryTests
             RESET ROLE;
             """);
         await InstallAsync(env);
-        Assert.Equal("20261123014844_InitialOperatorControl,20261127135741_PlatformRoutingInventory",
+        Assert.Equal("20261123014844_InitialOperatorControl,20261127135741_PlatformRoutingInventory,20261127161141_CentralTenantRoutes",
             await ScalarAsync<string>(admin, """SELECT string_agg("MigrationId", ',' ORDER BY "MigrationId") FROM control."__EFMigrationsHistory" """));
         Assert.Equal("historical-target", await ScalarAsync<string>(admin, """SELECT "SubscriptionTargetId" FROM control."Installations" """));
         Assert.Equal(1L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."OperationAuditLogs" """));
@@ -275,16 +275,19 @@ public sealed class OperatorControlInventoryTests
         await router.OpenAsync(Token);
         const string read = """SELECT count(*) FROM control."RoutingTargets" """;
         Assert.Equal(0L, await ScalarAsync<long>(router, read));
-        string Add(string code, string domain, string database, string status = "Active", bool verified = true, bool complete = true,
-            Guid? id = null) => $"""
+        string Add(string code, string? domain, string database, string status = "Active", bool verified = false, bool complete = true,
+            Guid? id = null, string mode = "CentralPath") => $"""
             INSERT INTO control."Installations" ("Id","Code","DisplayName","ServerId","Domain","Status","CreatedAt","UpdatedAt","Version",
-                "DatabaseName","RuntimeSecretReference","ObservedSchemaVersion","DomainVerified","RoutingRevision")
-            VALUES ('{id ?? Guid.NewGuid()}','{code}','Synthetic tenant','{ServerId}','{domain}','{status}',now(),now(),gen_random_uuid(),
-                '{database}',{(complete ? "'tenant-runtime'" : "NULL")},'20261120005532_StaffAppointmentMoveAudit',{verified},1)
+                "DatabaseName","RuntimeSecretReference","ObservedSchemaVersion","DomainVerified","RoutingRevision","RoutingMode")
+            VALUES ('{id ?? Guid.NewGuid()}','{code}','Synthetic tenant','{ServerId}',{(domain is null ? "NULL" : $"'{domain}'")},
+                '{status}',now(),now(),gen_random_uuid(),
+                '{database}',{(complete ? "'tenant-runtime'" : "NULL")},'20261120005532_StaffAppointmentMoveAudit',{verified},1,'{mode}')
             """;
         await ExecuteAsync(admin, Add("draft-tenant", "draft-tenant.example.test", "draft_target", "Draft"));
         await ExecuteAsync(admin, Add("maintenance-tenant", "maintenance-tenant.example.test", "maintenance_target", "Maintenance"));
         await ExecuteAsync(admin, Add("suspended-tenant", "suspended-tenant.example.test", "suspended_target", "Suspended"));
+        await ExecuteAsync(admin, Add("archived-tenant", null, "archived_target", "Archived"));
+        await ExecuteAsync(admin, Add("legacy-active", "legacy-active.example.test", "legacy_target", verified: true, mode: "Domain"));
         Assert.Equal(0L, await ScalarAsync<long>(router, read));
         await using (var manager = Connect(env, PlatformDatabase, RuntimeUser, RuntimePassword))
         {
@@ -298,14 +301,15 @@ public sealed class OperatorControlInventoryTests
             Add("operator", "reserved.example.test", "bad_target"),
             Add("reserved", "randevu.firmarandevu.com", "bad_target"),
             Add("invalid-status", "invalid-status.example.test", "bad_target", "Invalid"),
-            Add("unverified", "unverified.example.test", "bad_target", verified: false),
+            Add("unverified", "unverified.example.test", "bad_target", verified: false, mode: "Domain"),
+            Add("assets", null, "bad_target"),
             Add("incomplete", "incomplete.example.test", "bad_target", complete: false)
         })
             Assert.Equal(PostgresErrorCodes.CheckViolation, (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(admin, rejected))).SqlState);
 
-        await ExecuteAsync(admin, Add("active-tenant", "active-tenant.example.test", "p02_recovery", id: tenantId));
+        await ExecuteAsync(admin, Add("active-tenant", null, "p02_recovery", id: tenantId));
         Assert.Equal(1L, await ScalarAsync<long>(router, read));
-        Assert.Equal($"{tenantId}/active-tenant/active-tenant.example.test/fixture-postgres/p02_recovery/tenant-runtime/20261120005532_StaffAppointmentMoveAudit/1",
+        Assert.Equal($"{tenantId}/active-tenant/fixture-postgres/p02_recovery/tenant-runtime/20261120005532_StaffAppointmentMoveAudit/1",
             await ScalarAsync<string>(router, """
                 SELECT concat_ws('/', "TenantId", "Slug", "Domain", "PostgresEndpointReference", "DatabaseName",
                     "RuntimeSecretReference", "ObservedSchemaVersion", "RoutingRevision") FROM control."RoutingTargets"
@@ -313,7 +317,7 @@ public sealed class OperatorControlInventoryTests
         foreach (var rejected in new[]
         {
             Add("active-tenant", "duplicate-slug.example.test", "duplicate_slug"),
-            Add("duplicate-domain", "active-tenant.example.test", "duplicate_domain"),
+            Add("duplicate-domain", "legacy-active.example.test", "duplicate_domain"),
             Add("duplicate-target", "duplicate-target.example.test", "p02_recovery")
         })
             Assert.Equal(PostgresErrorCodes.UniqueViolation, (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(admin, rejected))).SqlState);
@@ -392,7 +396,7 @@ public sealed class OperatorControlInventoryTests
         var serverVersion = await ScalarAsync<Guid>(admin, """SELECT "Version" FROM control."Servers" """);
         await BootstrapServerAsync(env);
         Assert.Equal(serverVersion, await ScalarAsync<Guid>(admin, """SELECT "Version" FROM control."Servers" """));
-        Assert.Equal(2L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."__EFMigrationsHistory" """));
+        Assert.Equal(3L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."__EFMigrationsHistory" """));
         Assert.NotEqual(0, (await ServerScriptAsync(env, Guid.NewGuid())).ExitCode);
         Assert.Equal(1L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."Servers" """));
         Assert.Equal(before, await IdentitySnapshotAsync(env));

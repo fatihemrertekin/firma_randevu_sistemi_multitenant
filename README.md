@@ -112,6 +112,18 @@ Testcontainers geçici PostgreSQL portları loopback’e bağlanır. Yerel backe
 
 Docker/Compose ortam override'ları, kaynak kurulumun sırları ve harici ağları kullanılamaz. Yerel ağda SMTP ve WhatsApp sağlayıcıları kapalıdır. Auth E2E yerel dosyaya posta yakalar. Doğrudan .NET launch profili çevrimdışı ve geçici loopback portundadır. Canlıya çıkış taslakları yerel kurulum komutu değildir.
 
+### MT04A sentetik yönlendirme kabulü
+
+Mevcut MT DB ve Identity konteynerleri çalışırken, depo kökünden ilgili .NET projelerini derleyin. Ardından Operatör platform migration'ını ve iki sentetik tenant'ı kurup hedefli TestServer kabulünü çalıştırın.
+
+```powershell
+./deploy/Initialize-LocalOperator.ps1 -PlatformOnly
+./deploy/Initialize-Mt04aTenants.ps1
+./tests/Server.Tests/Invoke-MtBackendTests.ps1 -TestArguments @('-class', 'Server.Tests.TenantRoutingTests')
+```
+
+Yerel profil `.local/mt/mt04a/routing.json` içinde özel tutulur. Bu kabul 9080'i single-tenant bırakır. `Synthetic` host ürün, Identity ve worker kayıtlarını yüklemez. Sentetik okuma/yazma handler'ları yalnız TestServer'da tanımlıdır. [Merkezi URL ve tenant sınırları](docs/adr/019-multitenant-platform-database.md)
+
 ## Owner MFA kurtarma (yerel, yetkili operatör)
 
 Bu işlem yalnız doğrulayıcı ve bütün kurtarma kodları kaybolduğunda, mevcut parola biliniyorsa kullanılır. Kurtarma isteyen kişinin işletme sahibi olduğunu ve işlem yetkisini mevcut sözleşme/kurulum kayıtları üzerinden bağımsız olarak doğrulayın; yalnız telefon veya e-posta bilgisi yeterli değildir. Onayı ayrı bir destek kaydında tutun. Script kimlik doğrulaması yapmaz; yetki işletim sistemi/Docker erişimine ve operatörün bu kontrolüne dayanır. Ortak admin hesabı veya web kurtarma ucu yoktur.

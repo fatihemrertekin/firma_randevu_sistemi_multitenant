@@ -1,6 +1,14 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**MT04A — merkezi tenant yönlendirmesi.** Sabit panel/rezervasyon hostları ve slug üzerinden iki sentetik tenant için aynı bağlantıda kalıcı DB kimliği, rol ve EF geçmişi doğrulanır. `9080` single-tenant, sentetik kabul TestServer kapsamındadır. Kimlik ve ürün erişimi için MT04B ve ilgili MT05 onayları gerekir. [ADR-019](adr/019-multitenant-platform-database.md) · [Sentetik kabul adımları](../README.md#mt04a-sentetik-yönlendirme-kabulü)
+**MT04A — izole, sentetik yerel PoC kabulü.** Sabit panel ve rezervasyon hostları ile slug üzerinden iki sentetik tenant için aynı bağlantıda kalıcı DB kimliği, rol ve EF geçmişi doğrulanır. `9080` single-tenant çalışır. TestServer kabulü yerel ve sentetiktir. Gerçek ingress, DNS, TLS ve üretim yükü ayrı kabul gerektirir. [PR #3](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/3) · [ADR-019](adr/019-multitenant-platform-database.md) · [Sentetik kabul adımları](../README.md#mt04a-sentetik-yönlendirme-kabulü)
+
+### Sonraki aşamaların kabul koşulları
+
+- **MT04B:** Doğrulanmış oturumun değişmez `TenantId` değeri, istekten çözümlenen tenant kimliğiyle eşleşmeden korumalı işletme verisine erişim reddedilir.
+- **Yönetim ve rezervasyon endpoint'leri:** Host, tenant scope, endpoint metadata ve yetkilendirme denetimleri varsayılan olarak erişimi reddeder. Erişim için gerekli denetimlerin tamamı geçmelidir.
+- **MT04B ve MT05A:** Aynı panel origin'ini paylaşan işletmeler için tarayıcı depolaması, istemci cache'i, oturum değiştirme ve eşzamanlı sekme davranışları değerlendirilir.
+- **MT07:** Yeni işletme credential'larının uygulama yeniden deploy edilmeden güvenli biçimde erişilebilir hale getirilmesi değerlendirilir.
+- **MT11:** Bağlantı havuzu, genel ve tenant başına slotlar, yoğun tenant'ın diğer tenant'lara etkisi ve kaynak dağılımının adilliği ölçülür.
 
 **MT03 — yerel PoC kabulü.** Ayrı platform DB ve Operatör Identity sınırı korundu. [MT03 birleştirmesi](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/2) · [MT00 başlangıcı](MULTITENANT-BASELINE.md)
 

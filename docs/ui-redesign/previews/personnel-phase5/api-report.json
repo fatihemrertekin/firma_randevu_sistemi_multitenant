@@ -1,0 +1,19 @@
+{
+  "pass": true,
+  "origin": "http://127.0.0.1:5194",
+  "backend": "Local isolated API8101; synthetic data only",
+  "mainWrites": 0,
+  "productionAccess": false,
+  "results": [
+    "UI create + required validation/focus + server GET + profile navigation",
+    "UI rename/reload; backend empty name400 and stale version409",
+    "UI services selection across both SQL pages; return retains draft; real save/GET2 links",
+    "UI persisted selection reload and remove service; backend selected count1",
+    "UI staff hours invalid range/focus; save; open→closed persists null; reload; backend overnight400",
+    "Existing appointments block closed-day mutation409; real future availability remains available",
+    "Inline status confirmation focus/cancel; UI passivation; passive hours readOnly and API409",
+    "Reactivation and confirmed UI soft-delete204; GET404; list navigation; only synthetic record changed",
+    "Server list clamp999→2/12 records; all personnel read/write endpoints anonymous401 / Staff403; owner UI absent for Staff"
+  ],
+  "authPersisted": false
+}

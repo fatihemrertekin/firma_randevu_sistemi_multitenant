@@ -1,0 +1,86 @@
+{
+  "pass": true,
+  "mode": "Independent target HTML, typography visibility checked",
+  "frames": [
+    {
+      "screen": "profile",
+      "width": 360
+    },
+    {
+      "screen": "hours",
+      "width": 360
+    },
+    {
+      "screen": "policy",
+      "width": 360
+    },
+    {
+      "screen": "profile",
+      "width": 390
+    },
+    {
+      "screen": "hours",
+      "width": 390
+    },
+    {
+      "screen": "policy",
+      "width": 390
+    },
+    {
+      "screen": "profile",
+      "width": 768
+    },
+    {
+      "screen": "hours",
+      "width": 768
+    },
+    {
+      "screen": "policy",
+      "width": 768
+    },
+    {
+      "screen": "profile",
+      "width": 1024
+    },
+    {
+      "screen": "hours",
+      "width": 1024
+    },
+    {
+      "screen": "policy",
+      "width": 1024
+    },
+    {
+      "screen": "profile",
+      "width": 1440
+    },
+    {
+      "screen": "hours",
+      "width": 1440
+    },
+    {
+      "screen": "policy",
+      "width": 1440
+    },
+    {
+      "screen": "profile",
+      "width": 1920
+    },
+    {
+      "screen": "hours",
+      "width": 1920
+    },
+    {
+      "screen": "policy",
+      "width": 1920
+    }
+  ],
+  "finalSelectionSurface": "Neutral, matches existing ui-surface-subtle token",
+  "sourceSha256": {
+    "target.css": "0571b40930adcee08a3241dd2686f67111893f194c6d643d45e3e4f012972f7f",
+    "prototype.css": "18ebbb7c827573a6079dd599811371570447121725c537bacb2437cd30339a3b",
+    "target-profile.html": "8d3364cf2435390aa8bf9740760636a52efa99e3dc545e5f49fcda607efaabaa",
+    "target-hours.html": "bc3ac160ab796d8d2e8deecca44c6e55fd7a8da1336a7ca9392057a95d4bbce5",
+    "target-policy.html": "266639fc11a3e9df0a327e5e30e69944ed99e1736ef30dd5647c9d40fee1a043"
+  }
+}

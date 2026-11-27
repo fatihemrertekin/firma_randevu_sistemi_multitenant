@@ -1,0 +1,37 @@
+{
+  "20261110201338_RemoveLegacySmsInfrastructure": {
+    "mode": "maintenance",
+    "source": "4761bfcbf668e1f317bc4fb4456f97146af29476ddec656335174b88edbda276",
+    "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
+    "sql": "fd814d4a50170172322847b2a6feea367fcb060ae8fee3a55ddb767696d24204",
+    "reason": "Yedi SMS tablosundaki verileri ve tarihçe fonksiyonunu siler. Down desteklenmez. Eski yazıcılar kapalıyken provası yapılmış yedek ve açık onay gerekir."
+  },
+  "20261119051909_StaffAccountPermissions": {
+    "mode": "maintenance",
+    "source": "2d8d004a326431b4c0a44bc351486292ffd7c3374c652c32c2548b014447876f",
+    "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
+    "sql": "e6f621e417ea7b573bf65c1d2843d19f31551790a4ffda6a4b5130642a9eb0a5",
+    "reason": "Mevcut davetleri korur ve yeni izinleri sıfırdan başlatır. Eski imaj yeni davet izinlerini ve personel MFA davranışını uygulayamaz. Yazıcılar bakımda durur ve dağıtım sonrası şema 39 imajına dönüşe izin verilmez."
+  },
+  "20261119224344_StaffAppointmentCreationAudit": {
+    "mode": "maintenance",
+    "source": "d7f3e9358e8acb04b664ea2f5f28bae72f8f00c029f40ac42fe975e8cbb21ad4",
+    "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
+    "sql": "08cb3e70602f1a309ab935f42031ad53c31e1929c5028900fe62025f1f352b2b",
+    "reason": "Denetim CHECK kısıtı çalışan randevu oluşturma kaydını kabul edecek şekilde genişler. Tablo kilidi ve eski imajın yeni kayıtları eksik göstermesi nedeniyle bakım gerekir."
+  },
+  "20261119234422_StaffAppointmentStatusAudit": {
+    "mode": "maintenance",
+    "source": "fb52c0b56dd0325b651018845a78b878bfe392c44d21af1880b4991f2a3a1f3c",
+    "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
+    "sql": "dcb22c618f2c7a2103bb66216f3ae6cf4f836f6d3cfc6fbc4d648ae56acc5fb6",
+    "reason": "Denetim CHECK kısıtı çalışan onay, iptal, tamamlandı ve gelmedi kayıtlarını kabul eder. Eski imaj yeni kayıtları eksik gösterir. DDL kilidi ve birikmiş geçiş bakım gerektirir."
+  },
+  "20261120005532_StaffAppointmentMoveAudit": {
+    "mode": "maintenance",
+    "source": "45e714a770755d24ddb7a467f8ec1aefaacae8240721e39d85fd0a53c7fa2f02",
+    "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
+    "sql": "790dacb32d25f2e05bc73f05eb9fc2f2caec585e26e5859a0c9de4ace3db1580",
+    "reason": "Eski satırlar korunur ve yeni taşıma snapshot alanları boş kalır. Taşıma CHECK, benzersiz kısmi indeks ve StaffMoved audit türü eklenir. DDL kilidi, eski imajın denetim davranışı ve yeni snapshot varsa Down engeli bakım gerektirir."
+  }
+}

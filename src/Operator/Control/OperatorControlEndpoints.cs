@@ -1,0 +1,219 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Security.Claims;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Http.Timeouts;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace SubscriptionOperator.Control;
+
+internal static class OperatorControlEndpoints
+{
+    private static readonly Regex CodePattern = new(OperatorControlDb.CodePattern, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+    private static readonly Regex DomainPattern = new(OperatorControlDb.DomainPattern, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    internal sealed record DraftInput(string? Code, string? DisplayName, Guid ServerId, string? Domain, string? SubscriptionTargetId);
+
+    private sealed record ServerDto(Guid Id, string Code, string DisplayName, string CoolifyServerUuid,
+        bool EnabledForProvisioning, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, Guid Version);
+
+    private sealed record InstallationDto(Guid Id, string Code, string DisplayName, Guid ServerId, string? Domain, string Status,
+        string? SubscriptionTargetId, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, Guid Version);
+
+    internal static void AddOperatorControl(this WebApplicationBuilder builder)
+    {
+        CoolifyReadClient.Register(builder.Services);
+        builder.Services.AddDbContext<OperatorControlDb>((services, options) =>
+        {
+            var configuration = services.GetRequiredService<IConfiguration>();
+            var environment = services.GetRequiredService<IHostEnvironment>();
+            OperatorControlDb.Configure(options, ControlConnection(configuration, environment));
+        });
+        builder.Services.AddRequestTimeouts(options => options.AddPolicy("control", new RequestTimeoutPolicy
+        {
+            Timeout = TimeSpan.FromSeconds(5),
+            TimeoutStatusCode = StatusCodes.Status503ServiceUnavailable
+        }));
+    }
+
+    private static string ControlConnection(IConfiguration configuration, IHostEnvironment environment)
+    {
+        NpgsqlConnectionStringBuilder control;
+        NpgsqlConnectionStringBuilder identity;
+        try
+        {
+            control = new(configuration.GetConnectionString("OperatorControl"));
+            identity = new(configuration.GetConnectionString("OperatorIdentity"));
+        }
+        catch (ArgumentException)
+        {
+            throw new InvalidOperationException("Operatör envanteri bağlantı ayarları geçersiz.");
+        }
+
+        var localTest = environment.IsDevelopment() &&
+            System.Net.IPAddress.TryParse(control.Host, out var ip) && System.Net.IPAddress.IsLoopback(ip);
+        if (string.IsNullOrWhiteSpace(control.Host) || control.Host.Contains(',') || string.IsNullOrWhiteSpace(control.Database) ||
+            !string.Equals(control.Host, identity.Host, StringComparison.OrdinalIgnoreCase) || control.Port != identity.Port ||
+            control.Database != identity.Database || control.Username != "operator_control_user" ||
+            control.Username == identity.Username || (!localTest && control.SslMode != SslMode.VerifyFull))
+        {
+            throw new InvalidOperationException("Operatör envanteri aynı kimlik DB'sinde ayrı çalışma rolü ve doğrulanmış TLS gerektirir.");
+        }
+
+        control.Timeout = 5;
+        control.CommandTimeout = 5;
+        control.MaxPoolSize = 8;
+        control.IncludeErrorDetail = false;
+        if (!localTest) control["GSS Encryption Mode"] = "Disable";
+        return control.ConnectionString;
+    }
+
+    internal static void MapOperatorControl(this WebApplication app)
+    {
+        var group = app.MapGroup("/api/control");
+        group.RequireAuthorization("Operator").RequireRateLimiting("control")
+            .WithRequestTimeout("control").AddEndpointFilter(CheckDatabaseAsync);
+        group.MapGet("/servers", ListServersAsync);
+        group.MapGet("/servers/{serverId:guid}/connection", ReadServerConnectionAsync);
+        group.MapGet("/installations", ListInstallationsAsync);
+        group.MapPost("/installations", CreateDraftAsync).Accepts<DraftInput>("application/json");
+    }
+
+    private static async ValueTask<object?> CheckDatabaseAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        var http = context.HttpContext;
+        if (HttpMethods.IsPost(http.Request.Method) &&
+            !await http.RequestServices.GetRequiredService<IAntiforgery>().IsRequestValidAsync(http))
+            return Invalid("Güvenlik doğrulaması başarısız.");
+
+        var db = http.RequestServices.GetRequiredService<OperatorControlDb>();
+        var token = http.RequestAborted;
+        try
+        {
+            await db.Database.OpenConnectionAsync(token);
+            var instance = http.RequestServices.GetRequiredService<IConfiguration>()["Operator:InstanceId"];
+            if (string.IsNullOrEmpty(instance) || await DatabaseInstance.ReadAsync(db, "app.operator_identity", token) != instance)
+                return Unavailable();
+
+            return await next(context);
+        }
+        catch (DbUpdateException e) when (e.GetBaseException() is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } conflict)
+        {
+            return conflict.ConstraintName switch
+            {
+                OperatorControlDb.InstallationCodeIndex => Conflict("İşletme kodu zaten kayıtlı."),
+                OperatorControlDb.InstallationDomainIndex => Conflict("Alan adı zaten kayıtlı."),
+                OperatorControlDb.SubscriptionTargetIndex => Conflict("Abonelik hedefi zaten eşlenmiş."),
+                _ => Unavailable()
+            };
+        }
+        catch (Exception e) when (e is NpgsqlException or TimeoutException || e.InnerException is NpgsqlException)
+        {
+            return Unavailable();
+        }
+    }
+
+    private static async Task<IResult> ListServersAsync(HttpRequest request, OperatorControlDb db, CancellationToken token)
+    {
+        if (!TryPage(request, out var page, out var pageSize)) return Invalid("Sayfa bilgisini kontrol edin.");
+        var items = await db.Servers.OrderBy(row => row.Code).Skip((page - 1) * pageSize).Take(pageSize + 1)
+            .Select(row => new ServerDto(row.Id, row.Code, row.DisplayName, row.CoolifyServerUuid,
+                row.EnabledForProvisioning, row.CreatedAt, row.UpdatedAt, row.Version)).ToArrayAsync(token);
+        return Page(items, page, pageSize);
+    }
+
+    private static async Task<IResult> ListInstallationsAsync(HttpRequest request, OperatorControlDb db, CancellationToken token)
+    {
+        if (!TryPage(request, out var page, out var pageSize)) return Invalid("Sayfa bilgisini kontrol edin.");
+        var items = await db.Installations.OrderBy(row => row.Code).Skip((page - 1) * pageSize).Take(pageSize + 1)
+            .Select(row => new InstallationDto(row.Id, row.Code, row.DisplayName, row.ServerId, row.Domain, row.Status,
+                row.SubscriptionTargetId, row.CreatedAt, row.UpdatedAt, row.Version)).ToArrayAsync(token);
+        return Page(items, page, pageSize);
+    }
+
+    private static async Task<IResult> ReadServerConnectionAsync(Guid serverId, HttpRequest request, OperatorControlDb db,
+        CoolifyReadClient coolify, TimeProvider clock, CancellationToken token)
+    {
+        if (request.QueryString.HasValue) return Invalid("Sunucu bağlantı kontrolü sorgu parametresi kabul etmez.");
+        var server = await db.Servers.AsNoTracking().Where(row => row.Id == serverId)
+            .Select(row => new { row.ManagementReference, row.CoolifyServerUuid }).SingleOrDefaultAsync(token);
+        await db.Database.CloseConnectionAsync();
+        if (server is null) return Results.NotFound();
+
+        var result = await coolify.ReadServerAsync(server.ManagementReference, server.CoolifyServerUuid, token);
+        return Results.Ok(new { serverId, status = result.Status.ToString(), checkedAt = clock.GetUtcNow(), coolifyVersion = result.Snapshot?.Version });
+    }
+
+    private static async Task<IResult> CreateDraftAsync(HttpContext http, OperatorControlDb db,
+        SubscriptionTargets targets, TimeProvider clock, CancellationToken token)
+    {
+        if (!Guid.TryParse(http.User.FindFirstValue(ClaimTypes.NameIdentifier), out var actor)) return Results.Forbid();
+        if (!http.Request.HasJsonContentType()) return Invalid("İşletme taslağını JSON olarak gönderin.");
+        DraftInput? request;
+        try { request = await http.Request.ReadFromJsonAsync<DraftInput>(token); }
+        catch (Exception e) when (e is JsonException or InvalidOperationException { InnerException: ArgumentException })
+        { return Invalid("İşletme taslağı alanlarını ve JSON kodlamasını kontrol edin."); }
+        if (request is null) return Invalid("İşletme taslağı gerekli.");
+
+        var code = request.Code?.Trim().ToLowerInvariant();
+        var name = request.DisplayName?.Trim();
+        var domain = request.Domain?.Trim().ToLowerInvariant();
+        if (domain?.EndsWith('.') == true) domain = domain[..^1];
+        if (code is not { Length: >= 1 and <= 63 } || !CodePattern.IsMatch(code) ||
+            name is not { Length: >= 1 and <= 160 } || name.Any(char.IsControl) ||
+            request.Domain is not null && (domain is not { Length: >= 1 and <= 253 } || !DomainPattern.IsMatch(domain)))
+            return Invalid("İşletme kodunu, adını ve alan adını kontrol edin.");
+        if (request.SubscriptionTargetId is { } targetId && (targetId.Length > 80 || targets.Find(targetId) is null))
+            return Invalid("Abonelik hedefi yapılandırılmış olmalıdır.");
+        if (request.ServerId == Guid.Empty || !await db.Servers.AnyAsync(row => row.Id == request.ServerId, token))
+            return Invalid("Kayıtlı bir sunucu seçin.");
+
+        var now = clock.GetUtcNow();
+        var draft = new Installation
+        {
+            Id = Guid.NewGuid(),
+            Code = code,
+            DisplayName = name,
+            ServerId = request.ServerId,
+            Domain = domain,
+            SubscriptionTargetId = request.SubscriptionTargetId,
+            CreatedAt = now,
+            UpdatedAt = now,
+            Version = Guid.NewGuid()
+        };
+        db.Installations.Add(draft);
+        db.OperationAuditLogs.Add(new OperationAudit
+        {
+            Id = Guid.NewGuid(),
+            OperatorId = actor,
+            InstallationId = draft.Id,
+            OccurredAt = now,
+            Operation = "InstallationDraftCreated",
+            Outcome = "Succeeded",
+            CorrelationId = Activity.Current?.TraceId.ToString() ?? http.TraceIdentifier
+        });
+        await db.SaveChangesAsync(token);
+        return Results.Json(new InstallationDto(draft.Id, draft.Code, draft.DisplayName, draft.ServerId, draft.Domain, draft.Status,
+            draft.SubscriptionTargetId, draft.CreatedAt, draft.UpdatedAt, draft.Version), statusCode: StatusCodes.Status201Created);
+    }
+
+    private static bool TryPage(HttpRequest request, out int page, out int pageSize)
+    {
+        page = 1;
+        pageSize = 20;
+        var query = request.Query;
+        return (!query.TryGetValue("page", out var pageText) || int.TryParse(pageText, NumberStyles.None, CultureInfo.InvariantCulture, out page)) &&
+            (!query.TryGetValue("pageSize", out var sizeText) || int.TryParse(sizeText, NumberStyles.None, CultureInfo.InvariantCulture, out pageSize)) &&
+            page is >= 1 and <= 100_000 && pageSize is >= 1 and <= 50;
+    }
+    private static IResult Page<T>(T[] items, int page, int pageSize) =>
+        Results.Ok(new { page, pageSize, hasMore = items.Length > pageSize, items = items.Take(pageSize) });
+    private static IResult Invalid(string title) => Results.Problem(statusCode: 400, title: title);
+    private static IResult Conflict(string title) => Results.Problem(statusCode: 409, title: title);
+    private static IResult Unavailable() => Results.Problem(statusCode: 503, title: "Operatör envanteri şu anda doğrulanamadı.");
+}

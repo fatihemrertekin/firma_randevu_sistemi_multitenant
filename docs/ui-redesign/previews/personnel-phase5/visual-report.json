@@ -1,0 +1,216 @@
+{
+  "mode": "Actual React source / real isolated ASP.NET API8101 / synthetic PostgreSQL data",
+  "frames": [
+    {
+      "screen": "list",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "create",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "services",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "list",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "create",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "services",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "list",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "create",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "services",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "list",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "create",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "services",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "list",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "create",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "services",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "list",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "create",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "services",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    }
+  ],
+  "errors": []
+}

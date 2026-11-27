@@ -1,0 +1,93 @@
+{
+  "pass": true,
+  "mode": "Fresh Chrome DPR1, actual React and local bundled image; auth responses controlled",
+  "frames": [
+    {
+      "width": 360,
+      "source": "inline-transparent",
+      "decoded": true,
+      "priority": "high",
+      "formX": 20,
+      "formWidth": 320,
+      "headingTop": 93.59375,
+      "photoVisible": false,
+      "photoRequests": 0,
+      "photoBytes": 0
+    },
+    {
+      "width": 390,
+      "source": "inline-transparent",
+      "decoded": true,
+      "priority": "high",
+      "formX": 20,
+      "formWidth": 350,
+      "headingTop": 93.59375,
+      "photoVisible": false,
+      "photoRequests": 0,
+      "photoBytes": 0
+    },
+    {
+      "width": 768,
+      "source": "inline-transparent",
+      "decoded": true,
+      "priority": "high",
+      "formX": 160,
+      "formWidth": 448,
+      "headingTop": 93.59375,
+      "photoVisible": false,
+      "photoRequests": 0,
+      "photoBytes": 0
+    },
+    {
+      "width": 1024,
+      "source": "auth-salon-960.webp",
+      "decoded": true,
+      "priority": "high",
+      "formX": 572.46875,
+      "formWidth": 411.53125,
+      "headingTop": 237.921875,
+      "photoVisible": true,
+      "photoRequests": 1,
+      "photoBytes": 67480
+    },
+    {
+      "width": 1440,
+      "source": "auth-salon-960.webp",
+      "decoded": true,
+      "priority": "high",
+      "formX": 870.390625,
+      "formWidth": 448,
+      "headingTop": 246.71875,
+      "photoVisible": true,
+      "photoRequests": 1,
+      "photoBytes": 67480
+    },
+    {
+      "width": 1920,
+      "source": "auth-salon-1672.webp",
+      "decoded": true,
+      "priority": "high",
+      "formX": 1235.1875,
+      "formWidth": 448,
+      "headingTop": 246.71875,
+      "photoVisible": true,
+      "photoRequests": 1,
+      "photoBytes": 145002
+    }
+  ],
+  "fallbacks": [
+    {
+      "width": 1440,
+      "formGeometryPreserved": true,
+      "keyboardUsable": true
+    },
+    {
+      "width": 390,
+      "formGeometryPreserved": true,
+      "keyboardUsable": true
+    }
+  ],
+  "remoteImageService": false,
+  "mobilePhotoHiddenWithoutDownload": true,
+  "localTransferOnly": "Byte reduction is not a real-device LCP or mobile-network guarantee"
+}

@@ -1,0 +1,131 @@
+# Git-based Coolify Compose: Raw (deploy file as-is). See docs/OPERATIONS.md.
+services:
+  db:
+    image: postgres:18.6-trixie@sha256:${POSTGRES_IMAGE_SHA256:?verified postgres linux-amd64 digest required}
+    platform: linux/amd64
+    environment:
+      POSTGRES_DB: firma_randevu
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?unique admin secret required}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?unique 64 hex runtime secret required}
+    command: [postgres, -c, ssl=on, -c, ssl_cert_file=/run/db-tls/server.crt, -c, ssl_key_file=/run/db-tls/server.key, -c, hba_file=/run/db-tls/pg_hba.conf, -c, password_encryption=scram-sha-256]
+    volumes:
+      - db_data:/var/lib/postgresql
+      - type: bind
+        source: ${DB_TLS_DIRECTORY:?absolute per-instance TLS directory required}
+        target: /run/db-tls
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U postgres -d firma_randevu']
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    shm_size: 128m
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}
+    restart: unless-stopped
+
+  app:
+    image: ${APP_IMAGE:?registry repository required}@sha256:${APP_IMAGE_SHA256:?accepted linux-amd64 digest required}
+    platform: linux/amd64
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: '8080'
+      AllowedHosts: ${APP_HOST:?exact public DNS name required};localhost
+      ConnectionStrings__AppDatabase: Host=db;Port=5432;Database=firma_randevu;Username=app_user;Password=${APP_DB_PASSWORD:?runtime secret required};SSL Mode=VerifyFull;Root Certificate=/run/db-tls/ca.crt;Timeout=3;Command Timeout=15;Maximum Pool Size=20;Include Error Detail=false
+      Auth__InstanceId: ${INSTANCE_ID:?unique immutable instance required}
+      Auth__KeysDirectory: /app/keys
+      ReverseProxy__Enabled: 'true'
+      ReverseProxy__KnownProxyIp: ${TRUSTED_PROXY_IP:?exact proxy address on this instance ingress required}
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+      IdentityEmail__Mode: ${IdentityEmail__Mode:-Local}
+      IdentityEmail__PublicOrigin: ${IdentityEmail__PublicOrigin:-}
+      IdentityEmail__Smtp__Host: ${IdentityEmail__Smtp__Host:-}
+      IdentityEmail__Smtp__Port: ${IdentityEmail__Smtp__Port:-587}
+      IdentityEmail__Smtp__Username: ${IdentityEmail__Smtp__Username:-}
+      IdentityEmail__Smtp__Password: ${IdentityEmail__Smtp__Password:-}
+      IdentityEmail__Smtp__FromAddress: ${IdentityEmail__Smtp__FromAddress:-}
+      IdentityEmail__Smtp__DailyLimit: ${IdentityEmail__Smtp__DailyLimit:-50}
+      RecoveryEmail__LocalPickupDirectory: ''
+      OwnerPasswordReset__Enabled: ${OwnerPasswordReset__Enabled:-false}
+      OwnerPasswordReset__LocalEnabled: 'false'
+      PublicBooking__AccessEnabled: 'true'
+      WhatsApp__Enabled: 'false'
+      WhatsApp__DispatchEnabled: 'false'
+    user: '1654:1654'
+    volumes:
+      - auth_keys:/app/keys
+      - type: bind
+        source: ${DB_CA_FILE:?absolute per-instance public CA file required}
+        target: /run/db-tls/ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [database, ingress]
+    expose: ['8080']
+    read_only: true
+    tmpfs: ['/tmp:rw,noexec,nosuid,size=64m,mode=1777']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080;
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3;
+          head -n 1 <&3 | grep -q ' 200 '
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${INSTANCE_ID:?}-ingress
+      - traefik.http.services.${INSTANCE_ID:?}.loadbalancer.server.port=8080
+      - traefik.http.routers.${INSTANCE_ID:?}.rule=Host(`${APP_HOST:?}`)
+      - traefik.http.routers.${INSTANCE_ID:?}.entrypoints=https
+      - traefik.http.routers.${INSTANCE_ID:?}.tls=true
+      - traefik.http.routers.${INSTANCE_ID:?}.tls.certresolver=letsencrypt
+      - traefik.http.routers.${INSTANCE_ID:?}.service=${INSTANCE_ID:?}
+      - traefik.http.routers.${INSTANCE_ID:?}-http.rule=Host(`${APP_HOST:?}`)
+      - traefik.http.routers.${INSTANCE_ID:?}-http.entrypoints=http
+      - traefik.http.routers.${INSTANCE_ID:?}-http.middlewares=${INSTANCE_ID:?}-https
+      - traefik.http.routers.${INSTANCE_ID:?}-http.service=${INSTANCE_ID:?}
+      - traefik.http.middlewares.${INSTANCE_ID:?}-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.${INSTANCE_ID:?}-https.redirectscheme.permanent=true
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}
+    restart: unless-stopped
+
+volumes:
+  db_data:
+    external: true
+    name: ${INSTANCE_ID:?}-db
+  auth_keys:
+    external: true
+    name: ${INSTANCE_ID:?}-keys
+
+networks:
+  database:
+    external: true
+    name: ${INSTANCE_ID:?}-database
+  ingress:
+    external: true
+    name: ${INSTANCE_ID:?}-ingress

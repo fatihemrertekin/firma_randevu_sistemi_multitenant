@@ -1,0 +1,51 @@
+using System.Globalization;
+using System.Text.Json;
+
+namespace Server.Features.WhatsApp;
+
+public sealed class WhatsAppOptions(IConfiguration config)
+{
+    public bool Enabled => config.GetValue<bool>("WhatsApp:Enabled");
+    public bool DispatchEnabled => Enabled && config.GetValue<bool>("WhatsApp:DispatchEnabled");
+    public string InstanceId => config["Auth:InstanceId"] ?? "";
+    public string AppId => config["WhatsApp:AppId"] ?? "";
+    public string AppSecret => config["WhatsApp:AppSecret"] ?? "";
+    public string ConfigurationId => config["WhatsApp:EmbeddedSignupConfigurationId"] ?? "";
+    public string BusinessId => config["WhatsApp:BusinessId"] ?? "";
+    public string Version => config["WhatsApp:GraphApiVersion"] ?? "";
+    public string VerifyToken => config["WhatsApp:WebhookVerifyToken"] ?? "";
+    public string Template => config["WhatsApp:TemplateName"] ?? "firma_randevu_hatirlatma";
+    public string Origin => config["WhatsApp:PublicOrigin"] ?? "";
+    public string TimeZone => config["Business:TimeZone"] ?? "Europe/Istanbul";
+    public bool Configured => Enabled && InstanceId.Length > 0 && VerifyToken.Length >= 32 && Identifier(AppId) && Identifier(ConfigurationId) && Identifier(BusinessId) &&
+        AppSecret.Length >= 16 && System.Text.RegularExpressions.Regex.IsMatch(Version, "^v[0-9]{2}\\.0$") &&
+        Uri.TryCreate(Origin, UriKind.Absolute, out var origin) && origin.Scheme == "https" && origin.AbsolutePath == "/" &&
+        string.IsNullOrEmpty(origin.Query) && string.IsNullOrEmpty(origin.Fragment) && string.IsNullOrEmpty(origin.UserInfo);
+    public static bool Identifier(string? value) => value is { Length: > 0 and <= 32 } && value.All(char.IsAsciiDigit);
+
+    public sealed record Review(string InstanceId, string WabaId, string PhoneId, string PaymentEvidenceReference,
+        DateTimeOffset VerifiedAt, DateTimeOffset ExpiresAt, decimal MaximumUnitCost, string Currency, string RateSource,
+        string? Market = null, string? Category = null);
+
+    // Yönetici tarafından doğrulanmış hesap/tarife kaydı; panel bu dosyayı yazamaz.
+    public Review? ReadReview(string? wabaId, string? phoneId, DateTimeOffset now)
+    {
+        var path = config["WhatsApp:ReadinessReviewFile"];
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        try
+        {
+            if (new FileInfo(path).Length > 8192) return null;
+            var value = JsonSerializer.Deserialize<Review>(File.ReadAllText(path), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            // Rezervasyon sütunları dört ondalıklıdır; aşağı yuvarlama harcama tavanını aşındırmasın.
+            return value is not null && value.Market == "TR" && value.Category == "UTILITY" && value.InstanceId == InstanceId && value.WabaId == wabaId && value.PhoneId == phoneId &&
+                value.VerifiedAt <= now && value.VerifiedAt > now.AddDays(-31) && value.ExpiresAt > now &&
+                value.ExpiresAt <= value.VerifiedAt.AddDays(31) && value.MaximumUnitCost is > 0 and <= 100 &&
+                value.Currency is { Length: 3 } && value.Currency.All(char.IsAsciiLetterUpper) &&
+                value.PaymentEvidenceReference is { Length: >= 8 and <= 200 } &&
+                Uri.TryCreate(value.RateSource, UriKind.Absolute, out var source) && source.Scheme == "https" &&
+                source.Host is "developers.facebook.com" or "business.whatsapp.com" or "whatsappbusiness.com"
+                ? value with { MaximumUnitCost = decimal.Ceiling(value.MaximumUnitCost * 10000m) / 10000m } : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException) { return null; }
+    }
+}

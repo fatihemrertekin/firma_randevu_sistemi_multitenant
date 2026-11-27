@@ -1,0 +1,3616 @@
+{
+  "pass": true,
+  "realAPI": true,
+  "synthetic": true,
+  "widths": [
+    360,
+    390,
+    768,
+    1024,
+    1440,
+    1920
+  ],
+  "images": [
+    {
+      "name": "empty",
+      "width": 360,
+      "file": "empty-360.png",
+      "source": "real-api"
+    },
+    {
+      "name": "empty",
+      "width": 390,
+      "file": "empty-390.png",
+      "source": "real-api"
+    },
+    {
+      "name": "empty",
+      "width": 768,
+      "file": "empty-768.png",
+      "source": "real-api"
+    },
+    {
+      "name": "empty",
+      "width": 1024,
+      "file": "empty-1024.png",
+      "source": "real-api"
+    },
+    {
+      "name": "empty",
+      "width": 1440,
+      "file": "empty-1440.png",
+      "source": "real-api"
+    },
+    {
+      "name": "empty",
+      "width": 1920,
+      "file": "empty-1920.png",
+      "source": "real-api"
+    },
+    {
+      "name": "list",
+      "width": 360,
+      "file": "list-360.png",
+      "source": "real-api"
+    },
+    {
+      "name": "list",
+      "width": 390,
+      "file": "list-390.png",
+      "source": "real-api"
+    },
+    {
+      "name": "list",
+      "width": 768,
+      "file": "list-768.png",
+      "source": "real-api"
+    },
+    {
+      "name": "list",
+      "width": 1024,
+      "file": "list-1024.png",
+      "source": "real-api"
+    },
+    {
+      "name": "list",
+      "width": 1440,
+      "file": "list-1440.png",
+      "source": "real-api"
+    },
+    {
+      "name": "list",
+      "width": 1920,
+      "file": "list-1920.png",
+      "source": "real-api"
+    },
+    {
+      "name": "create",
+      "width": 360,
+      "file": "create-360.png",
+      "source": "real-api"
+    },
+    {
+      "name": "create",
+      "width": 390,
+      "file": "create-390.png",
+      "source": "real-api"
+    },
+    {
+      "name": "create",
+      "width": 768,
+      "file": "create-768.png",
+      "source": "real-api"
+    },
+    {
+      "name": "create",
+      "width": 1024,
+      "file": "create-1024.png",
+      "source": "real-api"
+    },
+    {
+      "name": "create",
+      "width": 1440,
+      "file": "create-1440.png",
+      "source": "real-api"
+    },
+    {
+      "name": "create",
+      "width": 1920,
+      "file": "create-1920.png",
+      "source": "real-api"
+    },
+    {
+      "name": "edit",
+      "width": 360,
+      "file": "edit-360.png",
+      "source": "real-api"
+    },
+    {
+      "name": "edit",
+      "width": 390,
+      "file": "edit-390.png",
+      "source": "real-api"
+    },
+    {
+      "name": "edit",
+      "width": 768,
+      "file": "edit-768.png",
+      "source": "real-api"
+    },
+    {
+      "name": "edit",
+      "width": 1024,
+      "file": "edit-1024.png",
+      "source": "real-api"
+    },
+    {
+      "name": "edit",
+      "width": 1440,
+      "file": "edit-1440.png",
+      "source": "real-api"
+    },
+    {
+      "name": "edit",
+      "width": 1920,
+      "file": "edit-1920.png",
+      "source": "real-api"
+    },
+    {
+      "name": "long-large-price",
+      "width": 360,
+      "file": "long-large-price-360.png",
+      "source": "real-api"
+    },
+    {
+      "name": "long-large-price",
+      "width": 390,
+      "file": "long-large-price-390.png",
+      "source": "real-api"
+    },
+    {
+      "name": "long-large-price",
+      "width": 768,
+      "file": "long-large-price-768.png",
+      "source": "real-api"
+    },
+    {
+      "name": "long-large-price",
+      "width": 1024,
+      "file": "long-large-price-1024.png",
+      "source": "real-api"
+    },
+    {
+      "name": "long-large-price",
+      "width": 1440,
+      "file": "long-large-price-1440.png",
+      "source": "real-api"
+    },
+    {
+      "name": "long-large-price",
+      "width": 1920,
+      "file": "long-large-price-1920.png",
+      "source": "real-api"
+    },
+    {
+      "name": "validation",
+      "width": 360,
+      "file": "validation-360.png",
+      "source": "real-api"
+    },
+    {
+      "name": "validation",
+      "width": 390,
+      "file": "validation-390.png",
+      "source": "real-api"
+    },
+    {
+      "name": "validation",
+      "width": 768,
+      "file": "validation-768.png",
+      "source": "real-api"
+    },
+    {
+      "name": "validation",
+      "width": 1024,
+      "file": "validation-1024.png",
+      "source": "real-api"
+    },
+    {
+      "name": "validation",
+      "width": 1440,
+      "file": "validation-1440.png",
+      "source": "real-api"
+    },
+    {
+      "name": "validation",
+      "width": 1920,
+      "file": "validation-1920.png",
+      "source": "real-api"
+    },
+    {
+      "name": "status-confirm",
+      "width": 360,
+      "file": "status-confirm-360.png",
+      "source": "real-api"
+    },
+    {
+      "name": "status-confirm",
+      "width": 390,
+      "file": "status-confirm-390.png",
+      "source": "real-api"
+    },
+    {
+      "name": "status-confirm",
+      "width": 768,
+      "file": "status-confirm-768.png",
+      "source": "real-api"
+    },
+    {
+      "name": "status-confirm",
+      "width": 1024,
+      "file": "status-confirm-1024.png",
+      "source": "real-api"
+    },
+    {
+      "name": "status-confirm",
+      "width": 1440,
+      "file": "status-confirm-1440.png",
+      "source": "real-api"
+    },
+    {
+      "name": "status-confirm",
+      "width": 1920,
+      "file": "status-confirm-1920.png",
+      "source": "real-api"
+    },
+    {
+      "name": "inactive",
+      "width": 360,
+      "file": "inactive-360.png",
+      "source": "real-api"
+    },
+    {
+      "name": "inactive",
+      "width": 390,
+      "file": "inactive-390.png",
+      "source": "real-api"
+    },
+    {
+      "name": "inactive",
+      "width": 768,
+      "file": "inactive-768.png",
+      "source": "real-api"
+    },
+    {
+      "name": "inactive",
+      "width": 1024,
+      "file": "inactive-1024.png",
+      "source": "real-api"
+    },
+    {
+      "name": "inactive",
+      "width": 1440,
+      "file": "inactive-1440.png",
+      "source": "real-api"
+    },
+    {
+      "name": "inactive",
+      "width": 1920,
+      "file": "inactive-1920.png",
+      "source": "real-api"
+    },
+    {
+      "name": "delete-confirm",
+      "width": 360,
+      "file": "delete-confirm-360.png",
+      "source": "real-api"
+    },
+    {
+      "name": "delete-confirm",
+      "width": 390,
+      "file": "delete-confirm-390.png",
+      "source": "real-api"
+    },
+    {
+      "name": "delete-confirm",
+      "width": 768,
+      "file": "delete-confirm-768.png",
+      "source": "real-api"
+    },
+    {
+      "name": "delete-confirm",
+      "width": 1024,
+      "file": "delete-confirm-1024.png",
+      "source": "real-api"
+    },
+    {
+      "name": "delete-confirm",
+      "width": 1440,
+      "file": "delete-confirm-1440.png",
+      "source": "real-api"
+    },
+    {
+      "name": "delete-confirm",
+      "width": 1920,
+      "file": "delete-confirm-1920.png",
+      "source": "real-api"
+    },
+    {
+      "name": "delete-pending",
+      "width": 360,
+      "file": "delete-pending-360.png",
+      "source": "real-api-held-write"
+    },
+    {
+      "name": "delete-pending",
+      "width": 390,
+      "file": "delete-pending-390.png",
+      "source": "real-api-held-write"
+    },
+    {
+      "name": "delete-pending",
+      "width": 768,
+      "file": "delete-pending-768.png",
+      "source": "real-api-held-write"
+    },
+    {
+      "name": "delete-pending",
+      "width": 1024,
+      "file": "delete-pending-1024.png",
+      "source": "real-api-held-write"
+    },
+    {
+      "name": "delete-pending",
+      "width": 1440,
+      "file": "delete-pending-1440.png",
+      "source": "real-api-held-write"
+    },
+    {
+      "name": "delete-pending",
+      "width": 1920,
+      "file": "delete-pending-1920.png",
+      "source": "real-api-held-write"
+    },
+    {
+      "name": "many",
+      "width": 360,
+      "file": "many-360.png",
+      "source": "real-api"
+    },
+    {
+      "name": "many",
+      "width": 390,
+      "file": "many-390.png",
+      "source": "real-api"
+    },
+    {
+      "name": "many",
+      "width": 768,
+      "file": "many-768.png",
+      "source": "real-api"
+    },
+    {
+      "name": "many",
+      "width": 1024,
+      "file": "many-1024.png",
+      "source": "real-api"
+    },
+    {
+      "name": "many",
+      "width": 1440,
+      "file": "many-1440.png",
+      "source": "real-api"
+    },
+    {
+      "name": "many",
+      "width": 1920,
+      "file": "many-1920.png",
+      "source": "real-api"
+    },
+    {
+      "name": "read-error",
+      "width": 360,
+      "file": "read-error-360.png",
+      "source": "injected-read-500"
+    },
+    {
+      "name": "read-error",
+      "width": 390,
+      "file": "read-error-390.png",
+      "source": "injected-read-500"
+    },
+    {
+      "name": "read-error",
+      "width": 768,
+      "file": "read-error-768.png",
+      "source": "injected-read-500"
+    },
+    {
+      "name": "read-error",
+      "width": 1024,
+      "file": "read-error-1024.png",
+      "source": "injected-read-500"
+    },
+    {
+      "name": "read-error",
+      "width": 1440,
+      "file": "read-error-1440.png",
+      "source": "injected-read-500"
+    },
+    {
+      "name": "read-error",
+      "width": 1920,
+      "file": "read-error-1920.png",
+      "source": "injected-read-500"
+    },
+    {
+      "name": "loading",
+      "width": 360,
+      "file": "loading-360.png",
+      "source": "injected-held-read"
+    },
+    {
+      "name": "loading",
+      "width": 390,
+      "file": "loading-390.png",
+      "source": "injected-held-read"
+    },
+    {
+      "name": "loading",
+      "width": 768,
+      "file": "loading-768.png",
+      "source": "injected-held-read"
+    },
+    {
+      "name": "loading",
+      "width": 1024,
+      "file": "loading-1024.png",
+      "source": "injected-held-read"
+    },
+    {
+      "name": "loading",
+      "width": 1440,
+      "file": "loading-1440.png",
+      "source": "injected-held-read"
+    },
+    {
+      "name": "loading",
+      "width": 1920,
+      "file": "loading-1920.png",
+      "source": "injected-held-read"
+    },
+    {
+      "name": "missing",
+      "width": 360,
+      "file": "missing-360.png",
+      "source": "real-api"
+    },
+    {
+      "name": "missing",
+      "width": 390,
+      "file": "missing-390.png",
+      "source": "real-api"
+    },
+    {
+      "name": "missing",
+      "width": 768,
+      "file": "missing-768.png",
+      "source": "real-api"
+    },
+    {
+      "name": "missing",
+      "width": 1024,
+      "file": "missing-1024.png",
+      "source": "real-api"
+    },
+    {
+      "name": "missing",
+      "width": 1440,
+      "file": "missing-1440.png",
+      "source": "real-api"
+    },
+    {
+      "name": "missing",
+      "width": 1920,
+      "file": "missing-1920.png",
+      "source": "real-api"
+    }
+  ],
+  "checks": [
+    "real empty/normal/create/edit/long-name/max-price at six widths; three prototype comparisons at identical widths",
+    "real validation/focus, exact decimal create/update, inactive/active, native confirmation/Escape/focus return,409 draft preservation/reload,204 delete and subsequent404,server400",
+    "real26 records, page-size control appears once, next/F5 and size resets page without changing API contract",
+    "real missing404 has no fallback form; Staff403 and forbidden UI; guest401"
+  ],
+  "api": [
+    {
+      "url": "/api/auth/login",
+      "status": 204
+    },
+    {
+      "url": "/api/auth/mfa/setup",
+      "status": 200
+    },
+    {
+      "url": "/api/auth/mfa/enable",
+      "status": 200
+    },
+    {
+      "url": "/api/auth/login",
+      "status": 202
+    },
+    {
+      "url": "/api/auth/mfa/login",
+      "status": 204
+    },
+    {
+      "url": "/api/business-profile/",
+      "status": 200
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/30d24e38-ced9-4076-aecf-7089c9184e66/status",
+      "status": 200
+    },
+    {
+      "url": "/api/services/7c97ad2e-ffdf-4044-872a-1d21a08b9636",
+      "status": 200
+    },
+    {
+      "url": "/api/services/7c97ad2e-ffdf-4044-872a-1d21a08b9636",
+      "status": 200
+    },
+    {
+      "url": "/api/services/a88f0edb-baad-46da-beab-a13ccb937f93",
+      "status": 200
+    },
+    {
+      "url": "/api/services/",
+      "status": 400
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/services/",
+      "status": 201
+    },
+    {
+      "url": "/api/staff-invitations/",
+      "status": 200
+    },
+    {
+      "url": "/api/staff-invitations/accept",
+      "status": 204
+    },
+    {
+      "url": "/api/auth/login",
+      "status": 204
+    }
+  ],
+  "errors": [],
+  "measures": [
+    {
+      "name": "empty",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "empty",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "empty",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "empty",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "empty",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "empty",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "list",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 176.15625,
+          "scroll": 89,
+          "client": 89,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "list",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 176.15625,
+          "scroll": 89,
+          "client": 89,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "list",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "list",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "list",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "list",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "create",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 262
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "create",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 292
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "create",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 662
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 309
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 309
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "create",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 646
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 301
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 301
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "create",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "create",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "edit",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 262
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "edit",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 292
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "edit",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 662
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 309
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 309
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "edit",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 646
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 301
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 301
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "edit",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "edit",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "long-large-price",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 176.15625,
+          "scroll": 89,
+          "client": 89,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 216.5,
+          "scroll": 110,
+          "client": 110,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "long-large-price",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 176.15625,
+          "scroll": 89,
+          "client": 89,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 216.5,
+          "scroll": 110,
+          "client": 110,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "long-large-price",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "long-large-price",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "long-large-price",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "long-large-price",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "validation",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 262
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "validation",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 292
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "validation",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 662
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 309
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 309
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "validation",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 646
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 301
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 301
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "validation",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "validation",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "status-confirm",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 262
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "status-confirm",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 292
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "status-confirm",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 662
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 309
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 309
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "status-confirm",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 646
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 301
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 301
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "status-confirm",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "status-confirm",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "inactive",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 262
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "inactive",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 292
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "inactive",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 662
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 309
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 309
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "inactive",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 646
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 301
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 301
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "inactive",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "inactive",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "delete-confirm",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 262
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "delete-confirm",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 292
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "delete-confirm",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 662
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 309
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 309
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "delete-confirm",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 646
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 301
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 301
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "delete-confirm",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "delete-confirm",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "delete-pending",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 262
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 262
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "delete-pending",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 292
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 292
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "delete-pending",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44,
+          "width": 662
+        },
+        {
+          "id": "service-duration",
+          "height": 44,
+          "width": 309
+        },
+        {
+          "id": "service-price",
+          "height": 44,
+          "width": 309
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "delete-pending",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 646
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 301
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 301
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "delete-pending",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "delete-pending",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40,
+          "width": 598
+        },
+        {
+          "id": "service-duration",
+          "height": 40,
+          "width": 277
+        },
+        {
+          "id": "service-price",
+          "height": 40,
+          "width": 277
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "many",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "many",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 160.515625,
+          "scroll": 73,
+          "client": 73,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "many",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 527,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "many",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 767,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "many",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1183,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "many",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        },
+        {
+          "right": 1463,
+          "scroll": 112,
+          "client": 112,
+          "nowrap": "nowrap"
+        }
+      ],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "read-error",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "read-error",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "read-error",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "read-error",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "read-error",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "read-error",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "loading",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "loading",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "loading",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 44,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "loading",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "loading",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "loading",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [
+        {
+          "id": "services-page-size",
+          "height": 40,
+          "width": 40
+        }
+      ],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "missing",
+      "width": 360,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "missing",
+      "width": 390,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "missing",
+      "width": 768,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "missing",
+      "width": 1024,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "missing",
+      "width": 1440,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "missing",
+      "width": 1920,
+      "overflow": 0,
+      "escaping": [],
+      "controls": [],
+      "prices": [],
+      "h1Font": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "bodyFont": "Onest, system-ui, \"Segoe UI\", sans-serif"
+    }
+  ],
+  "comparisons": [
+    {
+      "name": "list",
+      "width": 360,
+      "actual": "list-360.png",
+      "reference": "reference-list-360.png",
+      "actualGeometry": {
+        "width": 328,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 92.390625,
+        "sectionGap": 24,
+        "fontSize": "28px",
+        "rowHeight": 118
+      },
+      "referenceGeometry": {
+        "width": 313,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 92.390625,
+        "sectionGap": 24,
+        "fontSize": "28px",
+        "rowHeight": 118
+      }
+    },
+    {
+      "name": "list",
+      "width": 390,
+      "actual": "list-390.png",
+      "reference": "reference-list-390.png",
+      "actualGeometry": {
+        "width": 358,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 92.390625,
+        "sectionGap": 24,
+        "fontSize": "28px",
+        "rowHeight": 118
+      },
+      "referenceGeometry": {
+        "width": 343,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 92.390625,
+        "sectionGap": 24,
+        "fontSize": "28px",
+        "rowHeight": 118
+      }
+    },
+    {
+      "name": "list",
+      "width": 768,
+      "actual": "list-768.png",
+      "reference": "reference-list-768.png",
+      "actualGeometry": {
+        "width": 736,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "28px",
+        "rowHeight": 69
+      },
+      "referenceGeometry": {
+        "width": 721,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "28px",
+        "rowHeight": 69
+      }
+    },
+    {
+      "name": "list",
+      "width": 1024,
+      "actual": "list-1024.png",
+      "reference": "reference-list-1024.png",
+      "actualGeometry": {
+        "width": 720,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "28px",
+        "rowHeight": 57
+      },
+      "referenceGeometry": {
+        "width": 705,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "28px",
+        "rowHeight": 57
+      }
+    },
+    {
+      "name": "list",
+      "width": 1440,
+      "actual": "list-1440.png",
+      "reference": "reference-list-1440.png",
+      "actualGeometry": {
+        "width": 1136,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "32px",
+        "rowHeight": 57
+      },
+      "referenceGeometry": {
+        "width": 1121,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "32px",
+        "rowHeight": 57
+      }
+    },
+    {
+      "name": "list",
+      "width": 1920,
+      "actual": "list-1920.png",
+      "reference": "reference-list-1920.png",
+      "actualGeometry": {
+        "width": 1216,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "32px",
+        "rowHeight": 57
+      },
+      "referenceGeometry": {
+        "width": 1216,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "32px",
+        "rowHeight": 57
+      }
+    },
+    {
+      "name": "create",
+      "width": 360,
+      "actual": "create-360.png",
+      "reference": "reference-create-360.png",
+      "actualGeometry": {
+        "width": 328,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 66.796875,
+        "sectionGap": 24,
+        "fontSize": "28px",
+        "inputHeight": 44,
+        "helperWidth": 328
+      },
+      "referenceGeometry": {
+        "width": 313,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 92.390625,
+        "sectionGap": 24,
+        "fontSize": "28px",
+        "inputHeight": 44,
+        "helperWidth": 313
+      }
+    },
+    {
+      "name": "create",
+      "width": 390,
+      "actual": "create-390.png",
+      "reference": "reference-create-390.png",
+      "actualGeometry": {
+        "width": 358,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 66.796875,
+        "sectionGap": 24,
+        "fontSize": "28px",
+        "inputHeight": 44,
+        "helperWidth": 358
+      },
+      "referenceGeometry": {
+        "width": 343,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 66.796875,
+        "sectionGap": 24,
+        "fontSize": "28px",
+        "inputHeight": 44,
+        "helperWidth": 343
+      }
+    },
+    {
+      "name": "create",
+      "width": 768,
+      "actual": "create-768.png",
+      "reference": "reference-create-768.png",
+      "actualGeometry": {
+        "width": 736,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "28px",
+        "inputHeight": 44,
+        "helperWidth": 736
+      },
+      "referenceGeometry": {
+        "width": 721,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "28px",
+        "inputHeight": 44,
+        "helperWidth": 721
+      }
+    },
+    {
+      "name": "create",
+      "width": 1024,
+      "actual": "create-1024.png",
+      "reference": "reference-create-1024.png",
+      "actualGeometry": {
+        "width": 720,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "28px",
+        "inputHeight": 40,
+        "helperWidth": 720
+      },
+      "referenceGeometry": {
+        "width": 705,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "28px",
+        "inputHeight": 40,
+        "helperWidth": 705
+      }
+    },
+    {
+      "name": "create",
+      "width": 1440,
+      "actual": "create-1440.png",
+      "reference": "reference-create-1440.png",
+      "actualGeometry": {
+        "width": 672,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "32px",
+        "inputHeight": 40,
+        "helperWidth": 352
+      },
+      "referenceGeometry": {
+        "width": 672,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "32px",
+        "inputHeight": 40,
+        "helperWidth": 352
+      }
+    },
+    {
+      "name": "create",
+      "width": 1920,
+      "actual": "create-1920.png",
+      "reference": "reference-create-1920.png",
+      "actualGeometry": {
+        "width": 672,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "32px",
+        "inputHeight": 40,
+        "helperWidth": 352
+      },
+      "referenceGeometry": {
+        "width": 672,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "32px",
+        "inputHeight": 40,
+        "helperWidth": 352
+      }
+    },
+    {
+      "name": "edit",
+      "width": 360,
+      "actual": "edit-360.png",
+      "reference": "reference-edit-360.png",
+      "actualGeometry": {
+        "width": 328,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 66.796875,
+        "sectionGap": 24,
+        "fontSize": "28px",
+        "inputHeight": 44,
+        "helperWidth": 328
+      },
+      "referenceGeometry": {
+        "width": 313,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 66.796875,
+        "sectionGap": 24,
+        "fontSize": "28px",
+        "inputHeight": 44,
+        "helperWidth": 313
+      }
+    },
+    {
+      "name": "edit",
+      "width": 390,
+      "actual": "edit-390.png",
+      "reference": "reference-edit-390.png",
+      "actualGeometry": {
+        "width": 358,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 66.796875,
+        "sectionGap": 24,
+        "fontSize": "28px",
+        "inputHeight": 44,
+        "helperWidth": 358
+      },
+      "referenceGeometry": {
+        "width": 343,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 66.796875,
+        "sectionGap": 24,
+        "fontSize": "28px",
+        "inputHeight": 44,
+        "helperWidth": 343
+      }
+    },
+    {
+      "name": "edit",
+      "width": 768,
+      "actual": "edit-768.png",
+      "reference": "reference-edit-768.png",
+      "actualGeometry": {
+        "width": 736,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "28px",
+        "inputHeight": 44,
+        "helperWidth": 736
+      },
+      "referenceGeometry": {
+        "width": 721,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "28px",
+        "inputHeight": 44,
+        "helperWidth": 721
+      }
+    },
+    {
+      "name": "edit",
+      "width": 1024,
+      "actual": "edit-1024.png",
+      "reference": "reference-edit-1024.png",
+      "actualGeometry": {
+        "width": 720,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "28px",
+        "inputHeight": 40,
+        "helperWidth": 720
+      },
+      "referenceGeometry": {
+        "width": 705,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "28px",
+        "inputHeight": 40,
+        "helperWidth": 705
+      }
+    },
+    {
+      "name": "edit",
+      "width": 1440,
+      "actual": "edit-1440.png",
+      "reference": "reference-edit-1440.png",
+      "actualGeometry": {
+        "width": 672,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "32px",
+        "inputHeight": 40,
+        "helperWidth": 352
+      },
+      "referenceGeometry": {
+        "width": 672,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "32px",
+        "inputHeight": 40,
+        "helperWidth": 352
+      }
+    },
+    {
+      "name": "edit",
+      "width": 1920,
+      "actual": "edit-1920.png",
+      "reference": "reference-edit-1920.png",
+      "actualGeometry": {
+        "width": 672,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "32px",
+        "inputHeight": 40,
+        "helperWidth": 352
+      },
+      "referenceGeometry": {
+        "width": 672,
+        "radius": "14px",
+        "background": "rgb(255, 255, 255)",
+        "titleGap": 65.59375,
+        "sectionGap": 32,
+        "fontSize": "32px",
+        "inputHeight": 40,
+        "helperWidth": 352
+      }
+    }
+  ],
+  "contrastSamples": 1188,
+  "minContrast": 4.986927026370446
+}

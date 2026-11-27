@@ -1,0 +1,13 @@
+# Auth marka alanÄ± â€” logo ve genel grafik
+
+10.11.2026 doÄŸrudan kullanÄ±cÄ± talebi: FirmaRandevu yazÄ±sÄ±nÄ±n soluna mevcut Ã¼rÃ¼n sembolÃ¼; salon fotoÄŸrafÄ± yerine sektÃ¶r baÄŸÄ±msÄ±z, fotoÄŸrafsÄ±z gÃ¶rsel konsept.
+
+Ortak AuthenticationLayout korunur. Marka satÄ±rÄ± mevcut beyaz PNG logoyu32px token geniÅŸliÄŸinde, orantÄ±lÄ± ve boÅŸ alt ile gÃ¶sterir; marka adÄ± bir kez okunur. Sol alan aynÄ±52%/bordo kompozisyon iÃ§inde dÄ±ÅŸ dosya istemeyen inline takvim/saat geometrisidir. Dekorasyon aria-hidden, etkileÅŸimsizdir; gerÃ§ek takvim, kayÄ±t, istatistik veya yeni backend iÅŸlevi deÄŸildir. BaÅŸlÄ±k, aÃ§Ä±klama ve form/API/CSRF/MFA/davet/kurtarma kodu iÅŸlemleri deÄŸiÅŸtirilmedi.900px ve altÄ±nda yalnÄ±z logo/marka ve form vardÄ±r. Eski WebP dosyalarÄ± tarihsel kanÄ±tlar iÃ§in korunur, auth entry tarafÄ±ndan import edilmez.
+
+[GerÃ§ek React masaÃ¼stÃ¼/mobil galeri](previews/auth-brand-graphic/index.html). GÃ¶rseller kontrollÃ¼ sentetik API yanÄ±tlarÄ± kullanÄ±r; yeni gerÃ§ek API/production gÃ¼venlik kabulÃ¼ olarak sunulmaz.
+
+DoÄŸrulama:91 ilgili auth/App/API frontend testi; typecheck, lint, build baÅŸarÄ±lÄ±.360/390/768/1024/1440/1920px geometri;1440/390px logo indirme hatasÄ±nda gÃ¶rÃ¼nÃ¼r marka, form geometrisi ve klavye eriÅŸimi; giriÅŸ/MFA/parola/davet iÃ§in8 kontrast/CLS kontrolÃ¼ baÅŸarÄ±lÄ±. Yeni maksimum CLS0,017095; fotoÄŸraf isteÄŸi bÃ¼tÃ¼n geniÅŸliklerde0. Ana form konumu logo gÃ¶rÃ¼nÃ¼rlÃ¼ÄŸÃ¼nden etkilenmedi. Mevcut fotoÄŸraf E2E giriÅŸ noktasÄ± kaldÄ±rÄ±lan fotoÄŸraf iÃ§in artÄ±k0 istek ve logo fallback koÅŸullarÄ±nÄ± sÄ±nar; CLS/final kabul testlerindeki eski picture seÃ§icileri gÃ¼ncellendi. Eski52 senaryo ve tam gerÃ§ek API matrisi bu dÃ¼zeltme iÃ§in yeniden Ã§alÄ±ÅŸtÄ±rÄ±lmÄ±ÅŸ sayÄ±lmaz.
+
+Ponytail incelemesi: yeni paket, soyutlama, API/state/handler veya kullanÄ±cÄ± verisi yok; mevcut logo ve ortak layout tekrar kullanÄ±ldÄ±. Impeccable: mevcut V2 sistemi korundu, masaÃ¼stÃ¼/mobil gÃ¶rÃ¼ntÃ¼ler birlikte incelendi; gradient/glow/3D yok. Eski surface brief tarihsel palet/fotoÄŸraf kararÄ± iÃ§erdiÄŸinden en son doÄŸrudan kullanÄ±cÄ± dÃ¼zeltmesi brief sonuna kaydedildi.
+
+Yerel Ã¶nizleme: http://127.0.0.1:5199/giris. Ortak klasÃ¶rde codex/p13-sms-removal geliÅŸtirmesi devam eder; dal/stash/main deÄŸiÅŸtirilmedi, diÄŸer iÅŸin kaynaklarÄ± korunur. Commit/push/PR/8080 imaj gÃ¼ncellemesi yapÄ±lmadÄ±. ÃœrÃ¼n/backend/DB/Docker veya production deÄŸiÅŸikliÄŸi yok. Kalite loglarÄ± `.local/auth-graphic/` altÄ±ndadÄ±r. PostCSS from ve bu ortak geliÅŸtirme aÄŸacÄ±ndaki588,10kB/gzip170,84kB bundle uyarÄ±larÄ± aÃ§Ä±k; Safari/iOS/NVDA ve gerÃ§ek cihaz-aÄŸ testleri yapÄ±lmadÄ±.

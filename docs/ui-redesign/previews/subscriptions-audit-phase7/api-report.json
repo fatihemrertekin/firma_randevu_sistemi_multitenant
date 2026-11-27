@@ -1,0 +1,16 @@
+{
+  "pass": true,
+  "origin": "http://127.0.0.1:5196",
+  "backend": "Isolated real API8103 / synthetic fixtures",
+  "noRealPayments": true,
+  "noExternalMessages": true,
+  "noSecretsWritten": true,
+  "mainWrites": 0,
+  "checks": [
+    "Real subscription current/amount/status, descending history15/12+3, server clamp, forbidden query400, UI PaginationV2/URL back/collapsed history; private payment references absent",
+    "Real audit20+6 cursor order/disjoint pages; categories, invalid query400, category-bound cursor400; UI pager/filter resets; filter and page size retained after page change; six allowlisted fields and private password/MFA/hash/reference/environment values absent from raw responses, no detail endpoint",
+    "Real anonymous401/Staff403/Owner without MFA403; normal Owner MFA authentication; unsupported POST/DELETE404 from existing API fallback with unchanged financial snapshot for both read APIs",
+    "Separate local main instance rejects F7 cookie401 on subscription+audit; no main data read or changed, no tenant selector/fallback",
+    "Real isolated fixture no records/no current period/restriction states rendered1440+390; original synthetic period/payment rows restored exactly; no billing API/payment operation"
+  ]
+}

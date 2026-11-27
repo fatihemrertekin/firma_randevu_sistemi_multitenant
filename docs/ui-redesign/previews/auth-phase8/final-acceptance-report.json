@@ -1,0 +1,546 @@
+{
+  "pass": true,
+  "mode": "Actual React; controlled synthetic auth responses. Real API security report is separate.",
+  "heights": [
+    {
+      "screen": "login",
+      "width": 1024,
+      "height": 640,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "login",
+      "width": 1440,
+      "height": 900,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "login",
+      "width": 1920,
+      "height": 1080,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "login",
+      "width": 768,
+      "height": 600,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 8,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "login",
+      "width": 390,
+      "height": 450,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 8,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "mfa",
+      "width": 1024,
+      "height": 640,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "mfa",
+      "width": 1440,
+      "height": 900,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "mfa",
+      "width": 1920,
+      "height": 1080,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "mfa",
+      "width": 768,
+      "height": 600,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 7,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "mfa",
+      "width": 390,
+      "height": 450,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 7,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "forgot",
+      "width": 1024,
+      "height": 640,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "forgot",
+      "width": 1440,
+      "height": 900,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "forgot",
+      "width": 1920,
+      "height": 1080,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "forgot",
+      "width": 768,
+      "height": 600,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 7,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "forgot",
+      "width": 390,
+      "height": 450,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 7,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "invitation",
+      "width": 1024,
+      "height": 640,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 12,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "invitation",
+      "width": 1440,
+      "height": 900,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 12,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "invitation",
+      "width": 1920,
+      "height": 1080,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 12,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "invitation",
+      "width": 768,
+      "height": 600,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    },
+    {
+      "screen": "invitation",
+      "width": 390,
+      "height": 450,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "submitReachable": true
+    }
+  ],
+  "zoom": [
+    {
+      "screen": "login",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    },
+    {
+      "screen": "forgot",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    },
+    {
+      "screen": "owner-code",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    },
+    {
+      "screen": "staff-code",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    },
+    {
+      "screen": "invitation",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    },
+    {
+      "screen": "mfa",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    },
+    {
+      "screen": "recovery",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    },
+    {
+      "screen": "setup",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    },
+    {
+      "screen": "enable",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    },
+    {
+      "screen": "codes",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    },
+    {
+      "screen": "link-reset",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    },
+    {
+      "screen": "email-confirm",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    },
+    {
+      "screen": "invalid-link",
+      "chromeSetting": "200%",
+      "cssWidth": 712,
+      "outerWidth": 1440,
+      "dpr": 2,
+      "geometry": {
+        "width": 712,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "actionsReachable": true
+    }
+  ],
+  "photoNavigation": {
+    "initialPhotoResponses": 1,
+    "afterThreeAuthRoutes": 1,
+    "localInitialCls": 0.0002188498565297068,
+    "totalStartupClsZero": false,
+    "acceptance": "User explicitly accepted honest startup CLS reporting on2026-11-10; delayed photo must preserve form geometry",
+    "delayedPhotoFormGeometryEqual": true,
+    "measurement": "Fresh local Chrome1440x1000, initial page only; not a field/Core Web Vitals guarantee"
+  },
+  "passwordVisibility": {
+    "existingToggle": false,
+    "maskedPasswordInputsInInvitation": 3,
+    "newFeatureAdded": false
+  },
+  "mobileKeyboard": "Short viewport450px approximation only; no real iOS/Android keyboard test",
+  "realHardware": false
+}

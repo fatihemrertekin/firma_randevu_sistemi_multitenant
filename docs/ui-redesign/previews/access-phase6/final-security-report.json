@@ -1,0 +1,14 @@
+{
+  "pass": true,
+  "origin": "http://127.0.0.1:5195",
+  "onlySyntheticData": true,
+  "secretValuesWritten": false,
+  "externalDelivery": false,
+  "checks": [
+    "All four in-page shortcuts focus and scroll to existing sections on mobile",
+    "Reset code masked by default; show/hide and select-all copying preserved; shortcuts retain current code; no console/storage secret",
+    "Page reload cannot recover an issued reset code; read APIs never return it",
+    "Only synthetic reset grant expired400, restored validity204, replay400; existing backend authority unchanged",
+    "Existing mobile drawer traps Tab/Shift+Tab; Escape closes and restores Menu focus"
+  ]
+}

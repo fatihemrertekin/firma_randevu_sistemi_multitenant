@@ -1,0 +1,117 @@
+{
+  "passed": true,
+  "scope": "Prototype semantics/long copy/comparison and static-server guard",
+  "apiCalls": 0,
+  "checks": [
+    {
+      "kind": "long validation/helper text",
+      "width": 390,
+      "error": 983.59375,
+      "actions": 1003.59375,
+      "overflow": -15
+    },
+    {
+      "kind": "long validation/helper text",
+      "width": 1440,
+      "error": 765.984375,
+      "actions": 789.984375,
+      "overflow": -15
+    },
+    {
+      "kind": "inactive service excluded from new appointment choices",
+      "pass": true
+    },
+    {
+      "kind": "missing service never replaced with fixture record",
+      "pass": true
+    },
+    {
+      "kind": "local booking choice and summary stay in sync",
+      "pass": true
+    },
+    {
+      "kind": "recovery/code preview toggles both ways",
+      "pass": true
+    },
+    {
+      "kind": "before/after image availability",
+      "screen": "services",
+      "mode": "desktop",
+      "pass": true
+    },
+    {
+      "kind": "before/after image availability",
+      "screen": "services",
+      "mode": "mobile",
+      "pass": true
+    },
+    {
+      "kind": "before/after image availability",
+      "screen": "service-edit",
+      "mode": "desktop",
+      "pass": true
+    },
+    {
+      "kind": "before/after image availability",
+      "screen": "service-edit",
+      "mode": "mobile",
+      "pass": true
+    },
+    {
+      "kind": "before/after image availability",
+      "screen": "day",
+      "mode": "desktop",
+      "pass": true
+    },
+    {
+      "kind": "before/after image availability",
+      "screen": "day",
+      "mode": "mobile",
+      "pass": true
+    },
+    {
+      "kind": "before/after image availability",
+      "screen": "appointment-new",
+      "mode": "desktop",
+      "pass": true
+    },
+    {
+      "kind": "before/after image availability",
+      "screen": "appointment-new",
+      "mode": "mobile",
+      "pass": true
+    },
+    {
+      "kind": "before/after image availability",
+      "screen": "login",
+      "mode": "desktop",
+      "pass": true
+    },
+    {
+      "kind": "before/after image availability",
+      "screen": "login",
+      "mode": "mobile",
+      "pass": true
+    },
+    {
+      "kind": "mobile secondary summary opens/closes with keyboard and visible focus",
+      "screen": "appointment-new",
+      "pass": true
+    },
+    {
+      "kind": "desktop secondary summary initially expanded",
+      "screen": "appointment-new",
+      "pass": true
+    },
+    {
+      "kind": "mobile secondary summary opens/closes with keyboard and visible focus",
+      "screen": "booking",
+      "pass": true
+    },
+    {
+      "kind": "desktop secondary summary initially expanded",
+      "screen": "booking",
+      "pass": true
+    }
+  ]
+}

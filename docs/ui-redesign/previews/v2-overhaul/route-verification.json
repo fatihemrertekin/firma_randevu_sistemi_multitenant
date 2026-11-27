@@ -1,0 +1,631 @@
+{
+  "sourceCommit": "0097bc43a1f901e963e753ed7b96c37c5cb37f15",
+  "sections": {
+    "appointments": "/yonetim/randevular",
+    "business": "/yonetim/isletme",
+    "hours": "/yonetim/isletme/saatler",
+    "bookingPolicy": "/yonetim/rezervasyon-ayarlari",
+    "personnel": "/yonetim/personel",
+    "services": "/yonetim/hizmetler",
+    "subscription": "/yonetim/abonelik",
+    "access": "/yonetim/calisan-erisimleri",
+    "security": "/yonetim/hesap",
+    "audit": "/yonetim/degisiklik-kayitlari"
+  },
+  "auth": {
+    "login": "/giris",
+    "reset": "/parola-yenile",
+    "resetCode": "/parola-yenile/kod",
+    "staffReset": "/calisan/parola-yenile",
+    "invitation": "/calisan/davet-kabul",
+    "verify": "/eposta-dogrula"
+  },
+  "checked": [
+    {
+      "path": "/yonetim/randevular",
+      "resolved": {
+        "kind": "management",
+        "section": "appointments"
+      }
+    },
+    {
+      "path": "/yonetim/isletme",
+      "resolved": {
+        "kind": "management",
+        "section": "business"
+      }
+    },
+    {
+      "path": "/yonetim/isletme/saatler",
+      "resolved": {
+        "kind": "management",
+        "section": "hours"
+      }
+    },
+    {
+      "path": "/yonetim/rezervasyon-ayarlari",
+      "resolved": {
+        "kind": "management",
+        "section": "bookingPolicy"
+      }
+    },
+    {
+      "path": "/yonetim/personel",
+      "resolved": {
+        "kind": "management",
+        "section": "personnel"
+      }
+    },
+    {
+      "path": "/yonetim/hizmetler",
+      "resolved": {
+        "kind": "management",
+        "section": "services"
+      }
+    },
+    {
+      "path": "/yonetim/abonelik",
+      "resolved": {
+        "kind": "management",
+        "section": "subscription"
+      }
+    },
+    {
+      "path": "/yonetim/calisan-erisimleri",
+      "resolved": {
+        "kind": "management",
+        "section": "access"
+      }
+    },
+    {
+      "path": "/yonetim/hesap",
+      "resolved": {
+        "kind": "management",
+        "section": "security"
+      }
+    },
+    {
+      "path": "/yonetim/degisiklik-kayitlari",
+      "resolved": {
+        "kind": "management",
+        "section": "audit"
+      }
+    },
+    {
+      "path": "/giris",
+      "resolved": {
+        "kind": "auth",
+        "page": "login"
+      }
+    },
+    {
+      "path": "/parola-yenile",
+      "resolved": {
+        "kind": "auth",
+        "page": "reset"
+      }
+    },
+    {
+      "path": "/parola-yenile/kod",
+      "resolved": {
+        "kind": "auth",
+        "page": "resetCode"
+      }
+    },
+    {
+      "path": "/calisan/parola-yenile",
+      "resolved": {
+        "kind": "auth",
+        "page": "staffReset"
+      }
+    },
+    {
+      "path": "/calisan/davet-kabul",
+      "resolved": {
+        "kind": "auth",
+        "page": "invitation"
+      }
+    },
+    {
+      "path": "/eposta-dogrula",
+      "resolved": {
+        "kind": "auth",
+        "page": "verify"
+      }
+    },
+    {
+      "path": "/",
+      "resolved": {
+        "kind": "home"
+      }
+    },
+    {
+      "path": "/yonetim",
+      "resolved": {
+        "kind": "home"
+      }
+    },
+    {
+      "path": "/yonetim/hizmetler/yeni",
+      "resolved": {
+        "kind": "management",
+        "section": "services",
+        "create": true
+      }
+    },
+    {
+      "path": "/yonetim/hizmetler/example/duzenle",
+      "resolved": {
+        "kind": "management",
+        "section": "services",
+        "id": "example"
+      }
+    },
+    {
+      "path": "/yonetim/personel/yeni",
+      "resolved": {
+        "kind": "management",
+        "section": "personnel",
+        "create": true
+      }
+    },
+    {
+      "path": "/yonetim/personel/example",
+      "resolved": {
+        "kind": "management",
+        "section": "personnel",
+        "id": "example",
+        "task": "information"
+      }
+    },
+    {
+      "path": "/yonetim/personel/example/hizmetler",
+      "resolved": {
+        "kind": "management",
+        "section": "personnel",
+        "id": "example",
+        "task": "services"
+      }
+    },
+    {
+      "path": "/yonetim/personel/example/saatler",
+      "resolved": {
+        "kind": "management",
+        "section": "personnel",
+        "id": "example",
+        "task": "hours"
+      }
+    },
+    {
+      "path": "/yonetim/randevular/yeni",
+      "resolved": {
+        "kind": "management",
+        "section": "appointments",
+        "create": true
+      }
+    },
+    {
+      "path": "/yonetim/randevular/00000000-0000-0000-0000-000000000001",
+      "resolved": {
+        "kind": "management",
+        "section": "appointments",
+        "id": "00000000-0000-0000-0000-000000000001",
+        "move": false
+      }
+    },
+    {
+      "path": "/yonetim/randevular/00000000-0000-0000-0000-000000000001/tasi",
+      "resolved": {
+        "kind": "management",
+        "section": "appointments",
+        "id": "00000000-0000-0000-0000-000000000001",
+        "move": true
+      }
+    }
+  ],
+  "inventory": [
+    {
+      "id": "M00",
+      "title": "Açılış yönlendirmesi",
+      "route": "/, /yonetim",
+      "role": "Owner / Staff / anonim yönlendirme",
+      "source": "../../src/Web/src/app/Application.tsx",
+      "api": "`GET /api/auth/me`; oturuma göre yönlendirme"
+    },
+    {
+      "id": "M01",
+      "title": "İşletme bilgileri",
+      "route": "/yonetim/isletme Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/business/BusinessProfile.tsx",
+      "api": "`GET/POST /api/business-profile/`; ad, telefon, e-posta, adres, version"
+    },
+    {
+      "id": "M02",
+      "title": "İşletme saatleri",
+      "route": "/yonetim/isletme/saatler Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/business/BusinessHours.tsx",
+      "api": "`GET/POST /api/business-hours/`; yedi günlük açılış/kapanış/kapalı"
+    },
+    {
+      "id": "M03",
+      "title": "Rezervasyon ayarları",
+      "route": "/yonetim/rezervasyon-ayarlari Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/booking-policy/BookingPolicy.tsx",
+      "api": "`GET/POST /api/booking-policy/`; ön süre, ufuk, slot, müşteri iptal süresi, manuel onay"
+    },
+    {
+      "id": "M04",
+      "title": "Personel",
+      "route": "/yonetim/personel Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/staff/StaffMembers.tsx",
+      "api": "`GET /api/staff-members/?page&pageSize`; liste/yeni/ayrıntı"
+    },
+    {
+      "id": "M05",
+      "title": "Yeni personel",
+      "route": "/yonetim/personel/yeni Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/staff/StaffMemberEditor.tsx",
+      "api": "`POST /api/staff-members/`; ad"
+    },
+    {
+      "id": "M06",
+      "title": "Personel ayrıntısı",
+      "route": "/yonetim/personel/:id Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/staff/StaffMemberDetail.tsx",
+      "api": "`GET/POST /api/staff-members/:id`; `POST .../:id/status`, `POST .../:id/delete`"
+    },
+    {
+      "id": "M07",
+      "title": "Personelin hizmetleri",
+      "route": "/yonetim/personel/:id/hizmetler Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/staff/StaffServicesEditor.tsx",
+      "api": "`GET/POST /api/staff-members/:id/services`; sayfalı hizmet referansları"
+    },
+    {
+      "id": "M08",
+      "title": "Personelin saatleri",
+      "route": "/yonetim/personel/:id/saatler Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/staff/StaffHoursEditor.tsx",
+      "api": "`GET/POST /api/staff-members/:id/hours`"
+    },
+    {
+      "id": "M09",
+      "title": "Hizmetler",
+      "route": "/yonetim/hizmetler Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/services/Services.tsx",
+      "api": "`GET /api/services/?page&pageSize`"
+    },
+    {
+      "id": "M10",
+      "title": "Yeni hizmet",
+      "route": "/yonetim/hizmetler/yeni Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/services/ServiceEditor.tsx",
+      "api": "`POST /api/services/`; ad, dakika, TRY fiyat"
+    },
+    {
+      "id": "M11",
+      "title": "Hizmeti düzenle",
+      "route": "/yonetim/hizmetler/:id/duzenle Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/services/ServiceRouteEditor.tsx",
+      "api": "`GET/POST /api/services/:id`; `POST .../:id/status`, `POST .../:id/delete`"
+    },
+    {
+      "id": "M12",
+      "title": "Randevular",
+      "route": "/yonetim/randevular Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/appointments/Appointments.tsx",
+      "api": "`GET /api/appointments/?date&staffMemberId&page&pageSize`; personel seçenekleri; `GET /api/subscription/access`"
+    },
+    {
+      "id": "M13",
+      "title": "Haftalık gündem",
+      "route": "aynı URL ?gorunum=hafta Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/appointments/WeeklyAppointments.tsx",
+      "api": "`GET /api/appointments/week?date&staffMemberId&page&pageSize`"
+    },
+    {
+      "id": "M14",
+      "title": "Yeni randevu",
+      "route": "/yonetim/randevular/yeni Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/appointments/AppointmentEditor.tsx",
+      "api": "`GET /api/services/`, `/api/staff-members/`, `/api/services/:id`, `/api/appointments/availability`; `POST /api/appointments/`"
+    },
+    {
+      "id": "M15",
+      "title": "Randevu ayrıntısı",
+      "route": "/yonetim/randevular/:id Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/appointments/AppointmentRecord.tsx",
+      "api": "`GET /api/appointments/:id`; `POST .../confirm`, `/cancel`, `/complete`, `/no-show`; reminder API"
+    },
+    {
+      "id": "M16",
+      "title": "Randevuyu taşı",
+      "route": "/yonetim/randevular/:id/tasi Owner",
+      "role": "Owner + MFA",
+      "source": "",
+      "api": "`GET .../:id/move-availability?staffMemberId&date`; `POST .../:id/move`"
+    },
+    {
+      "id": "M17",
+      "title": "Excel’e aktar",
+      "route": "M12/M13 içinde export paneli Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/appointments/AppointmentExport.tsx",
+      "api": "`GET /api/appointments/export?from&to&staffMemberId`"
+    },
+    {
+      "id": "M18",
+      "title": "SMS hatırlatması",
+      "route": "M15 içinde hatırlatma Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/appointments/AppointmentReminder.tsx",
+      "api": "`GET .../:id/reminder`, `POST .../:id/reminder/disable`"
+    },
+    {
+      "id": "M19",
+      "title": "Çalışan erişimleri",
+      "route": "/yonetim/calisan-erisimleri Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/staff/StaffAccounts.tsx",
+      "api": "`GET /api/staff-accounts/`; `POST .../:id/activate`, `/deactivate`"
+    },
+    {
+      "id": "M20",
+      "title": "Çalışan daveti",
+      "route": "M19 içinde davet paneli Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/staff/StaffInvitations.tsx",
+      "api": "`GET/POST /api/staff-invitations/`; `POST .../:id/revoke`"
+    },
+    {
+      "id": "M21",
+      "title": "Çalışan parola sıfırlama",
+      "route": "M19 içinde sıfırlama paneli Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/staff/StaffPasswordReset.tsx",
+      "api": "`POST /api/staff-password-resets/`"
+    },
+    {
+      "id": "M22",
+      "title": "Hesap ve güvenlik",
+      "route": "/yonetim/hesap Owner/Staff",
+      "role": "Owner + MFA / Staff (yalnız parola)",
+      "source": "../../src/Web/src/features/auth/PasswordChangeForm.tsx",
+      "api": "`POST /api/auth/change-password`"
+    },
+    {
+      "id": "M23",
+      "title": "Kurtarma e-postası",
+      "route": "M22 içinde kurtarma e-postası Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/auth/OwnerRecoveryEmail.tsx",
+      "api": "`GET /api/auth/recovery-email/`, `POST .../request`"
+    },
+    {
+      "id": "M24",
+      "title": "MFA kurtarma kodları",
+      "route": "M22 içinde MFA kurtarma Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/auth/MfaRecoveryCodes.tsx",
+      "api": "`GET/POST /api/auth/mfa/recovery-codes`"
+    },
+    {
+      "id": "M25",
+      "title": "Aboneliğiniz",
+      "route": "/yonetim/abonelik Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/subscriptions/Subscription.tsx",
+      "api": "`GET /api/subscription?page&pageSize=12`"
+    },
+    {
+      "id": "M26",
+      "title": "Değişiklik kayıtları",
+      "route": "/yonetim/degisiklik-kayitlari Owner",
+      "role": "Owner + MFA",
+      "source": "../../src/Web/src/features/audit/AuditLog.tsx",
+      "api": "`GET /api/audit-log/?category&cursor&pageSize`"
+    },
+    {
+      "id": "A01",
+      "title": "İşletme girişi",
+      "route": "/giris anonim",
+      "role": "Anonim/kimlik durumuna göre Owner veya Staff",
+      "source": "",
+      "api": "`GET /api/auth/me`, `POST /api/auth/login`; e-posta/parola/rememberMe, güvenli `donus`; hatalı giriş ve 429"
+    },
+    {
+      "id": "A02",
+      "title": "İkinci adımı tamamlayın",
+      "route": "MFA giriş durumu",
+      "role": "Anonim/kimlik durumuna göre Owner veya Staff",
+      "source": "",
+      "api": "`POST /api/auth/mfa/login` veya `/recovery-login`; altı haneli kod / tek kullanımlık recovery; 202 sonrası ikinci adım; kod temizliği"
+    },
+    {
+      "id": "A03",
+      "title": "İki aşamalı girişi kurun",
+      "route": "MFA kurulum durumu",
+      "role": "Anonim/kimlik durumuna göre Owner veya Staff",
+      "source": "",
+      "api": "`POST /api/auth/mfa/setup`, `/enable`; parola tekrar doğrulama, uygulamaya elle anahtar girme, recovery codes bir kez gösterme; QR özelliği varsayılmaz"
+    },
+    {
+      "id": "A04",
+      "title": "Kurtarma kodlarını saklayın",
+      "route": "kurtarma kodları / yeniden giriş / yükleniyor",
+      "role": "Anonim/kimlik durumuna göre Owner veya Staff",
+      "source": "",
+      "api": "Kodları kaydettim, oturum kontrolü ve çıkış; kurtarma kodu görünürken sayfadan ayrılma uyarısı"
+    },
+    {
+      "id": "A05",
+      "title": "Parolamı unuttum",
+      "route": "/parola-yenile",
+      "role": "Anonim/kimlik durumuna göre Owner veya Staff",
+      "source": "../../src/Web/src/features/auth/OwnerPasswordResetRequest.tsx",
+      "api": "`GET /api/auth/password-reset-options`, `POST /api/auth/password-reset-request`; e-posta kanalının kapalı/açık durumu; hesap varlığını ifşa etmeyen sonuç; manuel kod alternatifine geçiş"
+    },
+    {
+      "id": "A06",
+      "title": "Parolayı yenileyin",
+      "route": "/parola-yenile/kod",
+      "role": "Anonim/kimlik durumuna göre Owner veya Staff",
+      "source": "../../src/Web/src/features/auth/PasswordResetForm.tsx",
+      "api": "`POST /api/auth/reset-password`; manuel veya e-posta bağlantısı kanıtı, yeni parola/tekrar; başarıda yeniden MFA giriş; link sırrı URL'den temizlenir"
+    },
+    {
+      "id": "A07",
+      "title": "Çalışan parolasını yenile",
+      "route": "/calisan/parola-yenile",
+      "role": "Anonim/kimlik durumuna göre Owner veya Staff",
+      "source": "",
+      "api": "`POST /api/staff-password-resets/complete`; çalışan kodu/parola/tekrar; oturum iptali"
+    },
+    {
+      "id": "A08",
+      "title": "Çalışan davetini kabul et",
+      "route": "/calisan/davet-kabul",
+      "role": "Anonim/kimlik durumuna göre Owner veya Staff",
+      "source": "../../src/Web/src/features/auth/StaffInvitationAcceptForm.tsx",
+      "api": "`POST /api/staff-invitations/accept`; e-posta/kod/parola/tekrar, kullanılmış/sona ermiş kod hatası; açık kayıt sayfası değildir"
+    },
+    {
+      "id": "A09",
+      "title": "E-posta doğrulaması",
+      "route": "/eposta-dogrula + link kanıtı",
+      "role": "Anonim/kimlik durumuna göre Owner veya Staff",
+      "source": "../../src/Web/src/features/auth/OwnerEmailConfirmation.tsx",
+      "api": "`POST /api/auth/recovery-email/confirm`; GET/navigation doğrulama POST'una alternatif değildir; kanıtsız URL “Doğrulama bağlantısı gerekli”"
+    },
+    {
+      "id": "A10",
+      "title": "Sayfa bulunamadı",
+      "route": "bulunamayan URL / korunan URL anonim",
+      "role": "Anonim/kimlik durumuna göre Owner veya Staff",
+      "source": "",
+      "api": "Anonim bulunamadı veya `/giris?donus=...`; yalnız izinli yönetim dönüş yolu; external/open redirect yok"
+    },
+    {
+      "id": "P01",
+      "title": "Hizmet seçin",
+      "route": "/randevu, adım 1",
+      "role": "Misafir müşteri",
+      "source": "../../src/Web/src/features/public-booking/BookingWizard.tsx",
+      "api": "`GET /api/public-booking/catalog?page&pageSize`; işletme/politika/hizmetler"
+    },
+    {
+      "id": "P02",
+      "title": "Çalışan seçin",
+      "route": "aynı URL, adım 2",
+      "role": "Misafir müşteri",
+      "source": "",
+      "api": "`GET .../staff?serviceId&page&pageSize`"
+    },
+    {
+      "id": "P03",
+      "title": "Tarih ve saat seçin",
+      "route": "aynı URL, adım 3",
+      "role": "Misafir müşteri",
+      "source": "",
+      "api": "`GET .../availability?serviceId&staffMemberId&date`"
+    },
+    {
+      "id": "P04",
+      "title": "İletişim bilgileri",
+      "route": "aynı URL, adım 4",
+      "role": "Misafir müşteri",
+      "source": "",
+      "api": "`POST .../verification/request`"
+    },
+    {
+      "id": "P05",
+      "title": "Telefon doğrulaması ve kontrol",
+      "route": "aynı URL, adım 5",
+      "role": "Misafir müşteri",
+      "source": "",
+      "api": "`POST .../verification/resend`, `/verify`, `POST .../appointments`"
+    },
+    {
+      "id": "P06",
+      "title": "Randevu sonucu",
+      "route": "/randevu/sonuc/:id",
+      "role": "Misafir müşteri",
+      "source": "../../src/Web/src/features/public-booking/BookingResult.tsx",
+      "api": "`POST .../appointments/:id/access`, `GET .../appointments/:id`"
+    },
+    {
+      "id": "P07",
+      "title": "Randevu iptal onayı",
+      "route": "aynı sonuç URL'sinde iptal",
+      "role": "Misafir müşteri",
+      "source": "",
+      "api": "`POST .../appointments/:id/cancel`"
+    },
+    {
+      "id": "P08",
+      "title": "Geçersiz randevu adresi",
+      "route": "geçersiz /randevu/*",
+      "role": "Misafir müşteri",
+      "source": "../../src/Web/src/features/public-booking/PublicBooking.tsx",
+      "api": "Geçerli sonuç ID'si/root doğrulaması"
+    },
+    {
+      "id": "O01",
+      "title": "Abonelik yönetimine giriş",
+      "route": "operatör origin /, giriş/MFA/kurulum/kodlar",
+      "role": "SubscriptionOperator + MFA",
+      "source": "../../src/Web/src/features/subscription-operator/OperatorApplication.tsx",
+      "api": "Kendi `/api/auth/me`, `/csrf`, `/login`, `/mfa/login`, `/mfa/setup`, `/mfa/enable`, `/logout`"
+    },
+    {
+      "id": "O02",
+      "title": "Firmalar",
+      "route": "aynı root, firmalar",
+      "role": "SubscriptionOperator + MFA",
+      "source": "../../src/Web/src/features/subscription-operator/OperatorFirms.tsx",
+      "api": "`GET /api/targets?page&search&access&includeSummary=true`"
+    },
+    {
+      "id": "O03",
+      "title": "Abonelik kaydı",
+      "route": "seçilen firma, dönem/hareketler",
+      "role": "SubscriptionOperator + MFA",
+      "source": "../../src/Web/src/features/subscription-operator/SubscriptionOperator.tsx",
+      "api": "`GET /api/targets/:targetId/subscription?page&periodId&paymentsPage`"
+    },
+    {
+      "id": "O04",
+      "title": "Abonelik işlem formu",
+      "route": "dönem/ödeme/düzeltme/geri alma formu",
+      "role": "SubscriptionOperator + MFA",
+      "source": "",
+      "api": "Aynı ledger altında `POST /periods`, `/payments`, `/payments/:id/reverse`, `/payments/:id/correct`"
+    },
+    {
+      "id": "O05",
+      "title": "Legacy API uyumu",
+      "route": "legacy tek hedef API uyumu",
+      "role": "SubscriptionOperator + MFA",
+      "source": "../../src/Operator/SubscriptionLedger.cs",
+      "api": "`/api/subscription` aynı mali yolları taşır; çok hedefte seçilmemiş legacy yol kullanılamaz"
+    }
+  ],
+  "publicSource": "src/Web/src/features/public-booking/PublicBooking.tsx",
+  "operatorSource": "src/Web/src/features/subscription-operator/OperatorApplication.tsx",
+  "note": "50 inventory records include embedded auth/booking/panel states, not 50 standalone routes. Operator has its own origin."
+}

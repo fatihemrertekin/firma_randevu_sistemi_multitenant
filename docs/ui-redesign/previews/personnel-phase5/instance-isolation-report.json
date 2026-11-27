@@ -1,0 +1,24 @@
+{
+  "pass": true,
+  "localDockerGuard": true,
+  "mainWrites": 0,
+  "productionAccess": false,
+  "results": [
+    {
+      "endpoint": "/api/staff-members/",
+      "status": 401
+    },
+    {
+      "endpoint": "/api/staff-members/c400c58d-f093-45f3-9ee1-7ea88fd29e23",
+      "status": 401
+    },
+    {
+      "endpoint": "/api/staff-members/c400c58d-f093-45f3-9ee1-7ea88fd29e23/services",
+      "status": 401
+    },
+    {
+      "endpoint": "/api/staff-members/c400c58d-f093-45f3-9ee1-7ea88fd29e23/hours",
+      "status": 401
+    }
+  ]
+}

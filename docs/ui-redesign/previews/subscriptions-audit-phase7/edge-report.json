@@ -1,0 +1,582 @@
+{
+  "pass": true,
+  "mode": "Controlled browser responses, not real API acceptance",
+  "frames": [
+    {
+      "mode": "sub-empty",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-no-current",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-restricted",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-error",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-loading",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": false
+    },
+    {
+      "mode": "sub-huge",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-paid",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-empty",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-error",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-loading",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-long",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-retry",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": false
+    },
+    {
+      "mode": "sub-empty",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-no-current",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-restricted",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-error",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-loading",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": false
+    },
+    {
+      "mode": "sub-huge",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-paid",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-empty",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-error",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-loading",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-long",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-retry",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": false
+    },
+    {
+      "mode": "sub-empty",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-no-current",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-restricted",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-error",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-loading",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": false
+    },
+    {
+      "mode": "sub-huge",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-paid",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-empty",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-error",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-loading",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-long",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-retry",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": false
+    },
+    {
+      "mode": "sub-empty",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-no-current",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-restricted",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-error",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-loading",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": false
+    },
+    {
+      "mode": "sub-huge",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-paid",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-empty",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-error",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-loading",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-long",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-retry",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": false
+    },
+    {
+      "mode": "sub-empty",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-no-current",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-restricted",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-error",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-loading",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": false
+    },
+    {
+      "mode": "sub-huge",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-paid",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-empty",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-error",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-loading",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-long",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-retry",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": false
+    },
+    {
+      "mode": "sub-empty",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-no-current",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-restricted",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-error",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-loading",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": false
+    },
+    {
+      "mode": "sub-huge",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "sub-paid",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-empty",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-error",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-loading",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-long",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": true
+    },
+    {
+      "mode": "audit-retry",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true,
+      "focusVisible": false
+    }
+  ]
+}

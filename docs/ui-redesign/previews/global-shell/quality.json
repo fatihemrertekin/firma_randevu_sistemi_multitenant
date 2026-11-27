@@ -1,0 +1,790 @@
+{
+  "pass": true,
+  "realAPI": true,
+  "geometry": [
+    {
+      "width": 360,
+      "alignment": 0,
+      "mobileAccountVisible": true
+    },
+    {
+      "width": 390,
+      "alignment": 0,
+      "mobileAccountVisible": true
+    },
+    {
+      "width": 768,
+      "alignment": 0,
+      "mobileAccountVisible": true
+    },
+    {
+      "width": 1024,
+      "alignment": 0,
+      "mobileAccountVisible": false
+    },
+    {
+      "width": 1440,
+      "alignment": 0,
+      "mobileAccountVisible": false
+    },
+    {
+      "width": 1920,
+      "alignment": 0,
+      "mobileAccountVisible": false
+    }
+  ],
+  "contrasts": [
+    {
+      "width": 360,
+      "text": "Günlük iş",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 360,
+      "text": "Randevular",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 360,
+      "text": "Hizmetler",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(122, 12, 21)",
+      "ratio": 10.199486182496827
+    },
+    {
+      "width": 360,
+      "text": "Personel",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 360,
+      "text": "İşletme",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 360,
+      "text": "İşletme bilgileri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 360,
+      "text": "İşletme saatleri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 360,
+      "text": "Rezervasyon ayarları",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 360,
+      "text": "Erişim ve hesap",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 360,
+      "text": "Hesap ve güvenlik",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 360,
+      "text": "Çalışan erişimleri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 360,
+      "text": "Aboneliğiniz",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 360,
+      "text": "Değişiklik kayıtları",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 360,
+      "text": "İşletme Sahibi",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 360,
+      "text": "owner@example.test",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 360,
+      "text": "FirmaRandevu",
+      "color": "rgb(31, 31, 35)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.425168411289015
+    },
+    {
+      "width": 390,
+      "text": "Günlük iş",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 390,
+      "text": "Randevular",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 390,
+      "text": "Hizmetler",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(122, 12, 21)",
+      "ratio": 10.199486182496827
+    },
+    {
+      "width": 390,
+      "text": "Personel",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 390,
+      "text": "İşletme",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 390,
+      "text": "İşletme bilgileri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 390,
+      "text": "İşletme saatleri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 390,
+      "text": "Rezervasyon ayarları",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 390,
+      "text": "Erişim ve hesap",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 390,
+      "text": "Hesap ve güvenlik",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 390,
+      "text": "Çalışan erişimleri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 390,
+      "text": "Aboneliğiniz",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 390,
+      "text": "Değişiklik kayıtları",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 390,
+      "text": "İşletme Sahibi",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 390,
+      "text": "owner@example.test",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 390,
+      "text": "FirmaRandevu",
+      "color": "rgb(31, 31, 35)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.425168411289015
+    },
+    {
+      "width": 768,
+      "text": "Günlük iş",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 768,
+      "text": "Randevular",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 768,
+      "text": "Hizmetler",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(122, 12, 21)",
+      "ratio": 10.199486182496827
+    },
+    {
+      "width": 768,
+      "text": "Personel",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 768,
+      "text": "İşletme",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 768,
+      "text": "İşletme bilgileri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 768,
+      "text": "İşletme saatleri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 768,
+      "text": "Rezervasyon ayarları",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 768,
+      "text": "Erişim ve hesap",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 768,
+      "text": "Hesap ve güvenlik",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 768,
+      "text": "Çalışan erişimleri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 768,
+      "text": "Aboneliğiniz",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 768,
+      "text": "Değişiklik kayıtları",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 768,
+      "text": "İşletme Sahibi",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 768,
+      "text": "owner@example.test",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 768,
+      "text": "FirmaRandevu",
+      "color": "rgb(31, 31, 35)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.425168411289015
+    },
+    {
+      "width": 1024,
+      "text": "Günlük iş",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 1024,
+      "text": "Randevular",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1024,
+      "text": "Hizmetler",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(122, 12, 21)",
+      "ratio": 10.199486182496827
+    },
+    {
+      "width": 1024,
+      "text": "Personel",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1024,
+      "text": "İşletme",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 1024,
+      "text": "İşletme bilgileri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1024,
+      "text": "İşletme saatleri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1024,
+      "text": "Rezervasyon ayarları",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1024,
+      "text": "Erişim ve hesap",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 1024,
+      "text": "Hesap ve güvenlik",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1024,
+      "text": "Çalışan erişimleri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1024,
+      "text": "Aboneliğiniz",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1024,
+      "text": "Değişiklik kayıtları",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1024,
+      "text": "Çalışma alanı / Hizmetler",
+      "color": "rgb(93, 84, 90)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 7.288635396495928
+    },
+    {
+      "width": 1024,
+      "text": "Örnek işletme",
+      "color": "rgb(31, 31, 35)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.425168411289015
+    },
+    {
+      "width": 1024,
+      "text": "●",
+      "color": "rgb(31, 31, 35)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.425168411289015
+    },
+    {
+      "width": 1024,
+      "text": "İşletme Sahibi",
+      "color": "rgb(31, 31, 35)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.425168411289015
+    },
+    {
+      "width": 1024,
+      "text": "owner@example.test",
+      "color": "rgb(93, 84, 90)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 7.288635396495928
+    },
+    {
+      "width": 1440,
+      "text": "Günlük iş",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 1440,
+      "text": "Randevular",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1440,
+      "text": "Hizmetler",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(122, 12, 21)",
+      "ratio": 10.199486182496827
+    },
+    {
+      "width": 1440,
+      "text": "Personel",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1440,
+      "text": "İşletme",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 1440,
+      "text": "İşletme bilgileri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1440,
+      "text": "İşletme saatleri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1440,
+      "text": "Rezervasyon ayarları",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1440,
+      "text": "Erişim ve hesap",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 1440,
+      "text": "Hesap ve güvenlik",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1440,
+      "text": "Çalışan erişimleri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1440,
+      "text": "Aboneliğiniz",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1440,
+      "text": "Değişiklik kayıtları",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1440,
+      "text": "Çalışma alanı / Hizmetler",
+      "color": "rgb(93, 84, 90)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 7.288635396495928
+    },
+    {
+      "width": 1440,
+      "text": "Örnek işletme",
+      "color": "rgb(31, 31, 35)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.425168411289015
+    },
+    {
+      "width": 1440,
+      "text": "●",
+      "color": "rgb(31, 31, 35)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.425168411289015
+    },
+    {
+      "width": 1440,
+      "text": "İşletme Sahibi",
+      "color": "rgb(31, 31, 35)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.425168411289015
+    },
+    {
+      "width": 1440,
+      "text": "owner@example.test",
+      "color": "rgb(93, 84, 90)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 7.288635396495928
+    },
+    {
+      "width": 1920,
+      "text": "Günlük iş",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 1920,
+      "text": "Randevular",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1920,
+      "text": "Hizmetler",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(122, 12, 21)",
+      "ratio": 10.199486182496827
+    },
+    {
+      "width": 1920,
+      "text": "Personel",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1920,
+      "text": "İşletme",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 1920,
+      "text": "İşletme bilgileri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1920,
+      "text": "İşletme saatleri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1920,
+      "text": "Rezervasyon ayarları",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1920,
+      "text": "Erişim ve hesap",
+      "color": "rgb(214, 183, 190)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 9.462194707240986
+    },
+    {
+      "width": 1920,
+      "text": "Hesap ve güvenlik",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1920,
+      "text": "Çalışan erişimleri",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1920,
+      "text": "Aboneliğiniz",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1920,
+      "text": "Değişiklik kayıtları",
+      "color": "rgb(245, 245, 247)",
+      "bg": "rgb(53, 10, 16)",
+      "ratio": 16.04169780987489
+    },
+    {
+      "width": 1920,
+      "text": "Çalışma alanı / Hizmetler",
+      "color": "rgb(93, 84, 90)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 7.288635396495928
+    },
+    {
+      "width": 1920,
+      "text": "Örnek işletme",
+      "color": "rgb(31, 31, 35)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.425168411289015
+    },
+    {
+      "width": 1920,
+      "text": "●",
+      "color": "rgb(31, 31, 35)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.425168411289015
+    },
+    {
+      "width": 1920,
+      "text": "İşletme Sahibi",
+      "color": "rgb(31, 31, 35)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.425168411289015
+    },
+    {
+      "width": 1920,
+      "text": "owner@example.test",
+      "color": "rgb(93, 84, 90)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 7.288635396495928
+    }
+  ],
+  "gallery": [
+    {
+      "width": 360,
+      "pairs": 5
+    },
+    {
+      "width": 390,
+      "pairs": 5
+    },
+    {
+      "width": 768,
+      "pairs": 5
+    },
+    {
+      "width": 1024,
+      "pairs": 4
+    },
+    {
+      "width": 1440,
+      "pairs": 4
+    },
+    {
+      "width": 1920,
+      "pairs": 4
+    }
+  ],
+  "boards": [
+    {
+      "file": "desktop-board.png",
+      "width": 6000,
+      "height": 2699
+    },
+    {
+      "file": "mobile-board.png",
+      "width": 1680,
+      "height": 4758
+    }
+  ]
+}

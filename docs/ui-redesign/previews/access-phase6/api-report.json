@@ -1,0 +1,19 @@
+{
+  "pass": true,
+  "origin": "http://127.0.0.1:5195",
+  "backend": "Local isolated API8102; only synthetic accounts",
+  "mainWrites": 0,
+  "productionAccess": false,
+  "externalMessages": 0,
+  "authPersisted": false,
+  "results": [
+    "Real account list / PaginationV2 size/range/active/reset/server clamp",
+    "UI invite / native+inline email validation / backend400 / double-submit one POST / masked manual code / no localStorage",
+    "Duplicate normalized email409; wrong email/expired/revoked/old reissued token400; UI revoke204 clears issued code; normal recreate yields fresh token",
+    "Unchanged invitation accept UI204 / token single-use400 / accepted invitation omitted / revoke accepted409",
+    "Account inline confirmation/cancel focus / deactivate204 revokes cookie and login / stale activation409 / UI activate204 restores password login",
+    "Existing reset-code manager/UI + unchanged reset complete204 / single-use400 / navigation clears invitation+reset codes / no localStorage",
+    "All read APIs anonymous401/Staff403; protected write role restrictions; Owner-self target404/reset400; missing CSRF400; Staff editor absent",
+    "Local separate-instance Staff ID404 on mutation and F6 cookie401 on F5 protected API; no foreign data changed"
+  ]
+}

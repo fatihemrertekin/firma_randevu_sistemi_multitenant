@@ -1,0 +1,175 @@
+{
+  "pass": true,
+  "mode": "Actual React + isolated real ASP.NET API8102 and synthetic DB; all4 views belong to existing single route",
+  "frames": [
+    {
+      "screen": "overview",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "invite",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "reset",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "confirmation",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "overview",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "invite",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "reset",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "confirmation",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "overview",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "invite",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "reset",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "confirmation",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "overview",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "invite",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "reset",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "confirmation",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "overview",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "invite",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "reset",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "confirmation",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "overview",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "invite",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "reset",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "confirmation",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    }
+  ],
+  "errors": []
+}

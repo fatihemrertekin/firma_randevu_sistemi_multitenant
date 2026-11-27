@@ -1,0 +1,150 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Server.Infrastructure;
+
+namespace Server.Features.Scheduling;
+
+public static class PublicAppointmentEndpoints
+{
+    public sealed record Request(Guid RequestKey, string AccessSecret, Guid ServiceId, Guid ServiceVersion,
+        Guid PolicyVersion, Guid StaffMemberId, string? StartsAt, string? CustomerName, string? CustomerPhone);
+    public sealed record Response(Guid Id, Guid Version, string ServiceName, string StaffName, DateTime StartsAt, DateTime EndsAt,
+        string Price, string Currency, string Status, DateTime? PendingExpiresAt, Guid PolicyVersion,
+        int CustomerCancellationLeadMinutes, bool RequiresBusinessApproval, DateTime CancellationDeadline);
+
+    public static void MapPublicAppointmentEndpoints(this IEndpointRouteBuilder app) =>
+        app.MapPost("/api/public-booking/appointments", (HttpContext ctx, IAntiforgery csrf,
+            AppDbContext db, TimeProvider clock) => PublicRequestSecurity.ExecuteAsync<Request>(ctx, csrf, true,
+                (body, token) => CreateAsync(body, ctx, db, clock, token)))
+        .AllowAnonymous().RequireRateLimiting("booking-verification");
+
+    private static IResult Forbidden() => Results.Problem(statusCode: 403, title: "Doğrulama yetkisi geçersiz.");
+    private static IResult Conflict() => Results.Problem(statusCode: 409, title: "Seçim değişti veya işlem anahtarı daha önce kullanıldı.");
+
+    internal sealed record Snapshot(Guid Id, Guid Version, string ServiceName, string StaffName, DateTime StartsAt, DateTime EndsAt,
+        decimal Price, string Currency, string Status, DateTime? PendingExpiresAt, Guid? PolicyVersion,
+        int? CustomerCancellationLeadMinutes, bool? RequiresBusinessApproval)
+    {
+        internal Response Response()
+        {
+            if (PolicyVersion is not { } policy || CustomerCancellationLeadMinutes is not { } minutes ||
+                RequiresBusinessApproval is not { } approval) throw new InvalidOperationException("Müşteri politika snapshot'ı eksik.");
+            return new(Id, Version, ServiceName, StaffName, StartsAt, EndsAt, Price.ToString("F2", CultureInfo.InvariantCulture),
+                Currency, Status, PendingExpiresAt, policy, minutes, approval, StartsAt.AddMinutes(-minutes));
+        }
+    }
+
+    internal static IQueryable<Snapshot> Query(AppDbContext db, Guid id) =>
+        from appointment in db.Appointments.AsNoTracking()
+        join block in db.AppointmentTimeBlocks.AsNoTracking() on appointment.Id equals block.AppointmentId
+        where appointment.Id == id && appointment.Source == "Public"
+        select new Snapshot(appointment.Id, appointment.Version, block.ServiceName, block.StaffName,
+            block.StartsAt, block.EndsAt, block.Price, block.Currency, block.Status, block.PendingExpiresAt,
+            appointment.BookingPolicyVersion, appointment.CustomerCancellationLeadMinutes, appointment.RequiresBusinessApproval);
+
+    internal static async Task<Response> ReadAsync(AppDbContext db, Guid id, CancellationToken token) =>
+        (await Query(db, id).SingleAsync(token)).Response();
+
+    private static async Task<IResult> CreateAsync(Request body, HttpContext ctx, AppDbContext db,
+         TimeProvider clock, CancellationToken token)
+    {
+        if (!TryNormalize(body, out var name, out var phone, out var start, out var errors) || !PublicRequestSecurity.Secret(body.AccessSecret))
+            return Results.ValidationProblem(errors.Count == 0 ? new Dictionary<string, string[]> { ["request"] = ["Geçerli randevu ve erişim kanıtı gerekli."] } : errors);
+        var hash = PublicRequestSecurity.Hash(System.Text.Json.JsonSerializer.Serialize(new { body.ServiceId, body.ServiceVersion, body.PolicyVersion, body.StaffMemberId, start, name, phone, body.AccessSecret }));
+        try
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(token);
+            await db.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = '5s'", token);
+            var creation = await AppointmentCreation.LockAsync(db, body.StaffMemberId, body.ServiceId, token);
+            await PublicBookingQuota.LockAsync(db, token);
+            var previous = await db.Appointments.AsNoTracking().SingleOrDefaultAsync(x => x.RequestKey == body.RequestKey, token);
+            var now = clock.GetUtcNow();
+            if (previous is not null)
+            {
+                var access = await db.PublicAppointmentAccesses.AsNoTracking().SingleOrDefaultAsync(x => x.AppointmentId == previous.Id, token);
+                return previous.Source == "Public" && PublicRequestSecurity.Equal(previous.RequestHash, hash) &&
+                    PublicAppointmentAccessEndpoints.Authorized(access, PublicRequestSecurity.Hash(body.AccessSecret), now)
+                    ? Results.Ok(await ReadAsync(db, previous.Id, token)) : Conflict();
+            }
+            await Server.Features.Subscriptions.SubscriptionAccess.EnsureWritableAsync(ctx, db, token);
+            if (creation.Policy.Version != body.PolicyVersion) return Conflict();
+            var (block, invalid) = await creation.PrepareAsync(db, body.ServiceVersion, start, now.UtcDateTime,
+                creation.Policy.RequiresBusinessApproval, token);
+            if (invalid is not null) return invalid;
+            if (block is null) throw new InvalidOperationException("Randevu zaman bloğu hazırlanamadı.");
+            if (await db.AppointmentTimeBlocks.AnyAsync(x => x.StaffMemberId == body.StaffMemberId && x.Status != "Cancelled" &&
+                x.OccupiedStartsAt < block.OccupiedEndsAt && x.OccupiedEndsAt > block.OccupiedStartsAt, token)) return Conflict();
+            var wait = await PublicBookingQuota.WaitAsync(db, phone, ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown", now, token);
+            if (wait is not null)
+            {
+                ctx.Response.Headers.RetryAfter = Math.Max(1, Math.Ceiling((wait.Value - now).TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                return Results.Problem(statusCode: 429, title: "Rezervasyon sınırına ulaşıldı. Belirtilen süreyi bekleyin.");
+            }
+            var appointment = new Appointment
+            {
+                Id = Guid.NewGuid(),
+                Source = "Public",
+                RequestKey = body.RequestKey,
+                RequestHash = hash,
+                CustomerName = name,
+                CustomerPhone = phone,
+                CreatedAt = now.UtcDateTime,
+                Version = Guid.NewGuid(),
+                BookingPolicyVersion = creation.Policy.Version,
+                CustomerCancellationLeadMinutes = creation.Policy.CustomerCancellationLeadMinutes,
+                RequiresBusinessApproval = creation.Policy.RequiresBusinessApproval
+            };
+            block.AppointmentId = appointment.Id;
+            db.Appointments.Add(appointment); db.AppointmentTimeBlocks.Add(block);
+            await AppointmentReminders.SyncAsync(ctx, db, appointment, block, now, token);
+            db.AppointmentAudits.Add(new()
+            {
+                Id = Guid.NewGuid(),
+                AppointmentId = appointment.Id,
+                AppointmentVersion = appointment.Version,
+                OccurredAt = now.UtcDateTime,
+                Kind = "PublicCreated"
+            });
+            db.PublicAppointmentAccesses.Add(new()
+            {
+                AppointmentId = appointment.Id,
+                TokenHash = PublicRequestSecurity.Hash(body.AccessSecret),
+                CreationProofHash = PublicRequestSecurity.Hash(body.AccessSecret),
+                FirstIssuedAt = now,
+                ExpiresAt = new DateTimeOffset(block.StartsAt).AddHours(24) < now.AddDays(31) ? new DateTimeOffset(block.StartsAt).AddHours(24) : now.AddDays(31),
+                Version = Guid.NewGuid()
+            });
+            PublicBookingQuota.Record(db, phone, ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown", now);
+            await db.SaveChangesAsync(token);
+            // İlk yanıt da PostgreSQL hassasiyetindeki kayıtlı snapshot'tan gelir.
+            var response = await ReadAsync(db, appointment.Id, token);
+            await transaction.CommitAsync(token);
+            return Results.Json(response, statusCode: 201);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        { SqlState: "23P01", ConstraintName: "EX_AppointmentTimeBlocks_StaffTime" } or
+        PostgresException { SqlState: "23505", ConstraintName: "IX_Appointments_RequestKey" })
+        { return Conflict(); }
+        catch (Exception exception) when (exception is PostgresException { SqlState: "55P03" } ||
+            exception is InvalidOperationException { InnerException: PostgresException { SqlState: "55P03" } } ||
+            exception is DbUpdateException { InnerException: PostgresException { SqlState: "55P03" } } ||
+            exception is OperationCanceledException && !ctx.RequestAborted.IsCancellationRequested)
+        { return Results.Problem(statusCode: 503, title: "İşlem şu anda tamamlanamıyor. Aynı isteği yeniden deneyin."); }
+    }
+    internal static bool TryNormalize(Request body, out string name, out string phone, out DateTime start,
+        out Dictionary<string, string[]> errors)
+    {
+        name = body.CustomerName?.Trim() ?? "";
+        phone = ""; start = default; errors = [];
+        if (body.RequestKey == Guid.Empty || body.ServiceId == Guid.Empty || body.ServiceVersion == Guid.Empty ||
+            body.PolicyVersion == Guid.Empty || body.StaffMemberId == Guid.Empty || !AppointmentRules.TryStart(body.StartsAt, out start)) return false;
+        if (name is not { Length: >= 2 and <= 100 } || name.Any(char.IsControl))
+            errors["customerName"] = ["Ad 2–100 karakter olmalı ve kontrol karakteri içermemeli."];
+        if (!TurkishPhone.TryNormalize(body.CustomerPhone, out phone, out _) || !phone.StartsWith("+905", StringComparison.Ordinal))
+            errors["customerPhone"] = ["Geçerli bir Türkiye cep telefonu numarası girin."];
+        return errors.Count == 0;
+    }
+
+}

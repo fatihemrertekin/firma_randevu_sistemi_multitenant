@@ -1,0 +1,6146 @@
+{
+  "run": "final",
+  "mode": "Actual React; separate loopback HTTP synthetic auth server. No Playwright routing in cold/warm runs, so browser cache remains enabled.",
+  "target": 0.1,
+  "maxCls": 0.017095186298076926,
+  "pass": true,
+  "cacheDefinition": "cold=new browser context; warm=repeated navigation in same context; resource transfer sizes reported rather than assumed",
+  "metric": "Maximum session-window CLS, gaps1s/window5s; recent-input shifts listed but excluded from CLS",
+  "rows": [
+    {
+      "screen": "login",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 1891.7999999998137,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 1038.0999999996275
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 1039.2999999998137
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 1763.7999999998137
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 1834.2999999998137
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 1835.7999999998137
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "login",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 274,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 103.70000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 104.20000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 249.59999999962747
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 265
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 267.20000000018626
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "forgot",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0.0028591384623963155,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 528.6000000005588,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.0027454098171657984,
+          "time": 537.1000000005588,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "FORM",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 505.578125,
+                "width": 448,
+                "height": 130.390625,
+                "top": 505.578125,
+                "right": 1318.390625,
+                "bottom": 635.96875,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 466.390625,
+                "width": 448,
+                "height": 130.390625,
+                "top": 466.390625,
+                "right": 1318.390625,
+                "bottom": 596.78125,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "P",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 362.40625,
+                "width": 448,
+                "height": 44.78125,
+                "top": 362.40625,
+                "right": 1318.390625,
+                "bottom": 407.1875,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 401.609375,
+                "width": 448,
+                "height": 44.78125,
+                "top": 401.609375,
+                "right": 1318.390625,
+                "bottom": 446.390625,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "H1",
+              "id": "page-title",
+              "previous": {
+                "x": 870.390625,
+                "y": 311.015625,
+                "width": 448,
+                "height": 39.390625,
+                "top": 311.015625,
+                "right": 1318.390625,
+                "bottom": 350.40625,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 350.21875,
+                "width": 448,
+                "height": 39.390625,
+                "top": 350.21875,
+                "right": 1318.390625,
+                "bottom": 389.609375,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 651.96875,
+                "width": 175,
+                "height": 36,
+                "top": 651.96875,
+                "right": 1045.390625,
+                "bottom": 687.96875,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 612.78125,
+                "width": 175,
+                "height": 36,
+                "top": 612.78125,
+                "right": 1045.390625,
+                "bottom": 648.78125,
+                "left": 870.390625
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 194.70000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 197.6000000005588
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 441.90000000037253
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 486.40000000037253
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 485.40000000037253
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "forgot",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.0028591384623963155,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 218.29999999981374,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.0027454098171657984,
+          "time": 234.20000000018626,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "FORM",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 505.578125,
+                "width": 448,
+                "height": 130.390625,
+                "top": 505.578125,
+                "right": 1318.390625,
+                "bottom": 635.96875,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 466.390625,
+                "width": 448,
+                "height": 130.390625,
+                "top": 466.390625,
+                "right": 1318.390625,
+                "bottom": 596.78125,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "P",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 362.40625,
+                "width": 448,
+                "height": 44.78125,
+                "top": 362.40625,
+                "right": 1318.390625,
+                "bottom": 407.1875,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 401.609375,
+                "width": 448,
+                "height": 44.78125,
+                "top": 401.609375,
+                "right": 1318.390625,
+                "bottom": 446.390625,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "H1",
+              "id": "page-title",
+              "previous": {
+                "x": 870.390625,
+                "y": 311.015625,
+                "width": 448,
+                "height": 39.390625,
+                "top": 311.015625,
+                "right": 1318.390625,
+                "bottom": 350.40625,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 350.21875,
+                "width": 448,
+                "height": 39.390625,
+                "top": 350.21875,
+                "right": 1318.390625,
+                "bottom": 389.609375,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 651.96875,
+                "width": 175,
+                "height": 36,
+                "top": 651.96875,
+                "right": 1045.390625,
+                "bottom": 687.96875,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 612.78125,
+                "width": 175,
+                "height": 36,
+                "top": 612.78125,
+                "right": 1045.390625,
+                "bottom": 648.78125,
+                "left": 870.390625
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 77.79999999981374
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 78.8999999994412
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 201.79999999981374
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 214.5
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 215.70000000018626
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "owner-code",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0.00016444034529320987,
+      "entries": [
+        {
+          "value": 0.00016444034529320987,
+          "time": 492.19999999925494,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 996.8125,
+                "y": 729.953125,
+                "width": 90.546875,
+                "height": 36,
+                "top": 729.953125,
+                "right": 1087.359375,
+                "bottom": 765.953125,
+                "left": 996.8125
+              },
+              "current": {
+                "x": 1001.5625,
+                "y": 729.953125,
+                "width": 92.84375,
+                "height": 36,
+                "top": 729.953125,
+                "right": 1094.40625,
+                "bottom": 765.953125,
+                "left": 1001.5625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 186.59999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 186.8999999994412
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 410.19999999925494
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 447
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 448.29999999981374
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "owner-code",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 170.1000000005588,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 62.60000000055879
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 63.5
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 155.5
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 165.5
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 166.79999999981374
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "staff-code",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 501.8999999994412,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 143
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 143.70000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 413.5
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 458.20000000018626
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 459.09999999962747
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "staff-code",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 204.3999999994412,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 75.09999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 76.3999999994412
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 186
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 196.3999999994412
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 197.79999999981374
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "invitation",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0.0001049290485146605,
+      "entries": [
+        {
+          "value": 0.00009636284722222222,
+          "time": 655.5,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.000008566201292438273,
+          "time": 671.1000000005588,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 985.359375,
+                "y": 746.75,
+                "width": 90.546875,
+                "height": 36,
+                "top": 746.75,
+                "right": 1075.90625,
+                "bottom": 782.75,
+                "left": 985.359375
+              },
+              "current": {
+                "x": 988.578125,
+                "y": 746.75,
+                "width": 92.84375,
+                "height": 36,
+                "top": 746.75,
+                "right": 1081.421875,
+                "bottom": 782.75,
+                "left": 988.578125
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 197.20000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 197.6000000005588
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 551.4000000003725
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 604
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 604.8000000007451
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "invitation",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 202.79999999981374,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 75.8999999994412
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 76.09999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 185.69999999925494
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 196.69999999925494
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 197.69999999925494
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "mfa",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 664.8999999994412,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 215.59999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 216.29999999981374
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 589.5
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 628.8999999994412
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 629.8999999994412
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "mfa",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 214.6000000005588,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 72.30000000074506
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 73.30000000074506
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 198.5
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 209.70000000018626
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 211.30000000074506
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "recovery",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 466.3999999994412,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.0006688756193938079,
+          "time": 583.2999999998137,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "FORM",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 477.578125,
+                "width": 448,
+                "height": 130.390625,
+                "top": 477.578125,
+                "right": 1318.390625,
+                "bottom": 607.96875,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 466.390625,
+                "width": 448,
+                "height": 130.390625,
+                "top": 466.390625,
+                "right": 1318.390625,
+                "bottom": 596.78125,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "P",
+              "id": "mfa-help",
+              "previous": {
+                "x": 869.390625,
+                "y": 390.40625,
+                "width": 449,
+                "height": 67.171875,
+                "top": 390.40625,
+                "right": 1318.390625,
+                "bottom": 457.578125,
+                "left": 869.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 401.609375,
+                "width": 448,
+                "height": 44.78125,
+                "top": 401.609375,
+                "right": 1318.390625,
+                "bottom": 446.390625,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "H1",
+              "id": "page-title",
+              "previous": {
+                "x": 870.390625,
+                "y": 339.015625,
+                "width": 448,
+                "height": 39.390625,
+                "top": 339.015625,
+                "right": 1318.390625,
+                "bottom": 378.40625,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 350.21875,
+                "width": 448,
+                "height": 39.390625,
+                "top": 350.21875,
+                "right": 1318.390625,
+                "bottom": 389.609375,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 623.96875,
+                "width": 141,
+                "height": 36,
+                "top": 623.96875,
+                "right": 1011.390625,
+                "bottom": 659.96875,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 612.78125,
+                "width": 146,
+                "height": 36,
+                "top": 612.78125,
+                "right": 1016.390625,
+                "bottom": 648.78125,
+                "left": 870.390625
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 185.69999999925494
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 189.29999999981374
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 386.79999999981374
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 426.5
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 427.3999999994412
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "recovery",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 193.5,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.0006688756193938079,
+          "time": 310.20000000018626,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "FORM",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 477.578125,
+                "width": 448,
+                "height": 130.390625,
+                "top": 477.578125,
+                "right": 1318.390625,
+                "bottom": 607.96875,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 466.390625,
+                "width": 448,
+                "height": 130.390625,
+                "top": 466.390625,
+                "right": 1318.390625,
+                "bottom": 596.78125,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "P",
+              "id": "mfa-help",
+              "previous": {
+                "x": 869.390625,
+                "y": 390.40625,
+                "width": 449,
+                "height": 67.171875,
+                "top": 390.40625,
+                "right": 1318.390625,
+                "bottom": 457.578125,
+                "left": 869.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 401.609375,
+                "width": 448,
+                "height": 44.78125,
+                "top": 401.609375,
+                "right": 1318.390625,
+                "bottom": 446.390625,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "H1",
+              "id": "page-title",
+              "previous": {
+                "x": 870.390625,
+                "y": 339.015625,
+                "width": 448,
+                "height": 39.390625,
+                "top": 339.015625,
+                "right": 1318.390625,
+                "bottom": 378.40625,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 350.21875,
+                "width": 448,
+                "height": 39.390625,
+                "top": 350.21875,
+                "right": 1318.390625,
+                "bottom": 389.609375,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 623.96875,
+                "width": 141,
+                "height": 36,
+                "top": 623.96875,
+                "right": 1011.390625,
+                "bottom": 659.96875,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 612.78125,
+                "width": 146,
+                "height": 36,
+                "top": 612.78125,
+                "right": 1016.390625,
+                "bottom": 648.78125,
+                "left": 870.390625
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 70.59999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 70.79999999981374
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 177.09999999962747
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 187.8999999994412
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 189.3999999994412
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "setup",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 416.40000000037253,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 158.09999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 159.90000000037253
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 347.09999999962747
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 379.59999999962747
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 380.70000000018626
+        },
+        {
+          "name": "me",
+          "transferSize": 389,
+          "encodedBytes": 89,
+          "end": 384.90000000037253
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "setup",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 170.29999999981374,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 63
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 63.09999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 153.59999999962747
+        },
+        {
+          "name": "me",
+          "transferSize": 389,
+          "encodedBytes": 89,
+          "end": 167.5
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 164.19999999925494
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 165.29999999981374
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "enable",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0.00009917384018132716,
+      "entries": [
+        {
+          "value": 0.00009636284722222222,
+          "time": 418.70000000018626,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.0000028109929591049387,
+          "time": 425.70000000018626,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.004611162109375001,
+          "time": 476.30000000074506,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "P",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 401.609375,
+                "width": 448,
+                "height": 44.78125,
+                "top": 401.609375,
+                "right": 1318.390625,
+                "bottom": 446.390625,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 284.328125,
+                "width": 448,
+                "height": 44.78125,
+                "top": 284.328125,
+                "right": 1318.390625,
+                "bottom": 329.109375,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "H1",
+              "id": "page-title",
+              "previous": {
+                "x": 870.390625,
+                "y": 350.21875,
+                "width": 448,
+                "height": 39.390625,
+                "top": 350.21875,
+                "right": 1318.390625,
+                "bottom": 389.609375,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 232.9375,
+                "width": 448,
+                "height": 39.390625,
+                "top": 232.9375,
+                "right": 1318.390625,
+                "bottom": 272.328125,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 612.78125,
+                "width": 86.453125,
+                "height": 36,
+                "top": 612.78125,
+                "right": 956.84375,
+                "bottom": 648.78125,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 730.0625,
+                "width": 86.453125,
+                "height": 36,
+                "top": 730.0625,
+                "right": 956.84375,
+                "bottom": 766.0625,
+                "left": 870.390625
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 145.20000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 145.70000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 354.90000000037253
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 387.20000000018626
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 388.1000000005588
+        },
+        {
+          "name": "me",
+          "transferSize": 389,
+          "encodedBytes": 89,
+          "end": 393
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "enable",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 174.40000000037253,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.004611162109375001,
+          "time": 240.70000000018626,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "P",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 401.609375,
+                "width": 448,
+                "height": 44.78125,
+                "top": 401.609375,
+                "right": 1318.390625,
+                "bottom": 446.390625,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 284.328125,
+                "width": 448,
+                "height": 44.78125,
+                "top": 284.328125,
+                "right": 1318.390625,
+                "bottom": 329.109375,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "H1",
+              "id": "page-title",
+              "previous": {
+                "x": 870.390625,
+                "y": 350.21875,
+                "width": 448,
+                "height": 39.390625,
+                "top": 350.21875,
+                "right": 1318.390625,
+                "bottom": 389.609375,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 232.9375,
+                "width": 448,
+                "height": 39.390625,
+                "top": 232.9375,
+                "right": 1318.390625,
+                "bottom": 272.328125,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 612.78125,
+                "width": 86.453125,
+                "height": 36,
+                "top": 612.78125,
+                "right": 956.84375,
+                "bottom": 648.78125,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 730.0625,
+                "width": 86.453125,
+                "height": 36,
+                "top": 730.0625,
+                "right": 956.84375,
+                "bottom": 766.0625,
+                "left": 870.390625
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 67.29999999981374
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 68.09999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 157.79999999981374
+        },
+        {
+          "name": "me",
+          "transferSize": 389,
+          "encodedBytes": 89,
+          "end": 170.29999999981374
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 167.90000000037253
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 169
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "codes",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 453.09999999962747,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.004611162109375001,
+          "time": 509.09999999962747,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "P",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 401.609375,
+                "width": 448,
+                "height": 44.78125,
+                "top": 401.609375,
+                "right": 1318.390625,
+                "bottom": 446.390625,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 284.328125,
+                "width": 448,
+                "height": 44.78125,
+                "top": 284.328125,
+                "right": 1318.390625,
+                "bottom": 329.109375,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "H1",
+              "id": "page-title",
+              "previous": {
+                "x": 870.390625,
+                "y": 350.21875,
+                "width": 448,
+                "height": 39.390625,
+                "top": 350.21875,
+                "right": 1318.390625,
+                "bottom": 389.609375,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 232.9375,
+                "width": 448,
+                "height": 39.390625,
+                "top": 232.9375,
+                "right": 1318.390625,
+                "bottom": 272.328125,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 612.78125,
+                "width": 86.453125,
+                "height": 36,
+                "top": 612.78125,
+                "right": 956.84375,
+                "bottom": 648.78125,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 730.0625,
+                "width": 86.453125,
+                "height": 36,
+                "top": 730.0625,
+                "right": 956.84375,
+                "bottom": 766.0625,
+                "left": 870.390625
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.0038558168764467595,
+          "time": 603.5999999996275,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "P",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 284.328125,
+                "width": 448,
+                "height": 44.78125,
+                "top": 284.328125,
+                "right": 1318.390625,
+                "bottom": 329.109375,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 380.015625,
+                "width": 448,
+                "height": 44.78125,
+                "top": 380.015625,
+                "right": 1318.390625,
+                "bottom": 424.796875,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "H1",
+              "id": "page-title",
+              "previous": {
+                "x": 870.390625,
+                "y": 232.9375,
+                "width": 448,
+                "height": 39.390625,
+                "top": 232.9375,
+                "right": 1318.390625,
+                "bottom": 272.328125,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 328.625,
+                "width": 448,
+                "height": 39.390625,
+                "top": 328.625,
+                "right": 1318.390625,
+                "bottom": 368.015625,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 730.0625,
+                "width": 86.453125,
+                "height": 36,
+                "top": 730.0625,
+                "right": 956.84375,
+                "bottom": 766.0625,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 634.359375,
+                "width": 142.953125,
+                "height": 36,
+                "top": 634.359375,
+                "right": 1013.34375,
+                "bottom": 670.359375,
+                "left": 870.390625
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 148.59999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 150.29999999981374
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 378.5
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 416.79999999981374
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 417.8999999994412
+        },
+        {
+          "name": "me",
+          "transferSize": 389,
+          "encodedBytes": 89,
+          "end": 421.09999999962747
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "codes",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 193.29999999981374,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.004611162109375001,
+          "time": 264.59999999962747,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "P",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 401.609375,
+                "width": 448,
+                "height": 44.78125,
+                "top": 401.609375,
+                "right": 1318.390625,
+                "bottom": 446.390625,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 284.328125,
+                "width": 448,
+                "height": 44.78125,
+                "top": 284.328125,
+                "right": 1318.390625,
+                "bottom": 329.109375,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "H1",
+              "id": "page-title",
+              "previous": {
+                "x": 870.390625,
+                "y": 350.21875,
+                "width": 448,
+                "height": 39.390625,
+                "top": 350.21875,
+                "right": 1318.390625,
+                "bottom": 389.609375,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 232.9375,
+                "width": 448,
+                "height": 39.390625,
+                "top": 232.9375,
+                "right": 1318.390625,
+                "bottom": 272.328125,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 612.78125,
+                "width": 86.453125,
+                "height": 36,
+                "top": 612.78125,
+                "right": 956.84375,
+                "bottom": 648.78125,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 730.0625,
+                "width": 86.453125,
+                "height": 36,
+                "top": 730.0625,
+                "right": 956.84375,
+                "bottom": 766.0625,
+                "left": 870.390625
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.0038558168764467595,
+          "time": 338,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "P",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 284.328125,
+                "width": 448,
+                "height": 44.78125,
+                "top": 284.328125,
+                "right": 1318.390625,
+                "bottom": 329.109375,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 380.015625,
+                "width": 448,
+                "height": 44.78125,
+                "top": 380.015625,
+                "right": 1318.390625,
+                "bottom": 424.796875,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "H1",
+              "id": "page-title",
+              "previous": {
+                "x": 870.390625,
+                "y": 232.9375,
+                "width": 448,
+                "height": 39.390625,
+                "top": 232.9375,
+                "right": 1318.390625,
+                "bottom": 272.328125,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 328.625,
+                "width": 448,
+                "height": 39.390625,
+                "top": 328.625,
+                "right": 1318.390625,
+                "bottom": 368.015625,
+                "left": 870.390625
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 870.390625,
+                "y": 730.0625,
+                "width": 86.453125,
+                "height": 36,
+                "top": 730.0625,
+                "right": 956.84375,
+                "bottom": 766.0625,
+                "left": 870.390625
+              },
+              "current": {
+                "x": 870.390625,
+                "y": 634.359375,
+                "width": 142.953125,
+                "height": 36,
+                "top": 634.359375,
+                "right": 1013.34375,
+                "bottom": 670.359375,
+                "left": 870.390625
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 75.5
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 75.79999999981374
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 176.29999999981374
+        },
+        {
+          "name": "me",
+          "transferSize": 389,
+          "encodedBytes": 89,
+          "end": 188.59999999962747
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 187
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 187.70000000018626
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "link-reset",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0.000011865837191358025,
+      "entries": [
+        {
+          "value": 0.000011865837191358025,
+          "time": 516.2000000001863,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 996.8125,
+                "y": 679.5625,
+                "width": 90.546875,
+                "height": 36,
+                "top": 679.5625,
+                "right": 1087.359375,
+                "bottom": 715.5625,
+                "left": 996.8125
+              },
+              "current": {
+                "x": 1001.5625,
+                "y": 679.5625,
+                "width": 92.84375,
+                "height": 36,
+                "top": 679.5625,
+                "right": 1094.40625,
+                "bottom": 715.5625,
+                "left": 1001.5625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 160.5
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 163.29999999981374
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 435.79999999981374
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 487
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 487.79999999981374
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "link-reset",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.00016444034529320987,
+      "entries": [
+        {
+          "value": 0.00016444034529320987,
+          "time": 220.20000000018626,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 996.8125,
+                "y": 679.5625,
+                "width": 90.546875,
+                "height": 36,
+                "top": 679.5625,
+                "right": 1087.359375,
+                "bottom": 715.5625,
+                "left": 996.8125
+              },
+              "current": {
+                "x": 1001.5625,
+                "y": 679.5625,
+                "width": 92.84375,
+                "height": 36,
+                "top": 679.5625,
+                "right": 1094.40625,
+                "bottom": 715.5625,
+                "left": 1001.5625
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 89.30000000074506
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 90
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 202.40000000037253
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 214.70000000018626
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 215.70000000018626
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "email-confirm",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0.00010981143904320988,
+      "entries": [
+        {
+          "value": 0.00009636284722222222,
+          "time": 570,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.000013448591820987654,
+          "time": 576.5,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 1025.921875,
+                "y": 539.578125,
+                "width": 101.46875,
+                "height": 36,
+                "top": 539.578125,
+                "right": 1127.390625,
+                "bottom": 575.578125,
+                "left": 1025.921875
+              },
+              "current": {
+                "x": 1030.859375,
+                "y": 539.578125,
+                "width": 105.296875,
+                "height": 36,
+                "top": 539.578125,
+                "right": 1136.15625,
+                "bottom": 575.578125,
+                "left": 1030.859375
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 179.1000000005588
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 179.70000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 468
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 531.3000000007451
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 532.4000000003725
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "email-confirm",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.00010981143904320988,
+      "entries": [
+        {
+          "value": 0.00009636284722222222,
+          "time": 228.70000000018626,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.000013448591820987654,
+          "time": 233.8999999994412,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 1025.921875,
+                "y": 539.578125,
+                "width": 101.46875,
+                "height": 36,
+                "top": 539.578125,
+                "right": 1127.390625,
+                "bottom": 575.578125,
+                "left": 1025.921875
+              },
+              "current": {
+                "x": 1030.859375,
+                "y": 539.578125,
+                "width": 105.296875,
+                "height": 36,
+                "top": 539.578125,
+                "right": 1136.15625,
+                "bottom": 575.578125,
+                "left": 1030.859375
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 83.70000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 84
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 210.3999999994412
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 223.59999999962747
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 224.79999999981374
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "invalid-link",
+      "width": 1440,
+      "cache": "cold",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 161.09999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 160.59999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 415.09999999962747
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 456.19999999925494
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 457.19999999925494
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "invalid-link",
+      "width": 1440,
+      "cache": "warm",
+      "cls": 0.00011372864523051697,
+      "entries": [
+        {
+          "value": 0.00011372864523051697,
+          "time": 202.20000000018626,
+          "recentInput": false,
+          "sources": [
+            {
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            },
+            {
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 76.20000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 76.5
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 183.29999999981374
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 195.5
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 197.20000000018626
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "screen": "login",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 150.3999999994412
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 151.5
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 409.5
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 410.09999999962747
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "login",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 78.59999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 79
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 205.5
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 207.09999999962747
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "forgot",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0.017095186298076926,
+      "entries": [
+        {
+          "value": 0.017095186298076926,
+          "time": 517.2000000001863,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "FORM",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 287.15625,
+                "width": 350,
+                "height": 142.390625,
+                "top": 287.15625,
+                "right": 370,
+                "bottom": 429.546875,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 208.765625,
+                "width": 350,
+                "height": 142.390625,
+                "top": 208.765625,
+                "right": 370,
+                "bottom": 351.15625,
+                "left": 20
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 445.546875,
+                "width": 175,
+                "height": 44,
+                "top": 445.546875,
+                "right": 195,
+                "bottom": 489.546875,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 367.15625,
+                "width": 175,
+                "height": 44,
+                "top": 367.15625,
+                "right": 195,
+                "bottom": 411.15625,
+                "left": 20
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 168.40000000037253
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 173.09999999962747
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 459.40000000037253
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 460.29999999981374
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "forgot",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0.017095186298076926,
+      "entries": [
+        {
+          "value": 0.017095186298076926,
+          "time": 284.20000000018626,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "FORM",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 287.15625,
+                "width": 350,
+                "height": 142.390625,
+                "top": 287.15625,
+                "right": 370,
+                "bottom": 429.546875,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 208.765625,
+                "width": 350,
+                "height": 142.390625,
+                "top": 208.765625,
+                "right": 370,
+                "bottom": 351.15625,
+                "left": 20
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 445.546875,
+                "width": 175,
+                "height": 44,
+                "top": 445.546875,
+                "right": 195,
+                "bottom": 489.546875,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 367.15625,
+                "width": 175,
+                "height": 44,
+                "top": 367.15625,
+                "right": 195,
+                "bottom": 411.15625,
+                "left": 20
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 80.3999999994412
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 80.8999999994412
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 258
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 259.5
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "owner-code",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 154
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 154.5
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 457.70000000018626
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 458.6000000005588
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "owner-code",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 98.3999999994412
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 99.8999999994412
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 258.09999999962747
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 258.8999999994412
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "staff-code",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 184.3999999994412
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 185.3999999994412
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 508.69999999925494
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 509.29999999981374
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "staff-code",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 83.20000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 84.20000000018626
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 213.5
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 215.59999999962747
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "invitation",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 138.90000000037253
+        },
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 138.29999999981374
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 352
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 352.5
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "invitation",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 81.20000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 82.90000000037253
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 226.1000000005588
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 226.90000000037253
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "mfa",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 184.29999999981374
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 185.1000000005588
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 470.1000000005588
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 470.70000000018626
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "mfa",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 83.20000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 83.3999999994412
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 208.8999999994412
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 209.59999999962747
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "recovery",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0,
+      "entries": [
+        {
+          "value": 0.003812147435897436,
+          "time": 580.0999999996275,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "FORM",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 269.546875,
+                "width": 350,
+                "height": 142.390625,
+                "top": 269.546875,
+                "right": 370,
+                "bottom": 411.9375,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 247.15625,
+                "width": 350,
+                "height": 142.390625,
+                "top": 247.15625,
+                "right": 370,
+                "bottom": 389.546875,
+                "left": 20
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 427.9375,
+                "width": 141,
+                "height": 44,
+                "top": 427.9375,
+                "right": 161,
+                "bottom": 471.9375,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 405.546875,
+                "width": 146,
+                "height": 44,
+                "top": 405.546875,
+                "right": 166,
+                "bottom": 449.546875,
+                "left": 20
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 155.90000000037253
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 156.20000000018626
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 424.09999999962747
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 424.70000000018626
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "recovery",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0,
+      "entries": [
+        {
+          "value": 0.003812147435897436,
+          "time": 291.90000000037253,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "FORM",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 269.546875,
+                "width": 350,
+                "height": 142.390625,
+                "top": 269.546875,
+                "right": 370,
+                "bottom": 411.9375,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 247.15625,
+                "width": 350,
+                "height": 142.390625,
+                "top": 247.15625,
+                "right": 370,
+                "bottom": 389.546875,
+                "left": 20
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 427.9375,
+                "width": 141,
+                "height": 44,
+                "top": 427.9375,
+                "right": 161,
+                "bottom": 471.9375,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 405.546875,
+                "width": 146,
+                "height": 44,
+                "top": 405.546875,
+                "right": 166,
+                "bottom": 449.546875,
+                "left": 20
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 65.1000000005588
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 65.5
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 165.5
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 166.6000000005588
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "setup",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 135.5
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 136.20000000018626
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 350.5
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 351.1000000005588
+        },
+        {
+          "name": "me",
+          "transferSize": 389,
+          "encodedBytes": 89,
+          "end": 355.5
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "setup",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 63.39999999944121
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 64
+        },
+        {
+          "name": "me",
+          "transferSize": 389,
+          "encodedBytes": 89,
+          "end": 167.09999999962747
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 164.70000000018626
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 165.70000000018626
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "enable",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0,
+      "entries": [
+        {
+          "value": 0.004629335897435898,
+          "time": 441.8999999994412,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 367.15625,
+                "width": 86.453125,
+                "height": 44,
+                "top": 367.15625,
+                "right": 106.453125,
+                "bottom": 411.15625,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 605.71875,
+                "width": 86.453125,
+                "height": 44,
+                "top": 605.71875,
+                "right": 106.453125,
+                "bottom": 649.71875,
+                "left": 20
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 135.79999999981374
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 136.5
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 358.59999999962747
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 359.19999999925494
+        },
+        {
+          "name": "me",
+          "transferSize": 389,
+          "encodedBytes": 89,
+          "end": 363.3999999994412
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "enable",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0,
+      "entries": [
+        {
+          "value": 0.004629335897435898,
+          "time": 228.69999999925494,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 367.15625,
+                "width": 86.453125,
+                "height": 44,
+                "top": 367.15625,
+                "right": 106.453125,
+                "bottom": 411.15625,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 605.71875,
+                "width": 86.453125,
+                "height": 44,
+                "top": 605.71875,
+                "right": 106.453125,
+                "bottom": 649.71875,
+                "left": 20
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 60.09999999962747
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 60.59999999962747
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 163.5
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 164
+        },
+        {
+          "name": "me",
+          "transferSize": 389,
+          "encodedBytes": 89,
+          "end": 166.59999999962747
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "codes",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0,
+      "entries": [
+        {
+          "value": 0.004629335897435898,
+          "time": 457.79999999981374,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 367.15625,
+                "width": 86.453125,
+                "height": 44,
+                "top": 367.15625,
+                "right": 106.453125,
+                "bottom": 411.15625,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 605.71875,
+                "width": 86.453125,
+                "height": 44,
+                "top": 605.71875,
+                "right": 106.453125,
+                "bottom": 649.71875,
+                "left": 20
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.0169546,
+          "time": 540.2999999998137,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "P",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 143.984375,
+                "width": 350,
+                "height": 44.78125,
+                "top": 143.984375,
+                "right": 370,
+                "bottom": 188.765625,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 182.375,
+                "width": 350,
+                "height": 44.78125,
+                "top": 182.375,
+                "right": 370,
+                "bottom": 227.15625,
+                "left": 20
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 605.71875,
+                "width": 86.453125,
+                "height": 44,
+                "top": 605.71875,
+                "right": 106.453125,
+                "bottom": 649.71875,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 436.71875,
+                "width": 142.953125,
+                "height": 44,
+                "top": 436.71875,
+                "right": 162.953125,
+                "bottom": 480.71875,
+                "left": 20
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 135.90000000037253
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 138.40000000037253
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 365.79999999981374
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 366.29999999981374
+        },
+        {
+          "name": "me",
+          "transferSize": 389,
+          "encodedBytes": 89,
+          "end": 370.6000000005588
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "codes",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0,
+      "entries": [
+        {
+          "value": 0.004629335897435898,
+          "time": 298.6000000005588,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 367.15625,
+                "width": 86.453125,
+                "height": 44,
+                "top": 367.15625,
+                "right": 106.453125,
+                "bottom": 411.15625,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 605.71875,
+                "width": 86.453125,
+                "height": 44,
+                "top": 605.71875,
+                "right": 106.453125,
+                "bottom": 649.71875,
+                "left": 20
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.0169546,
+          "time": 369.40000000037253,
+          "recentInput": true,
+          "sources": [
+            {
+              "tag": "P",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 143.984375,
+                "width": 350,
+                "height": 44.78125,
+                "top": 143.984375,
+                "right": 370,
+                "bottom": 188.765625,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 182.375,
+                "width": 350,
+                "height": 44.78125,
+                "top": 182.375,
+                "right": 370,
+                "bottom": 227.15625,
+                "left": 20
+              }
+            },
+            {
+              "tag": "BUTTON",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 605.71875,
+                "width": 86.453125,
+                "height": 44,
+                "top": 605.71875,
+                "right": 106.453125,
+                "bottom": 649.71875,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 436.71875,
+                "width": 142.953125,
+                "height": 44,
+                "top": 436.71875,
+                "right": 162.953125,
+                "bottom": 480.71875,
+                "left": 20
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 91.5
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 92.80000000074506
+        },
+        {
+          "name": "me",
+          "transferSize": 389,
+          "encodedBytes": 89,
+          "end": 230.6000000005588
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 228.1000000005588
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 228.90000000037253
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "link-reset",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 183
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 184.79999999981374
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 411.20000000018626
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 412.20000000018626
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "link-reset",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 74.5
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 75.59999999962747
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 210.20000000018626
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 211.20000000018626
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "email-confirm",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0.001346308092948718,
+      "entries": [
+        {
+          "value": 0.001346308092948718,
+          "time": 497.1000000005588,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 247.15625,
+                "width": 350,
+                "height": 44,
+                "top": 247.15625,
+                "right": 370,
+                "bottom": 291.15625,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 269.546875,
+                "width": 350,
+                "height": 44,
+                "top": 269.546875,
+                "right": 370,
+                "bottom": 313.546875,
+                "left": 20
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 128.6000000005588
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 129.5
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 468.20000000018626
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 469.20000000018626
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "email-confirm",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0.001346308092948718,
+      "entries": [
+        {
+          "value": 0.001346308092948718,
+          "time": 173.90000000037253,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "DIV",
+              "id": "",
+              "previous": {
+                "x": 20,
+                "y": 247.15625,
+                "width": 350,
+                "height": 44,
+                "top": 247.15625,
+                "right": 370,
+                "bottom": 291.15625,
+                "left": 20
+              },
+              "current": {
+                "x": 20,
+                "y": 269.546875,
+                "width": 350,
+                "height": 44,
+                "top": 269.546875,
+                "right": 370,
+                "bottom": 313.546875,
+                "left": 20
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 65.29999999981374
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 65.59999999962747
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 168.5
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 169.5
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "invalid-link",
+      "width": 390,
+      "cache": "cold",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 175
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 176.8999999994412
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 478.69999999925494
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 479.3999999994412
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "screen": "invalid-link",
+      "width": 390,
+      "cache": "warm",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 70.20000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 71
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 174.8999999994412
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 300,
+          "encodedBytes": 0,
+          "end": 175.79999999981374
+        }
+      ],
+      "photo": "inline-mobile"
+    }
+  ],
+  "diagnostics": [
+    {
+      "width": 1440,
+      "kind": "onest",
+      "delayMs": 400,
+      "cache": "cold, diagnostic only; font interception disables cache in these separate probes",
+      "cls": 0.00011546055169753088,
+      "entries": [
+        {
+          "value": 0.00009636284722222222,
+          "time": 1923.1000000005588,
+          "recentInput": false,
+          "sources": [
+            {
+              "region": "brand",
+              "fontFamily": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "region": "brand",
+              "fontFamily": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.000019097704475308645,
+          "time": 2299.5,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "A",
+              "id": "",
+              "region": "form",
+              "fontFamily": "Onest, system-ui, \"Segoe UI\", sans-serif",
+              "previous": {
+                "x": 1195.203125,
+                "y": 717.28125,
+                "width": 124,
+                "height": 36,
+                "top": 717.28125,
+                "right": 1319.203125,
+                "bottom": 753.28125,
+                "left": 1195.203125
+              },
+              "current": {
+                "x": 1188.984375,
+                "y": 717.28125,
+                "width": 130,
+                "height": 36,
+                "top": 717.28125,
+                "right": 1318.984375,
+                "bottom": 753.28125,
+                "left": 1188.984375
+              }
+            },
+            {
+              "tag": "SPAN",
+              "id": "",
+              "region": "brand",
+              "fontFamily": "Onest, system-ui, \"Segoe UI\", sans-serif",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 1208.1000000005588
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 1209.300000000745
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 1825.7000000001863
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 1868.2000000001863
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 2283.7000000001863
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "width": 1440,
+      "kind": "bricolage",
+      "delayMs": 400,
+      "cache": "cold, diagnostic only; font interception disables cache in these separate probes",
+      "cls": 0.0000028109929591049387,
+      "entries": [
+        {
+          "value": 0.0000028109929591049387,
+          "time": 630.2000000001863,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "id": "",
+              "region": "brand",
+              "fontFamily": "Onest, system-ui, \"Segoe UI\", sans-serif",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 259.20000000018626
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 260.90000000037253
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 529.7000000001863
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 997.4000000003725
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 589.2999999998137
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "width": 1440,
+      "kind": "session-check",
+      "delayMs": 300,
+      "cache": "cold, diagnostic only; font interception disables cache in these separate probes",
+      "cls": 0.00009917384018132716,
+      "entries": [
+        {
+          "value": 0.00009636284722222222,
+          "time": 722.7000000001863,
+          "recentInput": false,
+          "sources": [
+            {
+              "region": "brand",
+              "fontFamily": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+              "previous": {
+                "x": 48,
+                "y": 819.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 819.09375,
+                "right": 700.796875,
+                "bottom": 871.09375,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 822.09375,
+                "width": 652.796875,
+                "height": 52,
+                "top": 822.09375,
+                "right": 700.796875,
+                "bottom": 874.09375,
+                "left": 48
+              }
+            },
+            {
+              "region": "brand",
+              "fontFamily": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+              "previous": {
+                "x": 48,
+                "y": 865.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 865.75,
+                "right": 700.796875,
+                "bottom": 917.75,
+                "left": 48
+              },
+              "current": {
+                "x": 48,
+                "y": 868.75,
+                "width": 652.796875,
+                "height": 52,
+                "top": 868.75,
+                "right": 700.796875,
+                "bottom": 920.75,
+                "left": 48
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.0000028109929591049387,
+          "time": 729.7999999998137,
+          "recentInput": false,
+          "sources": [
+            {
+              "tag": "SPAN",
+              "id": "",
+              "region": "brand",
+              "fontFamily": "Onest, system-ui, \"Segoe UI\", sans-serif",
+              "previous": {
+                "x": 615.265625,
+                "y": 25.90625,
+                "width": 85.53125,
+                "height": 19.1875,
+                "top": 25.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 615.265625
+              },
+              "current": {
+                "x": 611.8125,
+                "y": 26.90625,
+                "width": 88.984375,
+                "height": 18.1875,
+                "top": 26.90625,
+                "right": 700.796875,
+                "bottom": 45.09375,
+                "left": 611.8125
+              }
+            }
+          ]
+        }
+      ],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 230.79999999981374
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 232
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 67780,
+          "encodedBytes": 67480,
+          "end": 601.5999999996275
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 680.2999999998137
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 681.4000000003725
+        }
+      ],
+      "photo": "auth-salon-960.webp"
+    },
+    {
+      "width": 390,
+      "kind": "onest",
+      "delayMs": 400,
+      "cache": "cold, diagnostic only; font interception disables cache in these separate probes",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 325.90000000037253
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 329.29999999981374
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 708.4000000003725
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 1117.5
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "width": 390,
+      "kind": "bricolage",
+      "delayMs": 400,
+      "cache": "cold, diagnostic only; font interception disables cache in these separate probes",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 285
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 287.09999999962747
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 1194.2999999998137
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 787.1999999992549
+        }
+      ],
+      "photo": "inline-mobile"
+    },
+    {
+      "width": 390,
+      "kind": "session-check",
+      "delayMs": 300,
+      "cache": "cold, diagnostic only; font interception disables cache in these separate probes",
+      "cls": 0,
+      "entries": [],
+      "fonts": [
+        "Onest",
+        "Bricolage Grotesque"
+      ],
+      "resources": [
+        {
+          "name": "auth-salon-1672.webp",
+          "transferSize": 724,
+          "encodedBytes": 424,
+          "end": 546.9000000003725
+        },
+        {
+          "name": "auth-salon-960.webp",
+          "transferSize": 719,
+          "encodedBytes": 419,
+          "end": 547.7000000001863
+        },
+        {
+          "name": "bricolage-heading-tr.woff2",
+          "transferSize": 100092,
+          "encodedBytes": 99792,
+          "end": 1058.2000000001863
+        },
+        {
+          "name": "onest-ui-tr.woff2",
+          "transferSize": 61256,
+          "encodedBytes": 60956,
+          "end": 1059.2999999998137
+        }
+      ],
+      "photo": "inline-mobile"
+    }
+  ],
+  "maxDiagnosticCls": 0.00011546055169753088
+}

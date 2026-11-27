@@ -1,0 +1,70 @@
+# .NET derleme ve araç çıktıları
+**/bin/
+**/obj/
+*.user
+*.suo
+.vs/
+.vscode/
+TestResults/
+coverage/
+
+# Web derleme ve paket önbellekleri
+**/node_modules/
+src/Web/dist/
+src/Server/wwwroot/
+src/Operator/wwwroot/
+.npm-cache/
+.nuget/
+.local/
+.github/scripts/__pycache__/
+tests/Deployment/__pycache__/
+
+# Yerel altyapı ve sırlar
+.env
+.env.*
+!.env.example
+!.env.*.example
+**/appsettings.*.local.json
+**/appsettings.Development.json
+**/secrets.json
+*.pfx
+*.pem
+*.key
+.docker-config/
+
+# İşletim sistemi / editör
+.DS_Store
+Thumbs.db
+*.swp
+
+# Yedek ve veri dışa aktarımları
+*.dump
+*.backup
+*.bak
+*.sql.gz
+exports/
+backups/
+
+# impeccable-ignore-start
+# Yerel tasarım çalışma çıktıları; ortak karar/config dosyaları sürümlenebilir.
+**/.impeccable/config.local.json
+**/.impeccable/hook.cache.json
+**/.impeccable/hook.pending.json
+**/.impeccable/*.png
+**/.impeccable/review/
+**/.impeccable/build/
+**/.impeccable/mocks/
+**/.impeccable/comps/
+**/.impeccable/questions/
+**/.impeccable/live/server.json
+**/.impeccable/live/sessions/
+**/.impeccable/live/previews/
+**/.impeccable/live/annotations/
+**/.impeccable/live/cache/
+**/.impeccable/live/manual-edit-apply-transaction.json
+**/.impeccable/live/manual-edit-events.jsonl
+**/.impeccable/live/manual-edit-evidence/
+**/.impeccable/live/pending-manual-edits.json
+**/.impeccable/live/deferred-svelte-component-accepts.json
+**/.impeccable/live/*.png
+# impeccable-ignore-end

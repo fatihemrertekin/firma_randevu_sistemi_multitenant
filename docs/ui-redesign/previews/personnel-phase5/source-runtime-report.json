@@ -1,0 +1,29 @@
+{
+  "pass": true,
+  "branch": "codex/v2-personnel-redesign",
+  "frontend": "http://127.0.0.1:5194",
+  "api": "http://127.0.0.1:8101",
+  "main8080Updated": false,
+  "checks": [
+    {
+      "path": "src/Web/src/features/staff/StaffMembers.tsx",
+      "sourceSha256": "7da1a2f1370413a4427917347108db640514fb2d154eb44b46670eedc958c1a7",
+      "servedOn5194": true
+    },
+    {
+      "path": "src/Web/src/features/staff/StaffMemberDetail.tsx",
+      "sourceSha256": "e12ba1c27cc1098d3151ad45ccdc3f1c46cbec498477d8efda856ae5e4f5263d",
+      "servedOn5194": true
+    },
+    {
+      "path": "src/Web/src/features/staff/StaffMemberEditor.tsx",
+      "sourceSha256": "5b9646560f22c6ef145bb39ec2c76af555101797ba0e082d931ce79d26a2311b",
+      "servedOn5194": true
+    },
+    {
+      "path": "src/Web/src/features/staff/StaffServicesEditor.tsx",
+      "sourceSha256": "d1ca5f2933f5a721b365ad22ce3d8905ba93e53031a2ff872bcd94ca67ab5241",
+      "servedOn5194": true
+    }
+  ]
+}

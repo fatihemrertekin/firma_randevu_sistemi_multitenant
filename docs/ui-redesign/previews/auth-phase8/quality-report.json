@@ -1,0 +1,60 @@
+{
+  "revision": "Photo editorial shell",
+  "impeccable": {
+    "source": [],
+    "desktop": [],
+    "mobile": []
+  },
+  "ponytail": "Installed skill used for manual connected-code/reuse review; no automated architecture engine claimed",
+  "frontend": {
+    "files": 9,
+    "passed": 128,
+    "typecheck": true,
+    "lint": true,
+    "build": true
+  },
+  "server": {
+    "classes": 11,
+    "passed": 46
+  },
+  "normalFrames": 78,
+  "edgeCases": 60,
+  "realApiGroups": 5,
+  "realFrames": 32,
+  "photoViewports": 6,
+  "photoFallbacks": 2,
+  "contrast": {
+    "samples": 1200,
+    "minimumRatio": 4.986927026370446
+  },
+  "warnings": [
+    "Existing Vite PostCSS from backlog",
+    "main JS565.93kB >500kB"
+  ],
+  "limitations": [
+    "Safari",
+    "real iOS",
+    "NVDA",
+    "Real-device/network LCP",
+    "High DPR photography quality not manually accepted"
+  ],
+  "galleryCheck": {
+    "imageLinks": 78,
+    "comparisonColumns": 39,
+    "viewportSelector390": true,
+    "javascriptErrors": 0
+  },
+  "balancedMobileHeadings": true,
+  "acceptanceDate": "2026-11-10",
+  "visualApproved": true,
+  "cls": {
+    "cases": 52,
+    "diagnostics": 6,
+    "target": 0.1,
+    "max": 0.017095186298076926
+  },
+  "realBrowserZoomCases": 13,
+  "heightCases": 20,
+  "photoDelayedFormGeometryEqual": true,
+  "mainAndProductionUnchanged": true
+}

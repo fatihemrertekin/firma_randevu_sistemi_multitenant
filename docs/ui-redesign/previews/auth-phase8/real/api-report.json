@@ -1,0 +1,146 @@
+{
+  "pass": true,
+  "origin": "http://127.0.0.1:5197",
+  "backend": "Isolated ASP.NET8104/PostgreSQL / only synthetic accounts",
+  "mainWrites": 0,
+  "externalSMTP": false,
+  "localPickupOnly": true,
+  "noSecretsInReports": true,
+  "checks": [
+    "Real CSRF400, wrong user/password401; UI initial Owner setup before access403; setup/enable/recovery codes; pending MFA401; recovery login redirects Owner home; secret screenshots masked",
+    "Local .test pickup verify and reset messages captured privately; same202 privacy for unknown/known; fragment stripped before router; email confirmation requires POST; UI mismatch clears passwords; reset204/replay400 revokes session, preserves MFA",
+    "Existing manual invitation UI accepts masked code/first password204 then explicit login; replay400; Staff routes to own account and Owner API403; no auto person-record mapping",
+    "Staff reset UI204, old session401, replay400; Owner reset retains second factor; all secrets kept in RAM, no storageState or external delivery",
+    "Invalid proof400 and no token rehydration; three unsafe return destinations remain same-origin Staff home; no local/session storage"
+  ],
+  "screens": [
+    {
+      "name": "login",
+      "width": 1440
+    },
+    {
+      "name": "login",
+      "width": 390
+    },
+    {
+      "name": "setup",
+      "width": 1440
+    },
+    {
+      "name": "setup",
+      "width": 390
+    },
+    {
+      "name": "enable",
+      "width": 1440
+    },
+    {
+      "name": "enable",
+      "width": 390
+    },
+    {
+      "name": "codes",
+      "width": 1440
+    },
+    {
+      "name": "codes",
+      "width": 390
+    },
+    {
+      "name": "mfa",
+      "width": 1440
+    },
+    {
+      "name": "mfa",
+      "width": 390
+    },
+    {
+      "name": "recovery",
+      "width": 1440
+    },
+    {
+      "name": "recovery",
+      "width": 390
+    },
+    {
+      "name": "email-confirm",
+      "width": 1440
+    },
+    {
+      "name": "email-confirm",
+      "width": 390
+    },
+    {
+      "name": "email-confirmed",
+      "width": 1440
+    },
+    {
+      "name": "email-confirmed",
+      "width": 390
+    },
+    {
+      "name": "forgot",
+      "width": 1440
+    },
+    {
+      "name": "forgot",
+      "width": 390
+    },
+    {
+      "name": "link-reset",
+      "width": 1440
+    },
+    {
+      "name": "link-reset",
+      "width": 390
+    },
+    {
+      "name": "mismatch",
+      "width": 1440
+    },
+    {
+      "name": "mismatch",
+      "width": 390
+    },
+    {
+      "name": "reset-success",
+      "width": 1440
+    },
+    {
+      "name": "reset-success",
+      "width": 390
+    },
+    {
+      "name": "invitation",
+      "width": 1440
+    },
+    {
+      "name": "invitation",
+      "width": 390
+    },
+    {
+      "name": "invite-success",
+      "width": 1440
+    },
+    {
+      "name": "invite-success",
+      "width": 390
+    },
+    {
+      "name": "staff-code",
+      "width": 1440
+    },
+    {
+      "name": "staff-code",
+      "width": 390
+    },
+    {
+      "name": "invalid-link",
+      "width": 1440
+    },
+    {
+      "name": "invalid-link",
+      "width": 390
+    }
+  ]
+}

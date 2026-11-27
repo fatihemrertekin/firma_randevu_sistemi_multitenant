@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-06T23:20:00+03:00",
+  "title": "Firma Randevu V2 — ortak arayüz temeli",
+  "extensions": {
+    "colorMeta": {
+      "burgundy": {
+        "displayName": "Bordo kimlik",
+        "role": "primary"
+      },
+      "fire": {
+        "displayName": "Kırmızı ana işlem",
+        "role": "secondary"
+      },
+      "orange": {
+        "displayName": "Sıcak turuncu vurgu",
+        "role": "tertiary"
+      },
+      "canvas": {
+        "displayName": "Açık nötr zemin",
+        "role": "neutral"
+      },
+      "charcoal": {
+        "displayName": "Kömür metin",
+        "role": "neutral"
+      },
+      "surface": {
+        "displayName": "Beyaz yüzey",
+        "role": "neutral"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "purpose": "Bricolage Grotesque; başlık ve marka"
+      },
+      "body": {
+        "purpose": "Onest; gövde ve UI"
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "purpose": "Düğme renk geçişi; reduced-motion tercihinde kapanır",
+        "value": "180ms ease-out",
+        "name": "control-color"
+      }
+    ],
+    "breakpoints": [
+      {
+        "value": "900px",
+        "name": "identity-header"
+      },
+      {
+        "value": "1300px",
+        "name": "identity-compact-headline"
+      }
+    ]
+  },
+  "components": [],
+  "narrative": {
+    "northStar": "Sade işletme arayüzü",
+    "overview": "Bordo kimlik, kırmızı eylem, açık nötr yüzey; V2 ortak temel uygulandı, ekran dönüşümleri sırada.",
+    "rules": [
+      {
+        "section": "layout",
+        "name": "Ölçüler",
+        "body": "Buton28/32/36/42; alan40/compact36; mobil hit44; spacing4/8/12/16/20/24/32/40/48; radius6/8/12/card14."
+      }
+    ],
+    "dos": [
+      "Gerçek API ve native semantiği koru.",
+      "tokens.css ve gerçek ortak bileşenleri kullan."
+    ],
+    "donts": [
+      "Galeriyi entegrasyon kanıtı sayma.",
+      "Henüz taşınmayan ekranı V2 tamamlandı gösterme."
+    ]
+  }
+}

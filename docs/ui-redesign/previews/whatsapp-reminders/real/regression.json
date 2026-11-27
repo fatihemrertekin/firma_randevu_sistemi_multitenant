@@ -1,0 +1,599 @@
+{
+  "scope": "local synthetic PostgreSQL and mocked Meta only",
+  "capturedAt": "2026-11-10T08:41:35.785799+00:00",
+  "branch": "codex/whatsapp-reminders",
+  "baselineCommit": "d92e1b7f033f787fcef74059202760f93c51fd43",
+  "uncommittedChanges": true,
+  "sourceSha256": "858dfb888a57fc87e19af93929c1b744a2c692074da30b663309f36f865c4b7f",
+  "sourceFiles": 517,
+  "backend": {
+    "classes": 61,
+    "sweepCases": 665,
+    "sweepFailed": 1,
+    "infrastructureFailure": "Parallel Kestrel bootstrap on port 5000; exact failed method passed with ASPNETCORE_URLS=http://127.0.0.1:0. PowerShell 5 stopped on expected stderr; nine unfinished classes resumed in PowerShell 7. Raw logs preserved.",
+    "finalVerifiedUniqueCases": 669,
+    "remainingFailures": 0,
+    "classResults": [
+      {
+        "class": "Server.Tests.AppointmentAvailabilityTests",
+        "sweepCases": 3,
+        "sweepFailed": 0,
+        "finalCases": 3,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.AppointmentBufferTests",
+        "sweepCases": 5,
+        "sweepFailed": 0,
+        "finalCases": 5,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.AppointmentExportTests",
+        "sweepCases": 4,
+        "sweepFailed": 0,
+        "finalCases": 4,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.AppointmentListTests",
+        "sweepCases": 3,
+        "sweepFailed": 0,
+        "finalCases": 3,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.AppointmentMoveTests",
+        "sweepCases": 20,
+        "sweepFailed": 0,
+        "finalCases": 20,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.AppointmentPendingTests",
+        "sweepCases": 18,
+        "sweepFailed": 0,
+        "finalCases": 18,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.AppointmentReminderTests",
+        "sweepCases": 44,
+        "sweepFailed": 1,
+        "finalCases": 44,
+        "finalFailed": 0,
+        "followup": {
+          "log": "port-isolation-final.log",
+          "tests": 1,
+          "errors": 0,
+          "failed": 0,
+          "skipped": 0,
+          "notRun": 0
+        }
+      },
+      {
+        "class": "Server.Tests.AppointmentStatusTests",
+        "sweepCases": 12,
+        "sweepFailed": 0,
+        "finalCases": 12,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.AppointmentStorageTests",
+        "sweepCases": 4,
+        "sweepFailed": 0,
+        "finalCases": 4,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.AppointmentTests",
+        "sweepCases": 16,
+        "sweepFailed": 0,
+        "finalCases": 16,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.AppointmentWeekTests",
+        "sweepCases": 3,
+        "sweepFailed": 0,
+        "finalCases": 3,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.AuditLogTests",
+        "sweepCases": 6,
+        "sweepFailed": 0,
+        "finalCases": 6,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.AuthReadinessTests",
+        "sweepCases": 4,
+        "sweepFailed": 0,
+        "finalCases": 4,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.BookingHmacBindingTests",
+        "sweepCases": 2,
+        "sweepFailed": 0,
+        "finalCases": 2,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.BookingPolicyTests",
+        "sweepCases": 26,
+        "sweepFailed": 0,
+        "finalCases": 26,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.BookingSmsBudgetTests",
+        "sweepCases": 19,
+        "sweepFailed": 0,
+        "finalCases": 19,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.BookingVerificationTests",
+        "sweepCases": 33,
+        "sweepFailed": 0,
+        "finalCases": 33,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.BusinessHoursTests",
+        "sweepCases": 7,
+        "sweepFailed": 0,
+        "finalCases": 7,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.BusinessLogoRemovalTests",
+        "sweepCases": 2,
+        "sweepFailed": 0,
+        "finalCases": 2,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.BusinessProfileTests",
+        "sweepCases": 5,
+        "sweepFailed": 0,
+        "finalCases": 5,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.CustomerBookingPolicyTests",
+        "sweepCases": 6,
+        "sweepFailed": 0,
+        "finalCases": 6,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.DateCalendarTests",
+        "sweepCases": 28,
+        "sweepFailed": 0,
+        "finalCases": 28,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.DefinitionDeletionTests",
+        "sweepCases": 5,
+        "sweepFailed": 0,
+        "finalCases": 5,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.HealthEndpointsTests",
+        "sweepCases": 4,
+        "sweepFailed": 0,
+        "finalCases": 4,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.IdentitySmtpTests",
+        "sweepCases": 20,
+        "sweepFailed": 0,
+        "finalCases": 20,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.MetaWhatsAppCloudApiTests",
+        "sweepCases": 14,
+        "sweepFailed": 0,
+        "finalCases": 17,
+        "finalFailed": 0,
+        "followup": {
+          "log": "transport-rate-final.log",
+          "tests": 17,
+          "errors": 0,
+          "failed": 0,
+          "skipped": 0,
+          "notRun": 0
+        }
+      },
+      {
+        "class": "Server.Tests.NetgsmAppointmentReminderDeliveryTests",
+        "sweepCases": 44,
+        "sweepFailed": 0,
+        "finalCases": 44,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.NetgsmBookingSmsDeliveryTests",
+        "sweepCases": 37,
+        "sweepFailed": 0,
+        "finalCases": 37,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.OperatorRecoveryTests",
+        "sweepCases": 3,
+        "sweepFailed": 0,
+        "finalCases": 3,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.OwnerMfaRecoveryTests",
+        "sweepCases": 2,
+        "sweepFailed": 0,
+        "finalCases": 2,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.OwnerMfaTests",
+        "sweepCases": 1,
+        "sweepFailed": 0,
+        "finalCases": 1,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.OwnerPasswordResetTests",
+        "sweepCases": 5,
+        "sweepFailed": 0,
+        "finalCases": 5,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.OwnerPasswordTests",
+        "sweepCases": 4,
+        "sweepFailed": 0,
+        "finalCases": 4,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.OwnerRecoveryEmailTests",
+        "sweepCases": 7,
+        "sweepFailed": 0,
+        "finalCases": 7,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.OwnerSelfServiceResetTests",
+        "sweepCases": 6,
+        "sweepFailed": 0,
+        "finalCases": 6,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.OwnerSessionTests",
+        "sweepCases": 1,
+        "sweepFailed": 0,
+        "finalCases": 1,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.PublicAppointmentAccessTests",
+        "sweepCases": 37,
+        "sweepFailed": 0,
+        "finalCases": 37,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.PublicAppointmentTests",
+        "sweepCases": 25,
+        "sweepFailed": 0,
+        "finalCases": 25,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.PublicBookingPageTests",
+        "sweepCases": 3,
+        "sweepFailed": 0,
+        "finalCases": 3,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.PublicBookingTests",
+        "sweepCases": 8,
+        "sweepFailed": 0,
+        "finalCases": 8,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.RememberMeTests",
+        "sweepCases": 12,
+        "sweepFailed": 0,
+        "finalCases": 12,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.RequestFailureTests",
+        "sweepCases": 2,
+        "sweepFailed": 0,
+        "finalCases": 2,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.ReverseProxyTests",
+        "sweepCases": 10,
+        "sweepFailed": 0,
+        "finalCases": 10,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.ServiceDefinitionTests",
+        "sweepCases": 9,
+        "sweepFailed": 0,
+        "finalCases": 9,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.StaffAccountTests",
+        "sweepCases": 8,
+        "sweepFailed": 0,
+        "finalCases": 8,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.StaffActivationTests",
+        "sweepCases": 4,
+        "sweepFailed": 0,
+        "finalCases": 4,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.StaffHoursTests",
+        "sweepCases": 9,
+        "sweepFailed": 0,
+        "finalCases": 9,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.StaffInvitationTests",
+        "sweepCases": 6,
+        "sweepFailed": 0,
+        "finalCases": 6,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.StaffMemberTests",
+        "sweepCases": 8,
+        "sweepFailed": 0,
+        "finalCases": 8,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.StaffPasswordResetTests",
+        "sweepCases": 6,
+        "sweepFailed": 0,
+        "finalCases": 6,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.StaffPasswordTests",
+        "sweepCases": 4,
+        "sweepFailed": 0,
+        "finalCases": 4,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.StaffServiceAssignmentTests",
+        "sweepCases": 8,
+        "sweepFailed": 0,
+        "finalCases": 8,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.SubscriptionAccessTests",
+        "sweepCases": 6,
+        "sweepFailed": 0,
+        "finalCases": 6,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.SubscriptionLedgerTests",
+        "sweepCases": 5,
+        "sweepFailed": 0,
+        "finalCases": 5,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.SubscriptionOperatorTests",
+        "sweepCases": 4,
+        "sweepFailed": 0,
+        "finalCases": 4,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.SubscriptionTargetLedgerTests",
+        "sweepCases": 3,
+        "sweepFailed": 0,
+        "finalCases": 3,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.SubscriptionTargetSummariesTests",
+        "sweepCases": 3,
+        "sweepFailed": 0,
+        "finalCases": 3,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.SubscriptionTargetsTests",
+        "sweepCases": 17,
+        "sweepFailed": 0,
+        "finalCases": 17,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.SubscriptionTests",
+        "sweepCases": 3,
+        "sweepFailed": 0,
+        "finalCases": 3,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.WeeklyBreakTests",
+        "sweepCases": 11,
+        "sweepFailed": 0,
+        "finalCases": 11,
+        "finalFailed": 0
+      },
+      {
+        "class": "Server.Tests.WhatsAppReminderTests",
+        "sweepCases": 31,
+        "sweepFailed": 0,
+        "finalCases": 32,
+        "finalFailed": 0,
+        "followup": {
+          "log": "whatsapp-sdk-final.log",
+          "tests": 32,
+          "errors": 0,
+          "failed": 0,
+          "skipped": 0,
+          "notRun": 0
+        }
+      }
+    ],
+    "browserFollowup": {
+      "log": "browser-public-final.log",
+      "tests": 1,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    }
+  },
+  "frontend": {
+    "fullSweep": {
+      "files": 33,
+      "tests": 542,
+      "failed": 0
+    },
+    "lastRelatedFollowup": {
+      "files": 4,
+      "tests": 82,
+      "failed": 0,
+      "log": "web-routing-final.log"
+    },
+    "typecheck": true,
+    "lint": true,
+    "build": true
+  },
+  "composeSyntax": true,
+  "deploymentHelperTests": 11,
+  "ciScopeHelperTests": 8,
+  "browser": {
+    "pass": true,
+    "checks": [
+      {
+        "width": 320,
+        "overflow": false,
+        "targets44": true,
+        "actualApi": true
+      },
+      {
+        "width": 390,
+        "overflow": false,
+        "targets44": true,
+        "actualApi": true
+      },
+      {
+        "width": 768,
+        "overflow": false,
+        "targets44": true,
+        "actualApi": true
+      },
+      {
+        "width": 1280,
+        "overflow": false,
+        "targets44": true,
+        "actualApi": true
+      }
+    ],
+    "publicChecks": [
+      {
+        "surface": "consent",
+        "width": 320,
+        "overflow": false,
+        "unchecked": true,
+        "actualApi": true
+      },
+      {
+        "surface": "consent",
+        "width": 390,
+        "overflow": false,
+        "unchecked": true,
+        "actualApi": true
+      },
+      {
+        "surface": "consent",
+        "width": 768,
+        "overflow": false,
+        "unchecked": true,
+        "actualApi": true
+      },
+      {
+        "surface": "consent",
+        "width": 1280,
+        "overflow": false,
+        "unchecked": true,
+        "actualApi": true
+      },
+      {
+        "surface": "reminderView",
+        "width": 320,
+        "overflow": false,
+        "actualApi": true
+      },
+      {
+        "surface": "reminderView",
+        "width": 390,
+        "overflow": false,
+        "actualApi": true
+      },
+      {
+        "surface": "reminderView",
+        "width": 768,
+        "overflow": false,
+        "actualApi": true
+      },
+      {
+        "surface": "reminderView",
+        "width": 1280,
+        "overflow": false,
+        "actualApi": true
+      }
+    ],
+    "realApiConsentSaved": true,
+    "realApiConsentRevoked": true,
+    "missingTokenDenied": true,
+    "realApiDisableKeptConnection": true,
+    "disconnectCancel": true,
+    "keyboardFocus": true,
+    "text200": true,
+    "externalRequests": 0,
+    "metaCalls": 0
+  },
+  "runtimeActions": {
+    "realMetaConnection": false,
+    "realMessages": false,
+    "charges": false,
+    "productionDbChanges": false,
+    "deployment": false,
+    "mainMerge": false,
+    "main8080Update": false,
+    "remoteCi": false
+  }
+}

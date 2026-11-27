@@ -1,0 +1,14 @@
+{
+  "pass": true,
+  "origin": "http://127.0.0.1:5194",
+  "onlySyntheticData": true,
+  "productionAccess": false,
+  "mainWrites": 0,
+  "results": [
+    "Real list Pagination V2 size/next/active/range/reset at1440",
+    "Real list Pagination V2 size/next/active/range/reset at390",
+    "Mobile dirty profile tab: reject retains draft; accept discards without save; existing passive service removable; keyboard Space works",
+    "Real passive service: retain existing relation200; remove200; new assignment409; unselected checkbox disabled",
+    "Actual success notice and disabled unchanged save button fit all six widths"
+  ]
+}

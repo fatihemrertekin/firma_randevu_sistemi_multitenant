@@ -1,0 +1,35 @@
+{
+  "sourceAttachment": "codex-clipboard-5abbd2b3-074e-40ea-8058-fe097584f892.png",
+  "sourceSha256": "7d973792698048d112c1aaf53d0789eb3ef51d193775fa825b1b1b1dc5d72e58",
+  "sourceBytes": 1988008,
+  "sourceWidth": 1672,
+  "sourceHeight": 941,
+  "authorization": "User supplied this photo and explicitly allowed its use in Phase8 visual revision. Not a stock purchase or a real customer reference.",
+  "transform": "Resize + WebP encoding only; no crop, color change, new elements or AI generation. Cropping is CSS object-fit only.",
+  "encoder": "Chrome HTMLCanvasElement",
+  "quality": 0.84,
+  "variants": [
+    {
+      "file": "src/Web/src/assets/auth-salon-960.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 67480,
+      "sha256": "a874698d12aeb810953265593df23e8359bc768e24689b76eac65c3ef5d89a55"
+    },
+    {
+      "file": "src/Web/src/assets/auth-salon-1672.webp",
+      "width": 1672,
+      "height": 941,
+      "bytes": 145002,
+      "sha256": "a9d440303cc0b0b648489c64a21832761a9cb37ce641b55297ac02b9a6761485"
+    }
+  ],
+  "provenanceVerification": {
+    "date": "2026-11-10",
+    "existingSource": "src/Web/src/assets/salon-login.jpg",
+    "record": "docs/archive/2026-10-02/P02.md#p02-10",
+    "recordedGenerator": "Built-in image_gen; original output encoded as JPEG quality85",
+    "comparison": "Attachment and existing repository JPEG decode to identical1672x941 RGB pixels; mean absolute difference0 per channel",
+    "commercialUseEvidence": "Product owner supplied this asset, explicitly authorized use in this commercial product, and approved the photo composition. No stock provider license or third-party watermark/person/logo identified. This records authorization and provenance, not an independent legal warranty."
+  }
+}

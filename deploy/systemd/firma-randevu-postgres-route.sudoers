@@ -1,0 +1,1 @@
+fr-release ALL=(root) NOPASSWD: NOSETENV: /opt/firma-randevu/resolve-postgres-route.py ""

@@ -1,0 +1,115 @@
+{
+  "pass": true,
+  "mode": "Real React UI with browser-only synthetic GET responses; no API writes or real data",
+  "frames": [
+    {
+      "screen": "profile",
+      "overflow": false,
+      "width": 360,
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "overflow": false,
+      "width": 360,
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "overflow": false,
+      "width": 360,
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "overflow": false,
+      "width": 390,
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "overflow": false,
+      "width": 390,
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "overflow": false,
+      "width": 390,
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "overflow": false,
+      "width": 768,
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "overflow": false,
+      "width": 768,
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "overflow": false,
+      "width": 768,
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "overflow": false,
+      "width": 1024,
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "overflow": false,
+      "width": 1024,
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "overflow": false,
+      "width": 1024,
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "overflow": false,
+      "width": 1440,
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "overflow": false,
+      "width": 1440,
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "overflow": false,
+      "width": 1440,
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "overflow": false,
+      "width": 1920,
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "overflow": false,
+      "width": 1920,
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "overflow": false,
+      "width": 1920,
+      "fonts": true
+    }
+  ],
+  "errors": []
+}

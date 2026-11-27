@@ -1,0 +1,76 @@
+{
+  "pass": true,
+  "reason": "Repository320/1280 acceptance in addition to requested six widths",
+  "frames": [
+    {
+      "screen": "list",
+      "width": 320,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "create",
+      "width": 320,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "width": 320,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "services",
+      "width": 320,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "width": 320,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "list",
+      "width": 1280,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "create",
+      "width": 1280,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "width": 1280,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "services",
+      "width": 1280,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "width": 1280,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    }
+  ]
+}

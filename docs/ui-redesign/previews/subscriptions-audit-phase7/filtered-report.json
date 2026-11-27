@@ -1,0 +1,48 @@
+{
+  "pass": true,
+  "mode": "Actual isolated API filter/page2 states",
+  "frames": [
+    {
+      "screen": "audit-security",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "audit-security",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "audit-page2",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "audit-page2",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "subscription-page2",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "subscription-page2",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    }
+  ]
+}

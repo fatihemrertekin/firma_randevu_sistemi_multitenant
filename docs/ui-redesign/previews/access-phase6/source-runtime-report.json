@@ -1,0 +1,28 @@
+{
+  "pass": true,
+  "origin": "http://127.0.0.1:5195",
+  "api": "http://127.0.0.1:8102",
+  "main8080Updated": false,
+  "modules": [
+    {
+      "path": "src/Web/src/features/staff/AccessManagement.tsx",
+      "sha256": "5899069e7c07a2ccf34016ec6cd710028e92ccbadde5019d83f63d78a6887be8",
+      "served5195": true
+    },
+    {
+      "path": "src/Web/src/features/staff/StaffAccounts.tsx",
+      "sha256": "a4433be63817aad43ebf476b71d2c7424cbb85b0a2bfa5a17e373477000c84f1",
+      "served5195": true
+    },
+    {
+      "path": "src/Web/src/features/staff/StaffInvitations.tsx",
+      "sha256": "714b03d96333852d4b41a5c233882d5f64238927ead896fd3510b720b8f57166",
+      "served5195": true
+    },
+    {
+      "path": "src/Web/src/features/staff/StaffPasswordReset.tsx",
+      "sha256": "5689a9ab8dd032a064f1cbf32a41797e6e94ef9146cf0b0741fac9e8d33a6da3",
+      "served5195": true
+    }
+  ]
+}

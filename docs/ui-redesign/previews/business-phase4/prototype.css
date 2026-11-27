@@ -1,0 +1,38 @@
+@font-face { font-family: Onest; src: url('../../../../src/Web/src/assets/fonts/onest-ui-tr.woff2'); font-weight: 400 700; }
+@font-face { font-family: 'Bricolage Grotesque'; src: url('../../../../src/Web/src/assets/fonts/bricolage-heading-tr.woff2'); font-weight: 600 700; }
+* { box-sizing: border-box; }
+body { margin: 0; font: var(--body-font-size,1rem)/1.5 var(--font-ui); color: var(--ui-text-primary); background: var(--ui-canvas); }
+h1,h2 { font-family: var(--font-display); }
+h1 { font-size: var(--management-title); line-height: var(--auth-heading-line); margin: 0 0 var(--space-2); }
+.protoShell { display: grid; grid-template-columns: var(--management-rail) minmax(0,1fr); min-height: 100vh; }
+.protoSidebar { padding: var(--space-4); background: var(--nav-bg); color: var(--nav-text); }
+.protoSidebar strong { display: block; padding: var(--space-2) var(--space-3); font-family: var(--font-display); font-size: var(--section-title-size); }
+.protoSidebar p { margin: var(--space-7) var(--space-3) var(--space-2); color: var(--nav-muted); font-size: var(--helper-font-size); }
+.protoSidebar a { display: flex; align-items: center; min-height: var(--target-min); padding: var(--space-3); margin-block: var(--space-1); border-radius: var(--radius-md); color: inherit; text-decoration: none; font-size: var(--label-font-size); }
+.protoSidebar .selected { background: var(--nav-selected); }
+.protoTopbar { min-height: var(--management-header); padding: var(--space-2) var(--management-inset); display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); background: var(--ui-surface); border-bottom: var(--button-rule) solid var(--ui-border); font-size: var(--helper-font-size); }
+.protoWorkspace { min-width: 0; }
+main { container: management-content / inline-size; max-width: var(--management-content-max); margin-inline: auto; padding: var(--management-inset); min-width: 0; }
+.protoDescription { font-size: var(--auth-story-body-size); line-height: var(--prose-line); margin: 0 0 var(--space-6); }
+.field label { line-height: var(--prose-line); }
+input:not([type=checkbox]):not([type=radio]),textarea { display: block; width: 100%; min-width: 0; height: max(var(--control-size),var(--touch-target)); padding: var(--space-2) var(--space-3); border: var(--button-rule) solid var(--ui-control-border); border-radius: var(--radius-md); color: var(--ui-text-primary); background: var(--ui-control-bg); font: inherit; }
+textarea { height: auto; min-height: var(--textarea-min); padding: var(--space-3); resize: vertical; }
+button { font: 600 var(--button-font-size)/1.5 var(--font-ui); min-height: max(var(--button-size-md),var(--touch-target)); border: 0; border-radius: var(--radius-md); padding: var(--space-2) var(--space-4); color: var(--action-primary-text); background: var(--brand-fire); }
+.hoursPaper { max-width: var(--service-form-limit); padding: var(--space-6); background: var(--ui-surface); border: var(--button-rule) solid var(--ui-border); border-radius: var(--radius-card); }
+.hoursMeta { border-block: var(--button-rule) solid var(--ui-border); display: flex; flex-wrap: wrap; gap: var(--space-2); padding-block: var(--space-3); color: var(--ui-text-secondary); font-size: var(--helper-font-size); }
+.hoursColumns { display: grid; grid-template-columns: minmax(0,1fr) var(--business-state-width) repeat(2,var(--business-time-width)); gap: var(--space-4); padding-block: var(--space-3); border-bottom: var(--button-rule) solid var(--ui-border); color: var(--ui-text-secondary); font-size: var(--helper-font-size); }
+.hoursRow { display: grid; align-items: center; grid-template-columns: minmax(0,1fr) var(--business-state-width) calc(var(--business-time-width) * 2 + var(--space-4)); gap: var(--space-4); padding-block: var(--space-2); border-bottom: var(--button-rule) solid var(--ui-border); font-size: var(--label-font-size); }
+.closed { display: flex; gap: var(--space-2); align-items: center; min-height: var(--target-min); }
+.closed input { width: var(--space-5); height: var(--space-5); margin: 0; accent-color: var(--brand-burgundy); }
+.hoursTimes { display: grid; grid-template-columns: repeat(2,minmax(0,var(--business-time-width))); gap: var(--space-4); }
+.hoursTimes label { font-size: 0; }
+.hoursTimes input[type='time'] { font-size: var(--input-font-size); }
+.closedDay { color: var(--ui-text-secondary); font-size: var(--helper-font-size); margin: 0; }
+.hoursPaper .footer { margin-top: var(--space-5); }
+.hoursHelp { color: var(--ui-text-secondary); font-size: var(--helper-font-size); margin-top: var(--space-5); }
+.hoursHelp summary { min-height: var(--target-min); align-content: center; cursor: pointer; color: var(--ui-text-link); }
+.paper > .context { margin: 0 0 var(--space-6); }
+.inputGroup [data-ui-control] { display: block; }
+@media (max-width: 900px) { .protoShell { grid-template-columns: minmax(0,1fr); } .protoSidebar { display: none; } .protoTopbar span:first-child { font-size: 0; } .protoTopbar span:first-child::before { content: 'FirmaRandevu'; font-size: var(--section-title-size); font-family: var(--font-display); font-weight: 700; } .protoTopbar span:last-child { display: none; } main { padding: var(--space-5) var(--space-4); } h1 { font-size: var(--auth-mobile-title-size); } }
+@container management-content (max-width: 42rem) { .hoursColumns { display: none; } .hoursRow { grid-template-columns: minmax(0,1fr) auto; padding-block: var(--space-4); gap: var(--space-2); } .hoursTimes,.closedDay { grid-column: 1/-1; } .hoursTimes label { font-size: var(--helper-font-size); } .hoursTimes input { margin-top: var(--space-2); } }
+@container management-content (max-width: 38rem) { .hoursPaper { padding: var(--space-4); } }

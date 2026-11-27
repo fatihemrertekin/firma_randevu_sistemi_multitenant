@@ -1,0 +1,97 @@
+{
+  "note": "Historical real API/browser acceptance captures, not a new production test. Service/auth/shell source paths are unchanged since the corresponding capture; appointment-new uses latest slot-selection acceptance. Synthetic records/dates differ from proposed fixtures.",
+  "sourceComparison": [
+    "4870762789b5a386efdcf0e3ae38eaa8fdc27d46",
+    "0097bc43a1f901e963e753ed7b96c37c5cb37f15"
+  ],
+  "unchangedPaths": [
+    "src/Web/src/app/ManagementLayout.tsx",
+    "src/Web/src/app/ManagementLayout.module.css",
+    "src/Web/src/features/services",
+    "src/Web/src/features/auth",
+    "src/Web/src/styles",
+    "src/Web/src/assets/fonts"
+  ],
+  "images": [
+    {
+      "screen": "services",
+      "width": 1280,
+      "file": "docs\\ui-redesign\\previews\\v2-overhaul\\before\\services-1280.png",
+      "original": ".local\\url-navigation\\browser\\services-1280.png",
+      "kind": "Real application with synthetic data; prior acceptance capture",
+      "sha256": "94db69c6aae7d560de54ef8f24ea284bacf7e5d0a7d9126ab058a759d14554f0"
+    },
+    {
+      "screen": "services",
+      "width": 390,
+      "file": "docs\\ui-redesign\\previews\\v2-overhaul\\before\\services-390.png",
+      "original": ".local\\url-navigation\\browser\\services-390.png",
+      "kind": "Real application with synthetic data; prior acceptance capture",
+      "sha256": "8319763f3bb57acb87180fe16bee079242e7a89fe11c98b981f2da08064bf01d"
+    },
+    {
+      "screen": "service-edit",
+      "width": 1280,
+      "file": "docs\\ui-redesign\\previews\\v2-overhaul\\before\\service-edit-1280.png",
+      "original": ".local\\url-navigation\\browser\\service-edit-1280.png",
+      "kind": "Real application with synthetic data; prior acceptance capture",
+      "sha256": "b568f8a6cc17a682987da4ef46cd988a65c815fd7d672d7f255513f906e89260"
+    },
+    {
+      "screen": "service-edit",
+      "width": 390,
+      "file": "docs\\ui-redesign\\previews\\v2-overhaul\\before\\service-edit-390.png",
+      "original": ".local\\url-navigation\\browser\\service-edit-390.png",
+      "kind": "Real application with synthetic data; prior acceptance capture",
+      "sha256": "ce1cad50110d39e73186b3a22fe0c1b96ecb8cbba90eb10d05f1125b7bf29da7"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 1280,
+      "file": "docs\\ui-redesign\\previews\\v2-overhaul\\before\\appointment-new-1280.png",
+      "original": ".local\\slot-selection\\api\\browser\\browser\\create-ready-1280.png",
+      "kind": "Real application with synthetic data; prior acceptance capture",
+      "sha256": "1974da604c64210e3dd838d16f9bc5c64d83ea0427d6863f75a932ebb9fb2ac8"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 390,
+      "file": "docs\\ui-redesign\\previews\\v2-overhaul\\before\\appointment-new-390.png",
+      "original": ".local\\slot-selection\\api\\browser\\browser\\create-ready-390.png",
+      "kind": "Real application with synthetic data; prior acceptance capture",
+      "sha256": "c43ce59b9a5ecdb90c784a0d983abc07a718b7e746c1f9537dccc42e83c3e6d0"
+    },
+    {
+      "screen": "login",
+      "width": 1440,
+      "file": "docs\\ui-redesign\\previews\\v2-overhaul\\before\\login-1440.png",
+      "original": ".local\\slot-selection\\main-1440.png",
+      "kind": "Real application with synthetic data; prior acceptance capture",
+      "sha256": "ee0e006c8f20753ca1bf8751feee7972d8bd3a48b91b33d4d8bf4fa5e57c6554"
+    },
+    {
+      "screen": "login",
+      "width": 390,
+      "file": "docs\\ui-redesign\\previews\\v2-overhaul\\before\\login-390.png",
+      "original": ".local\\slot-selection\\main-390.png",
+      "kind": "Real application with synthetic data; prior acceptance capture",
+      "sha256": "b6924ccc055abc781e94c542387582bf8e594dfd109c56a2c4ad3153d3b57cec"
+    },
+    {
+      "screen": "day",
+      "width": 1280,
+      "file": "docs\\ui-redesign\\previews\\v2-overhaul\\before\\day-1280.png",
+      "original": ".local\\slot-selection\\api\\browser\\browser\\daily-1280.png",
+      "kind": "Real API appointment acceptance at source 0097bc4; synthetic data",
+      "sha256": "42bde34c93f81b189e611ac82f8c2bf5335015aeb331ff082cb7d7aea5918084"
+    },
+    {
+      "screen": "day",
+      "width": 390,
+      "file": "docs\\ui-redesign\\previews\\v2-overhaul\\before\\day-390.png",
+      "original": ".local\\slot-selection\\api\\browser\\browser\\daily-390.png",
+      "kind": "Real API appointment acceptance at source 0097bc4; synthetic data",
+      "sha256": "21b4a8564910efa89e078f4192f21608e891a33d7b83836f95c0233327fe0e8b"
+    }
+  ]
+}

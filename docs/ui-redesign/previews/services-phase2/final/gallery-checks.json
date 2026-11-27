@@ -1,0 +1,23 @@
+{
+  "pass": true,
+  "widths": [
+    360,
+    390,
+    768,
+    1024,
+    1440,
+    1920
+  ],
+  "boards": [
+    {
+      "file": "desktop-board.png",
+      "width": 3000,
+      "height": 3968
+    },
+    {
+      "file": "mobile-board.png",
+      "width": 840,
+      "height": 4049
+    }
+  ]
+}

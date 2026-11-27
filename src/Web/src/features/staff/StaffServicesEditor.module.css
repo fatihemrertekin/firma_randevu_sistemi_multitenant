@@ -1,0 +1,32 @@
+.editor[aria-label][aria-busy] { width: 100%; }
+.editor .fields { display: block; border: 0; padding: 0; margin: 0; min-width: 0; }
+.fields legend { position: absolute; width: var(--button-rule); height: var(--button-rule); overflow: hidden; clip-path: inset(50%); }
+.columns,.choice { display: grid; grid-template-columns: minmax(0,1fr) var(--service-duration-column) var(--service-price-column) var(--service-status-column); gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-6); border-bottom: var(--button-rule) solid var(--ui-border); }
+.columns { border-top: var(--button-rule) solid var(--ui-border); color: var(--ui-text-secondary); font-size: var(--helper-font-size); }
+.columns>:nth-child(3) { text-align: right; }
+.choice { cursor: pointer; margin: 0; min-height: var(--target-min); }
+.choice[data-selected='true'] { background: var(--ui-surface-subtle); box-shadow: inset var(--focus-width) 0 var(--brand-burgundy); }
+.choice:has(input:disabled) { cursor: default; }
+.identity { min-width: 0; display: flex; align-items: center; gap: var(--space-3); }
+.identity strong { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.choice input { width: var(--space-5); height: var(--space-5); min-width: var(--space-5); min-height: var(--space-5); margin: 0; padding: 0; accent-color: var(--brand-burgundy); }
+.duration,.price { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.duration { font-size: var(--helper-font-size); color: var(--ui-text-secondary); }
+.price { text-align: right; font-weight: 600; }
+.choice small { display: none; }
+.editor>nav { padding: var(--space-4) var(--space-6); margin: 0; border-top: var(--button-rule) solid var(--ui-border); }
+.editor>p { margin-inline: var(--space-6); }
+.loadingStatus { position: absolute; inline-size: var(--button-rule); block-size: var(--button-rule); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.initialStatus { color: var(--ui-text-secondary); font-size: var(--helper-font-size); }
+.loadingList { margin: 0 var(--space-6) var(--space-6); block-size: var(--target-min); background: var(--ui-skeleton-base); border-radius: var(--radius-md); }
+@container personnel (max-width: 42rem) {
+ .columns { display: none; }
+ .choice { grid-template-columns: minmax(0,1fr) auto; gap: var(--space-2) var(--space-3); padding: var(--space-4); }
+ .identity { grid-column: 1; }
+ .duration { grid-column: 1; }
+ .price { grid-column: 2; grid-row: 2; }
+ .choice>span:last-child { grid-column: 2; grid-row: 1; justify-self: end; }
+ .choice small { display: inline; font-size: inherit; color: var(--ui-text-secondary); font-weight: 400; }
+ .editor>nav { padding: var(--space-4); }
+ .loadingList { margin-inline: var(--space-4); }
+}

@@ -1,0 +1,597 @@
+{
+  "pass": true,
+  "frames": [
+    {
+      "mode": "accounts-long",
+      "width": 360,
+      "samples": 86,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-empty",
+      "width": 360,
+      "samples": 27,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-loading",
+      "width": 360,
+      "samples": 27,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-error",
+      "width": 360,
+      "samples": 28,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-dense",
+      "width": 360,
+      "samples": 122,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-empty",
+      "width": 360,
+      "samples": 83,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-error",
+      "width": 360,
+      "samples": 84,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-loading",
+      "width": 360,
+      "samples": 83,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invite-validation",
+      "width": 360,
+      "samples": 88,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "reset-validation",
+      "width": 360,
+      "samples": 88,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "confirmation",
+      "width": 360,
+      "samples": 70,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invite-busy",
+      "width": 360,
+      "samples": 59,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "mode": "reset-error",
+      "width": 360,
+      "samples": 87,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "issued-masked",
+      "width": 360,
+      "samples": 88,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-long",
+      "width": 390,
+      "samples": 86,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-empty",
+      "width": 390,
+      "samples": 27,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-loading",
+      "width": 390,
+      "samples": 27,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-error",
+      "width": 390,
+      "samples": 28,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-dense",
+      "width": 390,
+      "samples": 122,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-empty",
+      "width": 390,
+      "samples": 83,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-error",
+      "width": 390,
+      "samples": 84,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-loading",
+      "width": 390,
+      "samples": 83,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invite-validation",
+      "width": 390,
+      "samples": 88,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "reset-validation",
+      "width": 390,
+      "samples": 88,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "confirmation",
+      "width": 390,
+      "samples": 70,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invite-busy",
+      "width": 390,
+      "samples": 59,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "mode": "reset-error",
+      "width": 390,
+      "samples": 87,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "issued-masked",
+      "width": 390,
+      "samples": 88,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-long",
+      "width": 768,
+      "samples": 87,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-empty",
+      "width": 768,
+      "samples": 27,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-loading",
+      "width": 768,
+      "samples": 27,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-error",
+      "width": 768,
+      "samples": 28,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-dense",
+      "width": 768,
+      "samples": 123,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-empty",
+      "width": 768,
+      "samples": 84,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-error",
+      "width": 768,
+      "samples": 85,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-loading",
+      "width": 768,
+      "samples": 84,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invite-validation",
+      "width": 768,
+      "samples": 89,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "reset-validation",
+      "width": 768,
+      "samples": 89,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "confirmation",
+      "width": 768,
+      "samples": 71,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invite-busy",
+      "width": 768,
+      "samples": 60,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "mode": "reset-error",
+      "width": 768,
+      "samples": 88,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "issued-masked",
+      "width": 768,
+      "samples": 89,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-long",
+      "width": 1024,
+      "samples": 87,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-empty",
+      "width": 1024,
+      "samples": 27,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-loading",
+      "width": 1024,
+      "samples": 27,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-error",
+      "width": 1024,
+      "samples": 28,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-dense",
+      "width": 1024,
+      "samples": 123,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-empty",
+      "width": 1024,
+      "samples": 84,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-error",
+      "width": 1024,
+      "samples": 85,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-loading",
+      "width": 1024,
+      "samples": 84,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invite-validation",
+      "width": 1024,
+      "samples": 89,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "reset-validation",
+      "width": 1024,
+      "samples": 89,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "confirmation",
+      "width": 1024,
+      "samples": 71,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invite-busy",
+      "width": 1024,
+      "samples": 60,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "mode": "reset-error",
+      "width": 1024,
+      "samples": 88,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "issued-masked",
+      "width": 1024,
+      "samples": 89,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-long",
+      "width": 1440,
+      "samples": 87,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-empty",
+      "width": 1440,
+      "samples": 27,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-loading",
+      "width": 1440,
+      "samples": 27,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-error",
+      "width": 1440,
+      "samples": 28,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-dense",
+      "width": 1440,
+      "samples": 123,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-empty",
+      "width": 1440,
+      "samples": 84,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-error",
+      "width": 1440,
+      "samples": 85,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-loading",
+      "width": 1440,
+      "samples": 84,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invite-validation",
+      "width": 1440,
+      "samples": 89,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "reset-validation",
+      "width": 1440,
+      "samples": 89,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "confirmation",
+      "width": 1440,
+      "samples": 71,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invite-busy",
+      "width": 1440,
+      "samples": 60,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "mode": "reset-error",
+      "width": 1440,
+      "samples": 88,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "issued-masked",
+      "width": 1440,
+      "samples": 89,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-long",
+      "width": 1920,
+      "samples": 87,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-empty",
+      "width": 1920,
+      "samples": 27,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-loading",
+      "width": 1920,
+      "samples": 27,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "accounts-error",
+      "width": 1920,
+      "samples": 28,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-dense",
+      "width": 1920,
+      "samples": 123,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-empty",
+      "width": 1920,
+      "samples": 84,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-error",
+      "width": 1920,
+      "samples": 85,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invitations-loading",
+      "width": 1920,
+      "samples": 84,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invite-validation",
+      "width": 1920,
+      "samples": 89,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "reset-validation",
+      "width": 1920,
+      "samples": 89,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "confirmation",
+      "width": 1920,
+      "samples": 71,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "invite-busy",
+      "width": 1920,
+      "samples": 60,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "mode": "reset-error",
+      "width": 1920,
+      "samples": 88,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "mode": "issued-masked",
+      "width": 1920,
+      "samples": 89,
+      "min": 4.986927026370446,
+      "failures": []
+    }
+  ],
+  "safari": "not tested",
+  "realIOS": "not tested",
+  "nvda": "not tested",
+  "fullWCAGClaim": false
+}

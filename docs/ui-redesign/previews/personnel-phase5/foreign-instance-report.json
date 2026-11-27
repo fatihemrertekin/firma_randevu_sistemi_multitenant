@@ -1,0 +1,27 @@
+{
+  "pass": true,
+  "instances": [
+    "Local F4 API8100",
+    "Local F5 API8101"
+  ],
+  "productionAccess": false,
+  "dataWrites": 0,
+  "checks": [
+    {
+      "read": "F5 Owner → existing foreign-instance personnel",
+      "status": 404
+    },
+    {
+      "read": "F5 Owner → existing foreign-instance personnel/services",
+      "status": 404
+    },
+    {
+      "read": "F5 Owner → existing foreign-instance personnel/hours",
+      "status": 404
+    },
+    {
+      "read": "F5 cookie → foreign protected personnel",
+      "status": 401
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "family": "Onest",
+    "file": "onest-ui-tr.woff2",
+    "sha256": "44c1285d2a661ab44499f124eef0ef8d821c2077d79bbd5ca7cc50bb2e6927a5",
+    "source_sha256": "966c5c29b4755da84b6854d5c21dd4eaa2420225d0e9874de602de176d4a9f31",
+    "bytes": 60956,
+    "axes": {
+      "wght": [
+        400.0,
+        700.0
+      ]
+    },
+    "turkish_and_try": true,
+    "tabular_numerals": true,
+    "tool": "fonttools 4.68.0 / brotli 1.2.1",
+    "license": "Onest-OFL.txt"
+  },
+  {
+    "family": "BricolageGrotesque",
+    "file": "bricolage-heading-tr.woff2",
+    "sha256": "9184a312fc3eb9d27ed53ab4b48dc131a425d866d41bfecd244120feafabf7df",
+    "source_sha256": "413e7357809ddd12fd80a96a8a396de0e401638d4acd3cb3e37532f0472ac682",
+    "bytes": 99792,
+    "axes": {
+      "opsz": [
+        12.0,
+        96.0
+      ],
+      "wght": [
+        600.0,
+        700.0
+      ]
+    },
+    "turkish_and_try": true,
+    "tabular_numerals": true,
+    "tool": "fonttools 4.68.0 / brotli 1.2.1",
+    "license": "BricolageGrotesque-OFL.txt"
+  }
+]

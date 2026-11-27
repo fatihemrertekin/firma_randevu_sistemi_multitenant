@@ -1,0 +1,509 @@
+{
+  "pass": true,
+  "frames": [
+    {
+      "mode": "sub-empty",
+      "width": 360,
+      "samples": 9,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-no-current",
+      "width": 360,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-restricted",
+      "width": 360,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-error",
+      "width": 360,
+      "samples": 4,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-loading",
+      "width": 360,
+      "samples": 3,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-huge",
+      "width": 360,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-paid",
+      "width": 360,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-empty",
+      "width": 360,
+      "samples": 8,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-error",
+      "width": 360,
+      "samples": 29,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "mode": "audit-loading",
+      "width": 360,
+      "samples": 7,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-long",
+      "width": 360,
+      "samples": 29,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "mode": "audit-retry",
+      "width": 360,
+      "samples": 8,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-empty",
+      "width": 390,
+      "samples": 9,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-no-current",
+      "width": 390,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-restricted",
+      "width": 390,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-error",
+      "width": 390,
+      "samples": 4,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-loading",
+      "width": 390,
+      "samples": 3,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-huge",
+      "width": 390,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-paid",
+      "width": 390,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-empty",
+      "width": 390,
+      "samples": 8,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-error",
+      "width": 390,
+      "samples": 29,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "mode": "audit-loading",
+      "width": 390,
+      "samples": 7,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-long",
+      "width": 390,
+      "samples": 29,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "mode": "audit-retry",
+      "width": 390,
+      "samples": 8,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-empty",
+      "width": 768,
+      "samples": 9,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-no-current",
+      "width": 768,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-restricted",
+      "width": 768,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-error",
+      "width": 768,
+      "samples": 4,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-loading",
+      "width": 768,
+      "samples": 3,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-huge",
+      "width": 768,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-paid",
+      "width": 768,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-empty",
+      "width": 768,
+      "samples": 8,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-error",
+      "width": 768,
+      "samples": 30,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "mode": "audit-loading",
+      "width": 768,
+      "samples": 7,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-long",
+      "width": 768,
+      "samples": 30,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "mode": "audit-retry",
+      "width": 768,
+      "samples": 8,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-empty",
+      "width": 1024,
+      "samples": 9,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-no-current",
+      "width": 1024,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-restricted",
+      "width": 1024,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-error",
+      "width": 1024,
+      "samples": 4,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-loading",
+      "width": 1024,
+      "samples": 3,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-huge",
+      "width": 1024,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-paid",
+      "width": 1024,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-empty",
+      "width": 1024,
+      "samples": 8,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-error",
+      "width": 1024,
+      "samples": 30,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "mode": "audit-loading",
+      "width": 1024,
+      "samples": 7,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-long",
+      "width": 1024,
+      "samples": 30,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "mode": "audit-retry",
+      "width": 1024,
+      "samples": 8,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-empty",
+      "width": 1440,
+      "samples": 9,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-no-current",
+      "width": 1440,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-restricted",
+      "width": 1440,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-error",
+      "width": 1440,
+      "samples": 4,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-loading",
+      "width": 1440,
+      "samples": 3,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-huge",
+      "width": 1440,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-paid",
+      "width": 1440,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-empty",
+      "width": 1440,
+      "samples": 8,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-error",
+      "width": 1440,
+      "samples": 30,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "mode": "audit-loading",
+      "width": 1440,
+      "samples": 7,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-long",
+      "width": 1440,
+      "samples": 30,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "mode": "audit-retry",
+      "width": 1440,
+      "samples": 8,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-empty",
+      "width": 1920,
+      "samples": 9,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-no-current",
+      "width": 1920,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-restricted",
+      "width": 1920,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-error",
+      "width": 1920,
+      "samples": 4,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-loading",
+      "width": 1920,
+      "samples": 3,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-huge",
+      "width": 1920,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "sub-paid",
+      "width": 1920,
+      "samples": 14,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-empty",
+      "width": 1920,
+      "samples": 8,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-error",
+      "width": 1920,
+      "samples": 30,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "mode": "audit-loading",
+      "width": 1920,
+      "samples": 7,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "mode": "audit-long",
+      "width": 1920,
+      "samples": 30,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "mode": "audit-retry",
+      "width": 1920,
+      "samples": 8,
+      "min": 6.69393087471428,
+      "failures": []
+    }
+  ]
+}

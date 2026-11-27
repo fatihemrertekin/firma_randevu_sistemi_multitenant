@@ -1,0 +1,475 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    # Use the PR's squash title for the corresponding main push, which has no PR payload.
+    timeout-minutes: >-
+      ${{ ((github.event_name == 'pull_request' && github.event.pull_request.number == 261) ||
+      (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Eski SMS veritabanı altyapısını kaldır (#261)'))) && 90 || 60 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: CI kapsamı regresyonları
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+
+      - name: Üretim release kontrol kapıları
+        run: python3 -m unittest discover -s tests/Deployment -p 'test_production_release.py'
+
+      - name: Değişiklik kapsamı
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          CI_EVENT: ${{ github.event_name }}
+        run: python3 .github/scripts/ci_scope.py
+
+      - name: Coolify özel bridge erişim regresyonu
+        timeout-minutes: 4
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          changes=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- tests/Deployment/coolify_lab .github/workflows/ci.yml)
+          if [[ -n "$changes" ]]; then
+            python3 -B tests/Deployment/coolify_lab/bridge_regression.py
+          fi
+
+      - name: Belge kontrolleri
+        shell: pwsh
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git diff --check $env:BASE_SHA $env:HEAD_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Belge diff kontrolü başarısız.' }
+          ./.github/scripts/Validate-Documentation.ps1
+
+      - uses: actions/setup-node@v4
+        if: steps.scope.outputs.web == 'true' || steps.scope.outputs.server == 'true' || steps.scope.outputs.webkit_hours == 'true' || steps.scope.outputs.webkit_services == 'true' || steps.scope.outputs.staff_cls == 'true'
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: src/Web/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        if: steps.scope.outputs.server == 'true' || steps.scope.outputs.compose == 'true'
+        with:
+          dotnet-version: 10.0.401
+          cache: true
+          cache-dependency-path: |
+            src/Server/packages.lock.json
+            tests/Server.Tests/packages.lock.json
+
+      - name: Web bağımlılıkları
+        if: steps.scope.outputs.web == 'true' || steps.scope.outputs.server == 'true' || steps.scope.outputs.webkit_hours == 'true' || steps.scope.outputs.webkit_services == 'true' || steps.scope.outputs.staff_cls == 'true'
+        run: npm ci --ignore-scripts
+        working-directory: src/Web
+
+      - name: Sunucu veya WebKit testleri için statik web çıktısı
+        if: steps.scope.outputs.web == 'false' && (steps.scope.outputs.server == 'true' || steps.scope.outputs.webkit_hours == 'true' || steps.scope.outputs.webkit_services == 'true' || steps.scope.outputs.staff_cls == 'true')
+        run: npm run build
+        working-directory: src/Web
+
+      - name: Web kontrolleri
+        if: steps.scope.outputs.web == 'true'
+        run: |
+          npm run typecheck
+          npm run lint
+          mapfile -t tests < <(jq -r '.web[]' ../../.github/test-plan.json)
+          npm test -- "${tests[@]}"
+          npm run build
+        working-directory: src/Web
+
+      - name: İlgili ortak UI geometri ve klavye kabulü
+        if: steps.scope.outputs.web == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- src/Web/src/components/ui src/Web/src/foundation src/Web/foundation.html src/Web/src/styles src/Web/src/assets/fonts tests/Web.E2E/foundation.cjs)"
+          if [ -n "$changed" ]; then
+            npm ci --ignore-scripts --prefix tests/Web.E2E
+            (cd tests/Web.E2E && npx playwright install --with-deps chromium)
+            node tests/Web.E2E/foundation.cjs
+          fi
+
+      - name: Ortak UI ölçüm ve görsel kanıtı
+        if: always() && steps.scope.outputs.web == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-foundation-quality
+          path: .local/ui-foundation/browser
+          if-no-files-found: ignore
+
+      - name: WebKit test bağımlılıkları
+        if: steps.scope.outputs.webkit_hours == 'true' || steps.scope.outputs.webkit_services == 'true'
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps webkit
+        working-directory: tests/Web.E2E
+
+      - name: Çalışan erişimleri ve randevu taşıma CLS kabulü
+        if: steps.scope.outputs.staff_cls == 'true'
+        run: |
+          npm ci --ignore-scripts --prefix tests/Web.E2E
+          (cd tests/Web.E2E && npx playwright install --with-deps chromium)
+          node tests/Web.E2E/staff-layout-stability.cjs
+
+      - name: Çalışan CLS ölçüm ve görsel kanıtı
+        if: always() && steps.scope.outputs.staff_cls == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: staff-layout-stability
+          path: .local/staff-cls-results
+          if-no-files-found: error
+
+      - name: Haftalık saat alanları WebKit kabulü
+        if: steps.scope.outputs.webkit_hours == 'true'
+        run: node tests/Web.E2E/weekly-hours-webkit.cjs
+
+      - name: Haftalık saat alanları görsel kanıtı
+        if: steps.scope.outputs.webkit_hours == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-hours-webkit
+          path: .local/weekly-hours-webkit
+          if-no-files-found: error
+          include-hidden-files: true
+
+      - name: Hizmetler ve Pagination WebKit kabulü
+        if: steps.scope.outputs.webkit_services == 'true'
+        env:
+          TEST_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node tests/Web.E2E/services-pagination-webkit.cjs
+
+      - name: Hizmetler ve Pagination WebKit kanıtı
+        if: steps.scope.outputs.webkit_services == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: services-pagination-webkit
+          path: .local/services-pagination-webkit
+          if-no-files-found: error
+          include-hidden-files: true
+
+      - name: Sunucu bağımlılıkları
+        if: steps.scope.outputs.server == 'true'
+        run: dotnet restore FirmaRandevu.slnx --locked-mode
+
+      - name: Sunucu kontrolleri
+        if: steps.scope.outputs.server == 'true'
+        run: |
+          dotnet build FirmaRandevu.slnx --no-restore
+          mapfile -t tests < <(jq -r '.server[]' .github/test-plan.json)
+          args=()
+          for test in "${tests[@]}"; do args+=(-class "$test"); done
+          dotnet run --project tests/Server.Tests/Server.Tests.csproj --no-build -- "${args[@]}"
+          dotnet format FirmaRandevu.slnx --verify-no-changes --no-restore
+
+      - name: Üretim geçişi PostgreSQL kabulü
+        if: steps.scope.outputs.compose == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          ASPNETCORE_ENVIRONMENT: Development
+          DOTNET_ENVIRONMENT: Development
+          ConnectionStrings__AppDatabase: 'Host=127.0.0.1;Port=1;Database=ef_offline;Username=ef_offline;Timeout=1'
+        run: |
+          if git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- deploy/production_release.py deploy/resolve-postgres-route.py deploy/release_restore.py deploy/release_capacity.py deploy/systemd deploy/release-migrations.json deploy/release-schema-check.sql deploy/app-user-grants.sql src/Server/Infrastructure/Migrations tests/Deployment/test_production_release.py tests/Deployment/verify_production_release.py tests/Deployment/verify_release_migration_chain.py tests/Deployment/verify_release_postgres_route.py tests/Deployment/production-release-restore.Dockerfile; then
+            exit 0
+          fi
+          dotnet tool restore
+          dotnet restore src/Server/Server.csproj --locked-mode
+          dotnet build src/Server/Server.csproj --no-restore
+          mkdir -p .local
+          python3 deploy/production_release.py package --revision "$GITHUB_SHA" --directory .local/release-test-package
+          dotnet tool run dotnet-ef migrations script 0 20261110100257_PublicBookingCreationProof \
+            --no-build --project src/Server --output .local/release-base-38.sql
+          docker pull postgres:18.6-trixie
+          python3 -B tests/Deployment/verify_release_migration_chain.py --package .local/release-test-package --baseline .local/release-base-38.sql
+          python3 -B tests/Deployment/verify_release_postgres_route.py
+
+      - name: İlgili operatör imajının paketleme kontrolü
+        if: steps.scope.outputs.server == 'true' || steps.scope.outputs.web == 'true' || steps.scope.outputs.compose == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- src/Operator src/Server src/Web/operator.html src/Web/src/features/subscription-operator src/Web/src/app/api.ts src/Web/src/app/money.ts src/Web/src/app/format.ts src/Web/src/styles src/Web/src/assets/fonts src/Web/vite.config.ts src/Web/package.json src/Web/package-lock.json deploy/Dockerfile.operator deploy/compose.subscription-operator.yaml deploy/initialize_synthetic.py deploy/New-SyntheticCertificates.ps1 deploy/app-user-grants.sql deploy/subscription-operator-target.sql deploy/synthetic_recovery.py deploy/synthetic_operator_recovery.py deploy/Invalidate-RestoredOperatorAccess.sql deploy/synthetic_update.py deploy/monitor_synthetic.py deploy/Protect-SyntheticRecovery.ps1 deploy/Invalidate-RestoredPublicAccess.sql tests/Deployment Directory.Build.props global.json)"
+          if [ -n "$changed" ]; then
+            docker build -f deploy/Dockerfile.operator -t firma-randevu-operator:ci .
+            test "$(docker image inspect firma-randevu-operator:ci --format '{{.Config.User}}')" != root
+          fi
+
+      - name: Geçici yerel test parolaları
+        if: steps.scope.outputs.compose == 'true'
+        run: |
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" >> deploy/.env
+          echo "APP_DB_PASSWORD=$(openssl rand -hex 32)" >> deploy/.env
+          echo 'DB_PORT=55432' >> deploy/.env
+
+      - name: Compose ve imaj
+        if: steps.scope.outputs.compose == 'true'
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          DOTNET_ENVIRONMENT: Development
+          ConnectionStrings__AppDatabase: 'Host=127.0.0.1;Port=1;Database=ef_offline;Username=ef_offline;Timeout=1'
+        run: |
+          compose=(docker compose --env-file deploy/.env -f deploy/compose.local.yaml)
+          "${compose[@]}" config --quiet
+          "${compose[@]}" up -d --wait db
+          dotnet restore src/Server/Server.csproj --locked-mode
+          dotnet build src/Server/Server.csproj --no-restore
+          dotnet tool restore
+          mkdir -p .local
+          dotnet tool run dotnet-ef migrations script 0 --no-build --project src/Server \
+            --output .local/ci-compose-migrations.sql
+          "${compose[@]}" exec -T db psql -X -q -U postgres -d firma_randevu -v ON_ERROR_STOP=1 \
+            < .local/ci-compose-migrations.sql
+          "${compose[@]}" exec -T db psql -X -q -U postgres -d firma_randevu -v ON_ERROR_STOP=1 \
+            < deploy/app-user-grants.sql
+          "${compose[@]}" build --build-arg SOURCE_COMMIT="$GITHUB_SHA" app
+          "${compose[@]}" up -d --no-build --wait app
+          test "$(docker image inspect firma-randevu:local --format '{{.Config.User}}')" != root
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/health/live
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/health/ready \
+            | jq -e --arg revision "$GITHUB_SHA" '.status == "ready" and .revision == $revision'
+          curl --fail --silent --show-error http://127.0.0.1:8080/ | grep 'lang="tr"'
+
+      - name: Veritabanı yeniden başlatma kanıtı
+        if: steps.scope.outputs.compose == 'true'
+        run: |
+          docker compose --env-file deploy/.env -f deploy/compose.local.yaml exec -T db \
+            psql -U postgres -d firma_randevu -v ON_ERROR_STOP=1 \
+            -c "CREATE TABLE p01_restart_check (value text NOT NULL); INSERT INTO p01_restart_check VALUES ('korundu');"
+          docker compose --env-file deploy/.env -f deploy/compose.local.yaml restart db
+          for attempt in $(seq 1 20); do
+            if docker compose --env-file deploy/.env -f deploy/compose.local.yaml exec -T db \
+              pg_isready -U postgres -d firma_randevu >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          test "$(docker compose --env-file deploy/.env -f deploy/compose.local.yaml exec -T db \
+            psql -U postgres -d firma_randevu -tAc 'SELECT value FROM p01_restart_check;')" = korundu
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/health/ready
+
+      - name: İlgili production pilot şablonu kabulü
+        if: steps.scope.outputs.compose == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- deploy/compose.production.yaml deploy/.env.production.example deploy/production-provision.sql deploy/production-pg_hba.conf deploy/app-user-grants.sql src/Server/Infrastructure/Migrations src/Server/Infrastructure/ReverseProxyExtensions.cs tests/Server.Tests/ReverseProxyTests.cs tests/Deployment/test_production.py tests/Deployment/verify_production.sh)"
+          if [ -n "$changed" ]; then
+            python3 -m unittest discover -s tests/Deployment -p 'test_production.py'
+            dotnet restore src/Server/Server.csproj --locked-mode
+            dotnet build src/Server/Server.csproj --no-restore
+            dotnet tool restore
+            bash tests/Deployment/verify_production.sh
+          fi
+
+      - name: CI fixture emeklilik korumaları
+        if: steps.scope.outputs.compose == 'true'
+        run: python3 -m unittest discover -s tests/Deployment -p 'test_ci_retirement.py'
+
+      - name: İlgili HMAC kapalı kurtarma kabulü
+        if: steps.scope.outputs.compose == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- deploy/synthetic_recovery.py tests/Deployment/verify_recovery.py tests/Deployment/verify_hmac_recovery.py src/Server/Features/Scheduling/BookingVerificationSecurity.cs tests/Server.Tests/BookingHmacBindingTests.cs)"
+          if [ -n "$changed" ]; then
+            dotnet restore src/Server/Server.csproj --locked-mode
+            dotnet build src/Server/Server.csproj --no-restore
+            dotnet tool restore
+            python3 tests/Deployment/verify_hmac_recovery.py --instance fr-synthetic-hmac-ci --ports 8363 8364 8365 \
+              --app-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/retire_ci_fixtures.py
+          fi
+
+      - name: İlgili sentetik A/B kurulum kabulü
+        if: steps.scope.outputs.compose == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- deploy/initialize_synthetic.py deploy/New-SyntheticCertificates.ps1 deploy/app-user-grants.sql tests/Deployment/verify_synthetic.py tests/Deployment/verify_isolation.py)"
+          if [ -n "$changed" ]; then
+            dotnet tool restore
+            python3 tests/Deployment/verify_synthetic.py --instance fr-synthetic-ci --ports 8203 8204 8205 \
+              --app-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/retire_ci_fixtures.py
+          fi
+
+      - name: İlgili şifreli temiz restore kabulü
+        if: steps.scope.outputs.compose == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- deploy/synthetic_recovery.py deploy/Protect-SyntheticRecovery.ps1 deploy/Invalidate-RestoredPublicAccess.sql deploy/initialize_synthetic.py deploy/New-SyntheticCertificates.ps1 deploy/app-user-grants.sql deploy/subscription-operator-target.sql tests/Deployment/verify_recovery.py)"
+          if [ -n "$changed" ]; then
+            dotnet tool restore
+            python3 tests/Deployment/verify_recovery.py --instance fr-synthetic-recovery-ci --ports 8243 8244 8245 \
+              --app-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/retire_ci_fixtures.py
+          fi
+
+      - name: İlgili tek firma imaj güncelleme ve geri dönüş kabulü
+        if: steps.scope.outputs.compose == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- deploy/synthetic_update.py deploy/initialize_synthetic.py deploy/synthetic_recovery.py deploy/Protect-SyntheticRecovery.ps1 deploy/app-user-grants.sql tests/Deployment/verify_recovery.py tests/Deployment/verify_update.py)"
+          if [ -n "$changed" ]; then
+            dotnet tool restore
+            python3 -m unittest discover -s tests/Deployment -p 'test_update_baseline.py'
+            python3 tests/Deployment/verify_update.py --instance fr-synthetic-update-ci --ports 8263 8264 8265 \
+              --candidate-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/retire_ci_fixtures.py
+          fi
+
+      - name: İlgili yerel izleme ve kayıp-kurtarma kabulü
+        if: steps.scope.outputs.compose == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- deploy/monitor_synthetic.py deploy/initialize_synthetic.py deploy/synthetic_recovery.py deploy/New-SyntheticCertificates.ps1 deploy/Protect-SyntheticRecovery.ps1 deploy/Invalidate-RestoredPublicAccess.sql deploy/app-user-grants.sql deploy/subscription-operator-target.sql deploy/subscription-operator-identity.sql tests/Deployment/verify_monitoring.py tests/Deployment/verify_recovery.py tests/Deployment/verify_synthetic.py tests/Deployment/verify_isolation.py)"
+          if [ -n "$changed" ]; then
+            dotnet restore src/Server/Server.csproj --locked-mode
+            dotnet build src/Server/Server.csproj --no-restore
+            dotnet tool restore
+            python3 tests/Deployment/verify_monitoring.py --instance fr-synthetic-monitor-ci --ports 8383 8384 8385 \
+              --app-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/retire_ci_fixtures.py
+          fi
+
+      - name: İlgili gerçek HTTP readiness kesinti kabulü
+        if: steps.scope.outputs.compose == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- src/Server/Program.cs deploy/initialize_synthetic.py deploy/synthetic_recovery.py deploy/synthetic_update.py tests/Deployment/verify_readiness.py tests/Deployment/test_readiness_health.py)"
+          if [ -n "$changed" ]; then
+            python3 -m unittest discover -s tests/Deployment -p 'test_readiness_health.py'
+            dotnet tool restore
+            python3 tests/Deployment/verify_readiness.py --instance fr-synthetic-ready-ci --ports 8303 8304 8305 \
+              --app-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/retire_ci_fixtures.py
+          fi
+
+      - name: İlgili kapalı operatör Identity kurtarma kabulü
+        if: steps.scope.outputs.compose == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- src/Operator deploy/synthetic_operator_recovery.py deploy/Invalidate-RestoredOperatorAccess.sql deploy/synthetic_recovery.py deploy/Protect-SyntheticRecovery.ps1 deploy/initialize_synthetic.py deploy/New-SyntheticCertificates.ps1 deploy/subscription-operator-identity.sql tests/Deployment/verify_operator_recovery.py tests/Deployment/verify_synthetic.py tests/Deployment/verify_isolation.py tests/Deployment/verify_recovery.py)"
+          if [ -n "$changed" ]; then
+            dotnet restore src/Server/Server.csproj --locked-mode
+            dotnet build src/Server/Server.csproj --no-restore
+            dotnet tool restore
+            python3 tests/Deployment/verify_operator_recovery.py --instance fr-synthetic-oprec-ci --ports 8323 8324 8325 \
+              --app-image "$(docker image inspect firma-randevu:local --format '{{.Id}}')" \
+              --operator-image "$(docker image inspect firma-randevu-operator:ci --format '{{.Id}}')" \
+              --postgres-image "$(docker image inspect postgres:18.6-trixie --format '{{.Id}}')"
+            python3 tests/Deployment/retire_ci_fixtures.py
+          fi
+
+      - name: Yerel test servislerini durdur
+        if: always()
+        run: |
+          if [ -f deploy/.env ]; then
+            docker compose --env-file deploy/.env -f deploy/compose.local.yaml down
+          fi
+
+  prepare-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Tam commit için EF Core SQL paketi
+        run: |
+          dotnet restore src/Server/Server.csproj --locked-mode
+          dotnet build src/Server/Server.csproj --no-restore
+          dotnet tool restore
+          python3 deploy/production_release.py package --revision "$GITHUB_SHA" --directory .local/production-release-ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.sha }}
+          path: .local/production-release-ci
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-image:
+    if: vars.FR_PUBLISH_GHCR == 'true'
+    needs: prepare-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Kaynak SHA etiketli GHCR imajı ve digest
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          mkdir -p .local
+          docker buildx build --platform linux/amd64 --build-arg SOURCE_COMMIT="$GITHUB_SHA" \
+            --file deploy/Dockerfile --tag "$image:$GITHUB_SHA" --push --metadata-file .local/image.json .
+          digest="$(jq -er '."containerimage.digest"' .local/image.json)"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          jq -n --arg revision "$GITHUB_SHA" --arg image "$image@$digest" '{revision:$revision, image:$image}' > .local/image-release.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-${{ github.sha }}
+          path: .local/image-release.json
+          include-hidden-files: true
+          if-no-files-found: error

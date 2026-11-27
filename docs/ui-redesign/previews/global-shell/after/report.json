@@ -1,0 +1,357 @@
+{
+  "phase": "after",
+  "realAPI": true,
+  "synthetic": true,
+  "widths": [
+    360,
+    390,
+    768,
+    1024,
+    1440,
+    1920
+  ],
+  "states": [
+    {
+      "name": "services",
+      "width": 360,
+      "file": "services-360.png",
+      "overflow": 0,
+      "main": {
+        "x": 0,
+        "width": 360,
+        "right": 360
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "services",
+      "width": 390,
+      "file": "services-390.png",
+      "overflow": 0,
+      "main": {
+        "x": 0,
+        "width": 390,
+        "right": 390
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "services",
+      "width": 768,
+      "file": "services-768.png",
+      "overflow": 0,
+      "main": {
+        "x": 0,
+        "width": 768,
+        "right": 768
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "services",
+      "width": 1024,
+      "file": "services-1024.png",
+      "overflow": 0,
+      "main": {
+        "x": 240,
+        "width": 784,
+        "right": 1024
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "services",
+      "width": 1440,
+      "file": "services-1440.png",
+      "overflow": 0,
+      "main": {
+        "x": 240,
+        "width": 1200,
+        "right": 1440
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "services",
+      "width": 1920,
+      "file": "services-1920.png",
+      "overflow": 0,
+      "main": {
+        "x": 440,
+        "width": 1280,
+        "right": 1720
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "business",
+      "width": 360,
+      "file": "business-360.png",
+      "overflow": 0,
+      "main": {
+        "x": 0,
+        "width": 360,
+        "right": 360
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "business",
+      "width": 390,
+      "file": "business-390.png",
+      "overflow": 0,
+      "main": {
+        "x": 0,
+        "width": 390,
+        "right": 390
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "business",
+      "width": 768,
+      "file": "business-768.png",
+      "overflow": 0,
+      "main": {
+        "x": 0,
+        "width": 768,
+        "right": 768
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "business",
+      "width": 1024,
+      "file": "business-1024.png",
+      "overflow": 0,
+      "main": {
+        "x": 240,
+        "width": 784,
+        "right": 1024
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "business",
+      "width": 1440,
+      "file": "business-1440.png",
+      "overflow": 0,
+      "main": {
+        "x": 240,
+        "width": 1200,
+        "right": 1440
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "business",
+      "width": 1920,
+      "file": "business-1920.png",
+      "overflow": 0,
+      "main": {
+        "x": 440,
+        "width": 1280,
+        "right": 1720
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "appointments",
+      "width": 360,
+      "file": "appointments-360.png",
+      "overflow": 0,
+      "main": {
+        "x": 0,
+        "width": 360,
+        "right": 360
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "appointments",
+      "width": 390,
+      "file": "appointments-390.png",
+      "overflow": 0,
+      "main": {
+        "x": 0,
+        "width": 390,
+        "right": 390
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "appointments",
+      "width": 768,
+      "file": "appointments-768.png",
+      "overflow": 0,
+      "main": {
+        "x": 0,
+        "width": 768,
+        "right": 768
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "appointments",
+      "width": 1024,
+      "file": "appointments-1024.png",
+      "overflow": 0,
+      "main": {
+        "x": 240,
+        "width": 784,
+        "right": 1024
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "appointments",
+      "width": 1440,
+      "file": "appointments-1440.png",
+      "overflow": 0,
+      "main": {
+        "x": 240,
+        "width": 1200,
+        "right": 1440
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "appointments",
+      "width": 1920,
+      "file": "appointments-1920.png",
+      "overflow": 0,
+      "main": {
+        "x": 440,
+        "width": 1280,
+        "right": 1720
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "staff-security",
+      "width": 360,
+      "file": "staff-security-360.png",
+      "overflow": 0,
+      "main": {
+        "x": 0,
+        "width": 360,
+        "right": 360
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "staff-security",
+      "width": 390,
+      "file": "staff-security-390.png",
+      "overflow": 0,
+      "main": {
+        "x": 0,
+        "width": 390,
+        "right": 390
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "staff-security",
+      "width": 768,
+      "file": "staff-security-768.png",
+      "overflow": 0,
+      "main": {
+        "x": 0,
+        "width": 768,
+        "right": 768
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "staff-security",
+      "width": 1024,
+      "file": "staff-security-1024.png",
+      "overflow": 0,
+      "main": {
+        "x": 240,
+        "width": 784,
+        "right": 1024
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "staff-security",
+      "width": 1440,
+      "file": "staff-security-1440.png",
+      "overflow": 0,
+      "main": {
+        "x": 240,
+        "width": 1200,
+        "right": 1440
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    },
+    {
+      "name": "staff-security",
+      "width": 1920,
+      "file": "staff-security-1920.png",
+      "overflow": 0,
+      "main": {
+        "x": 440,
+        "width": 1280,
+        "right": 1720
+      },
+      "topbarHeight": 64,
+      "navColor": "rgb(53, 10, 16)",
+      "escaping": []
+    }
+  ],
+  "checks": [
+    "all 10 existing Owner routes and active menu",
+    "real MFA challenge/verify, Staff only permitted screen, direct forbidden routes and API403, guest401, logout revocation, F5/query preservation, collapse/Escape, drawer focus/resize"
+  ],
+  "errors": [],
+  "pass": true
+}

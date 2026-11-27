@@ -1,0 +1,32 @@
+@import '../../../../src/Web/src/styles/tokens.css';
+@font-face { font-family: Onest; src: url('../../../../src/Web/src/assets/fonts/onest-ui-tr.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Bricolage Grotesque'; src: url('../../../../src/Web/src/assets/fonts/bricolage-heading-tr.woff2') format('woff2'); font-weight: 600 700; font-display: swap; }
+/* Proposal-only composition tokens. Production tokens.css is unchanged. */
+:root {
+  --overhaul-rail: 15rem;
+  --overhaul-topbar: 4rem;
+  --overhaul-page-max: 80rem;
+  --overhaul-form-max: 52rem;
+  --overhaul-summary: 19rem;
+  --overhaul-service-form: 42rem;
+  --overhaul-service-summary: 22rem;
+  --overhaul-auth-form: 28rem;
+  --overhaul-auth-width: 64rem;
+  --overhaul-auth-title: 2.25rem;
+  --overhaul-dialog: 34rem;
+  --overhaul-hero-size: clamp(2rem, 4vw, 3rem);
+  --overhaul-table-time: 4rem;
+  --overhaul-table-price: 7rem;
+  --overhaul-table-status: 5rem;
+  --overhaul-table-action: 5.5rem;
+  --overhaul-agenda-time: 5rem;
+  --overhaul-email-max: 26ch;
+  --overhaul-rule: var(--button-rule);
+  --overhaul-pad: var(--space-7);
+  --overhaul-overlay: var(--overlay-backdrop);
+  --overhaul-wordmark-tracking: -.02em;
+  --overhaul-head-measure: 14ch;
+  --overhaul-copy-measure: 40ch;
+  --overhaul-skeleton-measure: 60%;
+}
+@media (max-width: 900px) { :root { --overhaul-pad: var(--space-4); } }

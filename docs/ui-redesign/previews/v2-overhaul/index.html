@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FirmaRandevu · V2 tasarım onayı</title><link rel="stylesheet" href="prototype.css"></head>
+<body>
+<a class="skip" href="#content">İçeriğe geç</a>
+<aside class="review-bar" aria-label="Tasarım ön izleme araçları">
+  <strong>Tasarım prototipi <span>· Örnek veri, API bağlantısı yok</span></strong>
+  <div><label>Ekran<select id="review-screen"></select></label><label>Durum<select id="review-state"><option value="normal">Normal</option><option value="empty">Boş</option><option value="loading">Yükleniyor</option><option value="error">Hata</option></select></label><label>İçerik<select id="review-density"><option value="normal">Örnek kayıtlar</option><option value="0">0 kayıt</option><option value="1">1 kayıt</option><option value="20">20 kayıt</option><option value="long">Uzun içerik / büyük fiyat</option><option value="many">Çok hizmet / personel</option></select></label></div>
+</aside>
+<div id="app"></div>
+<dialog id="navigation-dialog" class="navigation-dialog" aria-label="Ana navigasyon"></dialog>
+<dialog id="detail-dialog" class="detail-dialog" aria-labelledby="dialog-title"></dialog>
+<script type="module" src="app.js"></script>
+</body></html>

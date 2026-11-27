@@ -1,0 +1,68 @@
+{
+  "pass": true,
+  "branch": "codex/v2-personnel-redesign",
+  "baseMain": "0e21ae65aea34aa208c678b2d24625fc87eee722",
+  "webTests": 128,
+  "webFiles": 8,
+  "serverPostgreSQLTests": 54,
+  "serverClasses": 6,
+  "widths": [
+    360,
+    390,
+    768,
+    1024,
+    1440,
+    1920
+  ],
+  "realApiGroups": 9,
+  "availabilityGroups": 3,
+  "foreignInstanceChecks": 4,
+  "mainCookieRejections": 4,
+  "normalGeometryFrames": 30,
+  "controlledGeometryFrames": 84,
+  "contrastSamples": 1710,
+  "minimumTextContrast": 4.986927026370446,
+  "typecheck": true,
+  "lint": true,
+  "build": true,
+  "impeccableFindings": 0,
+  "mainTablesPreserved": 56,
+  "existingContainersPreserved": 6,
+  "productionConnections": 0,
+  "push": false,
+  "mainUpdate": false,
+  "remoteCI": "pending PR creation; exact-head verification required",
+  "visualApproval": "general composition approved by user; final acceptance completed",
+  "warnings": [
+    "Existing PostCSS from option",
+    "Bundle >500kB"
+  ],
+  "unverified": [
+    "Safari",
+    "Real iOS",
+    "NVDA",
+    "Real SMS delivery"
+  ],
+  "additionalRepositoryWidths": [
+    320,
+    1280
+  ],
+  "additionalRealApiGeometryFrames": 10,
+  "finalValidationStyleFrames": 18,
+  "commitPushPrAuthorized": true,
+  "mergeMain8080Authorized": false,
+  "additionalRealApiGroups": 5,
+  "testedSourceSha256": {
+    "src/Web/src/app/ManagementLayout.tsx": "28b5cfd9752207376737a59afb36a06b6bf8cdde3add722bddbeff7ab4f6924e",
+    "src/Web/src/components/WeeklyHoursEditor.tsx": "a0269bb58bc9c434f7278f7e0c16d367a47dedd00b7ae90cde25a0f54c93f045",
+    "src/Web/src/features/business/BusinessHours.tsx": "4e6f8dd75e975ea2fd2e80bf6a42d9a05c663f07a5432d91762dbbda99f596dc",
+    "src/Web/src/features/staff/StaffHoursEditor.tsx": "2ef19a5a98f94f06a6e5568abf29b15cd79f7a13de715fc5643cad4dae84aca4",
+    "src/Web/src/features/staff/StaffMemberDetail.tsx": "e12ba1c27cc1098d3151ad45ccdc3f1c46cbec498477d8efda856ae5e4f5263d",
+    "src/Web/src/features/staff/StaffMemberEditor.tsx": "5b9646560f22c6ef145bb39ec2c76af555101797ba0e082d931ce79d26a2311b",
+    "src/Web/src/features/staff/StaffMembers.module.css": "9e97ace9866283e6b8274ca329f176320777ed6f834d7e39ab8036428723eafd",
+    "src/Web/src/features/staff/StaffMembers.test.tsx": "8d38d00542c2900a69f78a1cec04c6b07870acb1568c9ff3b4eaa9b5feec4067",
+    "src/Web/src/features/staff/StaffMembers.tsx": "7da1a2f1370413a4427917347108db640514fb2d154eb44b46670eedc958c1a7",
+    "src/Web/src/features/staff/StaffServicesEditor.module.css": "c694def5e9f68d05c538318fdd161aafa11b48d10ad0830f71e3aa80eff03cad",
+    "src/Web/src/features/staff/StaffServicesEditor.tsx": "d1ca5f2933f5a721b365ad22ce3d8905ba93e53031a2ff872bcd94ca67ab5241"
+  }
+}

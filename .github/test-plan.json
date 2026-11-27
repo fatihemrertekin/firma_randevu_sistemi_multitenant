@@ -1,0 +1,33 @@
+{
+  "files": [
+    "src/Operator/Control/CoolifyReadClient.cs",
+    "src/Operator/Control/OperatorControlEndpoints.cs",
+    "src/Operator/Operator.csproj",
+    "src/Web/src/features/subscription-operator/OperatorInventory.module.css",
+    "src/Web/src/features/subscription-operator/OperatorInventory.test.tsx",
+    "src/Web/src/features/subscription-operator/OperatorInventory.tsx",
+    "src/Web/src/features/subscription-operator/ServerConnection.tsx",
+    "src/Web/src/features/subscription-operator/inventoryApi.ts",
+    "tests/Server.Tests/OperatorControlInventoryTests.cs",
+    "tests/Server.Tests/OperatorCoolifyReadTests.cs"
+  ],
+  "reason": "Coolify 4.7.5 ve 4.7.6 açık sürüm kabulü, bilinmeyen sürümün sunucu okumasından önce reddi ve gerçek PostgreSQL üzerinden 4.7.6 sentetik protokol kabulü doğrulanır. Web, TLS, kimlik, kurtarma, ödeme, firma izolasyonu ve ayrı Operator imajı regresyonları çalışır.",
+  "web": [
+    "src/components/Pagination.test.tsx",
+    "src/features/subscription-operator/OperatorInventory.test.tsx",
+    "src/features/subscription-operator/SubscriptionOperator.test.tsx"
+  ],
+  "server": [
+    "Server.Tests.OperatorControlInventoryTests",
+    "Server.Tests.OperatorCoolifyReadTests",
+    "Server.Tests.OperatorRecoveryTests",
+    "Server.Tests.SubscriptionAccessTests",
+    "Server.Tests.SubscriptionLedgerTests",
+    "Server.Tests.SubscriptionOperatorTests",
+    "Server.Tests.SubscriptionTargetLedgerTests",
+    "Server.Tests.SubscriptionTargetSummariesTests",
+    "Server.Tests.SubscriptionTargetsTests",
+    "Server.Tests.SubscriptionTests"
+  ],
+  "compose": true
+}

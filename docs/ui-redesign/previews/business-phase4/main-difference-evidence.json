@@ -1,0 +1,20 @@
+{
+  "checkedAtUtc": "2026-11-08T15:10:35.390432+00:00",
+  "target": "local Docker npipe / firma-randevu-local only",
+  "originalHashDifference": [
+    "Appointments",
+    "AppointmentTimeBlocks",
+    "AppointmentAudits"
+  ],
+  "auditAggregate": [
+    "Created|t|1|2026-11-08 14:42:35.501952+00|2026-11-08 14:42:35.501952+00"
+  ],
+  "httpRequestLogEntriesInWindow": 0,
+  "availableLogLines": 5,
+  "currentTestProxy": "127.0.0.1:5193 \u2192127.0.0.1:8100",
+  "proxyConfigSha256": "ccb7f817473e103e3cd80b73f3d7370fe9fa5fa1dab13f8a71afba5957df9243",
+  "testFixtureHardcodedOrigin": "http://127.0.0.1:5193",
+  "historicalAttribution": "Unresolved: source/proxy configuration supports isolated tests, but no complete historical HTTP request trace proves which actor/client created the main appointment. Cannot conclusively exclude Phase4 attribution from available records. No actor identifier or customer data read.",
+  "dataCorrectedOrDeleted": false,
+  "productionAccess": false
+}

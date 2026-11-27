@@ -1,0 +1,156 @@
+{
+  "baseCommit": "0e21ae65aea34aa208c678b2d24625fc87eee722",
+  "mode": "Original React UI, browser-only synthetic GET responses; no real API acceptance or data writes",
+  "frames": [
+    {
+      "screen": "list",
+      "width": 360,
+      "overflow": false
+    },
+    {
+      "screen": "create",
+      "width": 360,
+      "overflow": false
+    },
+    {
+      "screen": "profile",
+      "width": 360,
+      "overflow": false
+    },
+    {
+      "screen": "services",
+      "width": 360,
+      "overflow": false
+    },
+    {
+      "screen": "hours",
+      "width": 360,
+      "overflow": false
+    },
+    {
+      "screen": "list",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "screen": "create",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "screen": "profile",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "screen": "services",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "screen": "hours",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "screen": "list",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "screen": "create",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "screen": "profile",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "screen": "services",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "screen": "hours",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "screen": "list",
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "screen": "create",
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "screen": "profile",
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "screen": "services",
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "screen": "hours",
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "screen": "list",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "screen": "create",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "screen": "profile",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "screen": "services",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "screen": "hours",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "screen": "list",
+      "width": 1920,
+      "overflow": false
+    },
+    {
+      "screen": "create",
+      "width": 1920,
+      "overflow": false
+    },
+    {
+      "screen": "profile",
+      "width": 1920,
+      "overflow": false
+    },
+    {
+      "screen": "services",
+      "width": 1920,
+      "overflow": false
+    },
+    {
+      "screen": "hours",
+      "width": 1920,
+      "overflow": false
+    }
+  ]
+}

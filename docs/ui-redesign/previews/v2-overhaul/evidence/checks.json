@@ -1,0 +1,7432 @@
+{
+  "scope": "Isolated HTML/CSS prototype only; no React/API/auth acceptance",
+  "engine": "156.0.8078.80",
+  "widths": [
+    360,
+    390,
+    768,
+    1024,
+    1440,
+    1920
+  ],
+  "cases": [
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "empty",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "empty",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "empty",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "empty",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "empty",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "empty",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "loading",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "loading",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "loading",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "loading",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "loading",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "loading",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "error",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "error",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "error",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "error",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "error",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "error",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "empty",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.69393087471428,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "empty",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.69393087471428,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "empty",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.69393087471428,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "empty",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.69393087471428,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "empty",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.69393087471428,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "empty",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.69393087471428,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "loading",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "loading",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "loading",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "loading",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "loading",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "loading",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "error",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "error",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "error",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "error",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "error",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "error",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "normal",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "normal",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "normal",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "normal",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "normal",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "normal",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "empty",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "empty",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "empty",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "empty",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "empty",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "empty",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "loading",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "loading",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "loading",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "loading",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "loading",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "loading",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "error",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "error",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "error",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "error",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "error",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-new",
+      "state": "error",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "empty",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "empty",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "empty",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "empty",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "empty",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "empty",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "loading",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "loading",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "loading",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "loading",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "loading",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "loading",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "error",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "error",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "error",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "error",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "error",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "error",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "empty",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "empty",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "empty",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "empty",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "empty",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "empty",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "loading",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "loading",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "loading",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "loading",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "loading",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "loading",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "error",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "error",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "error",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "error",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "error",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "error",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "empty",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "empty",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "empty",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "empty",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "empty",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "empty",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "loading",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "loading",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "loading",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "loading",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "loading",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "loading",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "error",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "error",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "error",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "error",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "error",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "error",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "normal",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "normal",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "normal",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "normal",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "normal",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "normal",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "empty",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "empty",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "empty",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "empty",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "empty",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "empty",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "loading",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "loading",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "loading",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "loading",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "loading",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "loading",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "error",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "error",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "error",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "error",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "error",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "login",
+      "state": "error",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "normal",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "normal",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "normal",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "normal",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "normal",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "normal",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "empty",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "empty",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "empty",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "empty",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "empty",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "empty",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "loading",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "loading",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "loading",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "loading",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "loading",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "loading",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 5.220674110761223,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "error",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "error",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "error",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "error",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "error",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "mfa",
+      "state": "error",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "empty",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "empty",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "empty",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "empty",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "empty",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "empty",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "loading",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "loading",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "loading",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "loading",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "loading",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "loading",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "error",
+      "density": "normal",
+      "width": 360,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "error",
+      "density": "normal",
+      "width": 390,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "error",
+      "density": "normal",
+      "width": 768,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "error",
+      "density": "normal",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "error",
+      "density": "normal",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "error",
+      "density": "normal",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "0",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "0",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "0",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "0",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "0",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "0",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "1",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "1",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "1",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "1",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "1",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "1",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "20",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "20",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "20",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "20",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "20",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "20",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "long",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "long",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "long",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "long",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "long",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "long",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "many",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "many",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "many",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "many",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "many",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "services",
+      "state": "normal",
+      "density": "many",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "0",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "0",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "0",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "0",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "0",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "0",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "1",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "1",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "1",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "1",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "1",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "1",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "20",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "20",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "20",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "20",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "20",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "20",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "long",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "long",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "long",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "long",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "long",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "long",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "many",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "many",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "many",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "many",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "many",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "day",
+      "state": "normal",
+      "density": "many",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "0",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "0",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "0",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "0",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "0",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "0",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "1",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "1",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "1",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "1",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "1",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "1",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "20",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "20",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "20",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "20",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "20",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "20",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "long",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "long",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "long",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "long",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "long",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "long",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "many",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "many",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "many",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "many",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "many",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "week",
+      "state": "normal",
+      "density": "many",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "0",
+      "width": 360,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.69393087471428,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "0",
+      "width": 390,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.69393087471428,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "0",
+      "width": 768,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.69393087471428,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "0",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.69393087471428,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "0",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.69393087471428,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "0",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.69393087471428,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "1",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "1",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "1",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "1",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "1",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "1",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "20",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "20",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "20",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "20",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "20",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "20",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "long",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "long",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "long",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "long",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "long",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "long",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "many",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "many",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "many",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "many",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "many",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "service-edit",
+      "state": "normal",
+      "density": "many",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "0",
+      "width": 360,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "0",
+      "width": 390,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "0",
+      "width": 768,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "0",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "0",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "0",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "1",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "1",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "1",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "1",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "1",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "1",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "20",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "20",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "20",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "20",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "20",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "20",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "long",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "long",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "long",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "long",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "long",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "long",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "many",
+      "width": 360,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "many",
+      "width": 390,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "many",
+      "width": 768,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "many",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "many",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "appointment-new",
+      "state": "normal",
+      "density": "many",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "0",
+      "width": 360,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "0",
+      "width": 390,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "0",
+      "width": 768,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "0",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "0",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "0",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 6.422622481571348,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "1",
+      "width": 360,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "1",
+      "width": 390,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "1",
+      "width": 768,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "1",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "1",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "1",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "20",
+      "width": 360,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "20",
+      "width": 390,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "20",
+      "width": 768,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "20",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "20",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "20",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "long",
+      "width": 360,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "long",
+      "width": 390,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "long",
+      "width": 768,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "long",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "long",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "long",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "many",
+      "width": 360,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "many",
+      "width": 390,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "many",
+      "width": 768,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "many",
+      "width": 1024,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "many",
+      "width": 1440,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    },
+    {
+      "screen": "booking",
+      "state": "normal",
+      "density": "many",
+      "width": 1920,
+      "overflow": -15,
+      "controls": [],
+      "minimumContrast": 4.986927026370446,
+      "fontLoad": true
+    }
+  ],
+  "failures": [],
+  "runtimeErrors": [],
+  "networkErrors": [],
+  "apiCalls": [],
+  "interactions": [
+    "drawer/modal bounds, Escape and focus return",
+    "long label subgrid alignment",
+    "destructive confirmation preview",
+    "password visibility without height change",
+    "keyboard order and visible focus",
+    "five booking steps; OTP sending unavailable"
+  ],
+  "contrastSamples": 10560,
+  "passed": true
+}

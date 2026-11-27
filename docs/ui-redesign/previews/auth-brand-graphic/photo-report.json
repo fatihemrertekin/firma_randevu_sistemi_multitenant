@@ -1,0 +1,89 @@
+{
+  "pass": true,
+  "mode": "Actual React auth shell; controlled synthetic API only; sector photograph replaced by inline decorative geometry.",
+  "frames": [
+    {
+      "width": 360,
+      "logoWidth": 32,
+      "logoHeight": 25.59375,
+      "formX": 20,
+      "formWidth": 320,
+      "headingTop": 97.59375,
+      "artworkVisible": false,
+      "artworkHiddenFromAccessibility": true,
+      "photoRequests": 0
+    },
+    {
+      "width": 390,
+      "logoWidth": 32,
+      "logoHeight": 25.59375,
+      "formX": 20,
+      "formWidth": 350,
+      "headingTop": 97.59375,
+      "artworkVisible": false,
+      "artworkHiddenFromAccessibility": true,
+      "photoRequests": 0
+    },
+    {
+      "width": 768,
+      "logoWidth": 32,
+      "logoHeight": 25.59375,
+      "formX": 160,
+      "formWidth": 448,
+      "headingTop": 97.59375,
+      "artworkVisible": false,
+      "artworkHiddenFromAccessibility": true,
+      "photoRequests": 0
+    },
+    {
+      "width": 1024,
+      "logoWidth": 32,
+      "logoHeight": 25.59375,
+      "formX": 572.46875,
+      "formWidth": 411.53125,
+      "headingTop": 237.921875,
+      "artworkVisible": true,
+      "artworkHiddenFromAccessibility": true,
+      "photoRequests": 0
+    },
+    {
+      "width": 1440,
+      "logoWidth": 32,
+      "logoHeight": 25.59375,
+      "formX": 870.390625,
+      "formWidth": 448,
+      "headingTop": 246.71875,
+      "artworkVisible": true,
+      "artworkHiddenFromAccessibility": true,
+      "photoRequests": 0
+    },
+    {
+      "width": 1920,
+      "logoWidth": 32,
+      "logoHeight": 25.59375,
+      "formX": 1235.1875,
+      "formWidth": 448,
+      "headingTop": 246.71875,
+      "artworkVisible": true,
+      "artworkHiddenFromAccessibility": true,
+      "photoRequests": 0
+    }
+  ],
+  "fallbacks": [
+    {
+      "width": 1440,
+      "missingLogoPreservesFormGeometry": true,
+      "visibleBrandTextRetained": true,
+      "keyboardUsable": true
+    },
+    {
+      "width": 390,
+      "missingLogoPreservesFormGeometry": true,
+      "visibleBrandTextRetained": true,
+      "keyboardUsable": true
+    }
+  ],
+  "photoRequests": 0,
+  "newRasterAsset": false,
+  "logo": "Existing FirmaRandevu product mark; empty alt avoids duplicate brand name"
+}

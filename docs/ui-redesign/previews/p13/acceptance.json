@@ -1,0 +1,790 @@
+{
+  "pass": true,
+  "date": "2026-11-10",
+  "scope": "local synthetic acceptance only",
+  "branch": "codex/p13-sms-removal",
+  "mainBase": "7154c534d5a87d108e5d17b75f8918889f1b7b5c",
+  "serverClasses": 60,
+  "uniqueServerScenarios": 513,
+  "server": [
+    {
+      "class": "Server.Tests.AppointmentAvailabilityTests",
+      "exitCode": 0,
+      "total": 3,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-1/AppointmentAvailabilityTests.json"
+    },
+    {
+      "class": "Server.Tests.AppointmentBufferTests",
+      "exitCode": 0,
+      "total": 5,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/AppointmentBufferTests.json"
+    },
+    {
+      "class": "Server.Tests.AppointmentExportTests",
+      "exitCode": 0,
+      "total": 4,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/AppointmentExportTests.json"
+    },
+    {
+      "class": "Server.Tests.AppointmentListTests",
+      "exitCode": 0,
+      "total": 3,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/AppointmentListTests.json"
+    },
+    {
+      "class": "Server.Tests.AppointmentMoveTests",
+      "exitCode": 0,
+      "total": 20,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-1/AppointmentMoveTests.json"
+    },
+    {
+      "class": "Server.Tests.AppointmentPendingTests",
+      "exitCode": 0,
+      "total": 18,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/AppointmentPendingTests.json"
+    },
+    {
+      "class": "Server.Tests.AppointmentStatusTests",
+      "exitCode": 0,
+      "total": 12,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/AppointmentStatusTests.json"
+    },
+    {
+      "class": "Server.Tests.AppointmentStorageTests",
+      "exitCode": 0,
+      "total": 4,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-1/AppointmentStorageTests.json"
+    },
+    {
+      "class": "Server.Tests.AppointmentTests",
+      "exitCode": 0,
+      "total": 16,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-1/AppointmentTests.json"
+    },
+    {
+      "class": "Server.Tests.AppointmentWeekTests",
+      "exitCode": 0,
+      "total": 3,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/AppointmentWeekTests.json"
+    },
+    {
+      "class": "Server.Tests.AuditLogTests",
+      "exitCode": 0,
+      "total": 6,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/AuditLogTests.json"
+    },
+    {
+      "class": "Server.Tests.AuthReadinessTests",
+      "exitCode": 0,
+      "total": 4,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/AuthReadinessTests.json"
+    },
+    {
+      "class": "Server.Tests.BookingPolicyTests",
+      "exitCode": 0,
+      "total": 26,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/BookingPolicyTests.json"
+    },
+    {
+      "class": "Server.Tests.BusinessHoursTests",
+      "exitCode": 0,
+      "total": 7,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/BusinessHoursTests.json"
+    },
+    {
+      "class": "Server.Tests.BusinessLogoRemovalTests",
+      "exitCode": 0,
+      "total": 2,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/BusinessLogoRemovalTests.json"
+    },
+    {
+      "class": "Server.Tests.BusinessProfileTests",
+      "exitCode": 0,
+      "total": 5,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/BusinessProfileTests.json"
+    },
+    {
+      "class": "Server.Tests.CustomerBookingPolicyTests",
+      "exitCode": 0,
+      "total": 6,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/CustomerBookingPolicyTests.json"
+    },
+    {
+      "class": "Server.Tests.DateCalendarTests",
+      "exitCode": 0,
+      "total": 28,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/DateCalendarTests.json"
+    },
+    {
+      "class": "Server.Tests.DefinitionDeletionTests",
+      "exitCode": 0,
+      "total": 5,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-1/DefinitionDeletionTests.json"
+    },
+    {
+      "class": "Server.Tests.HealthEndpointsTests",
+      "exitCode": 0,
+      "total": 4,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/HealthEndpointsTests.json"
+    },
+    {
+      "class": "Server.Tests.IdentitySmtpTests",
+      "exitCode": 0,
+      "total": 20,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/IdentitySmtpTests.json"
+    },
+    {
+      "class": "Server.Tests.MetaWhatsAppCloudApiTests",
+      "total": 20,
+      "passed": true,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "evidence": "closing-whatsapp-tests.log"
+    },
+    {
+      "class": "Server.Tests.OperatorRecoveryTests",
+      "exitCode": 0,
+      "total": 3,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/OperatorRecoveryTests.json"
+    },
+    {
+      "class": "Server.Tests.OwnerMfaRecoveryTests",
+      "exitCode": 0,
+      "total": 2,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/OwnerMfaRecoveryTests.json"
+    },
+    {
+      "class": "Server.Tests.OwnerMfaTests",
+      "exitCode": 0,
+      "total": 1,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/OwnerMfaTests.json"
+    },
+    {
+      "class": "Server.Tests.OwnerPasswordResetTests",
+      "exitCode": 0,
+      "total": 5,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/OwnerPasswordResetTests.json"
+    },
+    {
+      "class": "Server.Tests.OwnerPasswordTests",
+      "exitCode": 0,
+      "total": 4,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/OwnerPasswordTests.json"
+    },
+    {
+      "class": "Server.Tests.OwnerRecoveryEmailTests",
+      "exitCode": 0,
+      "total": 7,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/OwnerRecoveryEmailTests.json"
+    },
+    {
+      "class": "Server.Tests.OwnerSelfServiceResetTests",
+      "exitCode": 0,
+      "total": 6,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/OwnerSelfServiceResetTests.json"
+    },
+    {
+      "class": "Server.Tests.OwnerSessionTests",
+      "exitCode": 0,
+      "total": 1,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-1/OwnerSessionTests.json"
+    },
+    {
+      "class": "Server.Tests.PublicAppointmentAccessTests",
+      "exitCode": 0,
+      "total": 37,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/PublicAppointmentAccessTests.json"
+    },
+    {
+      "class": "Server.Tests.PublicAppointmentTests",
+      "exitCode": 0,
+      "total": 25,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/PublicAppointmentTests.json"
+    },
+    {
+      "class": "Server.Tests.PublicBookingPageTests",
+      "exitCode": 0,
+      "total": 3,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-1/PublicBookingPageTests.json"
+    },
+    {
+      "class": "Server.Tests.PublicBookingQuotaTests",
+      "total": 1,
+      "passed": true,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "evidence": "quota-final-test.log"
+    },
+    {
+      "class": "Server.Tests.PublicBookingTests",
+      "total": 8,
+      "passed": true,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "evidence": "closing-public-booking-tests.log"
+    },
+    {
+      "class": "Server.Tests.RememberMeTests",
+      "exitCode": 0,
+      "total": 12,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/RememberMeTests.json"
+    },
+    {
+      "class": "Server.Tests.RequestFailureTests",
+      "exitCode": 0,
+      "total": 2,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/RequestFailureTests.json"
+    },
+    {
+      "class": "Server.Tests.ReverseProxyTests",
+      "exitCode": 0,
+      "total": 10,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/ReverseProxyTests.json"
+    },
+    {
+      "class": "Server.Tests.ServiceDefinitionTests",
+      "exitCode": 0,
+      "total": 9,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/ServiceDefinitionTests.json"
+    },
+    {
+      "class": "Server.Tests.SmsFreeBookingBrowserTests",
+      "total": 1,
+      "passed": true,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "evidence": "closing-booking-browser.log"
+    },
+    {
+      "class": "Server.Tests.SmsRemovalMigrationTests",
+      "total": 2,
+      "passed": true,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "evidence": "final-grant-migration-tests.log"
+    },
+    {
+      "class": "Server.Tests.StaffAccountTests",
+      "exitCode": 0,
+      "total": 8,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-1/StaffAccountTests.json"
+    },
+    {
+      "class": "Server.Tests.StaffActivationTests",
+      "exitCode": 0,
+      "total": 4,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-1/StaffActivationTests.json"
+    },
+    {
+      "class": "Server.Tests.StaffHoursTests",
+      "exitCode": 0,
+      "total": 9,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/StaffHoursTests.json"
+    },
+    {
+      "class": "Server.Tests.StaffInvitationTests",
+      "exitCode": 0,
+      "total": 6,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-1/StaffInvitationTests.json"
+    },
+    {
+      "class": "Server.Tests.StaffMemberTests",
+      "exitCode": 0,
+      "total": 8,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/StaffMemberTests.json"
+    },
+    {
+      "class": "Server.Tests.StaffPasswordResetTests",
+      "exitCode": 0,
+      "total": 6,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/StaffPasswordResetTests.json"
+    },
+    {
+      "class": "Server.Tests.StaffPasswordTests",
+      "exitCode": 0,
+      "total": 4,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/StaffPasswordTests.json"
+    },
+    {
+      "class": "Server.Tests.StaffServiceAssignmentTests",
+      "exitCode": 0,
+      "total": 8,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-1/StaffServiceAssignmentTests.json"
+    },
+    {
+      "class": "Server.Tests.SubscriptionAccessTests",
+      "exitCode": 0,
+      "total": 6,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/SubscriptionAccessTests.json"
+    },
+    {
+      "class": "Server.Tests.SubscriptionLedgerTests",
+      "exitCode": 0,
+      "total": 5,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-1/SubscriptionLedgerTests.json"
+    },
+    {
+      "class": "Server.Tests.SubscriptionOperatorTests",
+      "exitCode": 0,
+      "total": 4,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/SubscriptionOperatorTests.json"
+    },
+    {
+      "class": "Server.Tests.SubscriptionTargetLedgerTests",
+      "exitCode": 0,
+      "total": 3,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/SubscriptionTargetLedgerTests.json"
+    },
+    {
+      "class": "Server.Tests.SubscriptionTargetSummariesTests",
+      "exitCode": 0,
+      "total": 3,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/SubscriptionTargetSummariesTests.json"
+    },
+    {
+      "class": "Server.Tests.SubscriptionTargetsTests",
+      "exitCode": 0,
+      "total": 17,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-2/SubscriptionTargetsTests.json"
+    },
+    {
+      "class": "Server.Tests.SubscriptionTests",
+      "exitCode": 0,
+      "total": 3,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-3/SubscriptionTests.json"
+    },
+    {
+      "class": "Server.Tests.WeeklyBreakTests",
+      "exitCode": 0,
+      "total": 11,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "passed": true,
+      "evidence": "shard-0/WeeklyBreakTests.json"
+    },
+    {
+      "class": "Server.Tests.WhatsAppBudgetTests",
+      "total": 3,
+      "passed": true,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "evidence": "whatsapp-budget-tests.log"
+    },
+    {
+      "class": "Server.Tests.WhatsAppConsentProofTests",
+      "total": 13,
+      "passed": true,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "evidence": "retention-proof-tests.log"
+    },
+    {
+      "class": "Server.Tests.WhatsAppReminderTests",
+      "total": 32,
+      "passed": true,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "evidence": "closing-whatsapp-tests.log; isolation-final-test.log; security-browser-test.log"
+    }
+  ],
+  "closingChecks": [
+    {
+      "log": "closing-public-booking-tests.log",
+      "tests": 8,
+      "passed": true,
+      "sha256": "ca62bfce1ded10b2391376d57250a900f76f4106ead0ae304b516b09a7f45043"
+    },
+    {
+      "log": "closing-whatsapp-tests.log",
+      "tests": 52,
+      "passed": true,
+      "sha256": "bfe3d78f23866103b5b7fe7b4c6945076b00dbae29e5469e26fc3eaba5239ed4"
+    },
+    {
+      "log": "retention-proof-tests.log",
+      "tests": 13,
+      "passed": true,
+      "sha256": "c61797378b95172f5ad64b7a4a4417dae357706dca2f1e8cff1f68540f49368f"
+    },
+    {
+      "log": "security-browser-test.log",
+      "tests": 1,
+      "passed": true,
+      "sha256": "428d0d8f3f22ebe6174a13fca83b78147b054b3df1a36d0adde79267bf104dd3"
+    },
+    {
+      "log": "closing-booking-browser.log",
+      "tests": 1,
+      "passed": true,
+      "sha256": "8e79cae900f8946938d4b40b4385008d3d4e6133a786d0905eb27827d3a5b021"
+    },
+    {
+      "log": "whatsapp-budget-tests.log",
+      "tests": 3,
+      "passed": true,
+      "sha256": "94487c6e9c82985208c53aab14eade88a62471a1b03a1122c17fed5d6d1fcb10"
+    },
+    {
+      "log": "final-grant-migration-tests.log",
+      "tests": 2,
+      "passed": true,
+      "sha256": "94a86ff1454c9d2fd2effeed6947d248560e1fdcce2d91821dea5c35c7c24996"
+    },
+    {
+      "log": "final-grant-worker-test.log",
+      "tests": 1,
+      "passed": true,
+      "sha256": "4bf5c56c577efb47549e4e45ed5fe37a6e8b3eb7ed0e152860c7b17c9ddff38a"
+    },
+    {
+      "log": "isolation-final-test.log",
+      "tests": 1,
+      "passed": true,
+      "sha256": "c96d736965cdb9569240ac8aff8d22c00f4a0a7811b354d4463496409b91b4e3"
+    },
+    {
+      "log": "quota-final-test.log",
+      "tests": 1,
+      "passed": true,
+      "sha256": "7f449975d2c306d3413f4010e7d4fc5ac4b92907b2fa8072c1564836a8628805"
+    }
+  ],
+  "web": {
+    "fullFiles": 33,
+    "fullTests": 546,
+    "finalRelatedTests": 56,
+    "uniqueCoveredTests": 547,
+    "typecheck": true,
+    "lint": true,
+    "build": true
+  },
+  "deploymentUnitTests": 13,
+  "ciHelperTests": 8,
+  "recovery": {
+    "pass_": true,
+    "source": "fr-synthetic-p13rec1110b",
+    "target": "fr-restore-p13rec1110b",
+    "rawRestoreEqual": true,
+    "tableCount": 63,
+    "securityChangedTables": [
+      "AppointmentReminderJobs",
+      "BookingSmsAttempts",
+      "BookingSmsBudgetPolicies",
+      "BookingVerifications",
+      "PublicAppointmentAccesses"
+    ],
+    "originalSourceStoppedAndUnavailable": true,
+    "copiedKeyAndPackageOnly": true,
+    "oldCookieDecrypted": true,
+    "oldToken403": true,
+    "receiptAndBudgetRevoked": true,
+    "reminderUnknown": true,
+    "freshMfa": true,
+    "twoRestarts": true,
+    "mainTouched": false,
+    "plaintextArchiveOnDisk": false,
+    "encryptedBytes": 50946,
+    "localRecoverySeconds": 115.615,
+    "totalAcceptanceSeconds": 224.231,
+    "offsiteHostLossProven": false,
+    "hmacPreserved": true,
+    "quotaBindingPreserved": true,
+    "hmacNegativeCases": 5,
+    "allDispatchGatesClosed": true,
+    "tlsBytesPreserved": true
+  },
+  "screenshots": 26,
+  "realMetaCalls": 0,
+  "realMessages": 0,
+  "productionTouched": false,
+  "mainApplicationUpdated": false,
+  "remotePushOrMerge": false,
+  "allHistoricalMigrationsPreserved": true,
+  "sourceNormalizedSha256": "5192d196ce9e241ac49a0d3e4319757690df99e2c131b5991ffd17e0508ab0a4",
+  "limitations": [
+    "No real Meta/Coexistence/billing/device acceptance",
+    "No remote GitHub CI or deployment",
+    "No offsite host-loss recovery proof",
+    "Permanent quota events require retention planning"
+  ],
+  "supersededFailures": [
+    "PublicBookingTests old SMS 503 expectation corrected to invalid-input400",
+    "Historical restore OTP route expectation updated to removed404 with full snapshot unchanged",
+    "Windows report write replaced atomically, assertions retained",
+    "Desktop public result targets36px corrected to44px",
+    "One intersecting class/method filter selected zero tests; not counted; rerun separately2+1"
+  ]
+}

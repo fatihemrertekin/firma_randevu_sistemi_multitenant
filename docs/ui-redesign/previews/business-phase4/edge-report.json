@@ -1,0 +1,546 @@
+{
+  "pass": true,
+  "mode": "Controlled browser responses for loading/503/unconfigured/long content; real React code, not real API failure evidence",
+  "frames": [
+    {
+      "screen": "profile",
+      "state": "controlled loading",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "controls": 0,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "controlled503",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "unconfigured browser fixture",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "controlled loading",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "controlled503",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "controls": 2,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "unconfigured browser fixture",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "controls": 9,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "state": "controlled loading",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "controls": 0,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "state": "controlled503",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "long name/address/contact draft",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "controlled loading",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "controls": 0,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "controlled503",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "unconfigured browser fixture",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "controlled loading",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "controlled503",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "controls": 2,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "unconfigured browser fixture",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "controls": 9,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "state": "controlled loading",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "controls": 0,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "state": "controlled503",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "long name/address/contact draft",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "controlled loading",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "controls": 0,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "controlled503",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "unconfigured browser fixture",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "controlled loading",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "controlled503",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "controls": 2,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "unconfigured browser fixture",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "controls": 9,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "state": "controlled loading",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "controls": 0,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "state": "controlled503",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "long name/address/contact draft",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "controlled loading",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "controls": 0,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "controlled503",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "unconfigured browser fixture",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "controlled loading",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "controlled503",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "controls": 2,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "unconfigured browser fixture",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "controls": 9,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "state": "controlled loading",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "controls": 0,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "state": "controlled503",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "long name/address/contact draft",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "controlled loading",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "controls": 0,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "controlled503",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "unconfigured browser fixture",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "controlled loading",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "controlled503",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "controls": 2,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "unconfigured browser fixture",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "controls": 9,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "state": "controlled loading",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "controls": 0,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "state": "controlled503",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "long name/address/contact draft",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "controlled loading",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "controls": 0,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "controlled503",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "unconfigured browser fixture",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "controlled loading",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "controlled503",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "controls": 2,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "hours",
+      "state": "unconfigured browser fixture",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "controls": 9,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "state": "controlled loading",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "controls": 0,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "policy",
+      "state": "controlled503",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "controls": 1,
+      "times": [],
+      "fonts": true
+    },
+    {
+      "screen": "profile",
+      "state": "long name/address/contact draft",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true
+    }
+  ]
+}

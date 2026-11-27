@@ -1,0 +1,13 @@
+{
+  "instanceId": "REPLACE_WITH_THIS_INSTALLATION_ID",
+  "wabaId": "REPLACE_WITH_VERIFIED_WABA_ID",
+  "phoneId": "REPLACE_WITH_VERIFIED_PHONE_ID",
+  "paymentEvidenceReference": "REPLACE_WITH_ADMIN_REVIEW_REFERENCE",
+  "verifiedAt": "2000-01-01T00:00:00Z",
+  "expiresAt": "2000-01-02T00:00:00Z",
+  "maximumUnitCost": 0,
+  "currency": "USD",
+  "market": "TR",
+  "category": "UTILITY",
+  "rateSource": "https://whatsappbusiness.com/products/platform-pricing/"
+}

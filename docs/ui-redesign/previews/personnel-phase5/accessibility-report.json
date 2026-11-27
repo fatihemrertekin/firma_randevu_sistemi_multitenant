@@ -1,0 +1,597 @@
+{
+  "pass": true,
+  "frames": [
+    {
+      "name": "list-long",
+      "width": 360,
+      "samples": 65,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-empty",
+      "width": 360,
+      "samples": 5,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-loading",
+      "width": 360,
+      "samples": 4,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "name": "list-error",
+      "width": 360,
+      "samples": 6,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "profile-long",
+      "width": 360,
+      "samples": 12,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "profile-confirmation",
+      "width": 360,
+      "samples": 9,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "create-validation",
+      "width": 360,
+      "samples": 11,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-api-error",
+      "width": 360,
+      "samples": 12,
+      "min": 6.205755425495162,
+      "failures": []
+    },
+    {
+      "name": "services-long",
+      "width": 360,
+      "samples": 41,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "services-empty",
+      "width": 360,
+      "samples": 9,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "services-error",
+      "width": 360,
+      "samples": 10,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "hours-validation",
+      "width": 360,
+      "samples": 41,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "hours-passive",
+      "width": 360,
+      "samples": 39,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "name": "hours-empty",
+      "width": 360,
+      "samples": 34,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-long",
+      "width": 390,
+      "samples": 65,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-empty",
+      "width": 390,
+      "samples": 5,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-loading",
+      "width": 390,
+      "samples": 4,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "name": "list-error",
+      "width": 390,
+      "samples": 6,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "profile-long",
+      "width": 390,
+      "samples": 12,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "profile-confirmation",
+      "width": 390,
+      "samples": 9,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "create-validation",
+      "width": 390,
+      "samples": 11,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-api-error",
+      "width": 390,
+      "samples": 12,
+      "min": 6.205755425495162,
+      "failures": []
+    },
+    {
+      "name": "services-long",
+      "width": 390,
+      "samples": 41,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "services-empty",
+      "width": 390,
+      "samples": 9,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "services-error",
+      "width": 390,
+      "samples": 10,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "hours-validation",
+      "width": 390,
+      "samples": 41,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "hours-passive",
+      "width": 390,
+      "samples": 39,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "name": "hours-empty",
+      "width": 390,
+      "samples": 34,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-long",
+      "width": 768,
+      "samples": 65,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-empty",
+      "width": 768,
+      "samples": 5,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-loading",
+      "width": 768,
+      "samples": 4,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "name": "list-error",
+      "width": 768,
+      "samples": 6,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "profile-long",
+      "width": 768,
+      "samples": 12,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "profile-confirmation",
+      "width": 768,
+      "samples": 9,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "create-validation",
+      "width": 768,
+      "samples": 11,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-api-error",
+      "width": 768,
+      "samples": 12,
+      "min": 6.205755425495162,
+      "failures": []
+    },
+    {
+      "name": "services-long",
+      "width": 768,
+      "samples": 45,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "services-empty",
+      "width": 768,
+      "samples": 9,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "services-error",
+      "width": 768,
+      "samples": 10,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "hours-validation",
+      "width": 768,
+      "samples": 29,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "hours-passive",
+      "width": 768,
+      "samples": 27,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "name": "hours-empty",
+      "width": 768,
+      "samples": 34,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-long",
+      "width": 1024,
+      "samples": 65,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-empty",
+      "width": 1024,
+      "samples": 5,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-loading",
+      "width": 1024,
+      "samples": 4,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "name": "list-error",
+      "width": 1024,
+      "samples": 6,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "profile-long",
+      "width": 1024,
+      "samples": 12,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "profile-confirmation",
+      "width": 1024,
+      "samples": 9,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "create-validation",
+      "width": 1024,
+      "samples": 11,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-api-error",
+      "width": 1024,
+      "samples": 12,
+      "min": 6.205755425495162,
+      "failures": []
+    },
+    {
+      "name": "services-long",
+      "width": 1024,
+      "samples": 45,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "services-empty",
+      "width": 1024,
+      "samples": 9,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "services-error",
+      "width": 1024,
+      "samples": 10,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "hours-validation",
+      "width": 1024,
+      "samples": 29,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "hours-passive",
+      "width": 1024,
+      "samples": 27,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "name": "hours-empty",
+      "width": 1024,
+      "samples": 34,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-long",
+      "width": 1440,
+      "samples": 66,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-empty",
+      "width": 1440,
+      "samples": 5,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-loading",
+      "width": 1440,
+      "samples": 4,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "name": "list-error",
+      "width": 1440,
+      "samples": 6,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "profile-long",
+      "width": 1440,
+      "samples": 12,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "profile-confirmation",
+      "width": 1440,
+      "samples": 9,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "create-validation",
+      "width": 1440,
+      "samples": 11,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-api-error",
+      "width": 1440,
+      "samples": 12,
+      "min": 6.205755425495162,
+      "failures": []
+    },
+    {
+      "name": "services-long",
+      "width": 1440,
+      "samples": 45,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "services-empty",
+      "width": 1440,
+      "samples": 9,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "services-error",
+      "width": 1440,
+      "samples": 10,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "hours-validation",
+      "width": 1440,
+      "samples": 29,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "hours-passive",
+      "width": 1440,
+      "samples": 27,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "name": "hours-empty",
+      "width": 1440,
+      "samples": 34,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-long",
+      "width": 1920,
+      "samples": 66,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-empty",
+      "width": 1920,
+      "samples": 5,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "list-loading",
+      "width": 1920,
+      "samples": 4,
+      "min": 6.69393087471428,
+      "failures": []
+    },
+    {
+      "name": "list-error",
+      "width": 1920,
+      "samples": 6,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "profile-long",
+      "width": 1920,
+      "samples": 12,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "profile-confirmation",
+      "width": 1920,
+      "samples": 9,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "create-validation",
+      "width": 1920,
+      "samples": 11,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-api-error",
+      "width": 1920,
+      "samples": 12,
+      "min": 6.205755425495162,
+      "failures": []
+    },
+    {
+      "name": "services-long",
+      "width": 1920,
+      "samples": 45,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "services-empty",
+      "width": 1920,
+      "samples": 9,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "services-error",
+      "width": 1920,
+      "samples": 10,
+      "min": 5.74817269694931,
+      "failures": []
+    },
+    {
+      "name": "hours-validation",
+      "width": 1920,
+      "samples": 29,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "hours-passive",
+      "width": 1920,
+      "samples": 27,
+      "min": 6.111229623367317,
+      "failures": []
+    },
+    {
+      "name": "hours-empty",
+      "width": 1920,
+      "samples": 34,
+      "min": 4.986927026370446,
+      "failures": []
+    }
+  ],
+  "safari": "not tested",
+  "realIOS": "not tested",
+  "nvda": "not tested",
+  "fullWCAGClaim": false
+}

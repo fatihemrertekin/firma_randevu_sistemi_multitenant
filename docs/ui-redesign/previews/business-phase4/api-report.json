@@ -1,0 +1,58 @@
+{
+  "pass": true,
+  "origin": "http://127.0.0.1:5193",
+  "backend": "localhost8100 only",
+  "productionAccess": false,
+  "mainDataWrites": 0,
+  "results": [
+    {
+      "name": "Profile real save, normalization, summary and GET consistency",
+      "pass": true
+    },
+    {
+      "name": "Invalid profile: server400, field error/focus, saved data unchanged",
+      "pass": true
+    },
+    {
+      "name": "Profile409 draft locked, explicit discard and focus-safe keep",
+      "pass": true
+    },
+    {
+      "name": "Closed→open requires explicit times; invalid order and real hours save/GET",
+      "pass": true
+    },
+    {
+      "name": "Backend rejects unsupported overnight interval",
+      "pass": true
+    },
+    {
+      "name": "Hours cannot exclude existing synthetic appointments",
+      "pass": true
+    },
+    {
+      "name": "Open→closed removes time inputs and persists null times",
+      "pass": true
+    },
+    {
+      "name": "Policy client validation/focus and real save/reload",
+      "pass": true
+    },
+    {
+      "name": "Backend numeric/cross-field limits unchanged",
+      "pass": true
+    },
+    {
+      "name": "Real approval change and unchanged availability slots for non-time setting",
+      "pass": true
+    },
+    {
+      "name": "Anonymous GET/POST401 on all3 endpoints",
+      "pass": true
+    },
+    {
+      "name": "Staff GET/POST403 and no owner editor rendered",
+      "pass": true
+    }
+  ],
+  "authPersisted": false
+}

@@ -1,0 +1,132 @@
+{
+  "pass": true,
+  "mode": "Controlled browser responses; no real API mutations",
+  "frames": [
+    {
+      "name": "create-validation",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "create-api-error",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "hours-validation",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "create-validation",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "create-api-error",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "hours-validation",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "create-validation",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "create-api-error",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "hours-validation",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "create-validation",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "create-api-error",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "hours-validation",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "create-validation",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "create-api-error",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "hours-validation",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "create-validation",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "create-api-error",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "name": "hours-validation",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    }
+  ]
+}

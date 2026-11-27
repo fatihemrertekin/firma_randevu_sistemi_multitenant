@@ -1,0 +1,106 @@
+{
+  "date": "2026-11-08T15:18:32.717703+00:00",
+  "branch": "codex/v2-business-settings-redesign",
+  "baseCommit": "6a61e618516c97d888a7cdc270893bb356b8d630",
+  "visualApproval": "General composition approved by user; neutral selected-state final refinement",
+  "mainUpdated": false,
+  "productionAccess": false,
+  "newMigrationFiles": false,
+  "backendApiDeployDiff": [],
+  "workingUiSourceSha256": {
+    "src/Web/src/components/WeeklyHoursEditor.module.css": "93f0a75c25ce585c9a98f6e8c2687a8df57cb9380c0a233f7e51d1209490982e",
+    "src/Web/src/components/WeeklyHoursEditor.tsx": "3a8b0580895e568fe1786b3b9d23785671ec18f53387fb999bfb0186d7e6fdde",
+    "src/Web/src/features/booking-policy/BookingPolicy.module.css": "deleted",
+    "src/Web/src/features/booking-policy/BookingPolicy.tsx": "623a9539a13bd6787202000ac33262c61bbfc782381ece9d0c3f5dde78cbbd77",
+    "src/Web/src/features/business/BusinessHours.tsx": "b106703157d0a17df27fde8cc983571bcf0075a75d2179cbd581cd25685dcbde",
+    "src/Web/src/features/business/BusinessProfile.module.css": "deleted",
+    "src/Web/src/features/business/BusinessProfile.test.tsx": "9663355ed34be681857e1e131b87e018cc5448081392716c21a2d8e19864c211",
+    "src/Web/src/features/business/BusinessProfile.tsx": "0ed8298e439876b31ae709f0319712da3770597b0b25fc9c1e50e3031bd3ab1c",
+    "src/Web/src/features/business/BusinessSettings.module.css": "db4d489ffcc5703b6056e815b2cea2917ffc79d8868f4490cc0797d4a3995d71",
+    "src/Web/src/styles/tokens.css": "8755227ff34186ba90c00b8601b51214a6ac1f9bf6188f316e3826366e251788"
+  },
+  "tests": {
+    "webPassed": 149,
+    "webFiles": 7,
+    "serverPassed": 47,
+    "serverClasses": 5,
+    "realApiGroups": 12,
+    "normalGeometryFrames": 18,
+    "controlledEdgeFrames": 54,
+    "accessibilityFrames": 18,
+    "fixtureOriginGuards": 3,
+    "typecheck": "pass",
+    "lint": "pass",
+    "build": "pass",
+    "remoteCI": "Use exact-head PR checks and local final delivery record; not inferred from local tests",
+    "documentation": "passed tracked Markdown validator and130 links in changed Markdown",
+    "testPlanInventory": "pass:146 product paths including deletions",
+    "hoursFinalResponsiveRecheck": "pass:6 normal and6 unconfigured widths, including aligned768/1024 rows",
+    "validationConfirmationWidths": [
+      360,
+      390,
+      768,
+      1024,
+      1440,
+      1920
+    ],
+    "successNoticeWidths": [
+      360,
+      390,
+      768,
+      1024,
+      1440,
+      1920
+    ],
+    "sharedFoundation": "6 widths,60 contrast states; geometry/keyboard/modal/drawer passed",
+    "localInstanceCookieRejections": 3,
+    "manualInstanceIsolation": "3 GET401 results with synthetic test cookie in separately verified local main"
+  },
+  "environment": {
+    "dockerContext": "desktop-linux",
+    "dockerEndpoint": "npipe:////./pipe/dockerDesktopLinuxEngine",
+    "testProject": "firma-randevu-business-v2-test",
+    "testFrontend": "http://127.0.0.1:5193",
+    "testBackend": "http://127.0.0.1:8100",
+    "main8080Ready": 200,
+    "test8100Ready": 200,
+    "existingContainersImagesMountsEnvPreserved": true,
+    "existingConfigKeysEncryptedBackupsPreserved": true,
+    "mainSchemaHistoryPreserved": true,
+    "mainTablesCompared": 56,
+    "mainTablesHashEqual": 53,
+    "strictDataEquality": false,
+    "mainChangedTables": [
+      "AppointmentAudits",
+      "AppointmentTimeBlocks",
+      "Appointments"
+    ],
+    "mainObservedAudit": {
+      "kind": "Created",
+      "count": 1,
+      "actorPresent": true,
+      "occurredAtUtc": "2026-11-08T14:42:35.501952Z",
+      "attribution": "Unresolved: existing code/config supports isolated5193→8100 testing, but complete historical HTTP access logs are absent. Cannot conclusively exclude Phase4 attribution. See main-difference-evidence.json."
+    },
+    "newSchemaAppliedOnlyToNewSyntheticDb": true,
+    "restorePerformed": false,
+    "mainDbReset": false,
+    "authPersisted": false,
+    "finalAcceptanceBaselineEqual": true,
+    "finalAcceptanceMainTablesHashEqual": 56,
+    "originalBaselineDifferenceIsHistorical": true
+  },
+  "knownLimits": [
+    "Safari and real iOS untested",
+    "NVDA/manual screen reader untested",
+    "PostCSS from warning",
+    "557.12kB JS chunk warning",
+    "Static target omits some preserved shell/details/state behavior"
+  ],
+  "stateMachineSourceEqualToMain": {
+    "profile": true,
+    "hours": true,
+    "policy": true
+  },
+  "publicationEvidence": "Exact PR head and CI in GitHub; final local .local/business-v2-final/pr-delivery.json. No merge/main update authorized."
+}

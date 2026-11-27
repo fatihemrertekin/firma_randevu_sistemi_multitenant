@@ -1,0 +1,1120 @@
+{
+  "scope": "Current React UI with browser-mocked synthetic API vs independent HTML prototype. Not real backend/auth acceptance.",
+  "viewportWidths": [
+    1440,
+    390
+  ],
+  "engine": "156.0.8078.80",
+  "captures": [
+    {
+      "key": "shell",
+      "title": "Hizmetler",
+      "width": 1440,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/shell-1440.png",
+      "overflow": 0
+    },
+    {
+      "key": "shell",
+      "title": "Hizmetler",
+      "width": 1440,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/shell-1440.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "cards": [
+        {
+          "width": 1121,
+          "height": 573
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "shell",
+      "title": "Hizmetler",
+      "width": 390,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/shell-390.png",
+      "overflow": 0
+    },
+    {
+      "key": "shell",
+      "title": "Hizmetler",
+      "width": 390,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/shell-390.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "cards": [
+        {
+          "width": 343,
+          "height": 784
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "services",
+      "title": "Hizmetler",
+      "width": 1440,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/services-1440.png",
+      "overflow": 0
+    },
+    {
+      "key": "services",
+      "title": "Hizmetler",
+      "width": 1440,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/services-1440.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 40
+        }
+      ],
+      "cards": [
+        {
+          "width": 1121,
+          "height": 573
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "services",
+      "title": "Hizmetler",
+      "width": 390,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/services-390.png",
+      "overflow": 0
+    },
+    {
+      "key": "services",
+      "title": "Hizmetler",
+      "width": 390,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/services-390.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "page-size",
+          "height": 44
+        }
+      ],
+      "cards": [
+        {
+          "width": 343,
+          "height": 784
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "service-new",
+      "title": "Yeni hizmet",
+      "width": 1440,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/service-new-1440.png",
+      "overflow": 0
+    },
+    {
+      "key": "service-new",
+      "title": "Yeni hizmet",
+      "width": 1440,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/service-new-1440.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "cards": [
+        {
+          "width": 793,
+          "height": 354
+        },
+        {
+          "width": 304,
+          "height": 243.96875
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "service-new",
+      "title": "Yeni hizmet",
+      "width": 390,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/service-new-390.png",
+      "overflow": 0
+    },
+    {
+      "key": "service-new",
+      "title": "Yeni hizmet",
+      "width": 390,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/service-new-390.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "cards": [
+        {
+          "width": 343,
+          "height": 457
+        },
+        {
+          "width": 343,
+          "height": 210.375
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "service-edit",
+      "title": "Saç kesimi",
+      "width": 1440,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/service-edit-1440.png",
+      "overflow": 0
+    },
+    {
+      "key": "service-edit",
+      "title": "Hizmeti düzenle",
+      "width": 1440,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/service-edit-1440.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 40
+        },
+        {
+          "id": "service-duration",
+          "height": 40
+        },
+        {
+          "id": "service-price",
+          "height": 40
+        }
+      ],
+      "cards": [
+        {
+          "width": 793,
+          "height": 354
+        },
+        {
+          "width": 304,
+          "height": 424.359375
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "service-edit",
+      "title": "Saç kesimi",
+      "width": 390,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/service-edit-390.png",
+      "overflow": 0
+    },
+    {
+      "key": "service-edit",
+      "title": "Hizmeti düzenle",
+      "width": 390,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/service-edit-390.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "service-name",
+          "height": 44
+        },
+        {
+          "id": "service-duration",
+          "height": 44
+        },
+        {
+          "id": "service-price",
+          "height": 44
+        }
+      ],
+      "cards": [
+        {
+          "width": 343,
+          "height": 457
+        },
+        {
+          "width": 343,
+          "height": 409.96875
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "day",
+      "title": "Randevular",
+      "width": 1440,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/day-1440.png",
+      "overflow": 0
+    },
+    {
+      "key": "day",
+      "title": "Randevular",
+      "width": 1440,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/day-1440.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "cards": [
+        {
+          "width": 548.5,
+          "height": 464.171875
+        },
+        {
+          "width": 548.5,
+          "height": 464.171875
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "day",
+      "title": "Randevular",
+      "width": 390,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/day-390.png",
+      "overflow": 0
+    },
+    {
+      "key": "day",
+      "title": "Randevular",
+      "width": 390,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/day-390.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "cards": [
+        {
+          "width": 343,
+          "height": 500.171875
+        },
+        {
+          "width": 343,
+          "height": 500.171875
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "week",
+      "title": "Randevular",
+      "width": 1440,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/week-1440.png",
+      "overflow": 0
+    },
+    {
+      "key": "week",
+      "title": "Randevular",
+      "width": 1440,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/week-1440.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 40
+        },
+        {
+          "id": "worker-filter",
+          "height": 40
+        }
+      ],
+      "cards": [
+        {
+          "width": 1121,
+          "height": 813.34375
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "week",
+      "title": "Randevular",
+      "width": 390,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/week-390.png",
+      "overflow": 0
+    },
+    {
+      "key": "week",
+      "title": "Randevular",
+      "width": 390,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/week-390.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "agenda-date",
+          "height": 44
+        },
+        {
+          "id": "worker-filter",
+          "height": 44
+        }
+      ],
+      "cards": [
+        {
+          "width": 343,
+          "height": 885.34375
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "appointment-new",
+      "title": "Yeni randevu",
+      "width": 1440,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/appointment-new-1440.png",
+      "overflow": 0
+    },
+    {
+      "key": "appointment-new",
+      "title": "Yeni randevu",
+      "width": 1440,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/appointment-new-1440.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 40
+        },
+        {
+          "id": "appointment-worker",
+          "height": 40
+        },
+        {
+          "id": "appointment-date",
+          "height": 40
+        },
+        {
+          "id": "customer-name",
+          "height": 40
+        },
+        {
+          "id": "customer-phone",
+          "height": 40
+        }
+      ],
+      "cards": [
+        {
+          "width": 793,
+          "height": 665
+        },
+        {
+          "width": 304,
+          "height": 452.78125
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "appointment-new",
+      "title": "Yeni randevu",
+      "width": 390,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/appointment-new-390.png",
+      "overflow": 0
+    },
+    {
+      "key": "appointment-new",
+      "title": "Yeni randevu",
+      "width": 390,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/appointment-new-390.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "appointment-service",
+          "height": 44
+        },
+        {
+          "id": "appointment-worker",
+          "height": 44
+        },
+        {
+          "id": "appointment-date",
+          "height": 44
+        },
+        {
+          "id": "customer-name",
+          "height": 44
+        },
+        {
+          "id": "customer-phone",
+          "height": 44
+        }
+      ],
+      "cards": [
+        {
+          "width": 343,
+          "height": 911
+        },
+        {
+          "width": 343,
+          "height": 444.78125
+        }
+      ],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "login",
+      "title": "İşletme girişi",
+      "width": 1440,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/login-1440.png",
+      "overflow": 0
+    },
+    {
+      "key": "login",
+      "title": "İşletme girişi",
+      "width": 1440,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/login-1440.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 40
+        },
+        {
+          "id": "login-password",
+          "height": 40
+        }
+      ],
+      "cards": [],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "login",
+      "title": "İşletme girişi",
+      "width": 390,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/login-390.png",
+      "overflow": 0
+    },
+    {
+      "key": "login",
+      "title": "İşletme girişi",
+      "width": 390,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/login-390.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "login-email",
+          "height": 44
+        },
+        {
+          "id": "login-password",
+          "height": 44
+        }
+      ],
+      "cards": [],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "mfa",
+      "title": "İkinci adımı tamamlayın",
+      "width": 1440,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/mfa-1440.png",
+      "overflow": 0
+    },
+    {
+      "key": "mfa",
+      "title": "İki aşamalı giriş",
+      "width": 1440,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/mfa-1440.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 40
+        }
+      ],
+      "cards": [],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "mfa",
+      "title": "İkinci adımı tamamlayın",
+      "width": 390,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/mfa-390.png",
+      "overflow": 0
+    },
+    {
+      "key": "mfa",
+      "title": "İki aşamalı giriş",
+      "width": 390,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/mfa-390.png",
+      "overflow": 0,
+      "controls": [
+        {
+          "id": "mfa-code",
+          "height": 44
+        }
+      ],
+      "cards": [],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "booking",
+      "title": "Randevu alın",
+      "width": 1440,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/booking-1440.png",
+      "overflow": 0
+    },
+    {
+      "key": "booking",
+      "title": "Size uygun bir zaman ayıralım.",
+      "width": 1440,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/booking-1440.png",
+      "overflow": 0,
+      "controls": [],
+      "cards": [],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    },
+    {
+      "key": "booking",
+      "title": "Randevu alın",
+      "width": 390,
+      "side": "before",
+      "source": "Current application React UI, synthetic API intercepted in browser",
+      "file": "before/booking-390.png",
+      "overflow": 0
+    },
+    {
+      "key": "booking",
+      "title": "Size uygun bir zaman ayıralım.",
+      "width": 390,
+      "side": "after",
+      "source": "HTML/CSS prototype; evaluation toolbar excluded from product capture",
+      "file": "after/booking-390.png",
+      "overflow": 0,
+      "controls": [],
+      "cards": [],
+      "nav": "rgb(53, 10, 16)",
+      "content": "rgb(245, 245, 247)"
+    }
+  ],
+  "intercepted": [
+    {
+      "screen": "shell",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "shell",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "shell",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/services/"
+    },
+    {
+      "screen": "shell",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "shell",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "shell",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/services/"
+    },
+    {
+      "screen": "services",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "services",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "services",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/services/"
+    },
+    {
+      "screen": "services",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "services",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "services",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/services/"
+    },
+    {
+      "screen": "service-new",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "service-new",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "service-new",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "service-new",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "service-edit",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "service-edit",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "service-edit",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/services/00000000-0000-0000-0000-000000000010"
+    },
+    {
+      "screen": "service-edit",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "service-edit",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "service-edit",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/services/00000000-0000-0000-0000-000000000010"
+    },
+    {
+      "screen": "day",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "day",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "day",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/subscription/access"
+    },
+    {
+      "screen": "day",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/staff-members/"
+    },
+    {
+      "screen": "day",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/appointments/"
+    },
+    {
+      "screen": "day",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "day",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "day",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/subscription/access"
+    },
+    {
+      "screen": "day",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/staff-members/"
+    },
+    {
+      "screen": "day",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/appointments/"
+    },
+    {
+      "screen": "week",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "week",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "week",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/subscription/access"
+    },
+    {
+      "screen": "week",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/staff-members/"
+    },
+    {
+      "screen": "week",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/appointments/week"
+    },
+    {
+      "screen": "week",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "week",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "week",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/subscription/access"
+    },
+    {
+      "screen": "week",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/staff-members/"
+    },
+    {
+      "screen": "week",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/appointments/week"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/subscription/access"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/services/"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/staff-members/"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/appointments/availability"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/business-profile/"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/subscription/access"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/services/"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/staff-members/"
+    },
+    {
+      "screen": "appointment-new",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/appointments/availability"
+    },
+    {
+      "screen": "login",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "login",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "mfa",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "mfa",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/auth/csrf"
+    },
+    {
+      "screen": "mfa",
+      "width": 1440,
+      "method": "POST",
+      "path": "/api/auth/login"
+    },
+    {
+      "screen": "mfa",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "screen": "mfa",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/auth/csrf"
+    },
+    {
+      "screen": "mfa",
+      "width": 390,
+      "method": "POST",
+      "path": "/api/auth/login"
+    },
+    {
+      "screen": "booking",
+      "width": 1440,
+      "method": "GET",
+      "path": "/api/public-booking/catalog"
+    },
+    {
+      "screen": "booking",
+      "width": 390,
+      "method": "GET",
+      "path": "/api/public-booking/catalog"
+    }
+  ],
+  "unknown": [],
+  "errors": [],
+  "failures": [],
+  "passed": true
+}

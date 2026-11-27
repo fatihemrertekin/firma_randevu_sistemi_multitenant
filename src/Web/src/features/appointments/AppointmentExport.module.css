@@ -1,0 +1,8 @@
+.panel { width: min(calc(100% - var(--space-7)),var(--appointment-dialog-width)); max-height: calc(100dvh - var(--space-7)); overflow: auto; padding: var(--space-6); background: var(--ui-surface); color: var(--ui-text-primary); border: var(--button-rule) solid var(--ui-border); border-radius: var(--radius-card); container: excel-export / inline-size; }
+.panel form { display: block; margin: 0; }
+.fields,.actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-3); }
+.fields>div { min-width: 0; }
+.panel label { display: block; margin-bottom: var(--space-2); font-size: var(--label-font-size); }
+.panel p { margin-block: var(--space-3); font-size: var(--helper-font-size); }
+.panel fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+@container excel-export (max-width:24rem) { .fields,.actions { grid-template-columns: minmax(0,1fr); } }

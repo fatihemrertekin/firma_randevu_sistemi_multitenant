@@ -1,0 +1,375 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "screen": "profile",
+      "width": 360,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "disabled": [],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "hours",
+      "width": 360,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "disabled": [
+        {
+          "name": "Haftayı kaydet",
+          "ariaBusy": null,
+          "text": "rgb(99, 88, 93)"
+        }
+      ],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "policy",
+      "width": 360,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "selected": {
+        "bg": "rgb(238, 236, 239)",
+        "expectedBg": "rgb(238, 236, 239)",
+        "border": "rgb(122, 12, 21)",
+        "expectedBorder": "rgb(122, 12, 21)",
+        "borderWidth": "1px",
+        "radio": "rgb(215, 38, 49)",
+        "errorBg": "rgb(252, 236, 239)",
+        "warningBg": "rgb(255, 243, 226)"
+      },
+      "disabled": [
+        {
+          "name": "Ayarları kaydet",
+          "ariaBusy": null,
+          "text": "rgb(99, 88, 93)"
+        }
+      ],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "profile",
+      "width": 390,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "disabled": [],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "hours",
+      "width": 390,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "disabled": [
+        {
+          "name": "Haftayı kaydet",
+          "ariaBusy": null,
+          "text": "rgb(99, 88, 93)"
+        }
+      ],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "policy",
+      "width": 390,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "selected": {
+        "bg": "rgb(238, 236, 239)",
+        "expectedBg": "rgb(238, 236, 239)",
+        "border": "rgb(122, 12, 21)",
+        "expectedBorder": "rgb(122, 12, 21)",
+        "borderWidth": "1px",
+        "radio": "rgb(215, 38, 49)",
+        "errorBg": "rgb(252, 236, 239)",
+        "warningBg": "rgb(255, 243, 226)"
+      },
+      "disabled": [
+        {
+          "name": "Ayarları kaydet",
+          "ariaBusy": null,
+          "text": "rgb(99, 88, 93)"
+        }
+      ],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "profile",
+      "width": 768,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "disabled": [],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "hours",
+      "width": 768,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "disabled": [
+        {
+          "name": "Haftayı kaydet",
+          "ariaBusy": null,
+          "text": "rgb(99, 88, 93)"
+        }
+      ],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "policy",
+      "width": 768,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "selected": {
+        "bg": "rgb(238, 236, 239)",
+        "expectedBg": "rgb(238, 236, 239)",
+        "border": "rgb(122, 12, 21)",
+        "expectedBorder": "rgb(122, 12, 21)",
+        "borderWidth": "1px",
+        "radio": "rgb(215, 38, 49)",
+        "errorBg": "rgb(252, 236, 239)",
+        "warningBg": "rgb(255, 243, 226)"
+      },
+      "disabled": [
+        {
+          "name": "Ayarları kaydet",
+          "ariaBusy": null,
+          "text": "rgb(99, 88, 93)"
+        }
+      ],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "profile",
+      "width": 1024,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "disabled": [],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "hours",
+      "width": 1024,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "disabled": [
+        {
+          "name": "Haftayı kaydet",
+          "ariaBusy": null,
+          "text": "rgb(99, 88, 93)"
+        }
+      ],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "policy",
+      "width": 1024,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "selected": {
+        "bg": "rgb(238, 236, 239)",
+        "expectedBg": "rgb(238, 236, 239)",
+        "border": "rgb(122, 12, 21)",
+        "expectedBorder": "rgb(122, 12, 21)",
+        "borderWidth": "1px",
+        "radio": "rgb(215, 38, 49)",
+        "errorBg": "rgb(252, 236, 239)",
+        "warningBg": "rgb(255, 243, 226)"
+      },
+      "disabled": [
+        {
+          "name": "Ayarları kaydet",
+          "ariaBusy": null,
+          "text": "rgb(99, 88, 93)"
+        }
+      ],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "profile",
+      "width": 1440,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "disabled": [],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "hours",
+      "width": 1440,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "disabled": [
+        {
+          "name": "Haftayı kaydet",
+          "ariaBusy": null,
+          "text": "rgb(99, 88, 93)"
+        }
+      ],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "policy",
+      "width": 1440,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "selected": {
+        "bg": "rgb(238, 236, 239)",
+        "expectedBg": "rgb(238, 236, 239)",
+        "border": "rgb(122, 12, 21)",
+        "expectedBorder": "rgb(122, 12, 21)",
+        "borderWidth": "1px",
+        "radio": "rgb(215, 38, 49)",
+        "errorBg": "rgb(252, 236, 239)",
+        "warningBg": "rgb(255, 243, 226)"
+      },
+      "disabled": [
+        {
+          "name": "Ayarları kaydet",
+          "ariaBusy": null,
+          "text": "rgb(99, 88, 93)"
+        }
+      ],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "profile",
+      "width": 1920,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "disabled": [],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "hours",
+      "width": 1920,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "disabled": [
+        {
+          "name": "Haftayı kaydet",
+          "ariaBusy": null,
+          "text": "rgb(99, 88, 93)"
+        }
+      ],
+      "text": "rgb(31, 31, 35)"
+    },
+    {
+      "screen": "policy",
+      "width": 1920,
+      "focus": {
+        "visible": true,
+        "width": "3px",
+        "style": "solid"
+      },
+      "contrastFailures": [],
+      "unnamedControls": [],
+      "selected": {
+        "bg": "rgb(238, 236, 239)",
+        "expectedBg": "rgb(238, 236, 239)",
+        "border": "rgb(122, 12, 21)",
+        "expectedBorder": "rgb(122, 12, 21)",
+        "borderWidth": "1px",
+        "radio": "rgb(215, 38, 49)",
+        "errorBg": "rgb(252, 236, 239)",
+        "warningBg": "rgb(255, 243, 226)"
+      },
+      "disabled": [
+        {
+          "name": "Ayarları kaydet",
+          "ariaBusy": null,
+          "text": "rgb(99, 88, 93)"
+        }
+      ],
+      "text": "rgb(31, 31, 35)"
+    }
+  ],
+  "safari": "not tested",
+  "realIOS": "not tested",
+  "nvda": "not tested",
+  "automatedScanProvesFullWCAG": false
+}

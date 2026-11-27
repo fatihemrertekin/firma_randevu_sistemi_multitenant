@@ -1,0 +1,10 @@
+{
+  "pass": true,
+  "realLocalAPI": true,
+  "productionAccess": false,
+  "checks": [
+    "Staff08–20 saved; real owner/public availability intersects business09–19",
+    "Closed staff day empties owner/public availability",
+    "Restore same staff schedule restores exact slots; backend rules unchanged"
+  ]
+}

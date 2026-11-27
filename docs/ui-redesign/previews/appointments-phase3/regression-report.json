@@ -1,0 +1,33 @@
+{
+  "timestamp": "2026-11-07T20:47:14.516Z",
+  "origin": "http://127.0.0.1:5192",
+  "checks": [
+    "Real list shows synthetic customers",
+    "Worker filter preserved in URL",
+    "Worker filter uses server result",
+    "Filter survives reload",
+    "Weekly view URL",
+    "Seven real day-count selectors",
+    "Secondary summary collapsed on mobile",
+    "Summary contains actual selection",
+    "Selected time remains readable",
+    "Client validation preserves draft",
+    "Real backend phone validation400",
+    "Server validation preserves customer",
+    "Real UI create201",
+    "Saved list contains created customer",
+    "Real UI move200",
+    "Native destructive confirmation opens",
+    "Modal initial focus inside",
+    "Escape cancels without mutation",
+    "Modal restores opener focus",
+    "Real UI cancel200",
+    "Cancelled semantic badge",
+    "Cancelled record immutable in UI",
+    "Real unauthenticated401",
+    "Synthetic Staff login",
+    "Real Staff403 list",
+    "Real Staff403 write",
+    "Real CSRF rejection400"
+  ]
+}

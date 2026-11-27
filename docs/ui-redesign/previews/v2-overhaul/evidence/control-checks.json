@@ -1,0 +1,654 @@
+{
+  "passed": true,
+  "scope": "Final native-control cascade correction; no application/API acceptance",
+  "checks": [
+    {
+      "width": 360,
+      "screen": "services",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "services",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "service-edit",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "service-edit",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "service-new",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "service-new",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "day",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "day",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "week",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "week",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "appointment-new",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "appointment-new",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "login",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "login",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "mfa",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "mfa",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "booking",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 360,
+      "screen": "booking",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "services",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "services",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "service-edit",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "service-edit",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "service-new",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "service-new",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "day",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "day",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "week",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "week",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "appointment-new",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "appointment-new",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "login",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "login",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "mfa",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "mfa",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "booking",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "screen": "booking",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "services",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "services",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "service-edit",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "service-edit",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "service-new",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "service-new",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "day",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "day",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "week",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "week",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "appointment-new",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "appointment-new",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "login",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "login",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "mfa",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "mfa",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "booking",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 768,
+      "screen": "booking",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "services",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "services",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "service-edit",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "service-edit",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "service-new",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "service-new",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "day",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "day",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "week",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "week",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "appointment-new",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "appointment-new",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "login",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "login",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "mfa",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "mfa",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "booking",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "screen": "booking",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "services",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "services",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "service-edit",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "service-edit",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "service-new",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "service-new",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "day",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "day",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "week",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "week",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "appointment-new",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "appointment-new",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "login",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "login",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "mfa",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "mfa",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "booking",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "screen": "booking",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "services",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "services",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "service-edit",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "service-edit",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "service-new",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "service-new",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "day",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "day",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "week",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "week",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "appointment-new",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "appointment-new",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "login",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "login",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "mfa",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "mfa",
+      "state": "error",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "booking",
+      "state": "normal",
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "screen": "booking",
+      "state": "error",
+      "pass": true
+    }
+  ]
+}

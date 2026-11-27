@@ -1,0 +1,62 @@
+{
+  "impeccable": {
+    "skillVersion": "4.5.0",
+    "cliVersion": "4.0.0",
+    "tested": [
+      "--version",
+      "--help",
+      "detect --help",
+      "help",
+      "detect --json [actual source targets]",
+      "detect --json [prototype index.html]"
+    ],
+    "catalogCount": 25,
+    "catalogStatus": "First sandboxed fetch failed; read-only retry outside network sandbox succeeded.",
+    "conceptSeed": "Recognized, stopped with NO_PRODUCT_MD; actual authority docs/PRODUCT.md was read directly. No root PRODUCT.md created.",
+    "formalCritique": "Not run as an independent two-agent critique; repository disallows unrequested agents. Single-context inspection is marked degraded.",
+    "context": "Not repeated: skill context had already been attempted in this conversation."
+  },
+  "ponytail": {
+    "packageVersion": "5.3.3",
+    "kind": "Instruction/skill package, no standalone design CLI or bin entry in inspected package.json",
+    "applied": [
+      "scope/caller review",
+      "smallest component architecture",
+      "duplicate CSS and semantic token review",
+      "reuse existing components; no new dependency"
+    ],
+    "notClaimed": [
+      "automatic architecture score",
+      "render engine",
+      "performance benchmark"
+    ]
+  },
+  "browser": {
+    "tool": "Installed Playwright with Chrome",
+    "version": "156.0.8078.80",
+    "newDependencies": false
+  },
+  "counts": {
+    "matrix": 396,
+    "contrastSamples": 10527,
+    "extraChecks": 16,
+    "controlChecks": 108,
+    "evidencePng": 43,
+    "beforePng": 10
+  },
+  "finalAcceptance": {
+    "report": "../../20-final-visual-acceptance.md",
+    "gallery": "final-acceptance/index.html",
+    "captures": 40,
+    "comparisonEntries": 10,
+    "widths": [
+      1440,
+      390
+    ],
+    "matrix": 396,
+    "contrastSamples": 10707,
+    "controls": 108,
+    "extra": 16,
+    "formalCritique": "degraded single-context; no unrequested agents"
+  }
+}

@@ -1,0 +1,326 @@
+{
+  "subscription": {
+    "asOf": "2026-11-09",
+    "timeZone": "Europe/Istanbul",
+    "currency": "TRY",
+    "recorded": true,
+    "restrictionsApplied": false,
+    "currentPeriod": {
+      "id": "20021942-5c7b-4b85-8c5c-229fc049b33f",
+      "startsOn": "2026-11-01",
+      "endsOn": "2026-12-01",
+      "dueOn": "2026-11-15",
+      "amountTry": "3500.00",
+      "paidTry": "2000.00",
+      "outstandingTry": "1500.00",
+      "paymentState": "Partial",
+      "overdue": false
+    },
+    "periods": [
+      {
+        "id": "20021942-5c7b-4b85-8c5c-229fc049b33f",
+        "startsOn": "2026-11-01",
+        "endsOn": "2026-12-01",
+        "dueOn": "2026-11-15",
+        "amountTry": "3500.00",
+        "paidTry": "2000.00",
+        "outstandingTry": "1500.00",
+        "paymentState": "Partial",
+        "overdue": false
+      },
+      {
+        "id": "4bdd7561-0aa6-45cf-bd51-cb80e56b875f",
+        "startsOn": "2026-10-01",
+        "endsOn": "2026-11-01",
+        "dueOn": "2026-10-15",
+        "amountTry": "3500.00",
+        "paidTry": "3500.00",
+        "outstandingTry": "0.00",
+        "paymentState": "Paid",
+        "overdue": false
+      },
+      {
+        "id": "cd647cdf-7659-49f9-a1ff-976c353987d6",
+        "startsOn": "2026-09-01",
+        "endsOn": "2026-10-01",
+        "dueOn": "2026-09-15",
+        "amountTry": "3500.00",
+        "paidTry": "3500.00",
+        "outstandingTry": "0.00",
+        "paymentState": "Paid",
+        "overdue": false
+      },
+      {
+        "id": "10b289e0-d248-4d38-ac4b-b751365b9813",
+        "startsOn": "2026-08-01",
+        "endsOn": "2026-09-01",
+        "dueOn": "2026-08-15",
+        "amountTry": "3500.00",
+        "paidTry": "3500.00",
+        "outstandingTry": "0.00",
+        "paymentState": "Paid",
+        "overdue": false
+      },
+      {
+        "id": "bf2d6cda-9878-4f1e-9fdd-a678b00b47f0",
+        "startsOn": "2026-07-01",
+        "endsOn": "2026-08-01",
+        "dueOn": "2026-07-15",
+        "amountTry": "3500.00",
+        "paidTry": "3500.00",
+        "outstandingTry": "0.00",
+        "paymentState": "Paid",
+        "overdue": false
+      },
+      {
+        "id": "34915edd-3a13-4c52-ace5-b6a196c31c84",
+        "startsOn": "2026-06-01",
+        "endsOn": "2026-07-01",
+        "dueOn": "2026-06-15",
+        "amountTry": "3500.00",
+        "paidTry": "3500.00",
+        "outstandingTry": "0.00",
+        "paymentState": "Paid",
+        "overdue": false
+      },
+      {
+        "id": "4b697fa2-fe60-439e-ab37-145ab1739753",
+        "startsOn": "2026-05-01",
+        "endsOn": "2026-06-01",
+        "dueOn": "2026-05-15",
+        "amountTry": "3500.00",
+        "paidTry": "3500.00",
+        "outstandingTry": "0.00",
+        "paymentState": "Paid",
+        "overdue": false
+      },
+      {
+        "id": "147bdded-0198-4bf7-8ef1-2f8446c6d324",
+        "startsOn": "2026-04-01",
+        "endsOn": "2026-05-01",
+        "dueOn": "2026-04-15",
+        "amountTry": "3500.00",
+        "paidTry": "3500.00",
+        "outstandingTry": "0.00",
+        "paymentState": "Paid",
+        "overdue": false
+      },
+      {
+        "id": "a0702429-ffde-4b55-b959-2f7c6be447cd",
+        "startsOn": "2026-03-01",
+        "endsOn": "2026-04-01",
+        "dueOn": "2026-03-15",
+        "amountTry": "3500.00",
+        "paidTry": "3500.00",
+        "outstandingTry": "0.00",
+        "paymentState": "Paid",
+        "overdue": false
+      },
+      {
+        "id": "43149af5-ff3b-491f-9ed3-9284ad4726a8",
+        "startsOn": "2026-02-01",
+        "endsOn": "2026-03-01",
+        "dueOn": "2026-02-15",
+        "amountTry": "3500.00",
+        "paidTry": "3500.00",
+        "outstandingTry": "0.00",
+        "paymentState": "Paid",
+        "overdue": false
+      },
+      {
+        "id": "3faa9581-edcf-4269-9638-59cb8789d6ec",
+        "startsOn": "2026-01-01",
+        "endsOn": "2026-02-01",
+        "dueOn": "2026-01-15",
+        "amountTry": "3500.00",
+        "paidTry": "3500.00",
+        "outstandingTry": "0.00",
+        "paymentState": "Paid",
+        "overdue": false
+      },
+      {
+        "id": "464e3a2a-f1a8-4fde-b7d9-b6626a9a92f1",
+        "startsOn": "2025-12-01",
+        "endsOn": "2026-01-01",
+        "dueOn": "2025-12-15",
+        "amountTry": "3500.00",
+        "paidTry": "3500.00",
+        "outstandingTry": "0.00",
+        "paymentState": "Paid",
+        "overdue": false
+      }
+    ],
+    "page": 1,
+    "pageSize": 12,
+    "totalCount": 15,
+    "hasMore": true
+  },
+  "audit": {
+    "items": [
+      {
+        "id": "8:36843150-f9cb-4ec8-8068-7486d3c80c1a",
+        "occurredAt": "2026-11-09T13:20:30.494261+00:00",
+        "module": "Çalışan daveti",
+        "action": "Davet oluşturuldu",
+        "actor": "owner@example.test",
+        "target": "davet.iki@example.test"
+      },
+      {
+        "id": "8:33f9cf5b-3825-4240-ab79-8abff675325c",
+        "occurredAt": "2026-11-09T13:20:30.442801+00:00",
+        "module": "Çalışan daveti",
+        "action": "Davet oluşturuldu",
+        "actor": "owner@example.test",
+        "target": "davet.bir@example.test"
+      },
+      {
+        "id": "5:5a179187-fa8a-4443-9c16-7ea9fcf5b1a8",
+        "occurredAt": "2026-11-09T13:20:30.395098+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 24"
+      },
+      {
+        "id": "5:d8fe2f53-b505-45b6-b879-bc07284cdbfe",
+        "occurredAt": "2026-11-09T13:20:30.368743+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 23"
+      },
+      {
+        "id": "5:3727a2b4-6607-4880-a08f-313f4bd91d57",
+        "occurredAt": "2026-11-09T13:20:30.343268+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 22"
+      },
+      {
+        "id": "5:5ec8fb33-6f9d-48b6-9ec7-c7061e71c243",
+        "occurredAt": "2026-11-09T13:20:30.317889+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 21"
+      },
+      {
+        "id": "5:a2a9482b-c982-4987-a9bc-2208f54cfd67",
+        "occurredAt": "2026-11-09T13:20:30.293129+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 20"
+      },
+      {
+        "id": "5:b1734fea-3b1e-46e3-94b5-0665e89d67a6",
+        "occurredAt": "2026-11-09T13:20:30.268107+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 19"
+      },
+      {
+        "id": "5:b009c939-ad2d-49da-87c4-050d2a413a3a",
+        "occurredAt": "2026-11-09T13:20:30.243906+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 18"
+      },
+      {
+        "id": "5:e5f34d86-2e23-4f1d-9efd-7e11abb4a710",
+        "occurredAt": "2026-11-09T13:20:30.21884+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 17"
+      },
+      {
+        "id": "5:2fb224b5-54c3-4433-974e-ef201df79578",
+        "occurredAt": "2026-11-09T13:20:30.191648+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 16"
+      },
+      {
+        "id": "5:39b288e5-1ea8-4b46-a96c-8348a40f149c",
+        "occurredAt": "2026-11-09T13:20:30.16914+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 15"
+      },
+      {
+        "id": "5:f6ebc1a9-90c5-4eae-a7b1-89bc03e21d32",
+        "occurredAt": "2026-11-09T13:20:30.14596+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 14"
+      },
+      {
+        "id": "5:937949d4-2250-4a73-91b3-c01cf7c0f3e8",
+        "occurredAt": "2026-11-09T13:20:30.123242+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 13"
+      },
+      {
+        "id": "5:6bde1ba3-22eb-453e-a518-2091415ffecd",
+        "occurredAt": "2026-11-09T13:20:30.099119+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 12"
+      },
+      {
+        "id": "5:9f90d7eb-fefe-4fc8-a4c3-f327a2995bac",
+        "occurredAt": "2026-11-09T13:20:30.067132+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 11"
+      },
+      {
+        "id": "5:7c9d5401-1382-4bba-a8c0-f5fe96baa138",
+        "occurredAt": "2026-11-09T13:20:30.040809+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 10"
+      },
+      {
+        "id": "5:dd4527ea-38f8-418d-a777-219c2c8ba28e",
+        "occurredAt": "2026-11-09T13:20:30.016205+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 09"
+      },
+      {
+        "id": "5:c6773190-d5a8-4c27-8f84-f859d17e95d6",
+        "occurredAt": "2026-11-09T13:20:29.991659+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 08"
+      },
+      {
+        "id": "5:b9a14093-08c6-428c-bab4-13fb3bea4d61",
+        "occurredAt": "2026-11-09T13:20:29.967343+00:00",
+        "module": "Hizmetler",
+        "action": "Eklendi",
+        "actor": "owner@example.test",
+        "target": "Bakım hizmeti 07"
+      }
+    ],
+    "category": "all",
+    "timeZone": "Europe/Istanbul",
+    "cursor": "eyJDYXRlZ29yeSI6ImFsbCIsIkFzT2YiOiIyMDI2LTExLTA5VDEzOjIyOjM4Ljc2NDQ3ODQrMDA6MDAiLCJCZWZvcmVBdCI6bnVsbCwiU291cmNlIjpudWxsLCJJZCI6bnVsbH0",
+    "nextCursor": "eyJDYXRlZ29yeSI6ImFsbCIsIkFzT2YiOiIyMDI2LTExLTA5VDEzOjIyOjM4Ljc2NDQ3ODQrMDA6MDAiLCJCZWZvcmVBdCI6IjIwMjYtMTEtMDlUMTM6MjA6MjkuOTY3MzQzKzAwOjAwIiwiU291cmNlIjo1LCJJZCI6ImI5YTE0MDkzLTA4YzYtNDI4Yy1iYWI0LTEzZmIzYmVhNGQ2MSJ9"
+  }
+}

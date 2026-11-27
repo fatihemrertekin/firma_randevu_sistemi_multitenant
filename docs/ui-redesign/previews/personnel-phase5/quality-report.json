@@ -1,0 +1,37 @@
+{
+  "pass": true,
+  "reviewMethod": "Ponytail skill: diff, all callers, state machines, existing tests; manual code review, not an automated Ponytail executable",
+  "impeccableLayoutDetector": [],
+  "impeccableDetector": [],
+  "unchangedLogic": [
+    {
+      "path": "src/Web/src/features/staff/StaffMembers.tsx",
+      "stateRequestValidationPrefixEqual": true,
+      "sha256": "a64bfe43028cb10956eb7e4d9fc0f6699504bc05ba6690fc931de40a7dcf42b6"
+    },
+    {
+      "path": "src/Web/src/features/staff/StaffMemberDetail.tsx",
+      "stateRequestValidationPrefixEqual": true,
+      "sha256": "dc82a7be70a02ca805c272fb0c3795f5c8f60752f67f9fc3ae1aca7a9083a884"
+    },
+    {
+      "path": "src/Web/src/features/staff/StaffMemberEditor.tsx",
+      "stateRequestValidationPrefixEqual": true,
+      "sha256": "7300398fc21144a74e10989f2934fc7deee28e1ca626d5464734c0f64909f688"
+    },
+    {
+      "path": "src/Web/src/features/staff/StaffServicesEditor.tsx",
+      "stateRequestValidationPrefixEqual": true,
+      "sha256": "9f64360fdcef34d18c5fb06f1606ccfb4add097c8e8ea0b13c0e898d240ad6b9"
+    },
+    {
+      "path": "src/Web/src/components/WeeklyHoursEditor.tsx",
+      "stateRequestValidationPrefixEqual": true,
+      "sha256": "8be555a80ac3bd8ba314297f6b4f658967d2a0a5b4bbc547078c987bf3f92e09"
+    }
+  ],
+  "cssVariablesAllDefinedInExistingTokens": true,
+  "backendDeployDiffEmpty": true,
+  "newDependencies": 0,
+  "unresolvedCriticalFindings": []
+}

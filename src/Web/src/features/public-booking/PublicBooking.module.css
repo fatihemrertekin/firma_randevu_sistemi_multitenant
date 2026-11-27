@@ -1,0 +1,217 @@
+.shell {
+  --touch-target: var(--target-min);
+  min-height: 100dvh;
+  background: var(--ui-canvas);
+  color: var(--ui-text-primary);
+  overflow-wrap: anywhere;
+}
+.header { background: var(--nav-bg); color: var(--nav-text); }
+.headerInner, .content, .footer {
+  max-width: var(--booking-width);
+  margin-inline: auto;
+  padding-inline: var(--page-inset);
+}
+.headerInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  min-height: calc(var(--target-min) + var(--space-5));
+  padding-block: var(--space-2);
+}
+.brand { display: inline-flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-size: var(--section-title-size); font-weight: 700; }
+.brand img { width: var(--space-7); height: var(--space-7); object-fit: contain; }
+.business { color: var(--nav-muted); font-size: var(--helper-font-size); }
+.content { padding-block: var(--space-7); }
+.content h1 { margin: 0; }
+.intro { margin-bottom: var(--space-6); }
+.steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: 0;
+  margin: var(--space-5) 0 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-bottom: var(--button-rule) solid var(--ui-border);
+  color: var(--ui-text-secondary);
+  font-size: var(--label-font-size);
+}
+.steps li span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-round);
+  background: var(--ui-surface-subtle);
+}
+.steps li[aria-current] { color: var(--ui-text-link); font-weight: 700; border-color: var(--ui-selection-border); }
+.steps li[aria-current] span { background: var(--brand-burgundy); color: var(--color-surface-on-brand); }
+.steps li[data-complete] span { background: var(--ui-selection-bg); color: var(--ui-selection-text); }
+.mobileStep, .reviewSummary { display: none; }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--booking-summary));
+  gap: var(--space-6);
+  align-items: start;
+}
+.form, .summary, .resultConsent {
+  min-width: 0;
+  padding: var(--panel-padding);
+  border: var(--button-rule) solid var(--ui-border);
+  border-radius: var(--radius-card);
+  background: var(--ui-surface);
+}
+.wizard .form { min-height: calc(var(--target-min) * 5 + var(--space-6)); }
+.form h2, .summary h2, .resultConsent h2 { margin: 0 0 var(--space-4); }
+.summary {
+  background: var(--brand-charcoal);
+  border-color: var(--brand-charcoal);
+  color: var(--nav-text);
+  --focus: var(--nav-focus);
+  --ui-focus-ring: var(--nav-focus);
+  --ui-text-link: var(--nav-text);
+  --ui-action-tertiary-hover: var(--nav-hover);
+  --ui-action-tertiary-active: var(--nav-selected);
+}
+.summary > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
+  align-items: center;
+  padding-block: var(--space-3);
+  border-top: var(--button-rule) solid var(--nav-hover);
+}
+.summary strong, .summary div p { grid-column: 1 / -1; }
+.summary > div:has(button) :is(strong, p) { grid-column: 1; }
+.summary button { grid-row: 1 / span 3; grid-column: 2; }
+.summary span, .summary p { color: var(--nav-muted); font-size: var(--helper-font-size); }
+.summary p { margin-block: var(--space-1) 0; }
+.summary > p + div { margin-top: var(--space-3); }
+
+.choices {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  margin: 0 0 var(--space-4);
+  border: 0;
+}
+.choices label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target-min);
+  padding: var(--space-3);
+  border: var(--button-rule) solid var(--ui-control-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.choices label:hover { background: var(--ui-surface-subtle); }
+.choices label:has(:checked), .dateGrid button[aria-pressed='true'] {
+  border-color: var(--ui-selection-border);
+  background: var(--ui-selection-bg);
+  color: var(--ui-selection-text);
+}
+.choices label:has(:focus-visible) {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+.choices input { margin: 0; accent-color: var(--brand-burgundy); }
+.choiceName { min-inline-size: 0; overflow-wrap: anywhere; }
+.choices .serviceChoice { grid-template-columns: auto minmax(0, 1fr) auto; }
+.serviceFacts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); font-variant-numeric: tabular-nums; }
+.serviceFacts small { color: var(--ui-text-secondary); font-size: var(--helper-font-size); white-space: nowrap; }
+.serviceFacts strong { overflow-wrap: anywhere; }
+.staff { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.calendar { container-type: inline-size; padding-bottom: var(--space-5); border-bottom: var(--button-rule) solid var(--ui-border); }
+.calendar [data-ui-field] { max-width: var(--booking-summary); }
+.dateNav, .timeHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.dateNav { margin-block: var(--space-2); }
+.dateGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(var(--target-min), 1fr));
+  gap: var(--space-1);
+}
+.dateGrid button { display: grid; justify-items: center; width: 100%; padding: var(--space-2) 0; }
+.dateGrid button span { font-size: var(--helper-font-size); font-weight: 400; white-space: nowrap; }
+.dateGrid button strong { font-variant-numeric: tabular-nums; }
+.timeHeading { margin-block: var(--space-4) var(--space-3); }
+.timeHeading h3, .timeHeading p { margin: 0; }
+.timeHeading p { font-size: var(--helper-font-size); }
+.times { grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--target-min) + var(--space-7))), 1fr)); }
+.times label { grid-template-columns: 1fr; justify-items: center; font-variant-numeric: tabular-nums; }
+.times input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.actions {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+.actions > :last-child { margin-inline-start: auto; }
+.form form { gap: var(--space-4); }
+.contactReview { display: grid; gap: var(--space-1); }
+.note {
+  padding: var(--space-4);
+  background: var(--ui-surface-subtle);
+  margin-block: var(--space-4);
+  border-radius: var(--radius-md);
+}
+.note p:last-child { margin-bottom: 0; }
+.note h2 { font-size: var(--section-title-size); }
+.resultHeader { margin-bottom: var(--space-6); }
+.resultConsent { margin-top: var(--space-6); }
+.resultConsent a, .footer a { color: var(--ui-text-link); }
+.resultConsent p { max-inline-size: 72ch; }
+.resultConsent section > button { margin: var(--space-2) var(--space-2) 0 0; }
+.resultControls { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-4); }
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-3) var(--space-5);
+  font-size: var(--helper-font-size);
+}
+.footer a { display: inline-flex; align-items: center; min-height: var(--target-min); }
+.footer p { margin: 0; }
+
+@media (max-width: 54rem) {
+  .content { padding-block: var(--space-5); }
+  .intro, .resultHeader { margin-bottom: var(--space-4); }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .steps, .desktopSummary { display: none; }
+  .mobileStep { display: block; margin: var(--space-2) 0 0; color: var(--ui-text-link); font-weight: 600; }
+  .reviewSummary { display: block; margin-bottom: var(--space-4); }
+  .resultLayout .summary { grid-row: 1; }
+}
+@media (max-width: 31rem) {
+  .headerInner {
+    min-height: calc(var(--space-3) * 2 + var(--space-7) + var(--space-2) + var(--space-5));
+    padding-block: var(--space-3);
+  }
+  .form { padding: var(--space-3); }
+  .business { flex-basis: 100%; }
+  .choices .serviceChoice { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--space-1); }
+  .serviceFacts { grid-column: 2; }
+  .serviceFacts strong { margin-inline-start: auto; }
+  .staff { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 20.74rem) {
+  .dateGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

@@ -1,0 +1,133 @@
+{
+  "pass": true,
+  "mode": "Current branch React/real isolated synthetic API",
+  "frames": [
+    {
+      "screen": "subscription",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "subscription",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "subscription",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "subscription",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "subscription",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "subscription",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "history",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "history",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "history",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "history",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "history",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "history",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "audit",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "audit",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "audit",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "audit",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "audit",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "audit",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    }
+  ],
+  "count": 18
+}

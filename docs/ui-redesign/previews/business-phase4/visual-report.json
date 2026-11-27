@@ -1,0 +1,684 @@
+{
+  "pass": true,
+  "frontend": "http://127.0.0.1:5193",
+  "api": "http://127.0.0.1:8100",
+  "mode": "Actual React routes and real isolated synthetic API; independent static target HTML",
+  "frames": [
+    {
+      "screen": "profile",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true,
+      "actualMain": {
+        "x": 0,
+        "y": 64,
+        "width": 360,
+        "height": 1456.40625
+      },
+      "targetMain": {
+        "x": 0,
+        "y": 64,
+        "width": 360,
+        "height": 1471.03125
+      }
+    },
+    {
+      "screen": "hours",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "controls": 21,
+      "times": [
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        }
+      ],
+      "fonts": true,
+      "actualMain": {
+        "x": 0,
+        "y": 64,
+        "width": 360,
+        "height": 1565.421875
+      },
+      "targetMain": {
+        "x": 0,
+        "y": 64,
+        "width": 360,
+        "height": 1608.515625
+      }
+    },
+    {
+      "screen": "policy",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "controls": 7,
+      "times": [],
+      "fonts": true,
+      "actualMain": {
+        "x": 0,
+        "y": 64,
+        "width": 360,
+        "height": 1900.375
+      },
+      "targetMain": {
+        "x": 0,
+        "y": 64,
+        "width": 360,
+        "height": 1775.875
+      }
+    },
+    {
+      "screen": "profile",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true,
+      "actualMain": {
+        "x": 0,
+        "y": 64,
+        "width": 390,
+        "height": 1408.421875
+      },
+      "targetMain": {
+        "x": 0,
+        "y": 64,
+        "width": 390,
+        "height": 1448.640625
+      }
+    },
+    {
+      "screen": "hours",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "controls": 21,
+      "times": [
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        }
+      ],
+      "fonts": true,
+      "actualMain": {
+        "x": 0,
+        "y": 64,
+        "width": 390,
+        "height": 1543.03125
+      },
+      "targetMain": {
+        "x": 0,
+        "y": 64,
+        "width": 390,
+        "height": 1557.125
+      }
+    },
+    {
+      "screen": "policy",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "controls": 7,
+      "times": [],
+      "fonts": true,
+      "actualMain": {
+        "x": 0,
+        "y": 64,
+        "width": 390,
+        "height": 1855.59375
+      },
+      "targetMain": {
+        "x": 0,
+        "y": 64,
+        "width": 390,
+        "height": 1731.09375
+      }
+    },
+    {
+      "screen": "profile",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true,
+      "actualMain": {
+        "x": 0,
+        "y": 64,
+        "width": 768,
+        "height": 1293.25
+      },
+      "targetMain": {
+        "x": 0,
+        "y": 64,
+        "width": 768,
+        "height": 1306.0625
+      }
+    },
+    {
+      "screen": "hours",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "controls": 21,
+      "times": [
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        },
+        {
+          "width": 104,
+          "height": 44
+        }
+      ],
+      "fonts": true,
+      "actualMain": {
+        "x": 0,
+        "y": 64,
+        "width": 768,
+        "height": 934.921875
+      },
+      "targetMain": {
+        "x": 0,
+        "y": 64,
+        "width": 768,
+        "height": 926.328125
+      }
+    },
+    {
+      "screen": "policy",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "controls": 7,
+      "times": [],
+      "fonts": true,
+      "actualMain": {
+        "x": 0,
+        "y": 64,
+        "width": 768,
+        "height": 1268.140625
+      },
+      "targetMain": {
+        "x": 0,
+        "y": 64,
+        "width": 768,
+        "height": 1194
+      }
+    },
+    {
+      "screen": "profile",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true,
+      "actualMain": {
+        "x": 240,
+        "y": 64,
+        "width": 784,
+        "height": 1304.453125
+      },
+      "targetMain": {
+        "x": 240,
+        "y": 64,
+        "width": 784,
+        "height": 1315.0625
+      }
+    },
+    {
+      "screen": "hours",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "controls": 21,
+      "times": [
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        }
+      ],
+      "fonts": true,
+      "actualMain": {
+        "x": 240,
+        "y": 64,
+        "width": 784,
+        "height": 954.125
+      },
+      "targetMain": {
+        "x": 240,
+        "y": 64,
+        "width": 784,
+        "height": 943.328125
+      }
+    },
+    {
+      "screen": "policy",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "controls": 7,
+      "times": [],
+      "fonts": true,
+      "actualMain": {
+        "x": 240,
+        "y": 64,
+        "width": 784,
+        "height": 1283.34375
+      },
+      "targetMain": {
+        "x": 240,
+        "y": 64,
+        "width": 784,
+        "height": 1207
+      }
+    },
+    {
+      "screen": "profile",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true,
+      "actualMain": {
+        "x": 240,
+        "y": 64,
+        "width": 1200,
+        "height": 895.46875
+      },
+      "targetMain": {
+        "x": 240,
+        "y": 64,
+        "width": 1200,
+        "height": 888.46875
+      }
+    },
+    {
+      "screen": "hours",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "controls": 21,
+      "times": [
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        }
+      ],
+      "fonts": true,
+      "actualMain": {
+        "x": 240,
+        "y": 64,
+        "width": 1200,
+        "height": 954.125
+      },
+      "targetMain": {
+        "x": 240,
+        "y": 64,
+        "width": 1200,
+        "height": 943.328125
+      }
+    },
+    {
+      "screen": "policy",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "controls": 7,
+      "times": [],
+      "fonts": true,
+      "actualMain": {
+        "x": 240,
+        "y": 64,
+        "width": 1200,
+        "height": 1256.171875
+      },
+      "targetMain": {
+        "x": 240,
+        "y": 64,
+        "width": 1200,
+        "height": 1178.21875
+      }
+    },
+    {
+      "screen": "profile",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "controls": 5,
+      "times": [],
+      "fonts": true,
+      "actualMain": {
+        "x": 440,
+        "y": 64,
+        "width": 1280,
+        "height": 895.46875
+      },
+      "targetMain": {
+        "x": 440,
+        "y": 64,
+        "width": 1280,
+        "height": 888.46875
+      }
+    },
+    {
+      "screen": "hours",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "controls": 21,
+      "times": [
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        },
+        {
+          "width": 104,
+          "height": 40
+        }
+      ],
+      "fonts": true,
+      "actualMain": {
+        "x": 440,
+        "y": 64,
+        "width": 1280,
+        "height": 954.125
+      },
+      "targetMain": {
+        "x": 440,
+        "y": 64,
+        "width": 1280,
+        "height": 943.328125
+      }
+    },
+    {
+      "screen": "policy",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "controls": 7,
+      "times": [],
+      "fonts": true,
+      "actualMain": {
+        "x": 440,
+        "y": 64,
+        "width": 1280,
+        "height": 1256.171875
+      },
+      "targetMain": {
+        "x": 440,
+        "y": 64,
+        "width": 1280,
+        "height": 1178.21875
+      }
+    }
+  ],
+  "errors": [],
+  "main8080Reads": 0,
+  "productionAccess": false,
+  "authPersisted": false
+}

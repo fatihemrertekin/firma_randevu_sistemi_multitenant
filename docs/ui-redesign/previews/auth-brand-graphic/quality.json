@@ -1,0 +1,151 @@
+{
+  "pass": true,
+  "mode": "Local5199 actual React auth source, controlled synthetic API; no main8080 writes or new real-API security claim",
+  "rows": [
+    {
+      "screen": "login",
+      "width": 1440,
+      "cls": 0.0002188498565297068,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "photoRequests": 0,
+      "formGeometryUnaffectedByLogoVisibility": true
+    },
+    {
+      "screen": "login",
+      "width": 390,
+      "cls": 0,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 8,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "photoRequests": 0,
+      "formGeometryUnaffectedByLogoVisibility": true
+    },
+    {
+      "screen": "mfa",
+      "width": 1440,
+      "cls": 0.00011546055169753088,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "photoRequests": 0,
+      "formGeometryUnaffectedByLogoVisibility": true
+    },
+    {
+      "screen": "mfa",
+      "width": 390,
+      "cls": 0,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 7,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "photoRequests": 0,
+      "formGeometryUnaffectedByLogoVisibility": true
+    },
+    {
+      "screen": "forgot",
+      "width": 1440,
+      "cls": 0.0028947792109736688,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "photoRequests": 0,
+      "formGeometryUnaffectedByLogoVisibility": true
+    },
+    {
+      "screen": "forgot",
+      "width": 390,
+      "cls": 0.017095186298076926,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 7,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "photoRequests": 0,
+      "formGeometryUnaffectedByLogoVisibility": true
+    },
+    {
+      "screen": "invitation",
+      "width": 1440,
+      "cls": 0.00011948385356385032,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 12,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "photoRequests": 0,
+      "formGeometryUnaffectedByLogoVisibility": true
+    },
+    {
+      "screen": "invitation",
+      "width": 390,
+      "cls": 0,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      },
+      "photoRequests": 0,
+      "formGeometryUnaffectedByLogoVisibility": true
+    }
+  ],
+  "maxCls": 0.017095186298076926
+}

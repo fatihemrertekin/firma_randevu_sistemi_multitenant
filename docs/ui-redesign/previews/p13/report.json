@@ -1,0 +1,17 @@
+{
+  "pass": true,
+  "scenario": "service-staff-time-contact-create-owner-panel",
+  "smsRequired": false,
+  "whatsappRequired": false,
+  "phoneVerified": false,
+  "ownerSawBooking": true,
+  "publicStatus": "Pending",
+  "widths": [
+    320,
+    390,
+    768,
+    1280
+  ],
+  "externalRequests": 0,
+  "realMetaCalls": 0
+}

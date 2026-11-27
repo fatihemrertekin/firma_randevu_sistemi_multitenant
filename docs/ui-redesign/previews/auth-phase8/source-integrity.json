@@ -1,0 +1,102 @@
+{
+  "pass": true,
+  "revision": "User-supplied photo editorial split; visual approval pending",
+  "base": "222cb806696213e9182fe6b2a75f7f0a5659a231",
+  "branch": "codex/v2-auth-redesign",
+  "changedWebHashes": {
+    "src/Web/src/features/auth/AuthenticationLayout.tsx": "8a4ce2aa162a5f96d8343e9897727c91938e562c02846c94dd6826e3b68b4cb0",
+    "src/Web/src/features/auth/AuthenticationScreens.module.css": "ab1160b3c12e54f9bdc75eb9d58559352de8b7f27f6b071df665192becd88872",
+    "src/Web/src/features/auth/AuthenticationScreens.tsx": "5a8fcd168903d4c285843640d034511c404ce0578dcdff2ea6ed9a8f0868cf0f",
+    "src/Web/src/features/auth/OwnerEmailConfirmation.tsx": "974ce06645f86c614179aaf6c40bb78d8a01e52974aaa8aab3f93fd118e49c9c",
+    "src/Web/src/features/auth/OwnerPasswordResetRequest.tsx": "8ae179d17aec16fe33164fe8abc1e4b455ae2b259606f5c0eb29f764610da8d3",
+    "src/Web/src/features/auth/PasswordReset.test.tsx": "3f4a2fc39603f5c98e33fcf38b3fedcf8ca1f5d3581004bf4c461cf1a4d9c4db",
+    "src/Web/src/features/auth/PasswordResetForm.tsx": "ecb3574268fbf4fe0cdac0c7383bf32e7d56ca7a8f79865446f73b4b044dfb03",
+    "src/Web/src/features/auth/StaffInvitationAcceptForm.tsx": "c813380413d210c20948657051cb03ca7c18e88c814ec99affc87150d18248ec",
+    "src/Web/src/styles/tokens.css": "4918a479112801c961cbc40f1e96c9ce8c029d0cc5710a73f06474e8a297644c"
+  },
+  "logicAndSharedSources": {
+    "src/Web/src/features/auth/AuthenticationScreens.tsx": {
+      "preRenderLogicEqualToMain": true,
+      "equalToInitialPhase8": true
+    },
+    "src/Web/src/features/auth/OwnerEmailConfirmation.tsx": {
+      "preRenderLogicEqualToMain": true,
+      "equalToInitialPhase8": true
+    },
+    "src/Web/src/features/auth/OwnerPasswordResetRequest.tsx": {
+      "preRenderLogicEqualToMain": true,
+      "equalToInitialPhase8": true
+    },
+    "src/Web/src/features/auth/PasswordResetForm.tsx": {
+      "preRenderLogicEqualToMain": true,
+      "equalToInitialPhase8": true
+    },
+    "src/Web/src/features/auth/StaffInvitationAcceptForm.tsx": {
+      "preRenderLogicEqualToMain": true,
+      "equalToInitialPhase8": true
+    },
+    "src/Web/src/features/auth/useAuthentication.ts": {
+      "unchanged": true,
+      "normalizedSha256": "12df8510c9637de460d80579c7ea185c97978181e96ddf4f9271ea037c8ef377"
+    },
+    "src/Web/src/features/auth/useLinkProof.ts": {
+      "unchanged": true,
+      "normalizedSha256": "e9131690cfdb488432f6080da5774bc75ebab382fb8ee2b7f4257920de6c8bba"
+    },
+    "src/Web/src/features/auth/LinkPasswordReset.tsx": {
+      "unchanged": true,
+      "normalizedSha256": "8750eb36bb1bafc0f5e26127c407d43eb386dbb6893859c405273bac2d061b58"
+    },
+    "src/Web/src/app/Application.tsx": {
+      "unchanged": true,
+      "normalizedSha256": "b5beddc6ba911313b95ec59468233f6e9df649f4759c1b1a032d27425564ce8c"
+    },
+    "src/Web/src/app/routes.ts": {
+      "unchanged": true,
+      "normalizedSha256": "5ed5417ab2399aaccb042aed1d89dd08e209bbbe31a2f239c16cf46a8ac50999"
+    },
+    "src/Web/src/app/api.ts": {
+      "unchanged": true,
+      "normalizedSha256": "83ac6561989fe7c80d0a4a4e0f63153b4885efdfa62e55bde5274905040a2631"
+    },
+    "src/Web/src/components/ui/Controls.tsx": {
+      "unchanged": true,
+      "normalizedSha256": "5f65ec9dd59aaf9f555a67008e4a5317569395f021159f1963d06c0466bebb10"
+    },
+    "src/Web/src/components/ui/Button.tsx": {
+      "unchanged": true,
+      "normalizedSha256": "fdabc24e7a539d40b60a461f614887d0c162d34151bb07f8c60993554ab5b7d0"
+    },
+    "src/Web/src/styles/global.css": {
+      "unchanged": true,
+      "normalizedSha256": "fedd791e876cb9d694d39c825eebd631f24a1b723f8eda93be91cffd866829b6"
+    },
+    "src/Web/src/styles/tokens.css": {
+      "onlyAuthScopedTokensAdded": true,
+      "otherTokensEqualToMain": true
+    }
+  },
+  "serverDeployPackageFilesUnchanged": 199,
+  "mainPreserved": {
+    "tables": 56,
+    "containers": 2,
+    "configKeysMountsImagesEqual": true,
+    "main8080Updated": false
+  },
+  "pngCount": 451,
+  "productionAccess": false,
+  "commitOrPushOrPr": false,
+  "balancedMobileHeadings": true,
+  "acceptanceDate": "2026-11-10",
+  "visualApproved": true,
+  "commitPushPrAuthorized": true,
+  "mergeOrMainUpdateAuthorized": false,
+  "unrelatedWhatsAppWorkingTreeExcluded": true,
+  "scopeMeaning": "These are Phase8 scope checks relative to main; unrelated WhatsApp working-tree Server files are deliberately excluded and preserved.",
+  "cls": {
+    "cases": 52,
+    "diagnostics": 6,
+    "target": 0.1,
+    "max": 0.017095186298076926
+  }
+}

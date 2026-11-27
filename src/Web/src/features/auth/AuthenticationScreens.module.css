@@ -1,0 +1,53 @@
+.page { min-height: 100svh; background: var(--ui-surface); color: var(--ui-text-primary); font-size: var(--label-font-size); }
+.shell { min-height: 100svh; display: grid; grid-template-columns: minmax(0,var(--auth-brand-share)) minmax(0,1fr); }
+.branding { min-width: 0; min-height: 100svh; color: var(--nav-text); background: var(--nav-bg); display: grid; grid-template-rows: auto minmax(var(--auth-artwork-min),1fr) auto; }
+.brandHeader { min-height: var(--auth-masthead-height); padding: var(--space-6) var(--auth-editorial-inset); display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); background: var(--brand-burgundy); }
+.wordmark { display: inline-flex; align-items: center; gap: var(--space-3); font-family: var(--font-display); font-size: var(--section-title-size); font-weight: 700; line-height: var(--auth-heading-line); }
+.wordmark img { width: var(--auth-logo-size); height: auto; flex: none; }
+.brandContext { font-size: var(--helper-font-size); color: var(--nav-text); line-height: var(--auth-brand-context-line); }
+.artwork { min-width: 0; display: grid; place-items: center; padding: var(--space-6) var(--auth-editorial-inset); overflow: hidden; }
+.artwork svg { display: block; width: 100%; max-width: var(--auth-artwork-width); height: auto; }
+.artOrbit { fill: none; stroke: var(--auth-artwork-rule); stroke-width: calc(var(--auth-rule) * 1); }
+.artCalendar { fill: var(--auth-artwork-surface); }
+.artRule { fill: none; stroke: var(--brand-burgundy); stroke-width: calc(var(--auth-rule) * 4); stroke-linecap: round; }
+.artDay { fill: var(--auth-artwork-day); }
+.artDaySelected { fill: var(--brand-fire); }
+.artClock { fill: var(--brand-burgundy); stroke: var(--nav-text); stroke-width: calc(var(--auth-rule) * 2); }
+.artClockHand { fill: none; stroke: var(--nav-text); stroke-width: calc(var(--auth-rule) * 5); stroke-linecap: round; stroke-linejoin: round; }
+.artClockCenter { fill: var(--nav-text); }
+.artAccent { fill: none; stroke: var(--brand-fire); stroke-width: calc(var(--auth-rule) * 6); stroke-linecap: round; }
+.story { padding: var(--space-8) var(--auth-editorial-inset); }
+.story h2 { font-size: var(--auth-editorial-title-size); letter-spacing: var(--auth-heading-tracking); line-height: var(--auth-heading-line); margin: 0 0 var(--space-4); color: var(--nav-text); }
+.story p { color: var(--nav-muted); line-height: var(--prose-line); font-size: var(--input-font-size); margin: 0; max-width: var(--auth-prose-width); }
+.card { min-width: 0; background: var(--ui-surface); padding: var(--space-8); display: grid; align-items: stretch; }
+.formContent { width: 100%; max-width: var(--auth-form-width); min-width: 0; margin-inline: auto; display: flex; flex-direction: column; justify-content: center; }
+.card h1 { margin: 0 0 var(--space-3); font-size: var(--page-title-size); line-height: 1.2; overflow-wrap: anywhere; text-wrap: balance; }
+.card p { line-height: var(--prose-line); font-size: var(--label-font-size); color: var(--ui-text-secondary); margin: 0 0 var(--space-5); overflow-wrap: anywhere; }
+.card form { gap: var(--space-2); }
+.card label { font-size: var(--label-font-size); font-weight: 600; }
+.card form>p { font-size: var(--helper-font-size); margin: 0; }
+.card form>:is([data-ui-control],input)+:is(label,button,.passwordHeading,.confirmationActions) { margin-top: var(--space-4); }
+.card form>.confirmationActions { margin-top: var(--space-5); }
+.card button { max-width: 100%; }
+.card :is(button,a):focus-visible { outline: var(--focus-width) solid var(--ui-focus-ring); outline-offset: var(--focus-offset); }
+.card form>[data-ui-control] { width: 100%; }
+.passwordHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.card .textAction { padding: var(--space-2) 0; border: 0; background: transparent; color: var(--brand-burgundy); font-size: var(--helper-font-size); text-decoration: underline; text-underline-offset: var(--space-1); }
+.card button.textAction>span { border: 0; background: transparent; color: var(--brand-burgundy); padding-inline: 0; }
+.card .textAction:hover:not(:disabled):not([aria-disabled='true']) { color: var(--brand-fire-hover); }
+.rememberMe { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); cursor: pointer; }
+.rememberMe input { margin: 0; }
+.card .rememberMeHelp { font-size: var(--helper-font-size); margin: 0; }
+.card .loginForm>button[type='submit'] { width: 100%; margin-top: var(--space-5); }
+.card .loginForm>button[type='submit']>span { width: 100%; }
+.loginOptions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-4); margin-top: var(--space-5); border-top: var(--button-rule) solid var(--ui-border); }
+.confirmationActions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+.confirmationActions>form { min-width: 0; }
+.formContent>form~button { margin-top: var(--space-4); }
+.secret { overflow-wrap: anywhere; padding: var(--space-4); background: var(--ui-surface-subtle); border-radius: var(--radius-md); }
+.secret code { word-break: break-all; }
+.codes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-3); padding: var(--space-4); list-style: none; background: var(--ui-surface-subtle); border-radius: var(--radius-md); }
+.codes li { min-width: 0; overflow-wrap: anywhere; }
+.card p[role='alert'] { color: var(--ui-feedback-error-text); background: var(--ui-feedback-error-bg); margin-block: var(--space-4); }
+.card p[role='status'] { padding: var(--space-3); color: var(--ui-feedback-neutral-text); background: var(--ui-feedback-neutral-bg); border-radius: var(--radius-md); margin-block: var(--space-4); }
+@media(max-width:900px) { .shell { display: block; }.branding { min-height: auto; display: block; }.brandHeader { min-height: auto; padding: var(--space-5); }.brandContext,.branding .story,.artwork { display: none; }.card { padding: var(--space-7) var(--space-5); align-items: start; }.card h1 { font-size: var(--auth-mobile-title-size); }.loginOptions { display: grid; justify-content: stretch; }.confirmationActions { align-items: stretch; }.confirmationActions>button { flex: 1 1 auto; }.confirmationActions>button>span { width: 100%; } }

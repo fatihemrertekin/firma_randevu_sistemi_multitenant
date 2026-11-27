@@ -1,0 +1,414 @@
+{
+  "passed": true,
+  "boards": [
+    {
+      "mode": "desktop",
+      "file": "desktop-comparison-board.png",
+      "width": 6000,
+      "height": 7573,
+      "overflow": 0,
+      "images": [
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        },
+        {
+          "width": 1440,
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "mode": "mobile",
+      "file": "mobile-comparison-board.png",
+      "width": 2540,
+      "height": 9027,
+      "overflow": 0,
+      "images": [
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        },
+        {
+          "width": 390,
+          "loaded": true
+        }
+      ]
+    }
+  ],
+  "checks": [
+    "Standalone file HTML, all 10 entries, exact native widths, screen/device filters, image zoom, Escape and focus return"
+  ],
+  "metrics": [
+    {
+      "screen": "services",
+      "width": 1440,
+      "row": {
+        "width": 1119,
+        "height": 57
+      },
+      "auth": null,
+      "field": null,
+      "summary": null,
+      "primary": {
+        "width": 129.828125,
+        "height": 36
+      },
+      "sidebar": {
+        "width": 240,
+        "height": 1000
+      },
+      "topbar": {
+        "width": 1185,
+        "height": 70
+      }
+    },
+    {
+      "screen": "services",
+      "width": 390,
+      "row": {
+        "width": 341,
+        "height": 118
+      },
+      "auth": null,
+      "field": null,
+      "summary": null,
+      "primary": {
+        "width": 46,
+        "height": 36
+      },
+      "sidebar": {
+        "width": 0,
+        "height": 0
+      },
+      "topbar": {
+        "width": 375,
+        "height": 64
+      }
+    },
+    {
+      "screen": "week",
+      "width": 1440,
+      "row": {
+        "width": 1119,
+        "height": 83.390625
+      },
+      "auth": null,
+      "field": null,
+      "summary": null,
+      "primary": {
+        "width": 140.1875,
+        "height": 36
+      },
+      "sidebar": {
+        "width": 240,
+        "height": 1051.328125
+      },
+      "topbar": {
+        "width": 1185,
+        "height": 70
+      }
+    },
+    {
+      "screen": "week",
+      "width": 390,
+      "row": {
+        "width": 341,
+        "height": 131.390625
+      },
+      "auth": null,
+      "field": null,
+      "summary": null,
+      "primary": {
+        "width": 46,
+        "height": 36
+      },
+      "sidebar": {
+        "width": 0,
+        "height": 0
+      },
+      "topbar": {
+        "width": 375,
+        "height": 64
+      }
+    },
+    {
+      "screen": "login",
+      "width": 1440,
+      "row": null,
+      "auth": {
+        "width": 1024,
+        "height": 534.984375
+      },
+      "field": {
+        "width": 448,
+        "height": 40
+      },
+      "summary": null,
+      "primary": {
+        "width": 448,
+        "height": 42
+      },
+      "sidebar": null,
+      "topbar": null
+    },
+    {
+      "screen": "login",
+      "width": 390,
+      "row": null,
+      "auth": {
+        "width": 343,
+        "height": 705.78125
+      },
+      "field": {
+        "width": 301,
+        "height": 44
+      },
+      "summary": null,
+      "primary": {
+        "width": 301,
+        "height": 42
+      },
+      "sidebar": null,
+      "topbar": null
+    },
+    {
+      "screen": "mfa",
+      "width": 1440,
+      "row": null,
+      "auth": {
+        "width": 1024,
+        "height": 381.984375
+      },
+      "field": {
+        "width": 448,
+        "height": 40
+      },
+      "summary": null,
+      "primary": {
+        "width": 448,
+        "height": 42
+      },
+      "sidebar": null,
+      "topbar": null
+    },
+    {
+      "screen": "mfa",
+      "width": 390,
+      "row": null,
+      "auth": {
+        "width": 343,
+        "height": 492.78125
+      },
+      "field": {
+        "width": 301,
+        "height": 44
+      },
+      "summary": null,
+      "primary": {
+        "width": 301,
+        "height": 42
+      },
+      "sidebar": null,
+      "topbar": null
+    },
+    {
+      "screen": "appointment-new",
+      "width": 1440,
+      "row": null,
+      "auth": null,
+      "field": {
+        "width": 743,
+        "height": 40
+      },
+      "summary": {
+        "width": 304,
+        "height": 446.78125
+      },
+      "primary": {
+        "width": 150.703125,
+        "height": 36
+      },
+      "sidebar": {
+        "width": 240,
+        "height": 1000
+      },
+      "topbar": {
+        "width": 1185,
+        "height": 70
+      }
+    },
+    {
+      "screen": "appointment-new",
+      "width": 390,
+      "row": null,
+      "auth": null,
+      "field": {
+        "width": 301,
+        "height": 44
+      },
+      "summary": {
+        "width": 343,
+        "height": 86
+      },
+      "primary": {
+        "width": 150.703125,
+        "height": 36
+      },
+      "sidebar": {
+        "width": 0,
+        "height": 0
+      },
+      "topbar": {
+        "width": 375,
+        "height": 64
+      }
+    }
+  ],
+  "errors": [],
+  "apiCalls": []
+}

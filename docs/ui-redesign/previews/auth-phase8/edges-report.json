@@ -1,0 +1,916 @@
+{
+  "pass": true,
+  "mode": "Browser-controlled responses, not real API acceptance",
+  "frames": [
+    {
+      "name": "login-error",
+      "width": 360,
+      "geometry": {
+        "width": 360,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "login-error",
+      "width": 390,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "login-error",
+      "width": 768,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "login-error",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 11,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "login-error",
+      "width": 1440,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 11,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "login-error",
+      "width": 1920,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 11,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "login-rate",
+      "width": 360,
+      "geometry": {
+        "width": 360,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "login-rate",
+      "width": 390,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "login-rate",
+      "width": 768,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "login-rate",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 11,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "login-rate",
+      "width": 1440,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 11,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "login-rate",
+      "width": 1920,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 11,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "forgot-unavailable",
+      "width": 360,
+      "geometry": {
+        "width": 360,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 7,
+        "min": 7.288635396495928,
+        "failures": []
+      }
+    },
+    {
+      "name": "forgot-unavailable",
+      "width": 390,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 7,
+        "min": 7.288635396495928,
+        "failures": []
+      }
+    },
+    {
+      "name": "forgot-unavailable",
+      "width": 768,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 7,
+        "min": 7.288635396495928,
+        "failures": []
+      }
+    },
+    {
+      "name": "forgot-unavailable",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 7.288635396495928,
+        "failures": []
+      }
+    },
+    {
+      "name": "forgot-unavailable",
+      "width": 1440,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 7.288635396495928,
+        "failures": []
+      }
+    },
+    {
+      "name": "forgot-unavailable",
+      "width": 1920,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 7.288635396495928,
+        "failures": []
+      }
+    },
+    {
+      "name": "forgot-success",
+      "width": 360,
+      "geometry": {
+        "width": 360,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 8,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "forgot-success",
+      "width": 390,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 8,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "forgot-success",
+      "width": 768,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 8,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "forgot-success",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "forgot-success",
+      "width": 1440,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "forgot-success",
+      "width": 1920,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-mismatch",
+      "width": 360,
+      "geometry": {
+        "width": 360,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-mismatch",
+      "width": 390,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-mismatch",
+      "width": 768,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-mismatch",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 12,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-mismatch",
+      "width": 1440,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 12,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-mismatch",
+      "width": 1920,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 12,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-error",
+      "width": 360,
+      "geometry": {
+        "width": 360,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-error",
+      "width": 390,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-error",
+      "width": 768,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-error",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 12,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-error",
+      "width": 1440,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 12,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-error",
+      "width": 1920,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 12,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-busy",
+      "width": 360,
+      "geometry": {
+        "width": 360,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 7,
+        "min": 7.288635396495928,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-busy",
+      "width": 390,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 7,
+        "min": 7.288635396495928,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-busy",
+      "width": 768,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 7,
+        "min": 7.288635396495928,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-busy",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 7.288635396495928,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-busy",
+      "width": 1440,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 7.288635396495928,
+        "failures": []
+      }
+    },
+    {
+      "name": "reset-busy",
+      "width": 1920,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 9,
+        "min": 7.288635396495928,
+        "failures": []
+      }
+    },
+    {
+      "name": "invitation-error",
+      "width": 360,
+      "geometry": {
+        "width": 360,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 11,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "invitation-error",
+      "width": 390,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 11,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "invitation-error",
+      "width": 768,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 11,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "invitation-error",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 13,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "invitation-error",
+      "width": 1440,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 13,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "invitation-error",
+      "width": 1920,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 13,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "mfa-error",
+      "width": 360,
+      "geometry": {
+        "width": 360,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 8,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "mfa-error",
+      "width": 390,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 8,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "mfa-error",
+      "width": 768,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 8,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "mfa-error",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "mfa-error",
+      "width": 1440,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "mfa-error",
+      "width": 1920,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 10,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "verify-error",
+      "width": 360,
+      "geometry": {
+        "width": 360,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 6,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "verify-error",
+      "width": 390,
+      "geometry": {
+        "width": 390,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 6,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "verify-error",
+      "width": 768,
+      "geometry": {
+        "width": 768,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 6,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "verify-error",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 8,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "verify-error",
+      "width": 1440,
+      "geometry": {
+        "width": 1440,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 8,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    },
+    {
+      "name": "verify-error",
+      "width": 1920,
+      "geometry": {
+        "width": 1920,
+        "overflow": false,
+        "failures": [],
+        "fonts": true
+      },
+      "contrast": {
+        "samples": 8,
+        "min": 4.986927026370446,
+        "failures": []
+      }
+    }
+  ],
+  "keyboard": {
+    "emailFocus": true,
+    "visibleFrameOutline": "solid",
+    "nativeEmailValidation": true
+  },
+  "shortViewport": [
+    320,
+    1280
+  ],
+  "hardwareKeyboard": false
+}

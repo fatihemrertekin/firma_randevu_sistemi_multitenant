@@ -1,0 +1,39 @@
+{
+  "baseCommit": "e7224fdba10fd52513413e32105c4f1699929e1e",
+  "branch": "codex/v2-appointments-redesign",
+  "sourceHashes": {
+    "src/Web/src/features/appointments/AppointmentAgenda.tsx": "b230ebedebe429b209b43227fa1b8ba6b44751bbfa76fde83ec15caa9f54ce3b",
+    "src/Web/src/features/appointments/AppointmentChoices.tsx": "8d4c963e581d235bcc80be0153cc77c3a708f8617e5d0ce595650cf9f2defcc2",
+    "src/Web/src/features/appointments/AppointmentEditor.tsx": "de40cd0262a29264fa0fbccda9d1688226287b22fa7a37dfce9fa2bbd073d5d4",
+    "src/Web/src/features/appointments/AppointmentExport.tsx": "18be79596fcf628783f4e4aa4efd06d21fe81a2408760e81a135dabb6be8a864",
+    "src/Web/src/features/appointments/AppointmentRecord.tsx": "fda5bbfe054a04c1bf528eaf30efe18aaa1a0f1f6b39aa59341ae381c517584a",
+    "src/Web/src/features/appointments/AppointmentReminder.tsx": "9c7e463c50d47d72424220ab5255c4854f0638158c9e0126ab98a247c64260e8",
+    "src/Web/src/features/appointments/Appointments.tsx": "b29fea48cc5834617a008329f2c5ac124e66a71a080dddac10e865f95cd1a627",
+    "src/Web/src/features/appointments/AppointmentStatusBadge.tsx": "31c28755ac4e94c1d0a2256fc2b6ec389fe27d235f3b1ad77de027164badbe06",
+    "src/Web/src/features/appointments/WeeklyAppointments.tsx": "0a3f6e3f79caaf9ab8fc8aea47dbbcac7d2bacf2f7f51a8a1b54f50fc8114d85",
+    "src/Web/src/features/appointments/AppointmentExport.module.css": "e8b013f2bc6d6868e02ffe7b49952aae49d122c6f507b99d7ce97b1769996b66",
+    "src/Web/src/features/appointments/Appointments.module.css": "970c01c208f77e3c684faa54bafb7c66a939ad75fe4294a634b999373801abc8",
+    "src/Web/src/features/appointments/WeeklyAppointments.module.css": "8ae35388e81697d0ef02f0da18114c84de9c213759ab4133874b6c46cbd0bcde",
+    "src/Web/src/styles/tokens.css": "48bf5aaf26de54860d9b242452c8adfa3a906ec9e7dd06d31bfdfa9aec08f12b"
+  },
+  "webTests": 201,
+  "serverTests": 151,
+  "typecheck": true,
+  "lint": true,
+  "build": true,
+  "impeccableDetect": [],
+  "independentCritique": "DEGRADED single-context",
+  "remoteCI": "Authorized final delivery; exact-head result is recorded externally after commit in .local/appointments-v2/pr-delivery.json",
+  "productionDeployment": false,
+  "finalAcceptance": {
+    "pass": true,
+    "checks": 36,
+    "frames": 30,
+    "emulatedTouchWidths": [
+      360,
+      390,
+      768
+    ],
+    "sourceCodeChangedSinceVisualApproval": false
+  }
+}

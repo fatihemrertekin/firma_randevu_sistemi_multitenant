@@ -1,0 +1,49 @@
+{
+  "pass": true,
+  "mode": "Current branch React/real isolated synthetic API",
+  "frames": [
+    {
+      "screen": "subscription",
+      "width": 320,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "subscription",
+      "width": 1280,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "history",
+      "width": 320,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "history",
+      "width": 1280,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "audit",
+      "width": 320,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "screen": "audit",
+      "width": 1280,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    }
+  ],
+  "count": 6
+}

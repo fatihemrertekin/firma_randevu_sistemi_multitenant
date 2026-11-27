@@ -1,0 +1,361 @@
+{
+  "sourceCommit": "0097bc43a1f901e963e753ed7b96c37c5cb37f15",
+  "engine": "156.0.8078.80",
+  "reference": {
+    "path": "C:/Users/MONSTER/Downloads/FirmaRandevu Modern Randevu Paneli.png",
+    "sha256": "6226c858ef82d77175dfcb9a09e9f56f14543f9feafa39ca595173cb2d61771c"
+  },
+  "scope": "Current React UI with browser-mocked synthetic API vs independent HTML prototype. Not real backend/auth acceptance.",
+  "entries": [
+    {
+      "key": "shell",
+      "title": "Admin shell ve sidebar",
+      "change": "Tam genişlikteki büyük başlığın yerine ray içinde marka, içerik üstünde hesap barı ve üç görev grubu. Mobilde sayfayı aşağı iten menü yerine bordo modal çekmece.",
+      "referenceNote": "Referanstaki koyu navigasyon / açık çalışma alanı ilişkisi korunuyor; sahte dashboard, arama veya bildirim eklenmedi.",
+      "source": "src/Web/src/app/ManagementLayout.tsx",
+      "shots": [
+        {
+          "width": 1440,
+          "before": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "7bde6b048aa4c949adeaf48fde0bbb3e670cd3bd2a13b47d0c4001939b83ea83"
+          },
+          "after": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "38a7ca5f0dc4ec49d718600136a627c8bb3f78fcb69c6f117d6698b34e21b3fb"
+          }
+        },
+        {
+          "width": 390,
+          "before": {
+            "width": 390,
+            "height": 1942,
+            "sha256": "8e5651ff22d25c21fa5339eb0183e40c3d58d80417ca964dc4a3f784732fc142"
+          },
+          "after": {
+            "width": 390,
+            "height": 1000,
+            "sha256": "2f8a93b5784fc1ac01673d91ce60795106cee9dc2a744122921347c950fae4b9"
+          }
+        }
+      ]
+    },
+    {
+      "key": "services",
+      "title": "Hizmet listesi",
+      "change": "Açık zemin üzerindeki serbest tablo yerine başlık, yoğunluğu azaltılmış satırlar ve sayfalama aynı yüzeyde. Mobilde ad/durum ile süre/ücret/işlem iki ayrı satırda.",
+      "referenceNote": "Referansın kısa hizmet satırları ve fiyat hiyerarşisi alındı. Mevcut liste ve düzenleme işlevleri korunacak.",
+      "source": "src/Web/src/features/services/Services.tsx",
+      "shots": [
+        {
+          "width": 1440,
+          "before": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "7bde6b048aa4c949adeaf48fde0bbb3e670cd3bd2a13b47d0c4001939b83ea83"
+          },
+          "after": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "38a7ca5f0dc4ec49d718600136a627c8bb3f78fcb69c6f117d6698b34e21b3fb"
+          }
+        },
+        {
+          "width": 390,
+          "before": {
+            "width": 390,
+            "height": 1140,
+            "sha256": "5a604df62768f6d80a233ae4063c5c1ba7bf7af3a09081efe7b97822a985809c"
+          },
+          "after": {
+            "width": 390,
+            "height": 1000,
+            "sha256": "bf2dcdff534457b30af10423ee3592c804965386f322d996968ed62f5d982e36"
+          }
+        }
+      ]
+    },
+    {
+      "key": "service-new",
+      "title": "Hizmet oluşturma",
+      "change": "Tam genişlikte uzun alanlar yerine sınırlandırılmış form, ortak etiket hizası, ayrı işlem şeridi ve sağda açıklama. Mobilde tek kolon.",
+      "referenceNote": "Referansta bu form yok; kompakt kontroller ve açık yüzey dili genişletildi. Yeni veri alanı eklenmedi.",
+      "source": "src/Web/src/features/services/ServiceEditor.tsx",
+      "shots": [
+        {
+          "width": 1440,
+          "before": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "9998914a183005d3b133d50bf23b8525dce0992b908cd97c5b1807ba07c1b66e"
+          },
+          "after": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "fc8a9c0ebee791f18daae7dbe2b7b0c72da66910f7c4e0f8820bb9082115350f"
+          }
+        },
+        {
+          "width": 390,
+          "before": {
+            "width": 390,
+            "height": 1000,
+            "sha256": "e7bd989b9e7a01b4142f7ca138a1ac69d6cd7518a1195874def18a8e2f1d18bf"
+          },
+          "after": {
+            "width": 390,
+            "height": 1000,
+            "sha256": "03cdd9ff4713931ea8fd8b9799cd090a931d4486642b5d5cb080f663cf99ba18"
+          }
+        }
+      ]
+    },
+    {
+      "key": "service-edit",
+      "title": "Hizmet düzenleme",
+      "change": "Güncelleme formu ile yayın durumu/silme farklı kolonlara ayrıldı. Mobilde durum paneli formun ardından gelir; tehlikeli işlem ayrı bölümde.",
+      "referenceNote": "Referansın sade yüzeyleri kullanıldı. Aktif/pasif ve silme davranışları aynı API sözleşmesiyle korunmalı.",
+      "source": "src/Web/src/features/services/ServiceRouteEditor.tsx",
+      "shots": [
+        {
+          "width": 1440,
+          "before": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "5250ea0abd2e9b39e1b457d62390f2da2bfa5957d8eaadc6e538255b9e21fdc9"
+          },
+          "after": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "e42b93ddebfe69e7084ed1b60e3f3516939cc244921e1cb1642dbde7dcaee533"
+          }
+        },
+        {
+          "width": 390,
+          "before": {
+            "width": 390,
+            "height": 1000,
+            "sha256": "c424a60b061c912a40c32260cb18f2c910ad0fdbb4e0920c18a8aca269f7bccd"
+          },
+          "after": {
+            "width": 390,
+            "height": 1093,
+            "sha256": "babce0a60719b2391b4943136716d19192add44d2afded7ae0c6b6ca9f2cecb9"
+          }
+        }
+      ]
+    },
+    {
+      "key": "day",
+      "title": "Günlük randevular",
+      "change": "Kontroller tek tarih şeridinde; daha kısa çalışan başlıkları, zaman sütunu ve durum/ayrıntı hiyerarşisi. Çalışan bazlı iki grup mevcut üründe de var ve bilinçli olarak korundu.",
+      "referenceNote": "Yalnız renk değişmedi; kabuk ve kart içi yoğunluk değişti. Referanstaki saat matrisi eklenmedi; mevcut günlük iş akışı korundu.",
+      "source": "src/Web/src/features/appointments/Appointments.tsx",
+      "shots": [
+        {
+          "width": 1440,
+          "before": {
+            "width": 1440,
+            "height": 1175,
+            "sha256": "7a42c86af66a8c70b36f79deff5be8db4f228bdf5b67da2231a8a7a0e24f91a9"
+          },
+          "after": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "833402c92637f3b0edb7810231e15ff8c00bfe8bb5ca91e82396a00670f1ea55"
+          }
+        },
+        {
+          "width": 390,
+          "before": {
+            "width": 390,
+            "height": 2151,
+            "sha256": "a7cb7b9b7c0734c1288172075629e5438dc4abb1cd365d1f39a9e034d5bda5c0"
+          },
+          "after": {
+            "width": 390,
+            "height": 1529,
+            "sha256": "a6774246f474a1de3f10f1907050347e68082f8e753a5faff5d67fca110b8211"
+          }
+        }
+      ]
+    },
+    {
+      "key": "week",
+      "title": "Haftalık randevular",
+      "change": "Ayrı gün kutuları birleşik yedi günlük şeride dönüştü. Masaüstünde durum ve işlem sağa hizalandı; mobilde tek kolon, yedi gün tek satır.",
+      "referenceNote": "Mevcut hafta özeti + seçili gün listesi korunuyor. Yeni aylık görünüm, sürükleme veya kaynak takvimi yok.",
+      "source": "src/Web/src/features/appointments/WeeklyAppointments.tsx",
+      "shots": [
+        {
+          "width": 1440,
+          "before": {
+            "width": 1440,
+            "height": 1211,
+            "sha256": "f6ae0c4b69f81bf01b0f520ac46e74c81f29f452e5ee8f43e045df2599a5e323"
+          },
+          "after": {
+            "width": 1440,
+            "height": 1051,
+            "sha256": "0c69596fab905a69fc3abf5457b78d7f263ad61e006e36947e772863b57d179d"
+          }
+        },
+        {
+          "width": 390,
+          "before": {
+            "width": 390,
+            "height": 2148,
+            "sha256": "264257ff3f2a8d29481704531be9028de45be27e5679a1b63e6772ed7d111b9c"
+          },
+          "after": {
+            "width": 390,
+            "height": 1536,
+            "sha256": "7f6ea7b842044c5ed1e716b09456515b5c2d72459dad821ea50c8233d83aa65a"
+          }
+        }
+      ]
+    },
+    {
+      "key": "appointment-new",
+      "title": "Yeni randevu",
+      "change": "İki kolonlu form/özet fikri eski ekranda zaten vardı. Hizmet ve çalışan ilk satırda, tarih tam satırda; müşteri bölümü ve işlem şeridi yeniden hizalandı.",
+      "referenceNote": "Bu ekran sıfırdan başka bir akış değildir; mevcut iş modeline bağlı yeniden kompozisyondur. Seçili saat bordo metin ve çerçeveyle okunur.",
+      "source": "src/Web/src/features/appointments/AppointmentEditor.tsx",
+      "shots": [
+        {
+          "width": 1440,
+          "before": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "982f7a78be0867346c5e76174840b88fb816b2da7d2764c3bc1f76318e391483"
+          },
+          "after": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "513bd640e102d4d3f6a043352e1641ff9258e8167dcfb1314c5925cb23f9d639"
+          }
+        },
+        {
+          "width": 390,
+          "before": {
+            "width": 390,
+            "height": 1418,
+            "sha256": "ad3db6cee00cc67b5f8b723478c3062d3dd220f5efe8d83739d2735ecd08e8c3"
+          },
+          "after": {
+            "width": 390,
+            "height": 1248,
+            "sha256": "89626a910ae3fda851c7ea1d00e568ad0cfeaf0286e29ffb8cc46b40f02e6ead"
+          }
+        }
+      ]
+    },
+    {
+      "key": "login",
+      "title": "Giriş",
+      "change": "Fotoğraflı büyük tanıtım alanı yerine bordo zemin üzerinde sınırlandırılmış iki parçalı erişim paneli. Form beyaz, ana işlem tam form genişliğinde; mobilde kısa marka ve tek kolon.",
+      "referenceNote": "Referanstaki koyu çevre / açık giriş kartı ilişkisi alındı. Google/Microsoft, kayıt ol veya ürünün sunmadığı bağlantılar eklenmedi.",
+      "source": "src/Web/src/features/auth/AuthenticationScreens.tsx",
+      "shots": [
+        {
+          "width": 1440,
+          "before": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "ee0e006c8f20753ca1bf8751feee7972d8bd3a48b91b33d4d8bf4fa5e57c6554"
+          },
+          "after": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "cc805de91ba7417b952539a953e0cd6aedb4c532484086f430a1661922582a94"
+          }
+        },
+        {
+          "width": 390,
+          "before": {
+            "width": 390,
+            "height": 1000,
+            "sha256": "b6924ccc055abc781e94c542387582bf8e594dfd109c56a2c4ad3153d3b57cec"
+          },
+          "after": {
+            "width": 390,
+            "height": 1000,
+            "sha256": "f095de2287510447f3b883922d14d9ebae0137503c168f6c41487f573cd24e40"
+          }
+        }
+      ]
+    },
+    {
+      "key": "mfa",
+      "title": "MFA",
+      "change": "Girişle aynı sınırlı erişim paneli; tek kod alanı, geniş doğrulama işlemi ve ayrı kurtarma bağlantıları. Tam ekran yarım bölme kaldırıldı.",
+      "referenceNote": "Referansta MFA yok; giriş ailesinden türetildi. Gerçek MFA veya oturum güvenliği kabulü değildir.",
+      "source": "src/Web/src/features/auth/AuthenticationScreens.tsx",
+      "shots": [
+        {
+          "width": 1440,
+          "before": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "b7608f61d5a0772f83a2db8bf941be06b18897232082dd0f0779b5a5bea75f5e"
+          },
+          "after": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "6bc5c7a7008c7e31998454d8c72bc6bee6ee9224dc900947a659f427854b6880"
+          }
+        },
+        {
+          "width": 390,
+          "before": {
+            "width": 390,
+            "height": 1000,
+            "sha256": "c7b0590b999af7b8d71411ee6509ffad38aa51340e12e4dbf15b38d17ed31a67"
+          },
+          "after": {
+            "width": 390,
+            "height": 1000,
+            "sha256": "56c151ea5f7869a70ec5cf58b1a09e363cee5fb05809f729a0166d0bb0caddef"
+          }
+        }
+      ]
+    },
+    {
+      "key": "booking",
+      "title": "Müşteri rezervasyonu",
+      "change": "Açık sayfa ve sağ özet yerine kömür zemin, solda hizmet özeti, sağda iki kolonlu seçim kartları. Mobilde tek kolon ve adımlar hizmetlerin üstünde.",
+      "referenceNote": "Referansın koyu rezervasyon dili alındı; fotoğraf/3D/glow kopyalanmadı. Mevcut beş adım korunur; sahte onay gösterilmez.",
+      "source": "src/Web/src/features/public-booking/PublicBooking.tsx",
+      "shots": [
+        {
+          "width": 1440,
+          "before": {
+            "width": 1440,
+            "height": 1055,
+            "sha256": "389ea84e0dc1042ef4b1d51268efcb4a479b99fd39f7d818b7ad54f219aa34ae"
+          },
+          "after": {
+            "width": 1440,
+            "height": 1000,
+            "sha256": "e490473eee9b788bd745d07c31b5e6ee04a0dbb52a3c42e02f74738048fd3da0"
+          }
+        },
+        {
+          "width": 390,
+          "before": {
+            "width": 390,
+            "height": 1128,
+            "sha256": "e1b1a625b0e76a167eb7e69ea79fbf62f9e0c20c7860f02afb75d902103823e5"
+          },
+          "after": {
+            "width": 390,
+            "height": 1000,
+            "sha256": "30c0ed7cae3fed00cfd77541367926a9c1de8a3847cf64fb4818bf8b295717a6"
+          }
+        }
+      ]
+    }
+  ]
+}

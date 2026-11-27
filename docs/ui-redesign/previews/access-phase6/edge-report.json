@@ -1,0 +1,594 @@
+{
+  "pass": true,
+  "mode": "Controlled browser-only responses, not API acceptance",
+  "frames": [
+    {
+      "mode": "accounts-long",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-empty",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-loading",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-error",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-dense",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-empty",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-error",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-loading",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invite-validation",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "reset-validation",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "confirmation",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invite-busy",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "reset-error",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "issued-masked",
+      "width": 360,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-long",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-empty",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-loading",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-error",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-dense",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-empty",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-error",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-loading",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invite-validation",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "reset-validation",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "confirmation",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invite-busy",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "reset-error",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "issued-masked",
+      "width": 390,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-long",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-empty",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-loading",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-error",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-dense",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-empty",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-error",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-loading",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invite-validation",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "reset-validation",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "confirmation",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invite-busy",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "reset-error",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "issued-masked",
+      "width": 768,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-long",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-empty",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-loading",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-error",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-dense",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-empty",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-error",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-loading",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invite-validation",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "reset-validation",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "confirmation",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invite-busy",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "reset-error",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "issued-masked",
+      "width": 1024,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-long",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-empty",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-loading",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-error",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-dense",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-empty",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-error",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-loading",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invite-validation",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "reset-validation",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "confirmation",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invite-busy",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "reset-error",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "issued-masked",
+      "width": 1440,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-long",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-empty",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-loading",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "accounts-error",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-dense",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-empty",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-error",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invitations-loading",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invite-validation",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "reset-validation",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "confirmation",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "invite-busy",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "reset-error",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "mode": "issued-masked",
+      "width": 1920,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    }
+  ]
+}

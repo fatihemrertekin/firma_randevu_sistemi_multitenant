@@ -1,0 +1,20 @@
+{
+  "pass": true,
+  "manualWindowsLocalCheck": true,
+  "mainDataWrites": 0,
+  "productionAccess": false,
+  "results": [
+    {
+      "endpoint": "/api/business-profile/",
+      "status": 401
+    },
+    {
+      "endpoint": "/api/business-hours/",
+      "status": 401
+    },
+    {
+      "endpoint": "/api/booking-policy/",
+      "status": 401
+    }
+  ]
+}

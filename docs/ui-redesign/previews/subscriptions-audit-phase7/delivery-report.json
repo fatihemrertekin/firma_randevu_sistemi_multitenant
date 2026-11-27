@@ -1,0 +1,74 @@
+{
+  "pass": true,
+  "branch": "codex/v2-subscriptions-audit-redesign",
+  "baseMain": "93f4bbb9c381de0de707815b5fd5c36c88b85dcf",
+  "originalPhase6Baseline": "633c1eca6c920fa0a18192309d8b7327f4c54323",
+  "webTests": 96,
+  "webFiles": 6,
+  "serverTests": 16,
+  "serverClasses": 4,
+  "typecheck": true,
+  "lint": true,
+  "build": true,
+  "realApiGroups": 5,
+  "actualNormalFrames": 18,
+  "controlledFrames": 72,
+  "realSpecialFrames": 6,
+  "filteredFrames": 6,
+  "supplementalFrames": 6,
+  "contrastSamples": 926,
+  "minimumActiveContrast": 6.111229623367317,
+  "visualApproval": "General composition approved by user at final acceptance; targets were created in Phase7 and were not previously approved",
+  "main8080UpdatedByPhase7": false,
+  "noBackendOrApiChange": true,
+  "productionAccess": false,
+  "realPayments": false,
+  "externalMessages": false,
+  "tokensWritten": false,
+  "warnings": [
+    "PostCSS from option",
+    "Bundle >500kB"
+  ],
+  "unverified": [
+    "Safari",
+    "Real iOS",
+    "NVDA"
+  ],
+  "testedSourceSha256": {
+    "src/Web/src/app/ManagementLayout.tsx": "ae27cd0dff92898e47d4dab48358bb023e7ed7b068efd7a182bda8dd1c5cf779",
+    "src/Web/src/features/audit/AuditLog.module.css": "f71f433791d02946a72b6a717336f3018036a941836ccd5926f86fd187178ac4",
+    "src/Web/src/features/audit/AuditLog.test.tsx": "b784295f59cf20fe0f9d0068cfa91afc95f5c5606bb19abdfaa6833b8ff170cf",
+    "src/Web/src/features/audit/AuditLog.tsx": "eea3049d22bd7a06757983ad08d9827510fecac05ea644370c4a480af2e81ffe",
+    "src/Web/src/features/subscriptions/Subscription.module.css": "f91146b760ac7dc90561f907a693dfecd4998808bc9c0688b4a214f14e0cb5ca",
+    "src/Web/src/features/subscriptions/Subscription.test.tsx": "58d2c26cd8f3a481b0462531e8edb694cedebad80b20e8752925db3cdb2557b3",
+    "src/Web/src/features/subscriptions/Subscription.tsx": "558f8a7fe3e5501e90ca4ea74a3fd18efddd807f7e2e85da929c492b792e1932"
+  },
+  "main56TablesAndExisting2ContainersEqual": true,
+  "servedSourceModules": [
+    {
+      "path": "src/Web/src/features/subscriptions/Subscription.tsx",
+      "sha256": "558f8a7fe3e5501e90ca4ea74a3fd18efddd807f7e2e85da929c492b792e1932",
+      "served5196": true
+    },
+    {
+      "path": "src/Web/src/features/audit/AuditLog.tsx",
+      "sha256": "eea3049d22bd7a06757983ad08d9827510fecac05ea644370c4a480af2e81ffe",
+      "served5196": true
+    },
+    {
+      "path": "src/Web/src/app/ManagementLayout.tsx",
+      "sha256": "ae27cd0dff92898e47d4dab48358bb023e7ed7b068efd7a182bda8dd1c5cf779",
+      "served5196": true
+    }
+  ],
+  "recordType": "Pre-commit local final acceptance snapshot; final PR/exact-head CI recorded on GitHub and ignored .local/subscriptions-audit-v2-final/pr-delivery.json",
+  "commitPushPrAuthorized": true,
+  "mergeMain8080Authorized": false,
+  "remoteCI": "pending PR; exact-head success required",
+  "rawPrivateValuesAbsent": true,
+  "unsupportedWrites404SnapshotEqual": true,
+  "noMfaOwner403": true,
+  "categoryAndSizeRetainedAcrossPage": true,
+  "pushedAtLocalAcceptance": false,
+  "PRCreatedAtLocalAcceptance": false
+}

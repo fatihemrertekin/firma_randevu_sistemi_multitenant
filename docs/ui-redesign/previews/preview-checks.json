@@ -1,0 +1,5350 @@
+{
+  "artifact": "Standalone design preview only; not application/API regression",
+  "screens": 61,
+  "widths": [
+    320,
+    390,
+    768,
+    1280
+  ],
+  "measurements": [
+    {
+      "id": "M00",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Açılış yönlendirmesi",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M01",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "İşletme bilgileri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M02",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "İşletme saatleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M03",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Rezervasyon ayarları",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M04",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Personel",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M05",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Yeni personel",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M06",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Personel ayrıntısı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M07",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Personelin hizmetleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M08",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Personelin saatleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M09",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Hizmetler",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M10",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Yeni hizmet",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M11",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Hizmeti düzenle",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M12",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Randevular",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M13",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Haftalık gündem",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M14",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Yeni randevu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M15",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Randevu ayrıntısı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M16",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Randevuyu taşı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M17",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Excel’e aktar",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M18",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "SMS hatırlatması",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M19",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Çalışan erişimleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M20",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Çalışan daveti",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M21",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Çalışan parola sıfırlama",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M22",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Hesap ve güvenlik",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M23",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Kurtarma e-postası",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M24",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "MFA kurtarma kodları",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M25",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Aboneliğiniz",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M26",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Değişiklik kayıtları",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A01",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "İşletme girişi",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A02",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "İkinci adımı tamamlayın",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A03",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "İki aşamalı girişi kurun",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A04",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Kurtarma kodlarını saklayın",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A05",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Parolamı unuttum",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A06",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Parolayı yenileyin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A07",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Çalışan parolasını yenile",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A08",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Çalışan davetini kabul et",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A09",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "E-posta doğrulaması",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A10",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Sayfa bulunamadı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "P01",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Hizmet seçin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P02",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Çalışan seçin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P03",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Tarih ve saat seçin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P04",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "İletişim bilgileri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P05",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Telefon doğrulaması ve kontrol",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P06",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Randevu sonucu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P07",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Randevu iptal onayı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P08",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Geçersiz randevu adresi",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O01",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Abonelik yönetimine giriş",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "O02",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Firmalar",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O03",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Abonelik kaydı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O05",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Legacy API uyumu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "L01",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Yönetim paneli ana layout",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "C01",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Karakterli başlık.Okunaklı arayüz.",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "F01",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "İşletmenize genel bakış",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "S01",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Hesap ve güvenlik",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A02R",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Kurtarma kodunu girin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A03E",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "İki aşamalı girişi açın",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "O04P",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04R",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04C",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P05V",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Telefon doğrulaması ve kontrol",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P06P",
+      "width": 320,
+      "overflow": false,
+      "scroll": 320,
+      "viewport": 320,
+      "heading": "Randevu sonucu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M00",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Açılış yönlendirmesi",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M01",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "İşletme bilgileri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M02",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "İşletme saatleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M03",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Rezervasyon ayarları",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M04",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Personel",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M05",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Yeni personel",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M06",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Personel ayrıntısı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M07",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Personelin hizmetleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M08",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Personelin saatleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M09",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Hizmetler",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M10",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Yeni hizmet",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M11",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Hizmeti düzenle",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M12",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Randevular",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M13",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Haftalık gündem",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M14",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Yeni randevu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M15",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Randevu ayrıntısı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M16",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Randevuyu taşı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M17",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Excel’e aktar",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M18",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "SMS hatırlatması",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M19",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Çalışan erişimleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M20",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Çalışan daveti",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M21",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Çalışan parola sıfırlama",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M22",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Hesap ve güvenlik",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M23",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Kurtarma e-postası",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M24",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "MFA kurtarma kodları",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M25",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Aboneliğiniz",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M26",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Değişiklik kayıtları",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A01",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "İşletme girişi",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A02",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "İkinci adımı tamamlayın",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A03",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "İki aşamalı girişi kurun",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A04",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Kurtarma kodlarını saklayın",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A05",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Parolamı unuttum",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A06",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Parolayı yenileyin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A07",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Çalışan parolasını yenile",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A08",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Çalışan davetini kabul et",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A09",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "E-posta doğrulaması",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A10",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Sayfa bulunamadı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "P01",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Hizmet seçin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P02",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Çalışan seçin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P03",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Tarih ve saat seçin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P04",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "İletişim bilgileri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P05",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Telefon doğrulaması ve kontrol",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P06",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Randevu sonucu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P07",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Randevu iptal onayı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P08",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Geçersiz randevu adresi",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O01",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Abonelik yönetimine giriş",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "O02",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Firmalar",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O03",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Abonelik kaydı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O05",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Legacy API uyumu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "L01",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Yönetim paneli ana layout",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "C01",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Karakterli başlık.Okunaklı arayüz.",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "F01",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "İşletmenize genel bakış",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "S01",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Hesap ve güvenlik",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A02R",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Kurtarma kodunu girin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "A03E",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "İki aşamalı girişi açın",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 52,
+      "bandBottom": 52
+    },
+    {
+      "id": "O04P",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04R",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04C",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P05V",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Telefon doğrulaması ve kontrol",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P06P",
+      "width": 390,
+      "overflow": false,
+      "scroll": 390,
+      "viewport": 390,
+      "heading": "Randevu sonucu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M00",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Açılış yönlendirmesi",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M01",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "İşletme bilgileri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M02",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "İşletme saatleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M03",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Rezervasyon ayarları",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M04",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Personel",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M05",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Yeni personel",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M06",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Personel ayrıntısı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M07",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Personelin hizmetleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M08",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Personelin saatleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M09",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Hizmetler",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M10",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Yeni hizmet",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M11",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Hizmeti düzenle",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M12",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Randevular",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M13",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Haftalık gündem",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M14",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Yeni randevu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M15",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Randevu ayrıntısı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M16",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Randevuyu taşı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M17",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Excel’e aktar",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M18",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "SMS hatırlatması",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M19",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Çalışan erişimleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M20",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Çalışan daveti",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M21",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Çalışan parola sıfırlama",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M22",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Hesap ve güvenlik",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M23",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Kurtarma e-postası",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M24",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "MFA kurtarma kodları",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M25",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Aboneliğiniz",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M26",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Değişiklik kayıtları",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A01",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "İşletme girişi",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "A02",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "İkinci adımı tamamlayın",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "A03",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "İki aşamalı girişi kurun",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "A04",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Kurtarma kodlarını saklayın",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "A05",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Parolamı unuttum",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "A06",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Parolayı yenileyin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "A07",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Çalışan parolasını yenile",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "A08",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Çalışan davetini kabul et",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "A09",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "E-posta doğrulaması",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "A10",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Sayfa bulunamadı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "P01",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Hizmet seçin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P02",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Çalışan seçin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P03",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Tarih ve saat seçin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P04",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "İletişim bilgileri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P05",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Telefon doğrulaması ve kontrol",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P06",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Randevu sonucu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P07",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Randevu iptal onayı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P08",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Geçersiz randevu adresi",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O01",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Abonelik yönetimine giriş",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "O02",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Firmalar",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O03",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Abonelik kaydı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O05",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Legacy API uyumu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "L01",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Yönetim paneli ana layout",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "C01",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Karakterli başlık.Okunaklı arayüz.",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "F01",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "İşletmenize genel bakış",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "S01",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Hesap ve güvenlik",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A02R",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Kurtarma kodunu girin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "A03E",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "İki aşamalı girişi açın",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": [],
+      "brandTop": 35.5,
+      "bandBottom": 35.5
+    },
+    {
+      "id": "O04P",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04R",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04C",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P05V",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Telefon doğrulaması ve kontrol",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P06P",
+      "width": 768,
+      "overflow": false,
+      "scroll": 768,
+      "viewport": 768,
+      "heading": "Randevu sonucu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M00",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Açılış yönlendirmesi",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M01",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "İşletme bilgileri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M02",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "İşletme saatleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M03",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Rezervasyon ayarları",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M04",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Personel",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M05",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Yeni personel",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M06",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Personel ayrıntısı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M07",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Personelin hizmetleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M08",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Personelin saatleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M09",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Hizmetler",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M10",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Yeni hizmet",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M11",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Hizmeti düzenle",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M12",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Randevular",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M13",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Haftalık gündem",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M14",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Yeni randevu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M15",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Randevu ayrıntısı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M16",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Randevuyu taşı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M17",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Excel’e aktar",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M18",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "SMS hatırlatması",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M19",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Çalışan erişimleri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M20",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Çalışan daveti",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M21",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Çalışan parola sıfırlama",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M22",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Hesap ve güvenlik",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M23",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Kurtarma e-postası",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M24",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "MFA kurtarma kodları",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M25",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Aboneliğiniz",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "M26",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Değişiklik kayıtları",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A01",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "İşletme girişi",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A02",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "İkinci adımı tamamlayın",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A03",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "İki aşamalı girişi kurun",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A04",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Kurtarma kodlarını saklayın",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A05",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Parolamı unuttum",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A06",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Parolayı yenileyin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A07",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Çalışan parolasını yenile",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A08",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Çalışan davetini kabul et",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A09",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "E-posta doğrulaması",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A10",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Sayfa bulunamadı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P01",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Hizmet seçin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P02",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Çalışan seçin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P03",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Tarih ve saat seçin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P04",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "İletişim bilgileri",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P05",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Telefon doğrulaması ve kontrol",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P06",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Randevu sonucu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P07",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Randevu iptal onayı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P08",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Geçersiz randevu adresi",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O01",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Abonelik yönetimine giriş",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O02",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Firmalar",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O03",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Abonelik kaydı",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O05",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Legacy API uyumu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "L01",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Yönetim paneli ana layout",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "C01",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Karakterli başlık.Okunaklı arayüz.",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "F01",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "İşletmenize genel bakış",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "S01",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Hesap ve güvenlik",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A02R",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Kurtarma kodunu girin",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "A03E",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "İki aşamalı girişi açın",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04P",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04R",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "O04C",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Abonelik işlem formu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P05V",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Telefon doğrulaması ve kontrol",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    },
+    {
+      "id": "P06P",
+      "width": 1280,
+      "overflow": false,
+      "scroll": 1280,
+      "viewport": 1280,
+      "heading": "Randevu sonucu",
+      "displayFont": "\"Bricolage Grotesque\", Onest, system-ui, sans-serif",
+      "uiFont": "Onest, system-ui, sans-serif",
+      "fonts": [
+        {
+          "family": "Bricolage Grotesque",
+          "status": "loaded"
+        },
+        {
+          "family": "Onest",
+          "status": "loaded"
+        }
+      ],
+      "badTargets": []
+    }
+  ],
+  "captures": [
+    "M00-390.png",
+    "M01-390.png",
+    "M02-390.png",
+    "M03-390.png",
+    "M04-390.png",
+    "M05-390.png",
+    "M06-390.png",
+    "M07-390.png",
+    "M08-390.png",
+    "M09-390.png",
+    "M10-390.png",
+    "M11-390.png",
+    "M12-390.png",
+    "M13-390.png",
+    "M14-390.png",
+    "M15-390.png",
+    "M16-390.png",
+    "M17-390.png",
+    "M18-390.png",
+    "M19-390.png",
+    "M20-390.png",
+    "M21-390.png",
+    "M22-390.png",
+    "M23-390.png",
+    "M24-390.png",
+    "M25-390.png",
+    "M26-390.png",
+    "A01-390.png",
+    "A02-390.png",
+    "A03-390.png",
+    "A04-390.png",
+    "A05-390.png",
+    "A06-390.png",
+    "A07-390.png",
+    "A08-390.png",
+    "A09-390.png",
+    "A10-390.png",
+    "P01-390.png",
+    "P02-390.png",
+    "P03-390.png",
+    "P04-390.png",
+    "P05-390.png",
+    "P06-390.png",
+    "P07-390.png",
+    "P08-390.png",
+    "O01-390.png",
+    "O02-390.png",
+    "O03-390.png",
+    "O04-390.png",
+    "O05-390.png",
+    "L01-390.png",
+    "C01-390.png",
+    "F01-390.png",
+    "S01-390.png",
+    "A02R-390.png",
+    "A03E-390.png",
+    "O04P-390.png",
+    "O04R-390.png",
+    "O04C-390.png",
+    "P05V-390.png",
+    "P06P-390.png",
+    "M00-1280.png",
+    "M01-1280.png",
+    "M02-1280.png",
+    "M03-1280.png",
+    "M04-1280.png",
+    "M05-1280.png",
+    "M06-1280.png",
+    "M07-1280.png",
+    "M08-1280.png",
+    "M09-1280.png",
+    "M10-1280.png",
+    "M11-1280.png",
+    "M12-1280.png",
+    "M13-1280.png",
+    "M14-1280.png",
+    "M15-1280.png",
+    "M16-1280.png",
+    "M17-1280.png",
+    "M18-1280.png",
+    "M19-1280.png",
+    "M20-1280.png",
+    "M21-1280.png",
+    "M22-1280.png",
+    "M23-1280.png",
+    "M24-1280.png",
+    "M25-1280.png",
+    "M26-1280.png",
+    "A01-1280.png",
+    "A02-1280.png",
+    "A03-1280.png",
+    "A04-1280.png",
+    "A05-1280.png",
+    "A06-1280.png",
+    "A07-1280.png",
+    "A08-1280.png",
+    "A09-1280.png",
+    "A10-1280.png",
+    "P01-1280.png",
+    "P02-1280.png",
+    "P03-1280.png",
+    "P04-1280.png",
+    "P05-1280.png",
+    "P06-1280.png",
+    "P07-1280.png",
+    "P08-1280.png",
+    "O01-1280.png",
+    "O02-1280.png",
+    "O03-1280.png",
+    "O04-1280.png",
+    "O05-1280.png",
+    "L01-1280.png",
+    "C01-1280.png",
+    "F01-1280.png",
+    "S01-1280.png",
+    "A02R-1280.png",
+    "A03E-1280.png",
+    "O04P-1280.png",
+    "O04R-1280.png",
+    "O04C-1280.png",
+    "P05V-1280.png",
+    "P06P-1280.png"
+  ],
+  "pageErrors": [],
+  "externalRequests": [],
+  "fontChecks": [],
+  "menuKeyboardCheck": true,
+  "overflow": [],
+  "smallTargets": [],
+  "pass": true,
+  "narrowRecheck": {
+    "scope": "Auth mobile/tablet brand/form flow after changing column-reverse to column; product files untouched",
+    "measurements": 39,
+    "pass": true
+  }
+}

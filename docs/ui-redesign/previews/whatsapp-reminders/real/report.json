@@ -1,0 +1,92 @@
+{
+  "pass": true,
+  "checks": [
+    {
+      "width": 320,
+      "overflow": false,
+      "targets44": true,
+      "actualApi": true
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "targets44": true,
+      "actualApi": true
+    },
+    {
+      "width": 768,
+      "overflow": false,
+      "targets44": true,
+      "actualApi": true
+    },
+    {
+      "width": 1280,
+      "overflow": false,
+      "targets44": true,
+      "actualApi": true
+    }
+  ],
+  "publicChecks": [
+    {
+      "surface": "consent",
+      "width": 320,
+      "overflow": false,
+      "unchecked": true,
+      "actualApi": true
+    },
+    {
+      "surface": "consent",
+      "width": 390,
+      "overflow": false,
+      "unchecked": true,
+      "actualApi": true
+    },
+    {
+      "surface": "consent",
+      "width": 768,
+      "overflow": false,
+      "unchecked": true,
+      "actualApi": true
+    },
+    {
+      "surface": "consent",
+      "width": 1280,
+      "overflow": false,
+      "unchecked": true,
+      "actualApi": true
+    },
+    {
+      "surface": "reminderView",
+      "width": 320,
+      "overflow": false,
+      "actualApi": true
+    },
+    {
+      "surface": "reminderView",
+      "width": 390,
+      "overflow": false,
+      "actualApi": true
+    },
+    {
+      "surface": "reminderView",
+      "width": 768,
+      "overflow": false,
+      "actualApi": true
+    },
+    {
+      "surface": "reminderView",
+      "width": 1280,
+      "overflow": false,
+      "actualApi": true
+    }
+  ],
+  "realApiConsentSaved": true,
+  "realApiConsentRevoked": true,
+  "missingTokenDenied": true,
+  "realApiDisableKeptConnection": true,
+  "disconnectCancel": true,
+  "keyboardFocus": true,
+  "text200": true,
+  "externalRequests": 0,
+  "metaCalls": 0
+}

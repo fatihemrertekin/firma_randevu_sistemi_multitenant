@@ -1,0 +1,135 @@
+{
+  "pass": true,
+  "frames": [
+    {
+      "name": "create-validation",
+      "width": 360,
+      "samples": 11,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-api-error",
+      "width": 360,
+      "samples": 12,
+      "min": 6.205755425495162,
+      "failures": []
+    },
+    {
+      "name": "hours-validation",
+      "width": 360,
+      "samples": 41,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-validation",
+      "width": 390,
+      "samples": 11,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-api-error",
+      "width": 390,
+      "samples": 12,
+      "min": 6.205755425495162,
+      "failures": []
+    },
+    {
+      "name": "hours-validation",
+      "width": 390,
+      "samples": 41,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-validation",
+      "width": 768,
+      "samples": 11,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-api-error",
+      "width": 768,
+      "samples": 12,
+      "min": 6.205755425495162,
+      "failures": []
+    },
+    {
+      "name": "hours-validation",
+      "width": 768,
+      "samples": 29,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-validation",
+      "width": 1024,
+      "samples": 11,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-api-error",
+      "width": 1024,
+      "samples": 12,
+      "min": 6.205755425495162,
+      "failures": []
+    },
+    {
+      "name": "hours-validation",
+      "width": 1024,
+      "samples": 29,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-validation",
+      "width": 1440,
+      "samples": 11,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-api-error",
+      "width": 1440,
+      "samples": 12,
+      "min": 6.205755425495162,
+      "failures": []
+    },
+    {
+      "name": "hours-validation",
+      "width": 1440,
+      "samples": 29,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-validation",
+      "width": 1920,
+      "samples": 11,
+      "min": 4.986927026370446,
+      "failures": []
+    },
+    {
+      "name": "create-api-error",
+      "width": 1920,
+      "samples": 12,
+      "min": 6.205755425495162,
+      "failures": []
+    },
+    {
+      "name": "hours-validation",
+      "width": 1920,
+      "samples": 29,
+      "min": 4.986927026370446,
+      "failures": []
+    }
+  ],
+  "safari": "not tested",
+  "realIOS": "not tested",
+  "nvda": "not tested",
+  "fullWCAGClaim": false
+}

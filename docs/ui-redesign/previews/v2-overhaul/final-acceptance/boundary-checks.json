@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "baseCommit": "0097bc43a1f901e963e753ed7b96c37c5cb37f15",
+  "protectedPaths": [
+    "src",
+    "deploy",
+    "assets",
+    ".github",
+    "DESIGN.md",
+    ".impeccable",
+    "docs/plans/P04.md"
+  ],
+  "protectedDiffExitCode": 0,
+  "allChangedAndUntrackedFilesUnderDocs": true,
+  "productionOrRuntimeMutation": false,
+  "backendOrDatabaseAcceptance": false,
+  "phase1Started": false
+}

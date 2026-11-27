@@ -1,0 +1,170 @@
+{
+  "pass": true,
+  "type": "static-design-preview-only",
+  "checks": [
+    {
+      "width": 320,
+      "state": "off",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "state": "ready",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "state": "active",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "state": "incomplete",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "state": "unsupported",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "state": "revoked",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "state": "loading",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "state": "error",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "state": "off",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "state": "ready",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "state": "active",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "state": "incomplete",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "state": "unsupported",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "state": "revoked",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "state": "loading",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "state": "error",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "state": "off",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "state": "ready",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "state": "active",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "state": "incomplete",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "state": "unsupported",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "state": "revoked",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "state": "loading",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "state": "error",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "state": "off",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "state": "ready",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "state": "active",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "state": "incomplete",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "state": "unsupported",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "state": "revoked",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "state": "loading",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "state": "error",
+      "overflow": false
+    }
+  ],
+  "externalRequests": 0,
+  "pageErrors": [],
+  "productApiTested": false,
+  "metaTested": false
+}

@@ -1,0 +1,37 @@
+{
+  "pass": true,
+  "review": "Ponytail skill guided manual scope/callers/state/security/reuse review; not a separate automated Ponytail scanner",
+  "existingComponentReuse": [
+    "Button",
+    "Input",
+    "PageHeader",
+    "PaginationV2",
+    "ManualDeliveryCode"
+  ],
+  "newDependencies": 0,
+  "newRoleOrPermissionModel": false,
+  "requestAndStateChecks": [
+    {
+      "path": "src/Web/src/features/staff/StaffAccounts.tsx",
+      "requestStateLogicUnchanged": true,
+      "sha256": "b0220ba423490119d59b4883dd2a391ad813ee76054ba5fcb7b7e0be1588454f"
+    },
+    {
+      "path": "src/Web/src/features/staff/StaffInvitations.tsx",
+      "requestStateLogicUnchanged": true,
+      "sha256": "ab8f2b7baf397a3c23c6eb444e2dc076d07660b2050d3f69e95a5d58a1cabc47"
+    },
+    {
+      "path": "src/Web/src/features/staff/StaffPasswordReset.tsx",
+      "requestStateLogicUnchanged": true,
+      "sha256": "c975cc5ff8d2129fe05d574b9796c32723e6644990512f7458d7d2206d828eff"
+    }
+  ],
+  "definedExistingTokensOnly": true,
+  "backendDeploymentPackageDiff": false,
+  "impeccableLayout": [],
+  "impeccableGeneral": [],
+  "newValidationOnly": "Native invalid event now adds aria-invalid/describedby and inline message; native validity/backend validation remain authoritative; two regression tests cover clear on edit",
+  "retiredShellSelectors": "Only unused accessPanels/deliveryNote selectors removed; other shell rules unchanged",
+  "criticalFindings": []
+}

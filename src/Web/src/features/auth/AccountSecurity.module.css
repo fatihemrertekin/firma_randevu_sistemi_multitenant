@@ -1,0 +1,56 @@
+.page { min-width: 0; }
+.summary { display: grid; gap: var(--space-4); margin-block-end: var(--space-5); padding-block: var(--space-4); }
+.summary > section { min-width: 0; }
+.mfaStatus { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+@media (max-width: 900px) { .mfaStatus > button { min-height: var(--target-min); } }
+.summary h2 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--label-font-size);
+  font-weight: 600;
+}
+.badge {
+  display: inline-block;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--ui-feedback-neutral-bg);
+  color: var(--ui-feedback-neutral-text);
+  font-size: var(--label-font-size);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.badge[data-tone='success'] { background: var(--ui-feedback-success-bg); color: var(--ui-feedback-success-text); }
+.badge[data-tone='warning'] { background: var(--ui-feedback-warning-bg); color: var(--ui-feedback-warning-text); }
+.tasks {
+  display: grid;
+  align-items: start;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+.tasks h2 { margin: 0 0 var(--space-2); font-size: var(--section-title-size); }
+.tasks p { line-height: 1.5; }
+.tasks form { display: grid; gap: var(--space-3); }
+.tasks form > button { justify-self: start; margin-top: var(--space-1); }
+.tasks form > p { margin: 0; }
+.intro { color: var(--ui-text-secondary); }
+.warning {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--ui-feedback-warning-text);
+  background: var(--ui-feedback-warning-bg);
+  font-size: var(--helper-font-size);
+}
+.warning strong { display: block; }
+.status { margin: var(--space-3) 0; }
+@container management-content (min-width: 20rem) {
+  .summary:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary:has(> :nth-child(3)) > :first-child { grid-column: 1 / -1; }
+}
+@container management-content (min-width: 47rem) {
+  .summary:has(> :nth-child(3)) { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); }
+  .summary:has(> :nth-child(3)) > :first-child { grid-column: auto; }
+  .summary > section + section { border-inline-start: var(--button-rule) solid var(--ui-border); padding-inline-start: var(--space-4); }
+  .tasks[data-owner] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); }
+  .tasks:not([data-owner]) { grid-template-columns: minmax(0, var(--quality-dialog-width)); }
+}

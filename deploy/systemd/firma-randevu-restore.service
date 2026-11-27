@@ -1,0 +1,39 @@
+[Unit]
+Description=Firma Randevu isolated PostgreSQL restore rehearsal
+RequiresMountsFor=/var/lib/firma-randevu-rehearsal
+AssertPathIsMountPoint=/var/lib/firma-randevu-rehearsal
+
+[Service]
+Type=oneshot
+User=fr-restore
+Group=fr-restore
+ExecStart=/usr/bin/python3 -EBs /opt/firma-randevu/release_restore.py
+UMask=0077
+TimeoutStartSec=1050
+TimeoutStopSec=20
+KillMode=control-group
+OOMPolicy=stop
+CPUQuota=75%
+MemoryHigh=512M
+MemoryMax=768M
+MemorySwapMax=0
+TasksMax=64
+LimitFSIZE=512M
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateDevices=yes
+PrivateTmp=yes
+PrivateIPC=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+TemporaryFileSystem=/run/firma-randevu-restore:rw,nosuid,nodev,noexec,size=384M,mode=1777
+ReadWritePaths=/var/lib/firma-randevu-rehearsal/result
+InaccessiblePaths=-/run/docker.sock -/run/postgresql -/var/lib/docker -/var/lib/firma-randevu-rehearsal/backups -/etc/firma-randevu -/etc/credstore -/etc/credstore.encrypted

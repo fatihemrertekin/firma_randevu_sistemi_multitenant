@@ -1,0 +1,13 @@
+.week { min-width: 0; }
+.days { display: grid; grid-template-columns: repeat(7,minmax(var(--target-min),1fr)); gap: var(--space-2); margin-bottom: var(--space-6); }
+.week .days button { display: grid; align-content: center; gap: var(--space-1); width: 100%; min-width: var(--target-min); min-height: var(--target-min); height: auto; padding: var(--space-3) var(--space-2); border: var(--button-rule) solid var(--ui-border); border-radius: var(--radius-md); background: var(--ui-surface); color: var(--ui-text-secondary); overflow-wrap: anywhere; }
+.week .days button[aria-pressed='true'] { border-color: var(--ui-selection-border); background: var(--ui-selection-bg); color: var(--ui-selection-text); }
+.week .days button:hover:enabled { background: var(--ui-surface-subtle); }
+.week .days button[aria-pressed='true']:hover:enabled { background: var(--ui-selection-bg); }
+.days strong { font-size: var(--section-title-size); }
+.count { font-size: var(--helper-font-size); font-weight: 400; }
+.shortDay { display: none; }
+.heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-5); }
+.heading h2 { margin: 0; font-size: var(--section-title-size); }
+.heading p { margin: 0; color: var(--ui-text-secondary); font-size: var(--helper-font-size); }
+@container appointments (max-width:32rem) { .days { grid-template-columns: repeat(4,minmax(var(--target-min),1fr)); } .longDay { display: none; } .shortDay { display: inline; } }

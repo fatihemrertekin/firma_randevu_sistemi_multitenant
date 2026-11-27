@@ -1,0 +1,34 @@
+{
+  "pass": true,
+  "review": "Ponytail skill guided manual caller/state/reuse review; no separate automated Ponytail executable",
+  "unchangedHandlers": [
+    {
+      "path": "src/Web/src/features/subscriptions/Subscription.tsx",
+      "requestStateHandlersByteEqual": true,
+      "sha256": "b3762a48658cf4940e93d6da3f7e781f06394d84c99eb6269366a37cc7bfcabb"
+    },
+    {
+      "path": "src/Web/src/features/audit/AuditLog.tsx",
+      "requestStateHandlersByteEqual": true,
+      "sha256": "85c05af94132ddc575dd7f8066f75573a7d7abba9669637c6b13141397841e1b"
+    }
+  ],
+  "reused": [
+    "PageHeader",
+    "Button",
+    "Select",
+    "PaginationV2",
+    "ErrorMessage",
+    "formatTryPrice",
+    "formatBusinessDateTime"
+  ],
+  "localBadges": "No generic shared Badge exists in this repo; feature-local spans use existing semantic tokens",
+  "backendApiSchemaMigrationPackageTokensUnchanged": true,
+  "newDependencies": 0,
+  "definedTokensOnly": true,
+  "impeccableLayout": [],
+  "impeccableGeneral": [],
+  "visualAssessment": "Operate mode; first batched desktop/mobile review refined mobile audit density and unbroken large prices; second pass confirmed composition, semantic labels and inherited shell. Prototype has simplified static shell/pager/date presentation; actual preserves real component/API behavior.",
+  "criticalFindings": [],
+  "finalVisualAssessment": "User-approved composition unchanged. Refreshed desktop/mobile actual screens checked in one batch: financial labels, compact audit rows, filters, common controls and PaginationV2 have no important visual defect. No product tweak required."
+}

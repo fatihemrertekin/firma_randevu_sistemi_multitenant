@@ -1,0 +1,18 @@
+{
+  "pass": true,
+  "reason": "Repository320/1280 acceptance added to requested six widths",
+  "frames": [
+    {
+      "width": 320,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    },
+    {
+      "width": 1280,
+      "overflow": false,
+      "failures": [],
+      "fonts": true
+    }
+  ]
+}

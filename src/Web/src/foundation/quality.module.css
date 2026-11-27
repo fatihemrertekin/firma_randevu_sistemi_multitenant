@@ -1,0 +1,7 @@
+.buttonRows { display: grid; gap: var(--space-6); margin-block: var(--space-6); }
+.variantRow { display: grid; grid-template-columns: var(--quality-label-width) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.variantRow > strong { padding-block: var(--space-2); font-size: var(--label-font-size); }
+.dialog { max-inline-size: min(var(--quality-dialog-width), calc(100vw - var(--space-7))); max-block-size: calc(100dvh - var(--space-7)); padding: var(--panel-padding); border: var(--button-rule) solid var(--control-border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); overflow: auto; }
+.dialog::backdrop { background: var(--overlay-backdrop); }
+.drawer { margin-block: 0; margin-inline: auto 0; min-block-size: 100dvh; max-block-size: 100dvh; max-inline-size: min(var(--quality-drawer-width), 100vw); border-radius: 0; }
+@media (max-width: 600px) { .variantRow { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); } }

@@ -120,11 +120,13 @@ class ProductionReleaseTests(unittest.TestCase):
         def release_once(directory, revision, mode, config):
             installed["temporary"] = directory
             self.assertEqual((REVISION, "maintenance"), (revision, mode))
+            self.assertEqual(Path("fixture-pilot.json"), config)
             self.assertEqual(EXPAND, release.load_package(directory, revision)[0]["history"][-1])
 
         with (patch.object(release, "github_api", side_effect=responses) as api,
               patch.object(release, "release", side_effect=release_once) as run,
-              patch.object(sys, "argv", ["production_release.py", "release", "--ci-run", "12", "--revision", REVISION])):
+              patch.object(sys, "argv", ["production_release.py", "release", "--ci-run", "12",
+                                        "--revision", REVISION, "--config", "fixture-pilot.json"])):
             self.assertEqual(0, release.main())
         run.assert_called_once()
         self.assertFalse(installed["temporary"].exists())

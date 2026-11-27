@@ -36,7 +36,7 @@ def wait_for_database_health(container):
 
 
 def verify(options):
-    check(Path.cwd().resolve()==ROOT and re.fullmatch(r'fr-synthetic-[a-z0-9][a-z0-9-]{0,24}',options.instance),'Depo kökü ve sentetik hedef gerekli.')
+    check(Path.cwd().resolve()==ROOT and re.fullmatch(r'fr-synthetic-mt-[a-z0-9][a-z0-9-]{0,24}',options.instance),'Depo kökü ve sentetik hedef gerekli.')
     folder=ROOT/'.local/readiness-acceptance'/options.instance;source=ROOT/'.local/synthetic'/options.instance
     check(not folder.exists() and not source.exists(),'Yeni kabul/kaynak kimliği gerekli.')
     fixture.private_directory(folder);compose=['docker','compose','-f',str(source/'compose.json')];paused=False

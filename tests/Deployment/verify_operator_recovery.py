@@ -45,7 +45,7 @@ def live_keys(container):
 
 def verify(options):
     source=ROOT/'.local/synthetic'/options.instance;report=ROOT/'.local/operator-recovery-acceptance'/options.instance
-    target='fr-oprestore-'+options.instance.removeprefix('fr-synthetic-');root=ROOT/'.local/operator-recovery-targets'/target
+    target='fr-oprestore-mt-'+options.instance.removeprefix('fr-synthetic-mt-');root=ROOT/'.local/operator-recovery-targets'/target
     check(not source.exists() and not report.exists() and not root.exists(),'Yeni kaynak/hedef/kabul kimliği gerekli.')
     fixture.private_directory(report)
     package=ROOT/'.local/operator-recovery-packages'/options.instance/'operator.frbk';key=ROOT/'.local/operator-recovery-keys'/options.instance/'recovery.key'

@@ -1,6 +1,6 @@
 // Dedicated synthetic fixture only. Real API CRUD; injected read faults are labelled separately.
 const {chromium}=require('./node_modules/playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
-const final=process.env.PAGINATION_V2==='true',origin=final?'http://127.0.0.1:5190':'http://127.0.0.1:8098',reference='http://127.0.0.1:5184/docs/ui-redesign/previews/v2-overhaul/',widths=[360,390,768,1024,1440,1920]
+const final=process.env.PAGINATION_V2==='true',origin=final?'http://127.0.0.1:6190':'http://127.0.0.1:9098',reference='http://127.0.0.1:6184/docs/ui-redesign/previews/v2-overhaul/',widths=[360,390,768,1024,1440,1920]
 const output=path.resolve(__dirname,'../../docs/ui-redesign/previews/services-phase2'+(final?'/final':''));fs.mkdirSync(output,{recursive:true})
 const report={pass:false,realAPI:true,synthetic:true,widths,images:[],checks:[],api:[],errors:[],measures:[],comparisons:[],contrastSamples:0,minContrast:Infinity}
 const delay=ms=>new Promise(r=>setTimeout(r,ms))

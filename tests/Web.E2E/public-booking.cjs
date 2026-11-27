@@ -1,8 +1,8 @@
 // Run only against an isolated PostgreSQL host with the in-process fake SMS delivery.
 const { chromium } = require('playwright')
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict')
-const origin = process.env.PUBLIC_BOOKING_TEST_ORIGIN ?? 'http://127.0.0.1:8111'
-const control = process.env.PUBLIC_BOOKING_SMS_TEST_ORIGIN ?? 'http://127.0.0.1:8112'
+const origin = process.env.PUBLIC_BOOKING_TEST_ORIGIN ?? 'http://127.0.0.1:9111'
+const control = process.env.PUBLIC_BOOKING_SMS_TEST_ORIGIN ?? 'http://127.0.0.1:9112'
 for (const url of [origin, control]) assert(['127.0.0.1', 'localhost'].includes(new URL(url).hostname), 'Synthetic loopback hosts only')
 assert.notEqual(new URL(origin).port, '8080', 'Main runtime is never a write target')
 const out = process.env.PUBLIC_BOOKING_EVIDENCE ?? path.resolve(__dirname, '../../.local/public-booking-ui/browser')

@@ -1,7 +1,7 @@
 const {chromium}=require('./node_modules/playwright')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto')
 const dir=path.resolve(__dirname,process.env.APPOINTMENTS_TEST_OUTPUT||'../../.local/p04-02')
-const origin='http://127.0.0.1:8097',out=path.join(dir,'browser'),password='Synthetic!Owner123'
+const origin='http://127.0.0.1:9097',out=path.join(dir,'browser'),password='Synthetic!Owner123'
 fs.mkdirSync(out,{recursive:true})
 const report={synthetic:true,mainOwnerLogin:false,api:[],images:[],errors:[],checks:[]}
 function totp(secret){let value=0,bits=0;const bytes=[];for(const ch of secret){value=(value<<5)|'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(ch);bits+=5;if(bits>=8){bits-=8;bytes.push((value>>bits)&255)}}const counter=Buffer.alloc(8);counter.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));const hash=crypto.createHmac('sha1',Buffer.from(bytes)).update(counter).digest(),offset=hash[19]&15;return String((hash.readUInt32BE(offset)&0x7fffffff)%1000000).padStart(6,'0')}

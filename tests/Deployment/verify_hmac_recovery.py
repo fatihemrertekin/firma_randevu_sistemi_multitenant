@@ -18,7 +18,7 @@ INPUTS = ('deploy', 'tests/Deployment', 'src/Server', 'global.json', 'Directory.
 
 
 def verify(options):
-    fixture.require(re.fullmatch(r'fr-synthetic-[a-z0-9][a-z0-9-]{0,24}', options.instance), 'Geçersiz tarihsel kabul kimliği.')
+    fixture.require(re.fullmatch(r'fr-synthetic-mt-[a-z0-9][a-z0-9-]{0,24}', options.instance), 'Geçersiz tarihsel kabul kimliği.')
     root = fixture.ROOT / '.local/sms-cleanup/legacy' / options.instance
     fixture.no_links(root)
     fixture.require(not root.exists(), 'Tarihsel kabul dizini dolu; üzerine yazılmaz.')

@@ -1,7 +1,8 @@
-name: firma-randevu-auth-v2-test
+name: firma-randevu-mt-auth-v2-test
 services:
   db:
-    image: postgres:18.6-trixie
+    image: firma-randevu-mt-postgres:18.6-trixie
+    pull_policy: never
     environment:
       POSTGRES_DB: auth_design
       POSTGRES_PASSWORD: Synthetic!Postgres123
@@ -12,24 +13,36 @@ services:
       timeout: 3s
       retries: 20
   app:
-    image: sha256:c059c0adb641f3715c69837911405844facb060a977d8564aee43558844de549
+    image: firma-randevu-mt:local
+    pull_policy: never
     depends_on:
       db: { condition: service_healthy }
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__AppDatabase: Host=db;Database=auth_design;Username=app_user;Password=Synthetic!App123;Timeout=3
-      Auth__InstanceId: auth-v2-test
+      HTTP_PROXY: http://127.0.0.1:1
+      HTTPS_PROXY: http://127.0.0.1:1
+      NO_PROXY: localhost,127.0.0.1
+      ConnectionStrings__AppDatabase: Host=db;Database=auth_design;Username=app_user;Password=Synthetic!App123;GSS Encryption Mode=Disable;Timeout=3
+      Auth__InstanceId: firma-randevu-mt-auth-v2-test
       Auth__KeysDirectory: /app/keys
       IdentityEmail__Mode: Local
       OwnerPasswordReset__LocalEnabled: true
       RecoveryEmail__LocalPickupDirectory: /tmp/auth-mail
-      RecoveryEmail__PublicOrigin: http://127.0.0.1:5197
+      RecoveryEmail__PublicOrigin: http://127.0.0.1:6197
+      WhatsApp__Enabled: 'false'
+      WhatsApp__DispatchEnabled: 'false'
       Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
-    ports: ['127.0.0.1:8104:8080']
+    ports: ['127.0.0.1:9104:8080']
     volumes: [keys:/app/keys]
     read_only: true
     tmpfs: [/tmp]
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
+networks:
+  default:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: 'false'
+      com.docker.network.bridge.host_binding_ipv4: 127.0.0.1
 volumes:
   keys:

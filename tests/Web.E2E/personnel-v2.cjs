@@ -36,7 +36,7 @@ async function geometry(page) {
 async function check(page) {const g=await geometry(page);assert.equal(g.overflow,false,JSON.stringify(g));assert.deepEqual(g.failures,[]);assert.equal(g.fonts,true);return g}
 async function visit(page,origin,screen) {await page.goto(origin+screen[1]);await page.locator(screen[2]).first().waitFor();await settle(page)}
 async function run(state,op) {
- assert.equal(state.origin,'http://127.0.0.1:5194')
+ assert.equal(state.origin,'http://127.0.0.1:6194')
  await fs.mkdir(path.join(output,'actual'),{recursive:true})
  if(op==='final-acceptance') return finalAcceptance(state)
  if(op==='supplemental') return supplemental(state)
@@ -160,17 +160,17 @@ async function availability(state){
  }finally{if(created){const m=await get(owner,prefix);assert.equal((await post(owner,prefix+'/delete',{version:m.version})).status(),204)}}
 }
 async function isolation(state){
- const {execFileSync}=require('node:child_process'),local=execFileSync('docker',['context','inspect','--format','{{.Endpoints.docker.Host}}'],{encoding:'utf8'}).trim();assert.ok(local.startsWith('npipe:'))
- const app=JSON.parse(execFileSync('docker',['inspect','firma-randevu-local-app-1'],{encoding:'utf8'}))[0];assert.equal(app.Config.Labels['com.docker.compose.project'],'firma-randevu-local');assert.ok(app.Config.Env.some(v=>v.startsWith('ConnectionStrings__AppDatabase=Host=db;')&&v.includes('Database=firma_randevu;')));assert.ok(app.HostConfig.PortBindings['8080/tcp'].some(p=>p.HostIp==='127.0.0.1'&&p.HostPort==='8080'))
- const results=[];for(const endpoint of ['/api/staff-members/','/api/staff-members/'+state.fixture.memberId,'/api/staff-members/'+state.fixture.memberId+'/services','/api/staff-members/'+state.fixture.memberId+'/hours']){const r=await state.owner.request.get('http://127.0.0.1:8080'+endpoint);assert.equal(r.status(),401);results.push({endpoint,status:401})}
+ const mtDocker = require('./mt-docker.cjs'),local=mtDocker(['context','inspect','--format','{{.Endpoints.docker.Host}}'],{encoding:'utf8'}).trim();assert.ok(local.startsWith('npipe:'))
+ const app=JSON.parse(mtDocker(['inspect','firma-randevu-mt-local-app-1'],{encoding:'utf8'}))[0];assert.equal(app.Config.Labels['com.docker.compose.project'],'firma-randevu-mt-local');assert.ok(app.Config.Env.some(v=>v.startsWith('ConnectionStrings__AppDatabase=Host=db;')&&v.includes('Database=firma_randevu_mt;')));assert.ok(app.HostConfig.PortBindings['8080/tcp'].some(p=>p.HostIp==='127.0.0.1'&&p.HostPort==='9080'))
+ const results=[];for(const endpoint of ['/api/staff-members/','/api/staff-members/'+state.fixture.memberId,'/api/staff-members/'+state.fixture.memberId+'/services','/api/staff-members/'+state.fixture.memberId+'/hours']){const r=await state.owner.request.get('http://127.0.0.1:9080'+endpoint);assert.equal(r.status(),401);results.push({endpoint,status:401})}
  await fs.writeFile(path.join(output,'instance-isolation-report.json'),JSON.stringify({pass:true,localDockerGuard:true,mainWrites:0,productionAccess:false,results},null,2));return {pass:true,crossInstance401:4}
 }
 if(require.main===module){const {chromium}=require('playwright');(async()=>{const browser=await chromium.launch({channel:'chrome',headless:true});try{const state={...await require('./personnel-v2-fixture.cjs')(browser),browser};for(const op of ['visuals','regression','availability'])console.log(JSON.stringify(await run(state,op)));console.log(JSON.stringify(await require('./personnel-v2-edges.cjs').run()))}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1})}
 async function foreignId(state){
- const {execFileSync}=require('node:child_process');assert.ok(execFileSync('docker',['context','inspect','--format','{{.Endpoints.docker.Host}}'],{encoding:'utf8'}).trim().startsWith('npipe:'))
- const app=JSON.parse(execFileSync('docker',['inspect','firma-randevu-business-v2-test-app-1'],{encoding:'utf8'}))[0]
- assert.equal(app.Config.Labels['com.docker.compose.project'],'firma-randevu-business-v2-test');assert.ok(app.Config.Env.some(v=>v.startsWith('ConnectionStrings__AppDatabase=Host=db;')&&v.includes('Database=auth_design;')));assert.ok(app.HostConfig.PortBindings['8080/tcp'].some(p=>p.HostIp==='127.0.0.1'&&p.HostPort==='8100'))
- const other='http://127.0.0.1:8100',catalog=await state.owner.request.get(other+'/api/public-booking/catalog');assert.equal(catalog.status(),200);const service=(await catalog.json()).items[0];assert.ok(service)
+ const mtDocker = require('./mt-docker.cjs');assert.ok(mtDocker(['context','inspect','--format','{{.Endpoints.docker.Host}}'],{encoding:'utf8'}).trim().startsWith('npipe:'))
+ const app=JSON.parse(mtDocker(['inspect','firma-randevu-mt-business-v2-test-app-1'],{encoding:'utf8'}))[0]
+ assert.equal(app.Config.Labels['com.docker.compose.project'],'firma-randevu-mt-business-v2-test');assert.ok(app.Config.Env.some(v=>v.startsWith('ConnectionStrings__AppDatabase=Host=db;')&&v.includes('Database=auth_design;')));assert.ok(app.HostConfig.PortBindings['8080/tcp'].some(p=>p.HostIp==='127.0.0.1'&&p.HostPort==='9100'))
+ const other='http://127.0.0.1:9100',catalog=await state.owner.request.get(other+'/api/public-booking/catalog');assert.equal(catalog.status(),200);const service=(await catalog.json()).items[0];assert.ok(service)
  const staff=await state.owner.request.get(other+'/api/public-booking/staff?serviceId='+service.id);assert.equal(staff.status(),200);const member=(await staff.json()).items[0];assert.ok(member)
  const checks=[];for(const suffix of ['','/services','/hours']){const r=await state.owner.request.get(state.origin+'/api/staff-members/'+member.id+suffix);assert.equal(r.status(),404);checks.push({read:'F5 Owner → existing foreign-instance personnel'+suffix,status:404})}
  assert.equal((await state.owner.request.get(other+'/api/staff-members/'+member.id)).status(),401);checks.push({read:'F5 cookie → foreign protected personnel',status:401})

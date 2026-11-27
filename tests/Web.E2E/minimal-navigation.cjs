@@ -1,10 +1,10 @@
 const assert = require('node:assert/strict')
 const crypto = require('node:crypto')
-const { execFileSync } = require('node:child_process')
+const mtDocker = require('./mt-docker.cjs')
 
 // Yalnız bağımsız, sentetik yerel kabul ortamında çağrılır.
 module.exports = async ({ page, seed, member, origin, post, ready, heading, check }) => {
-  assert.equal(origin, 'http://127.0.0.1:8092')
+  assert.equal(origin, 'http://127.0.0.1:9092')
   const waitWindow = async () => { await page.waitForTimeout(30500); await page.waitForTimeout(30500) }
   // Önceki kabul akışının gerçek 30 istek/dakika penceresi sona ersin.
   await waitWindow()
@@ -16,7 +16,7 @@ module.exports = async ({ page, seed, member, origin, post, ready, heading, chec
     FROM "AspNetUsers" u CROSS JOIN generate_series(1, 12) n WHERE u."Email" = 'staff@example.test';
     INSERT INTO "AspNetUserRoles" SELECT u."Id", r."Id" FROM "AspNetUsers" u CROSS JOIN "AspNetRoles" r
     WHERE u."Email" LIKE 'pager-%@example.test' AND r."Name" = 'Staff';`
-  execFileSync('docker', ['compose', '-f', compose, 'exec', '-T', 'db', 'psql', '-U', 'postgres', '-d', 'auth_design', '-v', 'ON_ERROR_STOP=1'],
+  mtDocker(['compose', '-f', compose, 'exec', '-T', 'db', 'psql', '-U', 'postgres', '-d', 'auth_design', '-v', 'ON_ERROR_STOP=1'],
     { input: accountSeed, stdio: ['pipe', 'pipe', 'pipe'] })
   for (let i = 0; i < 21; i++) {
     const response = await post(seed, '/api/services/', { id: crypto.randomUUID(), name: `Seçim hizmeti ${String(i).padStart(2, '0')}`, durationMinutes: 30, price: '350.00' })

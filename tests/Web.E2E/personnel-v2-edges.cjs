@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path')
 const {chromium}=require('playwright'),{check}=require('./personnel-v2.cjs')
 const errorsOnly=process.argv.includes('--errors')
-const out=path.resolve('docs/ui-redesign/previews/personnel-phase5'),origin='http://127.0.0.1:5194'
+const out=path.resolve('docs/ui-redesign/previews/personnel-phase5'),origin='http://127.0.0.1:6194'
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0')
 const member={id:id(1),version:id(2),name:'Seda Yılmaz',isActive:true},long='Çok Uzun Personel Adı ve İki Soyadı '.repeat(3).slice(0,100)
 const services=Array.from({length:50},(_,i)=>({id:id(200+i),version:id(300+i),name:i===0?'Uzun hizmet açıklaması ve kapsamlı saç bakım uygulaması '.repeat(2).slice(0,100):'Hizmet '+(i+1),durationMinutes:1440,price:'999999.99',currency:'TRY',isActive:i!==1}))

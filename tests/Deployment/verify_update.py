@@ -90,8 +90,9 @@ def build(revision,root,tag):
     with tarfile.open(fileobj=io.BytesIO(archive)) as stream:stream.extractall(root,filter='data')
     with (root.parent/(root.name+'-build.log')).open('wb') as log:
         try:
-            result=subprocess.run(['docker','build','--pull=false','--label','org.opencontainers.image.revision='+revision,
-                '-f',str(root/'deploy/Dockerfile'),'-t',tag,str(root)],stdout=log,stderr=subprocess.STDOUT,timeout=900)
+            command = fixture.mt_docker_args(['docker','build','--pull=false','--label','org.opencontainers.image.revision='+revision,
+                '-f',str(root/'deploy/Dockerfile'),'-t',tag,str(root)])
+            result=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,timeout=900)
         except subprocess.TimeoutExpired as error:raise RuntimeError(f'Sentetik imaj build süresi aşıldı: {root.name}.') from error
     check(result.returncode==0,f'Sentetik imaj build başarısız: {root.name}.')
     return json.loads(fixture.run(['docker','image','inspect',tag]))[0]['Id']
@@ -140,7 +141,7 @@ def verify(args):
     check(Path.cwd().resolve()==ROOT,'Depo kökü gerekli.')
     # Komut argümanları kaynak kurulumun kendi doğrulamasından önce dosya yolu olamaz.
     import re
-    check(re.fullmatch(r'fr-synthetic-[a-z0-9][a-z0-9-]{0,24}',args.instance),'Geçersiz sentetik kimlik.')
+    check(re.fullmatch(r'fr-synthetic-mt-[a-z0-9][a-z0-9-]{0,24}',args.instance),'Geçersiz sentetik kimlik.')
     folder=ROOT/'.local/update-acceptance'/args.instance
     source=ROOT/'.local/synthetic'/args.instance
     check(not folder.exists() and not source.exists(),'Yeni kabul/kaynak kimliği gerekli.')
@@ -148,7 +149,7 @@ def verify(args):
     revision=fixture.run(['git','rev-parse','HEAD'])
     baseline_revision,incompatible_revision=image_baselines(revision)
     check(baseline_revision or not args.baseline_image,'Yeni şemaya ait ayrı, doğrulanmış eski imaj bulunamadı.')
-    candidate_tag='firma-randevu-update:'+args.instance+'-candidate'
+    candidate_tag='firma-randevu-mt-update:'+args.instance+'-candidate'
     candidate=args.candidate_image or build(revision,folder/'candidate',candidate_tag)
     catalog=folder/'releases.json'
     releases=[update.release(candidate,revision)]
@@ -156,9 +157,9 @@ def verify(args):
         fixture.run(['docker','tag',candidate,candidate_tag])
     baseline=candidate
     if baseline_revision:
-        baseline=args.baseline_image or build(baseline_revision,folder/'baseline','firma-randevu-update:'+args.instance+'-baseline')
+        baseline=args.baseline_image or build(baseline_revision,folder/'baseline','firma-randevu-mt-update:'+args.instance+'-baseline')
         check(baseline!=candidate,'Güncelleme farklı iki tam imaj kimliğiyle sınanmalı.')
-        bad_tag='firma-randevu-update:'+args.instance+'-unready'
+        bad_tag='firma-randevu-mt-update:'+args.instance+'-unready'
         # Yalnız testte aday yanlış portta başlar; BuildKit için yerel etiket kullanılır.
         data=f'FROM {candidate_tag}\nENV ASPNETCORE_URLS=http://+:8099\n'.encode()
         recovery.binary(['docker','build','--pull=false','--label','org.opencontainers.image.revision='+revision,'-t',bad_tag,'-'],data)
@@ -167,7 +168,7 @@ def verify(args):
         releases.extend([update.release(baseline,baseline_revision),update.release(bad,revision)])
     incompatible=None
     if incompatible_revision:
-        incompatible=build(incompatible_revision,folder/'incompatible','firma-randevu-update:'+args.instance+'-incompatible')
+        incompatible=build(incompatible_revision,folder/'incompatible','firma-randevu-mt-update:'+args.instance+'-incompatible')
         releases.append(update.release(incompatible,incompatible_revision))
     fixture.write_json(catalog,releases)
     options=argparse.Namespace(instance=args.instance,ports=args.ports,app_image=baseline,operator_image=args.operator_image,postgres_image=args.postgres_image)

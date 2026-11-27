@@ -4,8 +4,8 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 
-const origin = process.env.NAVIGATION_TEST_ORIGIN || 'http://127.0.0.1:8092'
-if (origin !== 'http://127.0.0.1:8092' && !(process.env.CI === 'true' && origin === 'http://127.0.0.1:8080')) {
+const origin = process.env.NAVIGATION_TEST_ORIGIN || 'http://127.0.0.1:9092'
+if (origin !== 'http://127.0.0.1:9092' && !(process.env.CI === 'true' && origin === 'http://127.0.0.1:9080')) {
   throw new Error('Yalnız ayrı yerel sentetik ortam veya geçici CI ortamı kabul edilir.')
 }
 const out = path.resolve(__dirname, process.env.MINIMAL_TEST === 'true' ? '../../.local/minimal-navigation/browser' : process.env.MENU_TEST === 'true' ? '../../.local/menu-login/browser' : process.env.T04_TEST === 'true' ? '../../.local/t04/browser' : '../../.local/url-navigation/browser')

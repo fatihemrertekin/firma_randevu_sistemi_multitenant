@@ -62,7 +62,7 @@ def seed(container,firm,due_on=None):
 def verify(options):
     source=ROOT/'.local/synthetic'/options.instance
     report_root=ROOT/'.local/recovery-acceptance'/options.instance
-    target='fr-restore-'+options.instance.removeprefix('fr-synthetic-')
+    target='fr-restore-mt-'+options.instance.removeprefix('fr-synthetic-mt-')
     target_root=ROOT/'.local/recovery-targets'/target
     check(not report_root.exists() and not source.exists() and not target_root.exists(),'Yeni kaynak/hedef/kabul ID gerekli.')
     fixture.private_directory(report_root)

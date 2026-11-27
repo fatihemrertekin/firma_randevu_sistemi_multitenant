@@ -5,7 +5,7 @@ const root = path.resolve('docs/ui-redesign/previews/appointments-phase3'), base
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
 module.exports.run = async function (state) {
   const { browser, owner, origin, fixture, post, get } = state
-  assert.equal(origin, 'http://127.0.0.1:5192')
+  assert.equal(origin, 'http://127.0.0.1:6192')
   fixture.final ??= { checks: [], ownIds: [] }
   const checks = fixture.final.checks, frames = [], ownIds = fixture.final.ownIds, page = await owner.newPage()
   const check = (ok, name) => { assert.ok(ok, name); checks.push(name) }

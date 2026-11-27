@@ -1,0 +1,111 @@
+using System.Data;
+using System.Text.RegularExpressions;
+using Npgsql;
+
+namespace Server.Infrastructure;
+
+internal sealed class TenantResolver(TenantRoutingSettings settings)
+{
+    private static readonly Regex DatabaseFormat = new("^firma_randevu_mt_tenant_[a-z0-9_]{1,32}$", RegexOptions.NonBacktracking);
+    private static readonly Regex RoleFormat = new("^mt04_runtime_[a-z0-9_]{1,32}$", RegexOptions.NonBacktracking);
+    private readonly SemaphoreSlim requests = new(8, 8);
+    private readonly Dictionary<Guid, SemaphoreSlim> tenantSlots = settings.Credentials.Values.Select(value => value.TenantId)
+        .Distinct().ToDictionary(id => id, _ => new SemaphoreSlim(4, 4));
+
+    internal async Task UseAsync(HttpContext http, RequestDelegate next)
+    {
+        var surface = TenantRoutePath.Surface(http.Request);
+        var endpointSurface = http.GetEndpoint()?.Metadata.GetMetadata<TenantSurfaceMetadata>()?.Surface;
+        var slug = http.Request.RouteValues["slug"] as string;
+        if (surface is null ||
+            (endpointSurface is not null && (surface != endpointSurface || slug is null || !TenantSlug.IsValid(slug) ||
+                surface == TenantSurface.Panel && !http.Request.Path.StartsWithSegments("/isletme", StringComparison.Ordinal))))
+        {
+            http.Response.StatusCode = 404;
+            return;
+        }
+        if (endpointSurface is null)
+        {
+            await next(http);
+            return;
+        }
+
+        http.Response.Headers.CacheControl = "no-store";
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
+        deadline.CancelAfter(TimeSpan.FromSeconds(8));
+        var token = deadline.Token;
+        var entered = false;
+        SemaphoreSlim? acquiredTenantSlot = null;
+        try
+        {
+            await requests.WaitAsync(token);
+            entered = true;
+            var target = await ReadAsync(slug!, token);
+            if (target is null) { http.Response.StatusCode = 404; return; }
+            if (!settings.Endpoints.TryGetValue(target.EndpointReference, out var destination) ||
+                !settings.Credentials.TryGetValue(target.SecretReference, out var access) ||
+                access.TenantId != target.Id || access.Database != target.Database || access.EndpointReference != target.EndpointReference ||
+                !DatabaseFormat.IsMatch(target.Database) || !RoleFormat.IsMatch(access.Role) || target.ServerId == Guid.Empty ||
+                target.Id == Guid.Empty || target.Revision < 1 || target.Schema != TenantDatabaseVerification.TenantMigrations.LastOrDefault())
+                throw new TenantTargetException();
+            var tenantSlot = tenantSlots[target.Id];
+            await tenantSlot.WaitAsync(token);
+            acquiredTenantSlot = tenantSlot;
+            var scope = http.RequestServices.GetRequiredService<TenantRequest>();
+            await scope.BindAsync(new TenantRoute(surface.Value, slug!, target.Id, target.Revision), destination, access, token);
+            await next(http);
+        }
+        catch (Exception error) when (!http.Response.HasStarted && IsUnavailable(error, http.RequestAborted))
+        {
+            http.Response.StatusCode = 503;
+        }
+        finally
+        {
+            try { await http.RequestServices.GetRequiredService<TenantRequest>().DisposeAsync(); }
+            finally
+            {
+                acquiredTenantSlot?.Release();
+                if (entered) requests.Release();
+            }
+        }
+    }
+
+    internal static bool IsUnavailable(Exception exception, CancellationToken requestAborted) =>
+        exception is TenantTargetException or NpgsqlException or TimeoutException ||
+        exception is OperationCanceledException && !requestAborted.IsCancellationRequested;
+
+    private async Task<Target?> ReadAsync(string? slug, CancellationToken token)
+    {
+        await using var connection = settings.Platform.Openable(TenantRoutingSettings.PlatformDatabase,
+            TenantRoutingSettings.RouterRole, settings.PlatformPassword);
+        await connection.OpenAsync(token);
+        await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await TenantDatabaseVerification.VerifyAsync(connection, settings.Platform, TenantRoutingSettings.PlatformDatabase,
+            TenantRoutingSettings.RouterRole, null, token);
+        await using var command = new NpgsqlCommand("""
+            SELECT "TenantId", "ServerId", "PostgresEndpointReference", "DatabaseName", "RuntimeSecretReference",
+                "ObservedSchemaVersion", "RoutingRevision"
+            FROM control."RoutingTargets" WHERE $1 IS NULL OR "Slug" = $1 LIMIT 2
+            """, connection, transaction);
+        command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text, Value = (object?)slug ?? DBNull.Value });
+        await using var reader = await command.ExecuteReaderAsync(token);
+        if (!await reader.ReadAsync(token) || slug is null) return null;
+        var target = new Target(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), reader.GetString(3),
+            reader.GetString(4), reader.GetString(5), reader.GetInt64(6));
+        if (await reader.ReadAsync(token)) throw new TenantTargetException();
+        return target;
+    }
+
+    internal async Task<IResult> ReadinessAsync(HttpContext http)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
+        deadline.CancelAfter(TimeSpan.FromSeconds(5));
+        if (!await requests.WaitAsync(0, deadline.Token)) return Results.StatusCode(503);
+        try { await ReadAsync(null, deadline.Token); return Results.Ok(); }
+        catch (Exception error) when (IsUnavailable(error, http.RequestAborted)) { return Results.StatusCode(503); }
+        finally { requests.Release(); }
+    }
+
+    private sealed record Target(Guid Id, Guid ServerId, string EndpointReference, string Database, string SecretReference, string Schema, long Revision);
+}

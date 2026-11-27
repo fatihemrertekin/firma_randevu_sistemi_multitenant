@@ -1,0 +1,63 @@
+using System.Net;
+using System.Text.Json;
+using Npgsql;
+
+namespace Server.Infrastructure;
+
+internal sealed class TenantRoutingSettings
+{
+    internal const string PlatformDatabase = "firma_randevu_mt_platform";
+    internal const string RouterRole = "operator_control_router";
+    public required TenantEndpoint Platform { get; init; }
+    public required string PlatformPassword { get; init; }
+    public required Dictionary<string, TenantEndpoint> Endpoints { get; init; }
+    public required Dictionary<string, TenantCredential> Credentials { get; init; }
+
+    internal static TenantRoutingSettings Load(string path) =>
+        JsonSerializer.Deserialize<TenantRoutingSettings>(File.ReadAllText(path))
+        ?? throw new InvalidOperationException("MT04A yerel profili geçersiz.");
+
+    internal static void RejectInheritedPostgresSettings()
+    {
+        var names = new[] { "PGOPTIONS", "PGSERVICE", "PGSERVICEFILE", "PGHOST", "PGHOSTADDR", "PGPORT",
+            "PGDATABASE", "PGUSER", "PGPASSWORD", "PGPASSFILE", "PGSSLMODE", "PGSSLCERT", "PGSSLKEY",
+            "PGSSLROOTCERT", "PGGSSENCMODE", "PGCHANNELBINDING" };
+        if (names.Any(name => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name))))
+            throw new InvalidOperationException("MT04A PostgreSQL ayarlarını süreç ortamından devralamaz.");
+    }
+}
+
+internal sealed class TenantEndpoint
+{
+    public required int LoopbackPort { get; init; }
+    public required string ServerAddress { get; init; }
+
+    internal NpgsqlConnection Openable(string database, string role, string password)
+    {
+        if (LoopbackPort is < 1 or > 65535 || !IPAddress.TryParse(ServerAddress, out var address)
+            || address.IsIPv4MappedToIPv6 || address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork
+            || password.Length != 64 || !password.All(char.IsAsciiHexDigitLower))
+            throw new TenantTargetException();
+
+        TenantRoutingSettings.RejectInheritedPostgresSettings();
+        var settings = new NpgsqlConnectionStringBuilder
+        {
+            Host = "127.0.0.1", Port = LoopbackPort, Database = database, Username = role, Password = password,
+            SslMode = SslMode.Disable, Pooling = false, Timeout = 3, CommandTimeout = 5, IncludeErrorDetail = false,
+            ApplicationName = "firma-randevu-mt04a"
+        };
+        settings["GSS Encryption Mode"] = "Disable";
+        return new NpgsqlConnection(settings.ConnectionString);
+    }
+}
+
+internal sealed class TenantCredential
+{
+    public required Guid TenantId { get; init; }
+    public required string Database { get; init; }
+    public required string Role { get; init; }
+    public required string Password { get; init; }
+    public required string EndpointReference { get; init; }
+}
+
+internal sealed class TenantTargetException : Exception;

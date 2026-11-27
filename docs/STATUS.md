@@ -1,6 +1,16 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**MT03 — platform veritabanı, yerel doğrulama.** Mevcut operatör envanteri ayrı `firma_randevu_mt_platform` DB'sinde. Mevcut PostgreSQL ve Operatör Identity konteynerleri korundu. İki kontrol migration'ı ve dar routing ACL doğrulandı. `9080` ve `9092` readiness HTTP 200. MT04A için MT03 PR incelemesi ve ayrı onay gerekir. [ADR-019](adr/019-multitenant-platform-database.md) · [MT00 başlangıcı](MULTITENANT-BASELINE.md)
+**MT04A — izole, sentetik yerel PoC kabulü.** Sabit panel ve rezervasyon hostları ile slug üzerinden iki sentetik tenant için aynı bağlantıda kalıcı DB kimliği, rol ve EF geçmişi doğrulanır. `9080` single-tenant çalışır. TestServer kabulü yerel ve sentetiktir. Gerçek ingress, DNS, TLS ve üretim yükü ayrı kabul gerektirir. [PR #3](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/3) · [ADR-019](adr/019-multitenant-platform-database.md) · [Sentetik kabul adımları](../README.md#mt04a-sentetik-yönlendirme-kabulü)
+
+### Sonraki aşamaların kabul koşulları
+
+- **MT04B:** Doğrulanmış oturumun değişmez `TenantId` değeri, istekten çözümlenen tenant kimliğiyle eşleşmeden korumalı işletme verisine erişim reddedilir.
+- **Yönetim ve rezervasyon endpoint'leri:** Host, tenant scope, endpoint metadata ve yetkilendirme denetimleri varsayılan olarak erişimi reddeder. Erişim için gerekli denetimlerin tamamı geçmelidir.
+- **MT04B ve MT05A:** Aynı panel origin'ini paylaşan işletmeler için tarayıcı depolaması, istemci cache'i, oturum değiştirme ve eşzamanlı sekme davranışları değerlendirilir.
+- **MT07:** Yeni işletme credential'larının uygulama yeniden deploy edilmeden güvenli biçimde erişilebilir hale getirilmesi değerlendirilir.
+- **MT11:** Bağlantı havuzu, genel ve tenant başına slotlar, yoğun tenant'ın diğer tenant'lara etkisi ve kaynak dağılımının adilliği ölçülür.
+
+**MT03 — yerel PoC kabulü.** Ayrı platform DB ve Operatör Identity sınırı korundu. [MT03 birleştirmesi](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/2) · [MT00 başlangıcı](MULTITENANT-BASELINE.md)
 
 **MT01 — yerel PoC için koşullu kabul.** Yerel ortam izolasyonu, eşzamanlı çalışma, veritabanı ve oturum ayrımı ile Docker kaynaklarının korunması kabul edildi. [PR #1 ve kabul kanıtı](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/1)
 

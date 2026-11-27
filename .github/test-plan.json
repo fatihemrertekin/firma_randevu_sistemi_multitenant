@@ -1,37 +1,37 @@
 {
   "files": [
-    "deploy/.env.example",
-    "deploy/Initialize-LocalEnv.ps1",
-    "deploy/Initialize-LocalOperator.ps1",
-    "deploy/LocalCompose.ps1",
-    "deploy/compose.subscription-operator.yaml",
-    "deploy/operator-control/bootstrap-server.sql",
-    "deploy/operator-control/check-target.sql",
+    "deploy/Initialize-Mt04aTenants.ps1",
     "deploy/operator-control/install.sql",
     "deploy/operator-control/migrations.sql",
-    "deploy/operator-control/prepare-mt-local.sql",
-    "src/Operator/Control/Migrations/20261127135741_PlatformRoutingInventory.Designer.cs",
-    "src/Operator/Control/Migrations/20261127135741_PlatformRoutingInventory.cs",
+    "src/Operator/Control/Migrations/20261127161141_CentralTenantRoutes.Designer.cs",
+    "src/Operator/Control/Migrations/20261127161141_CentralTenantRoutes.cs",
     "src/Operator/Control/Migrations/OperatorControlDbModelSnapshot.cs",
     "src/Operator/Control/OperatorControlDb.cs",
     "src/Operator/Control/OperatorControlEndpoints.cs",
-    "src/Operator/OperatorProgram.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantDatabaseVerification.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantRequest.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantRoute.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantRoutingSettings.cs",
+    "src/Server/Program.cs",
+    "src/Server/Server.csproj",
+    "src/Server/appsettings.json",
     "src/Web/src/features/subscription-operator/OperatorInventory.test.tsx",
-    "src/Web/src/features/subscription-operator/OperatorInventory.tsx",
     "src/Web/src/features/subscription-operator/inventoryApi.ts",
-    "tests/Deployment/test_mt_local.py",
-    "tests/Server.Tests/OperatorControlInventoryTests.cs"
+    "tests/Server.Tests/OperatorControlInventoryTests.cs",
+    "tests/Server.Tests/TenantRoutingTests.cs"
   ],
-  "reason": "MT03 platform DB ve ayrı roller, kontrollü SQL kurulumu, Operatör readiness, envanter sözleşmesi ve mevcut abonelik hedefi sınırını etkiler.",
+  "reason": "Merkezi path yönlendirmesi platform migration ve ACL'yi, Operatör envanterini, iş DB bağlantısını ve tek işletmeli uygulamanın çalışma modu sınırını etkiler.",
   "web": [
-    "src/features/subscription-operator/OperatorInventory.test.tsx",
-    "src/features/subscription-operator/SubscriptionOperator.test.tsx"
+    "src/features/subscription-operator/OperatorInventory.test.tsx"
   ],
   "server": [
+    "Server.Tests.TenantRoutingTests",
     "Server.Tests.OperatorControlInventoryTests",
-    "Server.Tests.OperatorCoolifyReadTests",
-    "Server.Tests.SubscriptionOperatorTests",
-    "Server.Tests.HealthEndpointsTests"
+    "Server.Tests.HealthEndpointsTests",
+    "Server.Tests.SubscriptionAccessTests",
+    "Server.Tests.OwnerSessionTests"
   ],
   "compose": true
 }

@@ -1,6 +1,6 @@
 # ADR-019 — Database-per-Tenant ve merkezi platform
 
-MT02 tasarımı onaylandı. MT03, merkezi platformun yerel PoC temelini kapsar.
+MT02 tasarımı onaylandı. MT03 merkezi platform temeli, izole ve sentetik yerel PoC kapsamında kabul edildi.
 
 ## Uygulama ve veri sahipliği
 
@@ -18,6 +18,14 @@ MT04 resolver'ı doğrulanmış host veya sabit rezervasyon hostundaki slug ile 
 PostgreSQL sahip rolü NOLOGIN. Ayrı migrator, operatör platform yöneticisi, routing okuma, Operatör Identity, tenant runtime ve mali yazma rolleri kullanılır. Routing rolü yalnız görünümü okur. Platform marker'ı DB OID'ye bağlı PostgreSQL katalog kaydıdır. TLS ve dar ACL production kabulüne dahildir. Envanter bağlantı metni ve parola yerine `PostgresEndpointReference` ile güvenilir endpoint, `RuntimeSecretReference` ile dağıtımın güvenilir secret kaynağına işaret eder. MT04 bu iki referansı ayrı allowlist üzerinden çözmeli, literal bağlantı girdisini reddetmeli ve açılan DB'yi doğrulamalıdır.
 
 Tenant key ring'leri ile tenant'a özgü kriptografik amaçların uygulanması MT04B'de karşılaştırılacak. Operatör anahtar sınırı ayrıdır.
+
+### MT04 zorunlu kabul koşulları
+
+- Farklı `ServerId` kayıtları aynı fiziksel PostgreSQL endpoint'ini gösterebilir. MT04A, iş sorgularından önce gerçek endpoint'i, DB kimliğini, değişmez `TenantId` değerini, runtime rolünü ve şema uyumluluğunu doğrulamalıdır.
+- Yeni tenant DB'lerinde `PUBLIC CONNECT`, `TEMP` ve ilgili varsayılan nesne yetkileri güvenli biçimde düzenlenir. İzin sınırı MT04A sentetik kurulumlarında ve MT07 otomatik provisioning'inde test edilir.
+- Platform ve tenant şema uyumluluğu bağlantı ve yönlendirme sırasında da kontrol edilir. Readiness dışında da doğrulama başarısızsa işlem kapalı hata verir.
+- MT04A'da dinamik yönlendirme sentetik kabul kapsamıyla sınırlıdır. Gerçek ürün erişimi için MT04B tenant kimliği ve oturum izolasyonu kabulü gerekir.
+- EF migration ile deployment SQL'deki trigger ve grant'ler birlikte doğrulanır.
 
 ## İşletim ve ilerleme
 

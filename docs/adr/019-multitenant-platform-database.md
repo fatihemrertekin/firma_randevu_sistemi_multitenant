@@ -38,14 +38,18 @@ Mevcut 43 işletme migration'ı korunur. Yeni migration'lar açık hedef, şema 
 | Faz | Kabul hedefi |
 | --- | --- |
 | MT03 | Ayrı platform DB, envanter ve rol sınırları |
-| MT04A–B | Fail-closed resolver, scoped DB ve tenant kimlik sınırı |
-| MT05 | Ürün, rezervasyon ve worker uyarlaması |
-| MT06 | İki sentetik tenant ile güvenlik ve yerel PoC kabulü |
-| MT07 | İdempotent kurulum ve doğrulanmış aktivasyon |
-| MT08 | Merkezi migration paketi ve kontrollü sürüm geçişi |
-| MT09 | Operatör kataloğu ve açık hedefli mali yönetim |
-| MT10 | Yedekleme, restore ve tenant taşıma |
-| MT11 | Havuz, kaynak ölçümü ve birden fazla sunucu |
+| MT04A | Fail-closed resolver ve scoped DB. Yerel sentetik kabul tamamlandı. |
+| MT04A-P | [Performans, kapasite ve mimari karar kapısı](../MT04A-P-PERFORMANCE.md) |
+| MT04B | Tenant kimlik ve oturum güvenliği |
+| MT07 | Öne alınan asgari güvenli provisioning otomasyonu |
+| MT08 | Minimum yedek ve restore doğrulamasından sonra öne alınan asgari güvenli migration otomasyonu |
+| MT05A/B/C | Ürün, rezervasyon ve worker modüllerinin tenant-aware uyarlaması |
+| MT06 | Kapsamlı yerel PoC ve güvenlik kabulü |
+| MT09 | Operatör yönetimi ve açık hedefli mali işlemler |
+| MT10 | Gelişmiş yedekleme, restore ve tenant taşıma |
+| MT11 | İleri ölçeklendirme, kaynak ölçümü ve birden fazla sunucu |
 | MT12 | Staging, izinli CI, tam regresyon ve pilot |
+
+MT07 ve MT08'de yalnız asgari güvenli otomasyon ürün modüllerinden önce alınır. MT04B ve MT05A kabulü, aynı origin'i paylaşan tenant'ların XSS, cookie, CSRF, tarayıcı depolama ve cache izolasyonunu kapsar.
 
 Açık konular MT04B anahtar uygulaması, gerçek ingress/TLS ve egress kabulü, 17 → 18 prova gereksinimi, veri aktarım yetkisi, kapasite ve ölçülen RPO/RTO'dur. [MT00 referansı](../MULTITENANT-BASELINE.md) · [Durum ve açık teknik borçlar](../STATUS.md)

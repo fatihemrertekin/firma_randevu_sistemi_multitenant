@@ -1,6 +1,15 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**MT01 — yerel izolasyon.** MT00 başlangıcı [MULTITENANT-BASELINE](MULTITENANT-BASELINE.md) belgesindedir. Yerel kurulum ve operatör komutları [README](../README.md#mt-yerel-kurulum-windows-powershell-7-ve-docker-desktop-linux) içindedir. MT02 ayrı onay bekler.
+**MT01 — yerel PoC için koşullu kabul.** Yerel ortam izolasyonu, ana uygulamayla eşzamanlı çalışma, veritabanı ve oturum ayrımı ile Docker kaynaklarının korunması kabul edildi. MT02 ayrı onay bekliyor. [PR #1 ve kabul kanıtı](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/1) · [MT00 başlangıcı](MULTITENANT-BASELINE.md) · [Yerel kurulum ve operatör](../README.md#mt-yerel-kurulum-windows-powershell-7-ve-docker-desktop-linux)
+
+### MT01 açık teknik borçları
+
+- **TB01** — `AccessManagement.test.tsx` içindeki iki odak testi MT00 ve MT01’de aynı şekilde başarısız. Taklit bileşenler `onListSettled` çağrısını yapmıyor. Her iki sürümde 1 test başarılı, 2 test başarısız.
+- **TB02** — `WhatsAppReminderTests` tarayıcı senaryosunda 1280 px görünümde “WhatsApp iznimi geri al” düğmesi 44 px yükseklik beklentisini karşılamıyor.
+- **TB03** — Gezinme E2E testinde genişlik taraması menüyü kapattıktan sonra `Personel` bağlantısı beklenirken zaman aşımı oluşuyor.
+- **TB04** — Proxy atlandığında ağ düzeyinde mutlak dış bağlantı engeli doğrulanamadı. Bu risk yalnız izole, sentetik yerel PoC kapsamında kabul edildi. Gerçek sağlayıcıların etkinleştirilmesi ve canlıya geçiş öncesinde ayrı düzeltme ve doğrulama gerekiyor.
+- **TB05** — Tam backend koşusu 556 başarılı, 22 başarısız ve 0 atlanan test verdi. Hedefli tekrarlarla birleşik sonuç 577 başarılı, 1 başarısız ve 0 atlanan test. Tek koşuda tamamen başarılı kabul açık.
+- **TB06** — GitHub Actions kapalı ve çalışma sayısı sıfır. GitHub Actions üzerinden CI kabulü açık.
 
 Aşağıdaki kaynak proje kayıtları tarihsel referanstır.
 

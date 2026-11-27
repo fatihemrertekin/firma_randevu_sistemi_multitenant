@@ -23,6 +23,8 @@ Belge haritası:
 
 ## 1. İş tanımı ve değişmez kararlar
 
+Bu bölümdeki tek firma/tek kurulum dağıtımı tarihsel kaynak proje modelidir. MT deposunda ortak uygulama, işletme başına DB, ayrı platform DB ve ayrı Operatör Identity sınırı için [ADR-019](docs/adr/019-multitenant-platform-database.md) uygulanır. Faz, canlı erişim ve yayın onayları ayrı kalır.
+
 Türkiye'deki küçük hizmet işletmelerine markalı randevu/yönetim yazılımını aylık peşin abonelikle sunuyoruz. İlk hedef tek şubeli berber/kuaför; sonraki hedef çoklu şube desteği ve güzellik salonları gibi randevu sistemine ihtiyaç duyabilecek yoğun randevu usülü ile çalışan diğer işletmelerdir. Amaç telefon yükünü ve çakışmaları azaltmak, günlük işi kolaylaştırmaktır.
 
 - Sıfırdan geliştir; eski projenin kodunu veya migration'larını taşıma.

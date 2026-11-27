@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PASSWORDS = dict.fromkeys((
     "MT_POSTGRES_PASSWORD", "MT_APP_DB_PASSWORD", "MT_OPERATOR_ADMIN_PASSWORD",
     "MT_OPERATOR_IDENTITY_PASSWORD", "MT_OPERATOR_TARGET_PASSWORD",
+    "MT_PLATFORM_OPERATOR_PASSWORD", "MT_PLATFORM_ROUTER_PASSWORD",
 ), "a" * 64)
 
 
@@ -75,7 +76,10 @@ class MtComposeTests(unittest.TestCase):
                       operator["environment"]["ConnectionStrings__SubscriptionTarget"])
         self.assertIn("Host=identity-db;Port=5432;Database=firma_randevu_mt_operator;",
                       operator["environment"]["ConnectionStrings__OperatorIdentity"])
-        self.assertEqual(operator["environment"]["ConnectionStrings__OperatorControl"], "")
+        self.assertIn("Host=db;Port=5432;Database=firma_randevu_mt_platform;Username=operator_control_user;",
+                      operator["environment"]["ConnectionStrings__OperatorControl"])
+        self.assertEqual(operator["environment"]["Operator__PlatformInstanceId"], "firma-randevu-mt-platform")
+        self.assertFalse(any(key.startswith("Operator__Coolify") for key in operator["environment"]))
         self.assert_proxy_isolation(operator["environment"])
 
     def assert_proxy_isolation(self, environment):

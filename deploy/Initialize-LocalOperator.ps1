@@ -1,4 +1,4 @@
-param([SecureString]$Password)
+param([SecureString]$Password, [switch]$PlatformOnly)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'LocalCompose.ps1')
 $local = Get-MtComposeArgs Local
@@ -7,6 +7,31 @@ Assert-MtLocalDatabase $local
 $secrets = Get-MtLocalSecrets
 $db = 'firma_randevu_mt_operator'
 $identity = 'firma-randevu-mt-operator'
+
+function Initialize-MtPlatform {
+    $oldControl = docker @operator exec -T identity-db psql -X -U postgres -d $db -At -v ON_ERROR_STOP=1 -c "SELECT to_regnamespace('control') IS NOT NULL"
+    if ($LASTEXITCODE -ne 0 -or $oldControl -cne 'f') {
+        throw 'Eski kontrol şeması varsa önce kayıtları inceleyin ve ayrı aktarım onayı alın.'
+    }
+
+    $directory = Join-Path $PSScriptRoot 'operator-control'
+    $prepare = "\set operator_password $($secrets.MT_PLATFORM_OPERATOR_PASSWORD)`n\set router_password $($secrets.MT_PLATFORM_ROUTER_PASSWORD)`n"
+    $prepare += Get-Content -LiteralPath (Join-Path $directory 'prepare-mt-local.sql') -Raw
+    $prepare | docker @local exec -T db psql -X -q -U postgres -d firma_randevu_mt -v ON_ERROR_STOP=1 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'MT platform veritabanı veya yerel rol sınırı doğrulanamadı.' }
+
+    $guard = Get-Content -LiteralPath (Join-Path $directory 'check-target.sql') -Raw
+    $migrations = Get-Content -LiteralPath (Join-Path $directory 'migrations.sql') -Raw
+    $install = (Get-Content -LiteralPath (Join-Path $directory 'install.sql') -Raw).Replace('\ir check-target.sql', $guard).Replace('\ir migrations.sql', $migrations)
+    $seed = (Get-Content -LiteralPath (Join-Path $directory 'bootstrap-server.sql') -Raw).Replace('\ir check-target.sql', $guard)
+    ($install + "`n" + $seed) | docker @local exec -T db psql -X -q -U operator_control_migrator -d firma_randevu_mt_platform -v ON_ERROR_STOP=1 -v database_name=firma_randevu_mt_platform -v instance_id=firma-randevu-mt-platform -v server_id=3d010824-71b6-4d35-9258-eb166eca4e2a -v code=mt-local -v display_name="MT Yerel PostgreSQL" -v postgres_endpoint_reference=mt-local | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'MT platform şeması ve kayıtlı sunucu doğrulanamadı.' }
+}
+
+if ($PlatformOnly) {
+    Initialize-MtPlatform
+    return
+}
 
 $provisionTarget = "\set database_name firma_randevu_mt`n\set instance_id firma-randevu-mt-local`n\set target_password $($secrets.MT_OPERATOR_TARGET_PASSWORD)`n"
 $provisionTarget += Get-Content -LiteralPath (Join-Path $PSScriptRoot 'subscription-operator-target.sql') -Raw
@@ -39,3 +64,5 @@ if ($ready -ceq 'f') {
     $identityConfig | docker @operator exec -T identity-db psql -X -U postgres -d $db -v ON_ERROR_STOP=1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Operatör şema yetkileri uygulanamadı.' }
 } elseif ($ready -cne 't') { throw 'Beklenmeyen kimlik şeması durumu.' }
+
+Initialize-MtPlatform

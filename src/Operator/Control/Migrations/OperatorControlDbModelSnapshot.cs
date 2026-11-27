@@ -34,7 +34,6 @@ namespace Operator.Control.Migrations
                         .HasColumnType("character varying(63)");
 
                     b.Property<string>("CoolifyServerUuid")
-                        .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
@@ -50,7 +49,10 @@ namespace Operator.Control.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<string>("ManagementReference")
-                        .IsRequired()
+                        .HasMaxLength(63)
+                        .HasColumnType("character varying(63)");
+
+                    b.Property<string>("PostgresEndpointReference")
                         .HasMaxLength(63)
                         .HasColumnType("character varying(63)");
 
@@ -73,11 +75,15 @@ namespace Operator.Control.Migrations
                         {
                             t.HasCheckConstraint("CK_Servers_Code", "\"Code\" COLLATE \"C\" ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'");
 
+                            t.HasCheckConstraint("CK_Servers_CoolifyPair", " (\"CoolifyServerUuid\" IS NULL) = (\"ManagementReference\" IS NULL) ");
+
                             t.HasCheckConstraint("CK_Servers_CoolifyServerUuid", " \"CoolifyServerUuid\" COLLATE \"C\" ~ '^[A-Za-z0-9][A-Za-z0-9-]{0,79}$' ");
 
                             t.HasCheckConstraint("CK_Servers_ManagementReference", "\"ManagementReference\" COLLATE \"C\" ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'");
 
                             t.HasCheckConstraint("CK_Servers_Name", "btrim(\"DisplayName\") <> ''");
+
+                            t.HasCheckConstraint("CK_Servers_PostgresReference", "\"PostgresEndpointReference\" COLLATE \"C\" ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'");
                         });
                 });
 
@@ -94,6 +100,10 @@ namespace Operator.Control.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DatabaseName")
+                        .HasMaxLength(63)
+                        .HasColumnType("character varying(63)");
+
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasMaxLength(160)
@@ -102,6 +112,22 @@ namespace Operator.Control.Migrations
                     b.Property<string>("Domain")
                         .HasMaxLength(253)
                         .HasColumnType("character varying(253)");
+
+                    b.Property<bool>("DomainVerified")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ObservedSchemaVersion")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<long>("RoutingRevision")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
+                    b.Property<string>("RuntimeSecretReference")
+                        .HasMaxLength(63)
+                        .HasColumnType("character varying(63)");
 
                     b.Property<Guid>("ServerId")
                         .HasColumnType("uuid");
@@ -132,21 +158,28 @@ namespace Operator.Control.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Installations_Domain");
 
-                    b.HasIndex("ServerId");
-
                     b.HasIndex("SubscriptionTargetId")
                         .IsUnique()
                         .HasDatabaseName("UX_Installations_SubscriptionTargetId");
 
+                    b.HasIndex("ServerId", "DatabaseName")
+                        .IsUnique();
+
                     b.ToTable("Installations", "control", t =>
                         {
+                            t.HasCheckConstraint("CK_Installations_ActiveRoute", "\"Status\" <> 'Active' OR (\"Domain\" IS NOT NULL AND \"DomainVerified\" AND \"DatabaseName\" IS NOT NULL\n    AND \"RuntimeSecretReference\" IS NOT NULL AND \"ObservedSchemaVersion\" IS NOT NULL AND \"RoutingRevision\" > 0)");
+
                             t.HasCheckConstraint("CK_Installations_Code", "\"Code\" COLLATE \"C\" ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'");
 
                             t.HasCheckConstraint("CK_Installations_Domain", "\"Domain\" COLLATE \"C\" ~ '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+([a-z]([a-z0-9-]{0,61}[a-z0-9])?)$'");
 
                             t.HasCheckConstraint("CK_Installations_Name", "btrim(\"DisplayName\") <> ''");
 
-                            t.HasCheckConstraint("CK_Installations_Status", " \"Status\" = 'Draft' ");
+                            t.HasCheckConstraint("CK_Installations_ReservedRoute", "\"Code\" NOT IN ('admin','api','localhost','operator','randevu','www') AND (\"Domain\" IS NULL OR\n    (\"Domain\" NOT IN ('firmarandevu.com','firma.test') AND split_part(\"Domain\", '.', 1) NOT IN ('admin','api','localhost','operator','randevu','www')))");
+
+                            t.HasCheckConstraint("CK_Installations_RoutingValues", "\"RoutingRevision\" >= 0 AND\n(\"DatabaseName\" IS NULL OR (\"DatabaseName\" COLLATE \"C\" ~ '^[a-z][a-z0-9_]{0,62}$'\n    AND \"DatabaseName\" NOT IN ('postgres','template0','template1'))) AND\n(\"RuntimeSecretReference\" IS NULL OR \"RuntimeSecretReference\" COLLATE \"C\" ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$') AND\n(\"ObservedSchemaVersion\" IS NULL OR \"ObservedSchemaVersion\" COLLATE \"C\" ~ '^[0-9]{14}_[A-Za-z0-9_]+$')");
+
+                            t.HasCheckConstraint("CK_Installations_Status", " \"Status\" IN ('Draft','Provisioning','ReadyForActivation','Active','Maintenance','Suspended','Archived','Failed') ");
 
                             t.HasCheckConstraint("CK_Installations_SubscriptionTargetId", " \"SubscriptionTargetId\" COLLATE \"C\" ~ '^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$' ");
                         });

@@ -31,10 +31,11 @@ services:
       no_proxy: localhost,127.0.0.1
       AllowedHosts: "localhost;127.0.0.1"
       Operator__InstanceId: firma-randevu-mt-operator
+      Operator__PlatformInstanceId: firma-randevu-mt-platform
       Operator__KeysDirectory: /app/keys
       SubscriptionTarget__InstanceId: firma-randevu-mt-local
       SubscriptionTarget__Name: Sentetik MT İşletmesi
-      ConnectionStrings__OperatorControl: ""
+      ConnectionStrings__OperatorControl: Host=db;Port=5432;Database=firma_randevu_mt_platform;Username=operator_control_user;Password=${MT_PLATFORM_OPERATOR_PASSWORD:?Run Initialize-LocalEnv.ps1};SSL Mode=Disable;GSS Encryption Mode=Disable;Timeout=3
       ConnectionStrings__OperatorIdentity: Host=identity-db;Port=5432;Database=firma_randevu_mt_operator;Username=operator_identity_user;Password=${MT_OPERATOR_IDENTITY_PASSWORD:?Run Initialize-LocalEnv.ps1};GSS Encryption Mode=Disable;Timeout=3
       ConnectionStrings__SubscriptionTarget: Host=db;Port=5432;Database=firma_randevu_mt;Username=subscription_operator;Password=${MT_OPERATOR_TARGET_PASSWORD:?Run Initialize-LocalEnv.ps1};GSS Encryption Mode=Disable;Timeout=3
       Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning

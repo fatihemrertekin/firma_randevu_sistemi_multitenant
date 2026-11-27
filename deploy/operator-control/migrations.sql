@@ -140,3 +140,181 @@ BEGIN
     VALUES ('20261123014844_InitialOperatorControl', '10.0.12');
     END IF;
 END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    DROP INDEX control."IX_Installations_ServerId";
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Installations" DROP CONSTRAINT "CK_Installations_Status";
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Servers" ALTER COLUMN "ManagementReference" DROP NOT NULL;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Servers" ALTER COLUMN "CoolifyServerUuid" DROP NOT NULL;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Servers" ADD "PostgresEndpointReference" character varying(63);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Installations" ADD "DatabaseName" character varying(63);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Installations" ADD "DomainVerified" boolean NOT NULL DEFAULT FALSE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Installations" ADD "ObservedSchemaVersion" character varying(150);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Installations" ADD "RoutingRevision" bigint NOT NULL DEFAULT 0;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Installations" ADD "RuntimeSecretReference" character varying(63);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Servers" ADD CONSTRAINT "CK_Servers_CoolifyPair" CHECK ( ("CoolifyServerUuid" IS NULL) = ("ManagementReference" IS NULL) );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Servers" ADD CONSTRAINT "CK_Servers_PostgresReference" CHECK ("PostgresEndpointReference" COLLATE "C" ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$');
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    CREATE UNIQUE INDEX "IX_Installations_ServerId_DatabaseName" ON control."Installations" ("ServerId", "DatabaseName");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Installations" ADD CONSTRAINT "CK_Installations_ActiveRoute" CHECK ("Status" <> 'Active' OR ("Domain" IS NOT NULL AND "DomainVerified" AND "DatabaseName" IS NOT NULL
+        AND "RuntimeSecretReference" IS NOT NULL AND "ObservedSchemaVersion" IS NOT NULL AND "RoutingRevision" > 0));
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Installations" ADD CONSTRAINT "CK_Installations_ReservedRoute" CHECK ("Code" NOT IN ('admin','api','localhost','operator','randevu','www') AND ("Domain" IS NULL OR
+        ("Domain" NOT IN ('firmarandevu.com','firma.test') AND split_part("Domain", '.', 1) NOT IN ('admin','api','localhost','operator','randevu','www'))));
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Installations" ADD CONSTRAINT "CK_Installations_RoutingValues" CHECK ("RoutingRevision" >= 0 AND
+    ("DatabaseName" IS NULL OR ("DatabaseName" COLLATE "C" ~ '^[a-z][a-z0-9_]{0,62}$'
+        AND "DatabaseName" NOT IN ('postgres','template0','template1'))) AND
+    ("RuntimeSecretReference" IS NULL OR "RuntimeSecretReference" COLLATE "C" ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$') AND
+    ("ObservedSchemaVersion" IS NULL OR "ObservedSchemaVersion" COLLATE "C" ~ '^[0-9]{14}_[A-Za-z0-9_]+$'));
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    ALTER TABLE control."Installations" ADD CONSTRAINT "CK_Installations_Status" CHECK ( "Status" IN ('Draft','Provisioning','ReadyForActivation','Active','Maintenance','Suspended','Archived','Failed') );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    CREATE VIEW control."RoutingTargets" WITH (security_barrier = true) AS
+    SELECT i."Id" AS "TenantId", i."Code" AS "Slug", i."DisplayName", i."Domain", i."ServerId",
+        s."PostgresEndpointReference", i."DatabaseName", i."RuntimeSecretReference",
+        i."ObservedSchemaVersion", i."RoutingRevision"
+    FROM control."Installations" i
+    JOIN control."Servers" s ON s."Id" = i."ServerId"
+    WHERE i."Status" = 'Active' AND i."DomainVerified"
+        AND s."PostgresEndpointReference" IS NOT NULL AND i."DatabaseName" <> current_database();
+
+    CREATE FUNCTION control.advance_installation_version() RETURNS trigger
+    LANGUAGE plpgsql SET search_path = pg_catalog AS $body$
+    BEGIN
+        IF NEW."Id" <> OLD."Id" THEN
+            RAISE EXCEPTION 'TenantId is immutable' USING ERRCODE = '23514';
+        END IF;
+        IF NEW."Version" = OLD."Version" THEN
+            RAISE EXCEPTION 'Installation updates require a new version' USING ERRCODE = '23514';
+        END IF;
+        NEW."RoutingRevision" := OLD."RoutingRevision" + 1;
+        RETURN NEW;
+    END;
+    $body$;
+
+    CREATE TRIGGER "TR_Installations_Version" BEFORE UPDATE ON control."Installations"
+        FOR EACH ROW EXECUTE FUNCTION control.advance_installation_version();
+
+    CREATE FUNCTION control.keep_postgres_endpoint_reference() RETURNS trigger
+    LANGUAGE plpgsql SET search_path = pg_catalog AS $body$
+    BEGIN
+        IF OLD."PostgresEndpointReference" IS NOT NULL AND
+            NEW."PostgresEndpointReference" IS DISTINCT FROM OLD."PostgresEndpointReference" THEN
+            RAISE EXCEPTION 'Register a new server before changing the routing endpoint' USING ERRCODE = '23514';
+        END IF;
+        RETURN NEW;
+    END;
+    $body$;
+
+    CREATE TRIGGER "TR_Servers_PostgresEndpointReference" BEFORE UPDATE ON control."Servers"
+        FOR EACH ROW EXECUTE FUNCTION control.keep_postgres_endpoint_reference();
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM control."__EFMigrationsHistory" WHERE "MigrationId" = '20261127135741_PlatformRoutingInventory') THEN
+    INSERT INTO control."__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261127135741_PlatformRoutingInventory', '10.0.12');
+    END IF;
+END $EF$;

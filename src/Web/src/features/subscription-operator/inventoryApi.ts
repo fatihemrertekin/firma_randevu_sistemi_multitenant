@@ -2,9 +2,10 @@ import { postWithCsrf, RequestVerificationError } from '../../app/api'
 
 export type CatalogItem = { id: string; name: string }
 type RecordDto = { id: string; code: string; displayName: string; version: string; createdAt: string; updatedAt: string }
-export type Server = RecordDto & { coolifyServerUuid: string; enabledForProvisioning: boolean }
+export type Server = RecordDto & { coolifyServerUuid: string | null; enabledForProvisioning: boolean }
 export type DraftInput = { code: string; displayName: string; serverId: string; domain: string | null; subscriptionTargetId: string | null }
-export type Installation = RecordDto & DraftInput & { status: 'Draft' }
+const installationStatuses = ['Draft', 'Provisioning', 'ReadyForActivation', 'Active', 'Maintenance', 'Suspended', 'Archived', 'Failed'] as const
+export type Installation = RecordDto & DraftInput & { status: typeof installationStatuses[number] }
 export type InventoryPage<T> = { page: number; pageSize: number; hasMore: boolean; items: T[] }
 export type DraftField = keyof DraftInput
 
@@ -31,10 +32,12 @@ function base(value: unknown): value is RecordDto & Record<string, unknown> {
   return object(value) && matches(value.id, uuid) && matches(value.code, codePattern) && text(value.displayName, 160) &&
     matches(value.version, uuid) && instant(value.createdAt) && instant(value.updatedAt)
 }
-const isServer = (value: unknown): value is Server => base(value) && matches(value.coolifyServerUuid, /^[a-z0-9][a-z0-9-]{0,79}$/i) &&
+const isServer = (value: unknown): value is Server => base(value) &&
+  (value.coolifyServerUuid === null || matches(value.coolifyServerUuid, /^[a-z0-9][a-z0-9-]{0,79}$/i)) &&
   typeof value.enabledForProvisioning === 'boolean'
-const isInstallation = (value: unknown): value is Installation => base(value) && value.status === 'Draft' &&
+const isInstallation = (value: unknown): value is Installation => base(value) && installationStatuses.some(status => status === value.status) &&
   matches(value.serverId, uuid) && (value.domain === null || text(value.domain, 253) && domainPattern.test(value.domain)) &&
+  (value.status !== 'Active' || value.domain !== null) &&
   (value.subscriptionTargetId === null || matches(value.subscriptionTargetId, targetPattern))
 const isTarget = (value: unknown): value is CatalogItem => object(value) && matches(value.id, targetPattern) && text(value.name, 160)
 
@@ -146,7 +149,7 @@ export async function createDraft(input: DraftInput) {
   if ([400, 401, 403, 404, 409, 429].includes(response.status)) throw await responseError(response)
   if (response.status !== 201) throw new InventoryError('uncertain')
   const value: unknown = await response.json().catch(() => null)
-  if (!isInstallation(value) || !sameDraft(value, input)) throw new InventoryError('uncertain')
+  if (!isInstallation(value) || value.status !== 'Draft' || !sameDraft(value, input)) throw new InventoryError('uncertain')
   return value
 }
 

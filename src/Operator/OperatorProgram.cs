@@ -112,7 +112,7 @@ public sealed class OperatorProgram
                 if (controlEnabled)
                 {
                     var control = http.RequestServices.GetRequiredService<OperatorControlDb>();
-                    if (!await control.IsReadyAsync(app.Configuration["Operator:InstanceId"], timeout.Token))
+                    if (!await control.IsReadyAsync(app.Configuration["Operator:PlatformInstanceId"], timeout.Token))
                         return Results.StatusCode(503);
                 }
                 return Results.Ok();

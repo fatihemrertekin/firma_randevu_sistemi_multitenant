@@ -9,19 +9,18 @@ SET LOCAL standard_conforming_strings = on;
 
 DO $roles$
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_roles r
-        WHERE r.rolname = 'operator_control_user' AND r.rolcanlogin
+    IF (SELECT count(*) FROM pg_roles r
+        WHERE r.rolname IN ('operator_control_user', 'operator_control_router') AND r.rolcanlogin
             AND NOT (r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls)
             AND NOT EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = r.oid)
-            AND NOT has_database_privilege(r.oid, current_database(), 'CREATE')
+            AND NOT has_database_privilege(r.oid, current_database(), 'CREATE,TEMP')
+            AND has_database_privilege(r.oid, current_database(), 'CONNECT')
             AND NOT has_schema_privilege(r.oid, 'public', 'CREATE')
-            AND NOT has_table_privilege(r.oid, 'public."AspNetUsers"', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
-    ) THEN
+    ) <> 2 THEN
         RAISE EXCEPTION 'Envanter çalışma rolü eksik veya yetkisi geniş.';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'control') THEN
-        CREATE SCHEMA control AUTHORIZATION operator_control_migrator;
+        CREATE SCHEMA control AUTHORIZATION operator_control_owner;
     ELSIF NOT EXISTS (
         SELECT 1 FROM pg_namespace WHERE nspname = 'control' AND nspowner = (SELECT oid FROM pg_roles WHERE rolname = current_user)
     ) THEN
@@ -37,17 +36,38 @@ BEGIN
     IF (
         SELECT array_agg("MigrationId"::text ORDER BY "MigrationId")
         FROM control."__EFMigrationsHistory"
-    ) IS DISTINCT FROM ARRAY['20261123014844_InitialOperatorControl'] THEN
+    ) IS DISTINCT FROM ARRAY['20261123014844_InitialOperatorControl','20261127135741_PlatformRoutingInventory'] THEN
         RAISE EXCEPTION 'Control migration geçmişi beklenen sürümle uyuşmuyor.';
     END IF;
 END
 $history$;
 
-REVOKE ALL ON SCHEMA control FROM PUBLIC, operator_control_user, operator_identity_user;
-REVOKE ALL ON ALL TABLES IN SCHEMA control FROM PUBLIC, operator_control_user, operator_identity_user;
-GRANT USAGE ON SCHEMA control TO operator_control_user;
+CREATE OR REPLACE FUNCTION control.require_operator_draft() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog AS $draft$
+BEGIN
+    IF current_user = 'operator_control_user' AND (
+        NEW."Status" <> 'Draft' OR NEW."DomainVerified" OR NEW."RoutingRevision" <> 0 OR
+        NEW."DatabaseName" IS NOT NULL OR NEW."RuntimeSecretReference" IS NOT NULL OR
+        NEW."ObservedSchemaVersion" IS NOT NULL
+    ) THEN
+        RAISE EXCEPTION 'Platform runtime may only insert unroutable drafts.' USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+END;
+$draft$;
+CREATE OR REPLACE TRIGGER "TR_Installations_OperatorDraft" BEFORE INSERT ON control."Installations"
+    FOR EACH ROW EXECUTE FUNCTION control.require_operator_draft();
+
+REVOKE ALL ON SCHEMA control FROM PUBLIC, operator_control_user, operator_control_router;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA control FROM PUBLIC, operator_control_user, operator_control_router;
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA control FROM PUBLIC, operator_control_user, operator_control_router;
+ALTER DEFAULT PRIVILEGES IN SCHEMA control REVOKE ALL ON TABLES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+GRANT USAGE ON SCHEMA control TO operator_control_user, operator_control_router;
 GRANT SELECT ON control."Servers" TO operator_control_user;
 GRANT SELECT, INSERT ON control."Installations" TO operator_control_user;
 GRANT INSERT ON control."OperationAuditLogs" TO operator_control_user;
 GRANT SELECT ("MigrationId") ON control."__EFMigrationsHistory" TO operator_control_user;
+GRANT SELECT ON control."RoutingTargets" TO operator_control_router;
 COMMIT;

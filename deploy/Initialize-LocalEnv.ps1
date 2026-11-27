@@ -2,8 +2,22 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'LocalCompose.ps1')
 
 if (Test-Path -LiteralPath $MtEnvFile) {
+    $existing = Get-MtLocalSecrets -AllowMissingPlatform
+    $missing = @($MtSecretNames | Where-Object { -not $existing.ContainsKey($_) })
+    if ($missing.Count) {
+        $temporary = "$MtEnvFile.$([guid]::NewGuid().ToString('N')).tmp"
+        try {
+            $newLines = $missing | ForEach-Object {
+                "$_=$([Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant())"
+            }
+            [IO.File]::WriteAllLines($temporary, @([IO.File]::ReadAllLines($MtEnvFile)) + @($newLines))
+            [IO.File]::Move($temporary, $MtEnvFile, $true)
+        } finally {
+            [IO.File]::Delete($temporary)
+        }
+    }
     $null = Get-MtLocalSecrets
-    Write-Output 'MT yerel ortam dosyası zaten var.'
+    Write-Output 'MT yerel ortam dosyası doğrulandı.'
     exit 0
 }
 $directory = Split-Path $MtEnvFile -Parent

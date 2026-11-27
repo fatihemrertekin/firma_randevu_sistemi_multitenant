@@ -1,6 +1,8 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**MT01 — yerel PoC için koşullu kabul.** Yerel ortam izolasyonu, ana uygulamayla eşzamanlı çalışma, veritabanı ve oturum ayrımı ile Docker kaynaklarının korunması kabul edildi. MT02 ayrı onay bekliyor. [PR #1 ve kabul kanıtı](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/1) · [MT00 başlangıcı](MULTITENANT-BASELINE.md) · [Yerel kurulum ve operatör](../README.md#mt-yerel-kurulum-windows-powershell-7-ve-docker-desktop-linux)
+**MT03 — platform veritabanı, yerel doğrulama.** Mevcut operatör envanteri ayrı `firma_randevu_mt_platform` DB'sinde. Mevcut PostgreSQL ve Operatör Identity konteynerleri korundu. İki kontrol migration'ı ve dar routing ACL doğrulandı. `9080` ve `9092` readiness HTTP 200. MT04A için MT03 PR incelemesi ve ayrı onay gerekir. [ADR-019](adr/019-multitenant-platform-database.md) · [MT00 başlangıcı](MULTITENANT-BASELINE.md)
+
+**MT01 — yerel PoC için koşullu kabul.** Yerel ortam izolasyonu, eşzamanlı çalışma, veritabanı ve oturum ayrımı ile Docker kaynaklarının korunması kabul edildi. [PR #1 ve kabul kanıtı](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/1)
 
 ### MT01 açık teknik borçları
 
@@ -10,6 +12,8 @@
 - **TB04** — Proxy atlandığında ağ düzeyinde mutlak dış bağlantı engeli doğrulanamadı. Bu risk yalnız izole, sentetik yerel PoC kapsamında kabul edildi. Gerçek sağlayıcıların etkinleştirilmesi ve canlıya geçiş öncesinde ayrı düzeltme ve doğrulama gerekiyor.
 - **TB05** — Tam backend koşusu 556 başarılı, 22 başarısız ve 0 atlanan test verdi. Hedefli tekrarlarla birleşik sonuç 577 başarılı, 1 başarısız ve 0 atlanan test. Tek koşuda tamamen başarılı kabul açık.
 - **TB06** — GitHub Actions kapalı ve çalışma sayısı sıfır. GitHub Actions üzerinden CI kabulü açık.
+
+MT02 kapatma planı **TB01/TB03** için MT05A, **TB02** için MT05C, **TB04** için MT06 sentetik ve MT12 gerçek ağ kanıtı, **TB05** için MT06 tek tam koşu ve MT12 regresyon, **TB06** için ayrı onaylı MT12 CI. Gerçek sağlayıcılar TB04 için ilgili gerçek ağ kabulüne kadar kapalı kalır.
 
 Aşağıdaki kaynak proje kayıtları tarihsel referanstır.
 

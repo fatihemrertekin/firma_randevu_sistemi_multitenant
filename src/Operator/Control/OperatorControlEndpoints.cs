@@ -15,11 +15,13 @@ internal static class OperatorControlEndpoints
 {
     private static readonly Regex CodePattern = new(OperatorControlDb.CodePattern, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     private static readonly Regex DomainPattern = new(OperatorControlDb.DomainPattern, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+    private static readonly string[] ReservedCodes = OperatorControlDb.ReservedCodes.Replace("'", "", StringComparison.Ordinal).Split(',');
+    private static readonly string[] ReservedHosts = OperatorControlDb.ReservedHosts.Replace("'", "", StringComparison.Ordinal).Split(',');
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     internal sealed record DraftInput(string? Code, string? DisplayName, Guid ServerId, string? Domain, string? SubscriptionTargetId);
 
-    private sealed record ServerDto(Guid Id, string Code, string DisplayName, string CoolifyServerUuid,
+    private sealed record ServerDto(Guid Id, string Code, string DisplayName, string? CoolifyServerUuid,
         bool EnabledForProvisioning, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, Guid Version);
 
     private sealed record InstallationDto(Guid Id, string Code, string DisplayName, Guid ServerId, string? Domain, string Status,
@@ -55,14 +57,19 @@ internal static class OperatorControlEndpoints
             throw new InvalidOperationException("Operatör envanteri bağlantı ayarları geçersiz.");
         }
 
+        var platformInstance = configuration["Operator:PlatformInstanceId"];
         var localTest = environment.IsDevelopment() &&
-            System.Net.IPAddress.TryParse(control.Host, out var ip) && System.Net.IPAddress.IsLoopback(ip);
+            (System.Net.IPAddress.TryParse(control.Host, out var ip) && System.Net.IPAddress.IsLoopback(ip) ||
+                control.Host == "db" && control.Port == 5432 && control.Database == "firma_randevu_mt_platform" &&
+                identity.Host == "identity-db" && identity.Database == "firma_randevu_mt_operator" &&
+                platformInstance == "firma-randevu-mt-platform" && configuration["Operator:InstanceId"] == "firma-randevu-mt-operator");
         if (string.IsNullOrWhiteSpace(control.Host) || control.Host.Contains(',') || string.IsNullOrWhiteSpace(control.Database) ||
-            !string.Equals(control.Host, identity.Host, StringComparison.OrdinalIgnoreCase) || control.Port != identity.Port ||
-            control.Database != identity.Database || control.Username != "operator_control_user" ||
+            string.Equals(control.Database, identity.Database, StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrWhiteSpace(platformInstance) || platformInstance == configuration["Operator:InstanceId"] ||
+            control.Username != OperatorControlDb.RuntimeRole ||
             control.Username == identity.Username || (!localTest && control.SslMode != SslMode.VerifyFull))
         {
-            throw new InvalidOperationException("Operatör envanteri aynı kimlik DB'sinde ayrı çalışma rolü ve doğrulanmış TLS gerektirir.");
+            throw new InvalidOperationException("Operatör envanteri ayrı platform DB, kimlik, çalışma rolü ve doğrulanmış TLS gerektirir.");
         }
 
         control.Timeout = 5;
@@ -91,13 +98,12 @@ internal static class OperatorControlEndpoints
             !await http.RequestServices.GetRequiredService<IAntiforgery>().IsRequestValidAsync(http))
             return Invalid("Güvenlik doğrulaması başarısız.");
 
-        var db = http.RequestServices.GetRequiredService<OperatorControlDb>();
         var token = http.RequestAborted;
         try
         {
-            await db.Database.OpenConnectionAsync(token);
-            var instance = http.RequestServices.GetRequiredService<IConfiguration>()["Operator:InstanceId"];
-            if (string.IsNullOrEmpty(instance) || await DatabaseInstance.ReadAsync(db, "app.operator_identity", token) != instance)
+            var db = http.RequestServices.GetRequiredService<OperatorControlDb>();
+            var instance = http.RequestServices.GetRequiredService<IConfiguration>()["Operator:PlatformInstanceId"];
+            if (!await db.VerifyTargetAsync(instance, token))
                 return Unavailable();
 
             return await next(context);
@@ -112,7 +118,7 @@ internal static class OperatorControlEndpoints
                 _ => Unavailable()
             };
         }
-        catch (Exception e) when (e is NpgsqlException or TimeoutException || e.InnerException is NpgsqlException)
+        catch (Exception e) when (e is NpgsqlException or TimeoutException or InvalidOperationException || e.InnerException is NpgsqlException)
         {
             return Unavailable();
         }
@@ -145,7 +151,9 @@ internal static class OperatorControlEndpoints
         await db.Database.CloseConnectionAsync();
         if (server is null) return Results.NotFound();
 
-        var result = await coolify.ReadServerAsync(server.ManagementReference, server.CoolifyServerUuid, token);
+        var result = server.ManagementReference is null || server.CoolifyServerUuid is null
+            ? new CoolifyConnection(CoolifyConnectionStatus.Unconfigured)
+            : await coolify.ReadServerAsync(server.ManagementReference, server.CoolifyServerUuid, token);
         return Results.Ok(new { serverId, status = result.Status.ToString(), checkedAt = clock.GetUtcNow(), coolifyVersion = result.Snapshot?.Version });
     }
 
@@ -164,9 +172,10 @@ internal static class OperatorControlEndpoints
         var name = request.DisplayName?.Trim();
         var domain = request.Domain?.Trim().ToLowerInvariant();
         if (domain?.EndsWith('.') == true) domain = domain[..^1];
-        if (code is not { Length: >= 1 and <= 63 } || !CodePattern.IsMatch(code) ||
+        if (code is not { Length: >= 1 and <= 63 } || !CodePattern.IsMatch(code) || ReservedCodes.Contains(code) ||
             name is not { Length: >= 1 and <= 160 } || name.Any(char.IsControl) ||
-            request.Domain is not null && (domain is not { Length: >= 1 and <= 253 } || !DomainPattern.IsMatch(domain)))
+            request.Domain is not null && (domain is not { Length: >= 1 and <= 253 } || !DomainPattern.IsMatch(domain) ||
+                ReservedHosts.Contains(domain) || ReservedCodes.Contains(domain.Split('.', 2)[0])))
             return Invalid("İşletme kodunu, adını ve alan adını kontrol edin.");
         if (request.SubscriptionTargetId is { } targetId && (targetId.Length > 80 || targets.Find(targetId) is null))
             return Invalid("Abonelik hedefi yapılandırılmış olmalıdır.");

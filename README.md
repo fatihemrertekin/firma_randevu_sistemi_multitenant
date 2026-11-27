@@ -419,6 +419,7 @@ Owner+MFA için **Hesap → Aboneliğiniz** veya `/yonetim/abonelik`: mevcut dö
 Ana MT uygulaması ve migration tamamlandıktan sonra:
 
 ```powershell
+./deploy/Initialize-LocalEnv.ps1
 ./deploy/Invoke-MtCompose.ps1 -Stack Operator -Operation Build
 ./deploy/Invoke-MtCompose.ps1 -Stack Operator -Operation Db
 ./deploy/Initialize-LocalOperator.ps1
@@ -426,7 +427,9 @@ Ana MT uygulaması ve migration tamamlandıktan sonra:
 Invoke-WebRequest http://127.0.0.1:9092/health/ready
 ```
 
-[Operatör paneline](http://127.0.0.1:9092) `operator@example.test` ve ilk kurulumda seçilen sentetik parolayla girin. Operatör kimlik veritabanı `firma_randevu_mt_operator` yalnız operatörün MT ağındadır. Firma erişim rolü yalnız MT abonelik tablolarıyla sınırlıdır. Merkezi platform veritabanı bu aşamada kurulmaz.
+[Operatör paneline](http://127.0.0.1:9092) `operator@example.test` ve ilk kurulumda seçilen sentetik parolayla girin. Operatör kimlik veritabanı `firma_randevu_mt_operator` yalnız operatörün MT ağındadır. Firma erişim rolü MT abonelik tablolarıyla sınırlıdır.
+
+Mevcut MT01 kurulumunu yükseltirken `Initialize-LocalEnv.ps1` iki platform sırrını ekler ve mevcut sırları korur. Her iki mevcut MT PostgreSQL konteyneri çalışırken `./deploy/Initialize-LocalOperator.ps1 -PlatformOnly` ile `firma_randevu_mt_platform` DB'sini işletme ile aynı MT PostgreSQL konteynerinde kurun. Komut eski Identity `control` şeması veya sahipliği doğrulanamayan platform DB görürse durur. Kimlik verisi aktarımı ayrı onay gerektirir. Platform şeması ve roller tekrar doğrulanabilir. Ardından güncel Operatör imajıyla yalnız Operatör servisini yeniden oluşturun ve `9092/health/ready` kontrol edin. Yerel Postgres endpoint referansı `mt-local` ve sağlayıcı yapılandırmaları kapalıdır. [Platform kararı](docs/adr/019-multitenant-platform-database.md)
 
 ## P06 sentetik A/B ve operatör kurulumu
 

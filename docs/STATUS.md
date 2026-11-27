@@ -1,5 +1,9 @@
 # STATUS — Güncel durum ve sıradaki iş
 
+**MT01 — yerel izolasyon.** MT00 başlangıcı [MULTITENANT-BASELINE](MULTITENANT-BASELINE.md) belgesindedir. Yerel kurulum ve operatör komutları [README](../README.md#mt-yerel-kurulum-windows-powershell-7-ve-docker-desktop-linux) içindedir. MT02 ayrı onay bekler.
+
+Aşağıdaki kaynak proje kayıtları tarihsel referanstır.
+
 **Coolify salt okunur yönetim bağlantısı, P2-A — main.** 4.7.5 ve 4.7.6 açık sürüm listesinde. [PR #281](https://github.com/fatihemrertekin/firma_randevu_sistemi/pull/281), `0b4f63b18978cdcd8f942724aff4719faf52ab10`, [başarılı main CI](https://github.com/fatihemrertekin/firma_randevu_sistemi/actions/runs/45499722067) ve [sürüm ve yetki sözleşmesi](plans/P2.md).
 
 **P2-B — laboratuvar çalışma zamanı kabulü bekliyor.** Kapasite ve C01 geçti. Özel bridge üzerinden Coolify HTTP 200 döndü ve C02 seed yanıtında durdu. Seed düzeltmesinin sonraki adımı onay sonrası hedefli kabul. [Tam koşu](https://github.com/fatihemrertekin/firma_randevu_sistemi/actions/runs/45520296543) · [Kabul matrisi ve kaynak sınırları](plans/P2-B-coolify-lab.md).

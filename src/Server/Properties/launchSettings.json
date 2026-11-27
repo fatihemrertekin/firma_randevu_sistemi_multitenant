@@ -1,22 +1,21 @@
 {
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "profiles": {
-    "http": {
+    "mt-offline": {
       "commandName": "Project",
       "dotnetRunMessages": true,
-      "launchBrowser": true,
-      "applicationUrl": "http://localhost:5111",
+      "launchBrowser": false,
+      "applicationUrl": "http://127.0.0.1:0",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
-      }
-    },
-    "https": {
-      "commandName": "Project",
-      "dotnetRunMessages": true,
-      "launchBrowser": true,
-      "applicationUrl": "https://localhost:7113;http://localhost:5111",
-      "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "DOTNET_ENVIRONMENT": "Development",
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__AppDatabase": "Host=127.0.0.1;Port=1;Database=ef_offline;Username=ef_offline;Timeout=1",
+        "IdentityEmail__Mode": "Local",
+        "OwnerPasswordReset__Enabled": "false",
+        "OwnerPasswordReset__LocalEnabled": "false",
+        "WhatsApp__Enabled": "false",
+        "WhatsApp__DispatchEnabled": "false",
+        "Auth__InstanceId": "firma-randevu-mt-host"
       }
     }
   }

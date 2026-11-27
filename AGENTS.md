@@ -12,6 +12,15 @@ Belge haritası:
 - docs/adr/NNN-konu.md — kalıcı mimari kararlar
 - docs/SECURITY.md — güvenlik uygulanırken oluştur
 
+## MT deposunun çalışma sınırları
+
+- Yalnız firma_randevu_sistemi_multitenant deposu ve aynı adlı yerel klasörde çalış. Ana repo, ana klasör ve Docker kaynakları değiştirilemez veya kullanılamaz.
+- Docker hedefini yerel Docker Desktop olarak doğrula. Yalnız kimliği doğrulanmış MT proje, ağ, volume, imaj ve veritabanlarını kullan. Güvenli, mevcut MT kaynaklarını yeniden kullan.
+- Gereksiz build veya kaynak oluşturma. İş sonu yalnız bu çalışmanın geçici MT kaynaklarını temizle. Genel prune çalıştırma ve kalıcı volume'u izinsiz silme.
+- Gerçek SMTP, WhatsApp, Meta veya production API çağrısı yapma. Canlı erişim, Actions, GHCR ve production deploy için ayrı açık onay gerekir.
+- Onaylanan MT aşamasında kal. Gereksiz refactoring ve altyapı ekleme. Ürün mimarisinin mevcut durumu kaynak başlangıç tabanıdır. Sonraki MT aşamalarında onaylanan mimariyi [başlangıç referansından](docs/MULTITENANT-BASELINE.md) izle.
+- MT teslim sınırları kaynak projeden taşınan komut, CI ve ana yerel uygulamayı güncelleme kurallarına göre önceliklidir. Yerel komutlar [README](README.md#mt-yerel-kurulum-windows-powershell-7-ve-docker-desktop-linux) içinde.
+
 ## 1. İş tanımı ve değişmez kararlar
 
 Türkiye'deki küçük hizmet işletmelerine markalı randevu/yönetim yazılımını aylık peşin abonelikle sunuyoruz. İlk hedef tek şubeli berber/kuaför; sonraki hedef çoklu şube desteği ve güzellik salonları gibi randevu sistemine ihtiyaç duyabilecek yoğun randevu usülü ile çalışan diğer işletmelerdir. Amaç telefon yükünü ve çakışmaları azaltmak, günlük işi kolaylaştırmaktır.
@@ -48,8 +57,8 @@ Depo kökünden çalışan P01 kapıları (Windows PowerShell'de `npm` yerine `n
 
 - Frontend: `cd src/Web`; `npm ci --ignore-scripts`; `npm run typecheck`; `npm run lint`; `npm test`; `npm run build`; `cd ../..`.
 - Backend: `dotnet restore FirmaRandevu.slnx --locked-mode`; `dotnet build FirmaRandevu.slnx --no-restore`; `dotnet test FirmaRandevu.slnx --no-restore`; `dotnet format FirmaRandevu.slnx --verify-no-changes --no-restore`.
-- Yerel altyapı: `powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\Initialize-LocalEnv.ps1`; `docker compose --env-file deploy/.env -f deploy/compose.local.yaml config --quiet`; `docker compose --env-file deploy/.env -f deploy/compose.local.yaml up -d --build --wait`.
-- E2E: Playwright akışı henüz yok; ilgili aşamada gerçek komut eklenecek.
+- MT yerel altyapısı ve Auth E2E komutları: [README](README.md).
+- E2E: [izole Playwright akışları](tests/Web.E2E/README.md).
 - Küçük değişiklikte ilgili kapılar, sürümde tümü. Komut açıklamaları ve sağlık uçları [README](README.md) içindedir.
 
 ## 4. Teknoloji ve uygulama yapısı

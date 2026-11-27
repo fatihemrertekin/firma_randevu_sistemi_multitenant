@@ -39,9 +39,11 @@ internal static class OperatorIdentity
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
         }).AddEntityFrameworkStores<OperatorIdentityDb>().AddDefaultTokenProviders();
         var secure = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+        var instance = builder.Configuration["Operator:InstanceId"];
+        var cookieSuffix = instance?.StartsWith("firma-randevu-mt-", StringComparison.Ordinal) == true ? "." + instance : "";
         builder.Services.ConfigureApplicationCookie(o =>
         {
-            o.Cookie.Name = builder.Environment.IsDevelopment() ? "SubscriptionOperator.Dev" : "__Host-SubscriptionOperator";
+            o.Cookie.Name = builder.Environment.IsDevelopment() ? "SubscriptionOperator.Dev" + cookieSuffix : "__Host-SubscriptionOperator";
             o.Cookie.Path = "/";
             o.Cookie.HttpOnly = true; o.Cookie.SecurePolicy = secure; o.Cookie.SameSite = SameSiteMode.Strict;
             o.ExpireTimeSpan = TimeSpan.FromHours(8); o.SlidingExpiration = false;
@@ -62,7 +64,7 @@ internal static class OperatorIdentity
         });
         builder.Services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme, o =>
         {
-            o.Cookie.Name = builder.Environment.IsDevelopment() ? "SubscriptionOperator.Mfa.Dev" : "__Host-SubscriptionOperator.Mfa";
+            o.Cookie.Name = builder.Environment.IsDevelopment() ? "SubscriptionOperator.Mfa.Dev" + cookieSuffix : "__Host-SubscriptionOperator.Mfa";
             o.Cookie.Path = "/";
             o.Cookie.HttpOnly = true; o.Cookie.SecurePolicy = secure; o.Cookie.SameSite = SameSiteMode.Strict;
             o.ExpireTimeSpan = TimeSpan.FromMinutes(5); o.SlidingExpiration = false;
@@ -70,7 +72,7 @@ internal static class OperatorIdentity
         builder.Services.AddAntiforgery(o =>
         {
             o.HeaderName = "X-CSRF-TOKEN";
-            o.Cookie.Name = builder.Environment.IsDevelopment() ? "SubscriptionOperator.Csrf.Dev" : "__Host-SubscriptionOperator.Csrf";
+            o.Cookie.Name = builder.Environment.IsDevelopment() ? "SubscriptionOperator.Csrf.Dev" + cookieSuffix : "__Host-SubscriptionOperator.Csrf";
             o.Cookie.Path = "/";
             o.Cookie.HttpOnly = true; o.Cookie.SecurePolicy = secure; o.Cookie.SameSite = SameSiteMode.Strict;
         });

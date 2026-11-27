@@ -1,17 +1,17 @@
+param([string]$Email, [SecureString]$Password)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'LocalCompose.ps1')
 
-Set-Location (Join-Path $PSScriptRoot '..')
-if (-not (Test-Path deploy/.env)) {
-    throw 'Önce deploy/Initialize-LocalEnv.ps1 çalıştırılmalı.'
-}
-
-$ownerEmail = Read-Host 'Owner e-posta adresi'
-$securePassword = Read-Host 'Owner parolası' -AsSecureString
+$compose = Get-MtComposeArgs Local
+Assert-MtLocalDatabase $compose
+$ownerEmail = if ($Email) { $Email } else { Read-Host 'Sentetik Owner e-posta adresi (.test)' }
+if ($ownerEmail -cnotmatch '^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.test$') { throw 'Yalnız .test adresi kabul edilir.' }
+$securePassword = if ($Password) { $Password } else { Read-Host 'Sentetik Owner parolası' -AsSecureString }
 $passwordBuffer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
 try {
     $env:APP_BOOTSTRAP_OWNER_EMAIL = $ownerEmail
     $env:APP_BOOTSTRAP_OWNER_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordBuffer)
-    docker compose --env-file deploy/.env -f deploy/compose.local.yaml run --rm --no-deps `
+    docker @compose run --rm --no-deps `
         -e APP_BOOTSTRAP_OWNER_EMAIL -e APP_BOOTSTRAP_OWNER_PASSWORD app bootstrap-owner
     if ($LASTEXITCODE -ne 0) {
         throw 'Owner hesabı oluşturulamadı.'

@@ -1,4 +1,6 @@
-# Firma Randevu Sistemi
+# Firma Randevu Multi-Tenant
+
+Bu depo bağımsız yerel MT geliştirme ortamıdır. Kaynak kurulumun geçmiş yayın belgeleri referans olarak korunur. MT ortamında Actions, GHCR yayını, production release ve gerçek dış sağlayıcılar kapalıdır. [MT00 başlangıç referansı](docs/MULTITENANT-BASELINE.md).
 
 ## İlk uzak production pilot hazırlığı
 
@@ -68,47 +70,59 @@ Kayıt/OTP/iptal ucu veya müşteri ekranı bu adımda yoktur; saat sorgusu rand
 
 Windows PowerShell'de `npm.ps1` imza politikası nedeniyle engelleniyorsa aşağıdaki gibi `npm.cmd` kullanın. Linux/macOS'ta aynı komutlar `npm` ile çalışır.
 
-## Yerelde çalıştırma (Windows PowerShell)
+## MT yerel kurulum (Windows PowerShell 7 ve Docker Desktop Linux)
 
-Depo kökünde:
+Depo kökünde, `desktop-linux` Docker context'i seçiliyken ilk kurulum:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\Initialize-LocalEnv.ps1
-docker compose --env-file deploy/.env -f deploy/compose.local.yaml up -d --build --wait
+./deploy/Initialize-LocalEnv.ps1
+docker --context desktop-linux image pull postgres:18.6-trixie
+docker --context desktop-linux image tag postgres:18.6-trixie firma-randevu-mt-postgres:18.6-trixie
+./deploy/Invoke-MtCompose.ps1 -Stack Local -Operation Config
+./deploy/Invoke-MtCompose.ps1 -Stack Local -Operation Db
+dotnet restore FirmaRandevu.slnx --locked-mode
+dotnet build FirmaRandevu.slnx --no-restore
 dotnet tool restore
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\Apply-LocalMigration.ps1
-Invoke-WebRequest http://127.0.0.1:8080/health/live
-Invoke-WebRequest http://127.0.0.1:8080/health/ready
+./deploy/Apply-LocalMigration.ps1
+./deploy/Invoke-MtCompose.ps1 -Stack Local -Operation Build
+./deploy/Invoke-MtCompose.ps1 -Stack Local -Operation Up
+Invoke-WebRequest http://127.0.0.1:9080/health/ready
+./deploy/Bootstrap-LocalOwner.ps1
 ```
 
-İlk Owner hesabını yalnız boş yerel kurulumda bir kez oluşturun:
+İmajlar mevcutsa yeniden build gerekmez. Owner için `owner@example.test` gibi bir sentetik adres ve size özel yerel parola girin. [Yerel uygulamaya](http://127.0.0.1:9080) girişte ilk kurulum için doğrulayıcı uygulamayı kullanın. Kurtarma kodlarını özel tutun. Sırlar `.local/mt/development.env` dosyasındadır ve Git'e girmez.
+
+| Servis | Adres | Compose projesi |
+| --- | --- | --- |
+| Uygulama | `http://127.0.0.1:9080` | `firma-randevu-mt-local` |
+| PostgreSQL | `127.0.0.1:56432` | `firma-randevu-mt-local` |
+| Operatör | `http://127.0.0.1:9092` | `firma-randevu-mt-operator` |
+| Auth E2E API | `http://127.0.0.1:9104` | `firma-randevu-mt-auth-v2-test` |
+
+PostgreSQL yönetim bağlantısı `firma_randevu_mt` veritabanına `postgres` rolüyle yapılır. Parola `MT_POSTGRES_PASSWORD` alanındadır. Normal uygulama `app_user` rolünü kullanır. SQL yazmaları için Compose etiketi ve DB işaretçisi doğrulayan MT betiklerini kullanın.
+
+Yerel Compose ağları MT’ye özeldir ve IP masquerade kapalıdır. Windows’a yalnız loopback portları yayımlanır. Uygulama ve operatör HTTP çıkışı kapalı proxy’ye yönlendirilir. Operatör yalnız MT uygulamasının ağını paylaşır ve ayrı kimlik veritabanına sahiptir. `_db_data`, `_auth_keys`, `_identity_data` ve `_operator_keys` kalıcıdır. `Stop` servisleri durdurur, `Down` yalnız MT proje konteyneri ve ağlarını kaldırır. Operatör açıksa önce operatörü durdurun. Kalıcı volume silmeyin.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\Bootstrap-LocalOwner.ps1
+./deploy/Invoke-MtCompose.ps1 -Stack Operator -Operation Down
+./deploy/Invoke-MtCompose.ps1 -Stack Local -Operation Down
 ```
 
-Tarayıcıda `http://127.0.0.1:8080/` adresini açın. İlk girişten sonra doğrulayıcı uygulamada anahtarı girip altı haneli kodla iki aşamalı girişi açın; ekranda bir kez gösterilen kurtarma kodlarını güvenli yerde saklayın. Sonraki girişlerde parola ile birlikte uygulama kodu veya kullanılmamış bir kurtarma kodu gerekir. Doğrulayıcı ve tüm kurtarma kodları kaybolursa aşağıdaki yetkili manuel kurtarma süreci kullanılır.
+Testcontainers geçici PostgreSQL portları loopback’e bağlanır. Fixture’lar konteyneri doğrudan kapatır; zorla kesilen testte yalnız bu koşunun MT etiketli kaynakları incelenir.
 
-İlk komut yalnız yerel geliştirme için ayrı, rastgele iki veritabanı parolası oluşturur. `deploy/.env` Git'e eklenmez; komutu tekrar çalıştırmak mevcut dosyayı değiştirmez. Migration komutu Identity tablolarını idempotent olarak ekler; uygulama kullanıcısına yalnız bu tabloların veri erişimini verir. Owner parolası komut satırına yazılmaz ve script sonunda geçici ortam değişkenleri temizlenir. Docker Compose veritabanını ve çerez anahtarlarını ayrı named volume'larda tutar; sıradan `down` bunları silmez.
-
-Yerel Compose HTTP kullanır; güvenli çerez HTTPS gerektirdiğinden bu kurulum yalnız geliştirme içindir. Üretim kurulumu ve şifreli anahtar saklama P06'da doğrulanmadan gerçek firma verisiyle kullanılmaz. Migration uygulama başlangıcında kendiliğinden çalışmaz; canlı geçiş için ayrıca yedek ve ayrı migration yetkisi gerekir.
-
-Servisleri durdurmak için:
-
-```powershell
-docker compose --env-file deploy/.env -f deploy/compose.local.yaml down
-```
-
-Bu Compose dosyası yalnız yerel geliştirme içindir. Gerçek firma kurulumu, yedek ve dağıtım P06'da hazırlanacaktır.
+Docker/Compose ortam override'ları, kaynak kurulumun sırları ve harici ağları kullanılamaz. Yerel ağda SMTP ve WhatsApp sağlayıcıları kapalıdır. Auth E2E yerel dosyaya posta yakalar. Doğrudan .NET launch profili çevrimdışı ve geçici loopback portundadır. Canlıya çıkış taslakları yerel kurulum komutu değildir.
 
 ## Owner MFA kurtarma (yerel, yetkili operatör)
 
 Bu işlem yalnız doğrulayıcı ve bütün kurtarma kodları kaybolduğunda, mevcut parola biliniyorsa kullanılır. Kurtarma isteyen kişinin işletme sahibi olduğunu ve işlem yetkisini mevcut sözleşme/kurulum kayıtları üzerinden bağımsız olarak doğrulayın; yalnız telefon veya e-posta bilgisi yeterli değildir. Onayı ayrı bir destek kaydında tutun. Script kimlik doğrulaması yapmaz; yetki işletim sistemi/Docker erişimine ve operatörün bu kontrolüne dayanır. Ortak admin hesabı veya web kurtarma ucu yoktur.
 
-1. `Auth:InstanceId`, hedef DB/Compose projesi ve Owner UUID kimliğini kurulum envanterinden doğrulayın. Yerel firma kimliği `firma-randevu-local`dir. UUID'yi gerekirse aşağıdaki salt okunur sorguyla bulun; gerçek kişi verisini terminal kaydına veya prompt'a taşımayın.
+1. `Auth:InstanceId`, hedef DB/Compose projesi ve Owner UUID kimliğini kurulum envanterinden doğrulayın. Yerel firma kimliği `firma-randevu-mt-local`dir. UUID'yi gerekirse aşağıdaki salt okunur sorguyla bulun; gerçek kişi verisini terminal kaydına veya prompt'a taşımayın.
 
    ```powershell
-   'SELECT u."Id" FROM "AspNetUsers" u JOIN "AspNetUserRoles" ur ON ur."UserId" = u."Id" JOIN "AspNetRoles" r ON r."Id" = ur."RoleId" WHERE r."Name" = ''Owner'';' | docker compose --env-file deploy/.env -f deploy/compose.local.yaml exec -T db psql -U postgres -d firma_randevu -v ON_ERROR_STOP=1
+   . ./deploy/LocalCompose.ps1
+   $mtCompose = Get-MtComposeArgs Local
+   Assert-MtLocalDatabase $mtCompose
+   'SELECT u."Id" FROM "AspNetUsers" u JOIN "AspNetUserRoles" ur ON ur."UserId" = u."Id" JOIN "AspNetRoles" r ON r."Id" = ur."RoleId" WHERE r."Name" = ''Owner'';' | docker @mtCompose exec -T db psql -U postgres -d firma_randevu_mt -v ON_ERROR_STOP=1
    ```
 
 2. Güncel imajı derleyip yukarıdaki migration komutunu uygulayın. Kurtarma kaydı için `P02OwnerMfaRecoveryAudit` tablosu gerekir. Uygulama rolünün bu tabloda yalnız `SELECT/INSERT` yetkisi vardır.
@@ -174,7 +188,7 @@ dotnet tool restore
 dotnet build FirmaRandevu.slnx --no-restore
 dotnet test FirmaRandevu.slnx --no-restore
 dotnet format FirmaRandevu.slnx --verify-no-changes --no-restore
-docker compose --env-file deploy/.env -f deploy/compose.local.yaml config --quiet
+./deploy/Invoke-MtCompose.ps1 -Stack Local -Operation Config
 ```
 
 `GET /health/live` uygulamanın yanıt verdiğini gösterir. `GET /health/ready` PostgreSQL'deki EF geçmişini ve yapılandırılmışsa firma kimliğini doğrular. Şema eksik veya uyumsuzsa 503 döner. Her iki uç da müşteri verisi veya sır döndürmez.
@@ -248,57 +262,9 @@ P02-13, P02-12 ile gerçekten doğrulanmış **mevcut hesap e-postası** için b
 
 Çalışan worker teslim, tamamlanma, iptal, son başarısızlık ve sona ermede DB'deki şifreli teslim içeriğini temizler. Worker kapalıysa bu temizlik çalışmaz; bağlantının sunucu tarafındaki süre sınırı yine geçerlidir. Özel test ileti/link/anahtar dosyalarını kabul sonunda yalnız ayrı test ortamıyla birlikte temizleyin. Kod geri dönüşünde önceki imaj kullanılabilir ve yeni tablo korunur; yeni worker/talepler durur. `Down` yalnız boş sentetik DB'de test edilir. Değişmiş parolayı veya kapatılmış oturumu imaj geri dönüşü geri açmaz. Staff/davet otomasyonu, adres değiştirme ve DNS/VPS ayrı onaylı işlerdir.
 
-## Owner e-postası — SMTP gönderimi
+## Owner e-postası
 
-P02-14, doğrulama ve otomatik parola yenileme iletilerini MailKit ile SMTP üzerinden gönderir. Varsayılan `IdentityEmail:Mode=Local` ve otomatik sıfırlama kapalıdır. Ana yerel hesabı değiştirmeden ayrı test kurulumunda deneyin. Normal Gmail parolası kullanılmaz; test hesabında iki aşamalı doğrulama ve Google uygulama şifresi gerekir.
-
-Windows'ta test sırrını yalnız mevcut kullanıcının eriştiği Git dışı dosyaya kaydetmek için:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\Initialize-LocalSmtpTest.ps1
-```
-
-Bu komut `.local/p02-14-private/smtp.env` oluşturur; hesap açmaz, uygulamayı yapılandırıp başlatmaz veya ileti göndermez. Dosya içeriğini sohbet/log/Git'e koymayın. `.local` Docker build bağlamının da dışındadır. Mevcut dosyanın üzerine yazmaz. Ayrı test uygulamasına aşağıdaki ayarları ortam değişkeni olarak bağlayın; gerçek değerler özel ortam/sır yönetiminden gelmelidir:
-
-| Ortam değişkeni | Anlamı |
-| --- | --- |
-| `IdentityEmail__Mode` | `Smtp` |
-| `IdentityEmail__Smtp__Host` | Gmail testinde `smtp.gmail.com` |
-| `IdentityEmail__Smtp__Port` | Genellikle `587` (zorunlu STARTTLS); `465` doğrudan TLS |
-| `IdentityEmail__Smtp__Username` | SMTP hesap kullanıcı adı |
-| `IdentityEmail__Smtp__Password` | SMTP sırrı; Gmail testinde uygulama şifresi |
-| `IdentityEmail__Smtp__FromAddress` | Sağlayıcının izin verdiği gönderen adresi |
-| `IdentityEmail__Smtp__DailyLimit` | Kurulum başına günlük deneme tavanı; varsayılan 50, geçerli aralık 1–500 |
-| `IdentityEmail__Smtp__AllowedRecipients__0` | Development'ta zorunlu açık test alıcısı; gerekirse sonraki indeksler |
-| `IdentityEmail__PublicOrigin` | Sabit kök HTTPS adresi; Development'ta yalnız loopback HTTP istisnası |
-| `OwnerPasswordReset__Enabled` | Doğrulanmış Owner'a otomatik bağlantı için `true` |
-| `Auth__InstanceId`, `Auth__KeysDirectory` | Açık firma kimliği ve firma başına kalıcı özel anahtar dizini |
-
-SMTP ile yerel dosya teslimi birlikte açılamaz; `RecoveryEmail__LocalPickupDirectory` ve `OwnerPasswordReset__LocalEnabled` kaldırılmalıdır. Yanlış ayarlar uygulamanın başlamasını engeller. Sertifika denetimi açıktır; TLS yoksa düz metin gönderime geri dönülmez. Üretimde loopback bağlantısı reddedilir. Host header'ından e-posta bağlantısı üretilmez. Gönderen ve alıcı adresi SMTP şifresini/tokenı loglamayan yapılandırmadan gelir; alıcı mevcut Owner hesabının ayrıca doğrulanmış e-postasıdır. Adres değiştirme bu işin kapsamında değildir.
-
-`P02IdentityEmailQuota` migration'ı yalnız gün/sayaç tablosu ekler. Yerel migration script'i uygulama rolüne SELECT/INSERT/UPDATE verir, DELETE/TRUNCATE vermez. Eşzamanlı istekler atomik sınırdan geçer; başarısız bağlantı ve yeniden deneme de kotayı tüketir. UTC gün değişiminde yeni sayaç açılır, restart sınırı sıfırlamaz. Aynı SMTP hesabı birden fazla firmada kullanılıyorsa toplam sağlayıcı kotası kurulumlar arasında ayrıca paylaştırılmalıdır.
-
-Owner önce MFA ile giriş yapıp hesap e-postasına doğrulama iletisi ister, gelen bağlantıda açıkça onaylar. Sonra giriş ekranında e-posta ile parola yenileme bağlantısı isteyebilir. SMTP'de doğrulama isteği başarısız olursa 503 döner ve bekleyen token iptal edilir; otomatik yeniden gönderim yerine bir dakika sonra yeni istek gerekir. Sıfırlama kuyruğu geçici hatada en çok dört deneme yapar; kalıcı kimlik/TLS/5xx hatası veya kota bitişinde durur. `Delivered`, SMTP sunucusunun kabulünü ifade eder; gelen kutusu teslimini garanti etmez. Belirsiz timeout'ta aynı Message-ID ile tekrar olabilir; dış teslim için mutlak exactly-once sözü yoktur.
-
-Gmail, Hotmail ve kurumsal adresler alıcı olabilir; ilgili posta sunucusu spam/ret kuralları uygular. MailKit ve bağımlılıkları MIT lisanslıdır; bildirimler `docs/identity-email-licenses.txt` ve imajdaki `/app/identity-email-licenses.txt` dosyasındadır. Google'ın kişisel Gmail gönderim sınırları vardır; ücretsiz ve sınırsız teslim taahhüdü verilmez. Uygulama şifresi için [Google yönergesi](https://support.google.com/mail/answer/185833?hl=en), sınırlar için [Gmail yardım sayfası](https://support.google.com/mail/answer/22839?hl=en).
-
-Geri dönüşte otomatik sıfırlamayı kapatıp SMTP ayarlarını kaldırın; yerel varsayılanla önceki imaja dönülebilir. Ek kota tablosunu gerçek DB'de silmeyin; Down yalnız boş sentetik DB'de denenir. İmaj geri dönüşü değiştirilmiş parolayı veya iptal edilmiş oturumları geri açmaz. Test bitince ayrı konteyner/anahtar/özel dosyaları temizleyin ve Google uygulama şifresini kullanıcı hesabından iptal edin. Bu kabul üretim DNS/SPF/DKIM, diğer sağlayıcılarda gerçek teslim veya P06 canlıya çıkış kabulü değildir.
-
-### Kalıcı yerel Owner e-posta gönderimi
-
-Windows'ta mevcut tek Owner ve çalışan yerel DB için:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\Initialize-LocalIdentityEmail.ps1
-docker compose --env-file deploy/.env -f deploy/compose.local.yaml config --quiet
-docker compose --env-file deploy/.env -f deploy/compose.local.yaml up -d app --wait
-```
-
-Yardımcı, Gmail gönderen adresini ve **Google uygulama şifresini** bilgisayarda özel girişle alır; normal Gmail parolası kullanılmaz. Ayarlar `.local/identity-email-private/app.env` içinde yalnız Windows kullanıcısına verilen ACL ile saklanır. Dosya şifreli değildir; içeriğini sohbet/log/ekran görüntüsüne taşımayın. Git ve Docker build bağlamı `.local`'ı dışlar. Compose yalnız dosya varsa yükler; dosya yoksa önceki kapalı yerel varsayılan korunur. Mevcut dosyanın üzerine yazılmaz; Owner hesabı/e-postası/parolası/MFA değiştirilmez. Alıcı otomatik mevcut Owner adresidir, localhost:8080 origin ve günlük 50 SMTP denemesi sınırı kullanılır. Bu dosya çalışmaya devam etmesi için korunur; geçici test şifresi temizliğiyle birlikte kaldırılmaz. Şifre iptal edildiğinde veya değiştiğinde kullanıcı bu özel dosyayı yerelde güncelleyip app'i yeniden oluşturmalıdır. Değerleri gösteren `docker compose config` yerine `config --quiet` kullanın.
-
-Owner, normal giriş + MFA sonrası **Hesap ve güvenlik → Doğrulama gönder** ile mevcut hesap adresini ayrıca doğrular. Sonra **Parolamı unuttum** ekranındaki e-posta isteği kullanılabilir. Adres doğrulanmadığında veya uygun hesap bulunmadığında genel yanıt verilir; bu yanıt teslim kanıtı değildir. Kurulum anahtarlarını kalıcı tutun. Yerel ek Compose override'ınız varsa yukarıdaki komutlara aynı `-f` dosyasını ekleyin.
-
-Gönderimi geri almak için özel klasörde `app.env` dosyasını `app.env.disabled` olarak yeniden adlandırıp aynı Compose komutuyla app'i yeniden oluşturun. Yeniden etkinleştirmek için adı geri getirip app'i yeniden oluşturun. Veritabanını ve MFA/Data Protection volume'larını silmeyin. Bu yerel kurulum üretim HTTPS/DNS/operasyon kabulü yerine geçmez.
+MT geliştirme ortamında gerçek SMTP kapalıdır. Parola sıfırlama ve doğrulama testleri mevcut yerel dosyaya teslim mekanizmasını kullanır. [Auth E2E](tests/Web.E2E/README.md#mt-auth-e2e) ve kaynak sistemin [işletim referansı](docs/OPERATIONS.md) bu iki akışı açıklar.
 
 ### Parola ve MFA kurtarmasının farkı
 
@@ -448,73 +414,52 @@ Owner+MFA için **Hesap → Aboneliğiniz** veya `/yonetim/abonelik`: mevcut dö
 
 `GET /api/subscription/access` Owner+MFA/Staff için no-store boolean'dır; başka mali alan içermez. İşletme yazımı shared,operatör mali yazımı exclusive70703 transaction kilidi alır; ReadCommitted'de bekleme sonrası güncel bakiye,commit'e kadar kilit. En çok5 saniyede doğrulanamazsa503 `subscription_unavailable`,yazmama. Randevu ekranındaki **Erişimi yeniden kontrol et** durumunu yeniler. Yeni schema/config/elle süre uzatma yoktur; eski normal imaj rollback'i yeni kısıtlamayı kaldırır. [Kabul ve güvenli geri dönüş](docs/plans/P07.md#p07-05-kabul-ve-yedekli-ana8080-teslimi).
 
-### Ayrı abonelik operatörü (P07-03)
+### Yerel abonelik operatörü
 
-`src/Operator` işletme Owner/Staff panelinden ayrı ASP.NET uygulamasıdır. Tek açık firma hedefinde dönem/ödeme/ters kayıt/bağlı düzeltme yapar; kendi yedi tabloluk Identity DB'si, cookie/DP anahtarları ve zorunlu MFA'sı vardır. Açık hesap kaydı veya müşteri panelinde operatör yetkisi yoktur. İlk kurulum/gerçek internet yayını normal8080 güncellemesiyle kendiliğinden açılmaz. [Kapsam ve geri dönüş](docs/plans/P07.md#p07-03--ayrı-operatör-kimliği-ve-tek-firma-abonelik-kayıt-akışı--29102026).
-
-Depo kökünden ilgili testler ve bağımsız imaj:
+Ana MT uygulaması ve migration tamamlandıktan sonra:
 
 ```powershell
-dotnet restore FirmaRandevu.slnx --locked-mode
-dotnet build FirmaRandevu.slnx --no-restore
-dotnet run --project tests/Server.Tests/Server.Tests.csproj --no-build -- -class Server.Tests.SubscriptionOperatorTests -class Server.Tests.SubscriptionTests -class Server.Tests.SubscriptionLedgerTests
-docker build -f deploy/Dockerfile.operator -t firma-randevu-operator:local .
+./deploy/Invoke-MtCompose.ps1 -Stack Operator -Operation Build
+./deploy/Invoke-MtCompose.ps1 -Stack Operator -Operation Db
+./deploy/Initialize-LocalOperator.ps1
+./deploy/Invoke-MtCompose.ps1 -Stack Operator -Operation Up
+Invoke-WebRequest http://127.0.0.1:9092/health/ready
 ```
 
-Arayüz ayrı oluşturulur; normal web build modu aynı kalır:
-
-```powershell
-cd src/Web
-npm.cmd run build -- --mode operator
-cd ../..
-```
-
-Kontrollü kurulum sırası: P07-02 firma şeması/yedek → özel operatör Identity DB'sini ayrı oluştur → [kimlik provisioning SQL'i](deploy/subscription-operator-identity.sql) ile adı/işaretçiyi doğrula → yalnız boş kimlik DB'sinde `dotnet Operator.dll initialize-operator` → kimlik SQL'ini dar rol izinleri için tekrar çalıştır → [firma hedef SQL'i](deploy/subscription-operator-target.sql) ile yalnız iki tabloya izin ver → dar runtime rolleriyle [ayrı Compose](deploy/compose.subscription-operator.yaml) → ilk parola girişi/MFA kurulumu/kurtarma kodlarını saklama → normal MFA girişi. SQL'ler `psql -v ON_ERROR_STOP=1` ve dosya başlıklarında belirtilen değişkenlerle çalışır; parola içeren komut satırı veya genel terminal HTTP API'si yoktur. Bootstrap e-posta/parolası yalnız özel `OPERATOR_BOOTSTRAP_EMAIL`/`OPERATOR_BOOTSTRAP_PASSWORD` ortamından alınır; mevcut hesap varsa reddedilir. HTTP başlangıcında şema oluşturulmaz. Gerçek kimlik bilgileri sohbetten veya örnek varsayılan paroladan alınmaz.
-
-Özel `OPERATOR_ENV_FILE`: `ConnectionStrings__OperatorIdentity`, `ConnectionStrings__SubscriptionTarget`, `Operator__InstanceId`, `SubscriptionTarget__InstanceId`, `SubscriptionTarget__Name`, `AllowedHosts` ve ortamı içerir; gerekiyorsa yalnız açık `Operator__TrustedProxy` IP'si eklenir. Production HTTPS zorunludur; localhost portu tek başına internet yayını değildir. Compose ayrıca `SUBSCRIPTION_DB_NETWORK` ve kalıcı ayrı anahtar volume'u ister. Firma uygulamasına operatör sırları veya Docker socket verilmez. İlk gerçek kuruluma ait domain/proxy/sertifika/backup kabulü P06 kapısıdır; sentetik kabul bunların yerine geçmez.
-
-P07-07 izinli çok firma hedef temeli: eski tek firma ayarı çalışmaya devam eder. Yeni özel sunucu ayarında her hedef `SubscriptionTargets__0__InstanceId`, `SubscriptionTargets__0__Name`, `SubscriptionTargets__0__ConnectionString` şeklindedir; sonraki hedef 1,2... indeksidir. Eski `SubscriptionTarget`/`ConnectionStrings__SubscriptionTarget` ile birlikte kullanılamaz. Firma kodları ve DB hedefleri benzersiz olmalı; kimlik DB'si firma hedefi olamaz. Yeni çoğul ayarda Production DB bağlantısı `SSL Mode=VerifyFull` ve güvenilen sertifika/host ister; yalnız Development sayısal loopback testi şifresiz istisnadır. Sırlar frontend'e veya Git'e yazılmaz. Ağ/sertifika kurulumu bu temel tarafından açılmaz; mevcut Compose tek DB ağı şablonudur, çok ağ kurulumu ayrıca P06 kabulü ister.
-
-Operatör+MFA korumalı `GET /api/targets?page=1&search=...` sayfada12 ad/kurulum kodu, `GET /api/targets/{targetId}` tek hedef kimliği döndürür; host/parola/borç/erişim durumu döndürmez ve firma DB'sine bağlanmaz. Birden fazla hedef varken eski `/api/subscription` okuma ve dört mali yazma rotası `409 subscription_target_required` verir; ilk firma kendiliğinden seçilmez. Firma bazlı mali API ve onaylı seçim ekranı henüz bağlanmadığından mevcut UI ile çok firma ödeme yönetimi bu teslimde kullanılamaz. Çok hedefli `/health/ready` merkez kimliğini ölçer; her firmanın bağlantı durumunu göstermez. [Plan/kabul](docs/plans/P07.md#p07-07--izinli-firma-hedefleri-ve-izolasyon-temeli--30102026).
-
-P1.1 merkezi envanter, ayrı `control` şemasında sunucu ve işletme taslaklarını tutar. Mevcut abonelik hedefleri yapılandırmadan yüklenmeye devam eder. Kontrollü SQL, API sözleşmesi ve izole test adımları [P1.1 planında](docs/plans/P1.1.md).
-
-P1.2 ile MFA sonrasında Operatör paneli işletme ve sunucu envanterini, abonelik işlemlerini ve hesap güvenliğini aynı menüde açar. Yeni işletme formu merkezi envantere bir taslak kaydeder. İşlemin yanıtı kaybolursa **İşletme kodunu kontrol et** seçeneği, envanterdeki alanları gönderilen değerlerle karşılaştırır. Envanter URL'si kullanılamadığında **Abonelik ve ödemeler** menüsü çalışmaya devam eder. [API ve kabul ayrıntıları](docs/plans/P1.2.md).
-
-P2-A ile **Sunucular → Bağlantıyı kontrol et** eylemi, kayıtlı sunucu UUID'sini yapılandırılmış Coolify yönetim noktası üzerinden salt okunur doğrular. Bağlantı kontrolü, kurulum izninden ve Operatör readiness'inden bağımsızdır. [Bağlantı ayarları, izinler ve P2-B prova planı](docs/plans/P2.md).
+[Operatör paneline](http://127.0.0.1:9092) `operator@example.test` ve ilk kurulumda seçilen sentetik parolayla girin. Operatör kimlik veritabanı `firma_randevu_mt_operator` yalnız operatörün MT ağındadır. Firma erişim rolü yalnız MT abonelik tablolarıyla sınırlıdır. Merkezi platform veritabanı bu aşamada kurulmaz.
 
 ## P06 sentetik A/B ve operatör kurulumu
 
 Yalnız depo kökünden; Python≥3.12, PowerShell≥7, Docker Compose `run --env-from-file` desteği, mevcut .NET build/EF aracı ve aynı kaynaktan hazırlanmış yerel firma/operatör imajları gerekir. Komut imaj çekmez/derlemez; örnekteki etiketler yalnız değişmez yerel imaj ID'sini bulmak içindir. Gerçek `deploy/.env`, ana8080 ve mevcut hesaplara işlem yapmaz.
 
 ```powershell
-$fixtureApp = docker image inspect firma-randevu:local --format '{{.Id}}'
-$fixtureOperator = docker image inspect firma-randevu-operator:local --format '{{.Id}}'
-$fixturePostgres = docker image inspect postgres:18.6-trixie --format '{{.Id}}'
-python deploy/initialize_synthetic.py --instance fr-synthetic-demo --ports 8203 8204 8205 --app-image $fixtureApp --operator-image $fixtureOperator --postgres-image $fixturePostgres
+$fixtureApp = docker image inspect firma-randevu-mt:local --format '{{.Id}}'
+$fixtureOperator = docker image inspect firma-randevu-mt-operator:local --format '{{.Id}}'
+$fixturePostgres = docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}'
+python deploy/initialize_synthetic.py --instance fr-synthetic-mt-demo --ports 8203 8204 8205 --app-image $fixtureApp --operator-image $fixtureOperator --postgres-image $fixturePostgres
 ```
 
-Çıktı `.local/synthetic/fr-synthetic-demo/manifest.json` konumudur. Firma A/B HTTP8203/8204; operatör HTTPS8205; DB portları yayımlanmaz. Ayrı DB/volume/anahtar/parola vardır. A/B uygulama ağları, her DB için ayrı operatör erişim ağı ve Identity ağı toplam5 ağdır; operatör iki DB erişim ağı ve Identity ağına bağlıdır. Firma uygulaması operatörle ağ paylaşmaz. İletişim/rezervasyon gönderimi kapalıdır. Sentetik CA yalnız dosyadadır, OS güven deposu değişmez; sertifikalar7günlüktür. Sırlar `private/` altında kullanıcı erişimli dosyalardadır; Git'e, argümanlara veya konsola konmaz. Test hesapları `owner@example.test`/`operator@example.test`; üretilmiş parolalar ilgili `owner-a.env`, `owner-b.env`, `operator-bootstrap.env` dosyasından yalnız yerelde okunur; MFA normal akışta kurulur.
+Çıktı `.local/synthetic/fr-synthetic-mt-demo/manifest.json` konumudur. Firma A/B HTTP8203/8204; operatör HTTPS8205; DB portları yayımlanmaz. Ayrı DB/volume/anahtar/parola vardır. A/B uygulama ağları, her DB için ayrı operatör erişim ağı ve Identity ağı toplam5 ağdır; operatör iki DB erişim ağı ve Identity ağına bağlıdır. Firma uygulaması operatörle ağ paylaşmaz. İletişim/rezervasyon gönderimi kapalıdır. Sentetik CA yalnız dosyadadır, OS güven deposu değişmez; sertifikalar7günlüktür. Sırlar `private/` altında kullanıcı erişimli dosyalardadır; Git'e, argümanlara veya konsola konmaz. Test hesapları `owner@example.test`/`operator@example.test`; üretilmiş parolalar ilgili `owner-a.env`, `owner-b.env`, `operator-bootstrap.env` dosyasından yalnız yerelde okunur; MFA normal akışta kurulur.
 
 Aynı komutun ikinci çalışması yalnız dosya/kaynak/sağlık doğrular; hesap, MFA, marker veya anahtar üretmez. Farklı config/kaynak/imaj, kullanımda port, yabancı/eksik/değişmiş/durmuş kaynak ve yarım kurulum reddedilir. Onarım/reset/upgrade/silme seçeneği yoktur; başarısız hedef korunur. Bilerek durdurulan fixture'ı aynı `compose.json` ile `docker compose -f <tam-yol> start`/`stop` yönetin; volume silmeyin. Bu şablon üretim/host dışı yedek veya tam izolasyon kabulü değildir; [sınırlar ve kabul](docs/plans/P06.md#p06-02--tekrar-güvenli-sentetik-kurulum) planındadır.
 
 Gerçek Docker kabul testi yalnız **yeni** bir kimlik ister; ilk/tekrar kurulum, üç hesabın gerçek MFA akışı, tüm tablo/işaret/anahtar koruması, TLS ve yanlış hedefleri sınar. Bittiğinde kendi servislerini durdurur; volume/dosyaları ve çakışma için oluşturduğu boş test volume'unu korur:
 
 ```powershell
-python tests/Deployment/verify_synthetic.py --instance fr-synthetic-check --ports 8213 8214 8215 --app-image $fixtureApp --operator-image $fixtureOperator --postgres-image $fixturePostgres
+python tests/Deployment/verify_synthetic.py --instance fr-synthetic-mt-check --ports 8213 8214 8215 --app-image $fixtureApp --operator-image $fixtureOperator --postgres-image $fixturePostgres
 ```
 
-P06-03 aynı kabul komutunda [negatif izolasyon ve kaynak ölçümünü](docs/plans/P06.md#p06-03--izolasyon-matrisi-ve-kaynak-sınırları) de çalıştırır; sonuç fixture içindeki `isolation.json` dosyasındadır. Yalnız sentetik servislere0,5 CPU/128 süreç; DB384MiB/uygulama512MiB bellek, ek swap olmaması, uygulamada64MiB tmpfs ve serviste1MiB×2 log sınırı uygulanır. Kalıcı DB volume disk kullanımı ölçülür; hard kota yoktur. Eski fixture yeniden yazılmaz; yeni bir `fr-synthetic-*` kimliği seçilir.
+P06-03 aynı kabul komutunda [negatif izolasyon ve kaynak ölçümünü](docs/plans/P06.md#p06-03--izolasyon-matrisi-ve-kaynak-sınırları) de çalıştırır; sonuç fixture içindeki `isolation.json` dosyasındadır. Yalnız sentetik servislere0,5 CPU/128 süreç; DB384MiB/uygulama512MiB bellek, ek swap olmaması, uygulamada64MiB tmpfs ve serviste1MiB×2 log sınırı uygulanır. Kalıcı DB volume disk kullanımı ölçülür; hard kota yoktur. Eski fixture yeniden yazılmaz; yeni bir `fr-synthetic-mt-*` kimliği seçilir.
 
 ### P06 sentetik şifreli kurtarma provası
 
 Depo kökünde, mevcut kabul imajlarının tam yerel `sha256:...` ID'leriyle (gerçek veri/sır kullanılmaz):
 
 ```powershell
-$recoveryAppImage = docker image inspect firma-randevu:local --format '{{.Id}}'
-$recoveryOperatorImage = docker image inspect firma-randevu-operator:local --format '{{.Id}}'
-$recoveryPostgresImage = docker image inspect postgres:18.6-trixie --format '{{.Id}}'
-python tests/Deployment/verify_recovery.py --instance fr-synthetic-recovery-demo --ports 8243 8244 8245 --app-image $recoveryAppImage --operator-image $recoveryOperatorImage --postgres-image $recoveryPostgresImage
+$recoveryAppImage = docker image inspect firma-randevu-mt:local --format '{{.Id}}'
+$recoveryOperatorImage = docker image inspect firma-randevu-mt-operator:local --format '{{.Id}}'
+$recoveryPostgresImage = docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}'
+python tests/Deployment/verify_recovery.py --instance fr-synthetic-mt-recovery-demo --ports 8243 8244 8245 --app-image $recoveryAppImage --operator-image $recoveryOperatorImage --postgres-image $recoveryPostgresImage
 ```
 
 Üç kaynak portuna ek olarak ilk port+3 hedef için kullanılır (örnekte 8246). ID/portlar yeni ve boş olmalı; Docker/Python3.12+/PowerShell7.4+/dotnet tool/build ön koşulları önceki sentetik kurulumla aynıdır. Test kendi kaynaklarını ve hedefini sonunda durdurur; volume/paket/anahtar silmez. Yedi ilgili PostgreSQL test sınıfı `.github/test-plan.json` içindedir. [Kapsam, güvenlik ve kabul](docs/plans/P06.md#p06-04--şifreli-tek-firma-paketi-ve-temiz-restore).
@@ -522,8 +467,8 @@ python tests/Deployment/verify_recovery.py --instance fr-synthetic-recovery-demo
 Tekil komutlar yalnız manifesti doğrulanan yeni sentetik kurulum içindir:
 
 ```powershell
-python deploy/synthetic_recovery.py backup --source .local/synthetic/fr-synthetic-example --package .local/recovery-packages/example/firm.frbk --key .local/recovery-keys/example/recovery.key
-python deploy/synthetic_recovery.py restore --package .local/recovery-packages/example/firm.frbk --key .local/recovery-keys/example/recovery.key --expected-firm fr-synthetic-example-a --target fr-restore-example --port 8246
+python deploy/synthetic_recovery.py backup --source .local/synthetic/fr-synthetic-mt-example --package .local/recovery-packages/example/firm.frbk --key .local/recovery-keys/example/recovery.key
+python deploy/synthetic_recovery.py restore --package .local/recovery-packages/example/firm.frbk --key .local/recovery-keys/example/recovery.key --expected-firm fr-synthetic-mt-example-a --target fr-restore-mt-example --port 8246
 ```
 
 Yedek komutu A uygulamasını ve fixture operatörünü durdurur; otomatik tekrar açmaz. Paket/anahtar dizinleri yeni ve ayrı olmalıdır. Restore yeni hedef ister, mevcut hedef/ana8080 üzerine yazamaz. Araç yalnız 64MiB bellek içi sentetik paketi destekler; üretim veya host dışı yedek aracı değildir. Kaynak dosyaları ve kurtarma anahtarları Git'e gönderilmez; anahtar kaybolursa paket açılamaz. Paket şifreli olsa da anahtarı aynı kayıp alanında tutmak host kaybına karşı koruma sağlamaz.
@@ -533,12 +478,12 @@ Yedek komutu A uygulamasını ve fixture operatörünü durdurur; otomatik tekra
 Depo kökünde; Docker, Git geçmişi (P07-05 dahil), Python3.12+, PowerShell7.4+ ve önceki sentetik kurulumun dotnet tool/build ön koşulları gerekir. Yeni ve boş ID/port seçin:
 
 ```powershell
-$updateOperatorImage = docker image inspect firma-randevu-operator:local --format '{{.Id}}'
-$updatePostgresImage = docker image inspect postgres:18.6-trixie --format '{{.Id}}'
-python tests/Deployment/verify_update.py --instance fr-synthetic-update-demo --ports 8263 8264 8265 --operator-image $updateOperatorImage --postgres-image $updatePostgresImage
+$updateOperatorImage = docker image inspect firma-randevu-mt-operator:local --format '{{.Id}}'
+$updatePostgresImage = docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}'
+python tests/Deployment/verify_update.py --instance fr-synthetic-mt-update-demo --ports 8263 8264 8265 --operator-image $updateOperatorImage --postgres-image $updatePostgresImage
 ```
 
-Test başlangıç imajını P07-05 Git kaynağından, adayı mevcut Git HEAD'den ayrı etiketlerle üretir; ana `firma-randevu:local` etiketini değiştirmez. İsteğe bağlı `--baseline-image` yalnız bu kabulün tam P07-05 imaj ID'sini kabul eder. Mevcut worktree'deki commit dışı ürün değişiklikleri imaja alınmaz. Bu yüzden ürün kaynağı değiştiyse önce kaynak commit'i ve ilgili kabul gerekir. Şifreli backup, yanlış/sağlıksız aday, geçiş, yeni ödeme/profil ve rollback; B'nin veri/runtime ve no-op kontrolleri birlikte çalışır. Sonunda kendi servisleri kapalı, volume/dosyaları korunur. [Kapsam ve sınırlar](docs/plans/P06.md#p06-05--tek-firmada-kontrollü-imaj-geçişi).
+Test başlangıç imajını P07-05 Git kaynağından, adayı mevcut Git HEAD'den ayrı etiketlerle üretir; ana `firma-randevu-mt:local` etiketini değiştirmez. İsteğe bağlı `--baseline-image` yalnız bu kabulün tam P07-05 imaj ID'sini kabul eder. Mevcut worktree'deki commit dışı ürün değişiklikleri imaja alınmaz. Bu yüzden ürün kaynağı değiştiyse önce kaynak commit'i ve ilgili kabul gerekir. Şifreli backup, yanlış/sağlıksız aday, geçiş, yeni ödeme/profil ve rollback; B'nin veri/runtime ve no-op kontrolleri birlikte çalışır. Sonunda kendi servisleri kapalı, volume/dosyaları korunur. [Kapsam ve sınırlar](docs/plans/P06.md#p06-05--tek-firmada-kontrollü-imaj-geçişi).
 
 Geçiş modülünün tekil çağrısı açık firma, beklenen mevcut imaj, onaylı imaj, işlem modu, sürüm listesi ve doğrulanmış paket/anahtar ister. İlk upgrade için güncel başlangıç yedeği gerekir. Tam kabul sonunda yeni ödeme/profil verisi bulunduğundan eski yedekle ikinci upgrade reddedilir; bu araç otomatik yeni yedek veya genel filo döngüsü kurmaz. Çalışan tekrar güvenli kabul komutu yukarıdadır.
 
@@ -552,10 +497,10 @@ Depo kökünde, önceki sentetik kurulumun Docker/Git/.NET tool/PowerShell7.4+/P
 dotnet restore src/Server/Server.csproj --locked-mode
 dotnet build src/Server/Server.csproj --no-restore
 dotnet tool restore
-$monitorAppImage = docker image inspect firma-randevu:local --format '{{.Id}}'
-$monitorOperatorImage = docker image inspect firma-randevu-operator:local --format '{{.Id}}'
-$monitorPostgresImage = docker image inspect postgres:18.6-trixie --format '{{.Id}}'
-python tests/Deployment/verify_monitoring.py --instance fr-synthetic-monitor-demo --ports 8283 8284 8285 --app-image $monitorAppImage --operator-image $monitorOperatorImage --postgres-image $monitorPostgresImage
+$monitorAppImage = docker image inspect firma-randevu-mt:local --format '{{.Id}}'
+$monitorOperatorImage = docker image inspect firma-randevu-mt-operator:local --format '{{.Id}}'
+$monitorPostgresImage = docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}'
+python tests/Deployment/verify_monitoring.py --instance fr-synthetic-mt-monitor-demo --ports 8283 8284 8285 --app-image $monitorAppImage --operator-image $monitorOperatorImage --postgres-image $monitorPostgresImage
 ```
 
 Kabul kendi geçici loopback sahte alıcısını, A/B/operatörü ve ayrıca8286 temiz restore hedefini kurar. A app/DB kesintisi, sınırlı64MiB tmpfs doluluğu, yedek eksik/başarısız/eski/hash kaybı, TLS/disk eşikleri, değişmeyen durum/düzelme, yanıt kaybı ve yeni süreçte backoff sınanır. Yedekten sonra yazılan sentetik ödeme, kaynak servis/dosyaları ve özgün paket/anahtar konumları yokken temiz restore'da bilerek geri gelmez; kurtarma noktası ve yerel süre bileşenleri raporlanır. Host diski doldurulmaz; gerçek mesaj/ücretli hizmet yoktur. [Kapsam ve sınırlar](docs/plans/P06.md#p06-06--yerel-izleme-ve-ölçülmüş-kurtarma-provası).
@@ -571,10 +516,10 @@ Normal uygulamada `/health/live` DB kesintisinde de 200 döner. `/health/ready` 
 Paketli imajın ayrı sentetik kabulü (yukarıdaki build/EF tool ön koşullarıyla, yeni ID/boş port):
 
 ```powershell
-$readyAppImage = docker image inspect firma-randevu:local --format '{{.Id}}'
-$readyOperatorImage = docker image inspect firma-randevu-operator:local --format '{{.Id}}'
-$readyPostgresImage = docker image inspect postgres:18.6-trixie --format '{{.Id}}'
-python tests/Deployment/verify_readiness.py --instance fr-synthetic-ready-demo --ports 8303 8304 8305 --app-image $readyAppImage --operator-image $readyOperatorImage --postgres-image $readyPostgresImage
+$readyAppImage = docker image inspect firma-randevu-mt:local --format '{{.Id}}'
+$readyOperatorImage = docker image inspect firma-randevu-mt-operator:local --format '{{.Id}}'
+$readyPostgresImage = docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}'
+python tests/Deployment/verify_readiness.py --instance fr-synthetic-mt-ready-demo --ports 8303 8304 8305 --app-image $readyAppImage --operator-image $readyOperatorImage --postgres-image $readyPostgresImage
 ```
 
 ### P06 gönderim kapalı HMAC kurtarma kabulü
@@ -582,10 +527,10 @@ python tests/Deployment/verify_readiness.py --instance fr-synthetic-ready-demo -
 Firma paketinin HMAC/kota bağı kabulü, depo kökünde önceki dotnet build/tool ve Docker/Python/PowerShell ön koşullarıyla çalışır. Yeni ve boş ID/port gerekir:
 
 ```powershell
-$hmacAppImage = docker image inspect firma-randevu:local --format '{{.Id}}'
-$hmacOperatorImage = docker image inspect firma-randevu-operator:local --format '{{.Id}}'
-$hmacPostgresImage = docker image inspect postgres:18.6-trixie --format '{{.Id}}'
-python tests/Deployment/verify_hmac_recovery.py --instance fr-synthetic-hmac-demo --ports 8363 8364 8365 --app-image $hmacAppImage --operator-image $hmacOperatorImage --postgres-image $hmacPostgresImage
+$hmacAppImage = docker image inspect firma-randevu-mt:local --format '{{.Id}}'
+$hmacOperatorImage = docker image inspect firma-randevu-mt-operator:local --format '{{.Id}}'
+$hmacPostgresImage = docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}'
+python tests/Deployment/verify_hmac_recovery.py --instance fr-synthetic-mt-hmac-demo --ports 8363 8364 8365 --app-image $hmacAppImage --operator-image $hmacOperatorImage --postgres-image $hmacPostgresImage
 ```
 
 Temiz hedef ilk port+3 (8366). Mevcut firma yardımcısı, bütün gönderim ayarları kapalıyken isteğe bağlı `BookingVerification__HmacKey` alanını aynı şifreli pakette taşır; kota kaydıyla bağını doğrular. Anahtar CLI'ya/loga yazılmaz, yenisi üretilmez; yok/farklı anahtar kotayı gizleyemez. Kapalı request/resend/verify API503, bütçe/erişim iptali,56 tablo/DP/MFA/iki restart ve TLS bayt eşitliği sınanır. Test kendi kaynak/hedefini sonunda durdurur, volume/özel dosyaları silmez. [Kapsam ve sınırlar](docs/plans/P06.md#p06-07c--gönderim-kapalı-hmac-kurtarma--01112026). `retire_ci_fixtures.py` yalnız GitHub CI içindir; yerelde çalıştırılmaz.
@@ -598,15 +543,15 @@ Depo kökünde Docker, Python3.12+, PowerShell7.4+ ve mevcut kabul imajlarıyla;
 dotnet restore src/Server/Server.csproj --locked-mode
 dotnet build src/Server/Server.csproj --no-restore
 dotnet tool restore
-$operatorRecoveryApp = docker image inspect firma-randevu:local --format '{{.Id}}'
-$operatorRecoveryImage = docker image inspect firma-randevu-operator:local --format '{{.Id}}'
-$operatorRecoveryPostgres = docker image inspect postgres:18.6-trixie --format '{{.Id}}'
-python tests/Deployment/verify_operator_recovery.py --instance fr-synthetic-oprec-demo --ports 8323 8324 8325 --app-image $operatorRecoveryApp --operator-image $operatorRecoveryImage --postgres-image $operatorRecoveryPostgres
+$operatorRecoveryApp = docker image inspect firma-randevu-mt:local --format '{{.Id}}'
+$operatorRecoveryImage = docker image inspect firma-randevu-mt-operator:local --format '{{.Id}}'
+$operatorRecoveryPostgres = docker image inspect firma-randevu-mt-postgres:18.6-trixie --format '{{.Id}}'
+python tests/Deployment/verify_operator_recovery.py --instance fr-synthetic-mt-oprec-demo --ports 8323 8324 8325 --app-image $operatorRecoveryApp --operator-image $operatorRecoveryImage --postgres-image $operatorRecoveryPostgres
 ```
 
 Hedef TLS portu üçüncü port+1'dir (örnekte8326). Tek sahte `operator@example.test` hesabı kabul edilir. Yedekten sonra kaynakta hesap/oturum iptal edilir. Özgün operatör/Identity DB/özel dizin/paket/anahtar konumları yokken, ayrı kopyadan yedi Identity tablosu+DP/config/TLS temiz hedefte ham olarak doğrulanır. Ardından eski parola/MFA/kurtarma kodları temizlenir, oturum damgaları yenilenir ve hesap incelemeye kadar kilitlenir. Eski oturum/parola/bekleyen MFA/kurtarma401, iki restart ve iki firmanın Owner borç özeti/veri/anahtar/başlangıç koruması sınanır. Test sonunda kaynak/hedef kapalı, volume ve özel dosyalar korunur. [Güncel kabul ve sınırlar](docs/plans/P06.md#p06-07d--operatör-iptallerini-kurtarmada-koruma--02112026).
 
-Tekil `python deploy/synthetic_operator_recovery.py backup --source .local/synthetic/fr-synthetic-example --package .local/operator-recovery-packages/example/operator.frbk --key .local/operator-recovery-keys/example/recovery.key` mevcut ve doğrulanan fixture operatörünü durdurur. `restore` aynı `--package`/`--key` yanında `--expected-operator fr-synthetic-example-operator --target fr-oprestore-example --port 8326` ister. Paket/anahtar dizinleri yeni ve ayrı; restore hedefi yeni olmalıdır. Sonuç `restored_closed`, `reviewRequired=true`, `accessInvalidated=true`: operatör otomatik açılmaz; test amacıyla açılsa da eski kimlik bilgileri giriş sağlamaz. Bu davranış mevcut version1 paketleri okunduktan sonra da uygulanır. Güncel ve bağımsız yetki kanıtı olmadan otomatik hesap açma/yeniden kayıt yoktur. Araç, en fazla64MiB bellek içi tek sahte hesap provasıdır; gerçek/çok hesap, güncel iptal listesinin taşınması, host dışı yedek veya üretim aktivasyonu aracı değildir.
+Tekil `python deploy/synthetic_operator_recovery.py backup --source .local/synthetic/fr-synthetic-mt-example --package .local/operator-recovery-packages/example/operator.frbk --key .local/operator-recovery-keys/example/recovery.key` mevcut ve doğrulanan fixture operatörünü durdurur. `restore` aynı `--package`/`--key` yanında `--expected-operator fr-synthetic-mt-example-operator --target fr-oprestore-mt-example --port 8326` ister. Paket/anahtar dizinleri yeni ve ayrı; restore hedefi yeni olmalıdır. Sonuç `restored_closed`, `reviewRequired=true`, `accessInvalidated=true`: operatör otomatik açılmaz; test amacıyla açılsa da eski kimlik bilgileri giriş sağlamaz. Bu davranış mevcut version1 paketleri okunduktan sonra da uygulanır. Güncel ve bağımsız yetki kanıtı olmadan otomatik hesap açma/yeniden kayıt yoktur. Araç, en fazla64MiB bellek içi tek sahte hesap provasıdır; gerçek/çok hesap, güncel iptal listesinin taşınması, host dışı yedek veya üretim aktivasyonu aracı değildir.
 
 ## WhatsApp hatırlatmaları — yerel geliştirme
 

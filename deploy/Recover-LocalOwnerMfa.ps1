@@ -1,11 +1,10 @@
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'LocalCompose.ps1')
+Set-Location $MtRoot
+$compose = Get-MtComposeArgs Local
+Assert-MtLocalDatabase $compose
 
-Set-Location (Join-Path $PSScriptRoot '..')
-if (-not (Test-Path deploy/.env)) {
-    throw 'Önce yerel kurulum ve migration tamamlanmalı.'
-}
-
-$recoveryInstance = Read-Host 'Beklenen firma kimliği (yerelde firma-randevu-local)'
+$recoveryInstance = 'firma-randevu-mt-local'
 $recoveryOwnerInput = Read-Host 'Doğrulanmış Owner hesap UUID kimliği'
 $recoveryOwnerId = [guid]::Empty
 if (-not [guid]::TryParse($recoveryOwnerInput, [ref]$recoveryOwnerId) -or $recoveryOwnerId -eq [guid]::Empty) {
@@ -32,7 +31,7 @@ try {
         $recoveryPreviousValues[$recoveryName] = [Environment]::GetEnvironmentVariable($recoveryName, 'Process')
         [Environment]::SetEnvironmentVariable($recoveryName, $recoveryVariables[$recoveryName], 'Process')
     }
-    docker compose --env-file deploy/.env -f deploy/compose.local.yaml run --rm --no-deps `
+    docker @compose run --rm --no-deps `
         -e APP_RECOVERY_INSTANCE_ID -e APP_RECOVERY_OWNER_ID -e APP_RECOVERY_OPERATOR_REF `
         -e APP_RECOVERY_REQUEST_REF -e APP_RECOVERY_CONFIRM app recover-owner-mfa
     if ($LASTEXITCODE -ne 0) {

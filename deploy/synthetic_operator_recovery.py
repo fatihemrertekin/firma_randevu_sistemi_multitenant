@@ -51,7 +51,7 @@ def backup(source, package, key):
     check(Path.cwd().resolve()==fixture.ROOT,'Depo kökü gerekli.')
     source,package,key=map(recovery.local_path,(source,package,key))
     m=json.loads((source/'manifest.json').read_text());instance=m['config']['instance']
-    check(re.fullmatch(r'fr-synthetic-[a-z0-9][a-z0-9-]{0,24}',instance) and source==fixture.ROOT/'.local/synthetic'/instance and m['state']=='ready','Hazır sentetik kaynak gerekli.')
+    check(re.fullmatch(r'fr-synthetic-mt-[a-z0-9][a-z0-9-]{0,24}',instance) and source==fixture.ROOT/'.local/synthetic'/instance and m['state']=='ready','Hazır sentetik kaynak gerekli.')
     check(m['names']==fixture.resource_names(instance) and fixture.resource_state(m['names'],m['owner'])==m['resources'],'Kaynak sahipliği/config değişti.')
     for name,h in m['files'].items():
         path=source/name;fixture.no_links(path)
@@ -84,7 +84,7 @@ def backup(source, package, key):
 
 
 def read_archive(data, expected_operator):
-    check(re.fullmatch(r'fr-synthetic-[a-z0-9][a-z0-9-]{0,24}-operator',expected_operator),'Açık sentetik operatör kimliği gerekli.')
+    check(re.fullmatch(r'fr-synthetic-mt-[a-z0-9][a-z0-9-]{0,24}-operator',expected_operator),'Açık sentetik operatör kimliği gerekli.')
     check(len(data)<=recovery.LIMIT,'Arşiv boyutu geçersiz.')
     allowed={'manifest.json','identity.dump','identity.sql','operator.env','ca.pem','db-i.crt','db-i.key','operator.pfx'}
     with zipfile.ZipFile(io.BytesIO(data)) as stream:
@@ -119,7 +119,7 @@ def read_package(package,key,expected_operator):
 
 
 def restore(package,key,expected_operator,target,port):
-    check(Path.cwd().resolve()==fixture.ROOT and re.fullmatch(r'fr-oprestore-[a-z0-9][a-z0-9-]{0,24}',target),'Yeni açık fr-oprestore hedefi gerekli.')
+    check(Path.cwd().resolve()==fixture.ROOT and re.fullmatch(r'fr-oprestore-mt-[a-z0-9][a-z0-9-]{0,24}',target),'Yeni açık fr-oprestore hedefi gerekli.')
     check(isinstance(port,int) and 1024<=port<=65535 and port!=8080,'Ana8080/yanlış port reddi.')
     m,files,env=read_package(package,key,expected_operator)
     root=recovery.local_path(fixture.ROOT/'.local/operator-recovery-targets'/target)

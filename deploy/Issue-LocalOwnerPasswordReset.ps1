@@ -1,12 +1,10 @@
-﻿param(
-    [string]$ComposeFile = 'deploy/compose.local.yaml',
-    [string]$EnvFile = 'deploy/.env'
-)
 $ErrorActionPreference = 'Stop'
-Set-Location (Join-Path $PSScriptRoot '..')
-if (-not (Test-Path -LiteralPath $EnvFile) -or -not (Test-Path -LiteralPath $ComposeFile)) { throw 'Önce yerel kurulum ve migration tamamlanmalı.' }
+. (Join-Path $PSScriptRoot 'LocalCompose.ps1')
+Set-Location $MtRoot
+$compose = Get-MtComposeArgs Local
+Assert-MtLocalDatabase $compose
 
-$resetInstance = Read-Host 'Beklenen firma kimliği (yerelde firma-randevu-local)'
+$resetInstance = 'firma-randevu-mt-local'
 $resetOwnerInput = Read-Host 'Bağımsız destek kaydıyla doğrulanmış Owner UUID kimliği'
 $resetOwnerId = [guid]::Empty
 if (-not [guid]::TryParse($resetOwnerInput, [ref]$resetOwnerId) -or $resetOwnerId -eq [guid]::Empty) {
@@ -19,7 +17,7 @@ $resetConfirmation = Read-Host "Sahiplik ve teslim kanalı doğrulandıysa aynen
 if ($resetConfirmation -cne $resetTarget) { throw 'Token üretimi onaylanmadı.' }
 
 # Prepare access control before Docker can create the secret file. Never print its content.
-$resetDirectory = Join-Path (Get-Location).Path ('.local/owner-password-reset/' + [guid]::NewGuid().ToString('N'))
+$resetDirectory = Join-Path $MtRoot ('.local/mt/owner-password-reset-' + [guid]::NewGuid().ToString('N'))
 [void][System.IO.Directory]::CreateDirectory($resetDirectory)
 $resetAcl = New-Object System.Security.AccessControl.DirectorySecurity
 $resetAcl.SetAccessRuleProtection($true, $false)
@@ -42,7 +40,7 @@ try {
         $resetPrevious[$resetName] = [Environment]::GetEnvironmentVariable($resetName, 'Process')
         [Environment]::SetEnvironmentVariable($resetName, $resetVariables[$resetName], 'Process')
     }
-    docker compose --env-file $EnvFile -f $ComposeFile run --rm --no-deps `
+    docker @compose run --rm --no-deps `
         --volume "${resetDirectory}:/reset-output" `
         -e APP_RESET_INSTANCE_ID -e APP_RESET_OWNER_ID -e APP_RESET_OPERATOR_REF `
         -e APP_RESET_REQUEST_REF -e APP_RESET_CONFIRM -e APP_RESET_OUTPUT_PATH app issue-owner-password-reset

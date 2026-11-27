@@ -1,4 +1,6 @@
 ﻿$ErrorActionPreference = 'Stop'
+throw 'MT yerel ortamında gerçek SMTP kapalıdır. Auth E2E yerel posta yakalamayı kullanır.'
+
 Set-Location (Join-Path $PSScriptRoot '..')
 if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'Bu kurulum adımı Windows içindir.' }
 $taskPrivatePath = [IO.Path]::GetFullPath((Join-Path $PWD '.local/p02-14-private'))

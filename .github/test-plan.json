@@ -1,21 +1,13 @@
 {
   "files": [
-    "deploy/Initialize-Mt07Tenant.ps1",
-    "src/Server/Features/Identity/BootstrapOwner.cs",
-    "src/Server/Features/Identity/IdentityStartupExtensions.cs",
-    "src/Server/Features/Identity/TenantIdentity.cs",
-    "src/Server/Infrastructure/TenantRouting/LocalTenantProvisioning.cs",
-    "src/Server/Infrastructure/TenantRouting/ProvisionedTenantCredential.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantResources.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantRoutingSettings.cs",
-    "src/Server/Program.cs",
+    "deploy/Invoke-Mt08aBackup.ps1",
+    "deploy/Mt08aKeyProof.cs",
+    "deploy/mt08a_backup.py",
+    "tests/Deployment/test_mt08a_backup.py",
     "tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1",
-    "tests/Server.Tests/Support/Invoke-Mt07InterruptedProvision.ps1",
-    "tests/Server.Tests/TenantProvisioningTests.cs"
+    "tests/Server.Tests/Support/Invoke-Mt08aRestoreTests.ps1"
   ],
-  "reason": "MT07, tenant yönlendirmesi, çalışma zamanı credential ve anahtar kapsamı, Owner bootstrap ve Operatör envanter sınırını etkiler. Ayrı yerel PowerShell kabulü doğrulanmış MT Docker ve PostgreSQL gerektirir.",
+  "reason": "MT08A yerel yedek aracı MT07 kaynak kimliğine, tenant routing ve Identity rollerine, operatör envanterine ve doğrulanmış Compose kaynaklarına dayanır. Windows DPAPI ile üç DB restore provası ayrı yerel kabulde, manifest negatifleri Python birim testinde çalışır.",
   "web": [],
   "server": [
     "Server.Tests.AuthReadinessTests",

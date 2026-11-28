@@ -1,6 +1,6 @@
 #Requires -Version 7.4
 [CmdletBinding()]
-param([switch]$CleanStart, [switch]$Interruptions)
+param([switch]$CleanStart, [switch]$Interruptions, [switch]$BackupRestore)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../../deploy/LocalCompose.ps1')
@@ -20,7 +20,8 @@ $previousPlacement = $null
 $changedPlacement = $null
 $active = $null
 $sideFixtures = @()
-if ($CleanStart -and $Interruptions) { throw 'Tek MT07 kabul modu seçin.' }
+if ($Interruptions -and ($CleanStart -or $BackupRestore)) { throw 'Tek MT07 kabul modu seçin.' }
+if ($BackupRestore) { $CleanStart = $true }
 
 function Read-Sql([string]$Database, [string]$Command, [string]$Role = 'postgres') {
     $out = $Command | docker @compose exec -T db psql -X -qAt -v ON_ERROR_STOP=1 -U $Role -d $Database 2>$null
@@ -543,6 +544,13 @@ try {
     Assert-Equals $baseline '1|1' 'tek Owner'
     $history = Read-Sql $db 'SELECT count(*) FROM "__EFMigrationsHistory";'
     Assert-Equals $history '43' 'migration geçmişi'
+    if ($BackupRestore) {
+        $proof = & (Join-Path $PSScriptRoot 'Support/Invoke-Mt08aRestoreTests.ps1') -TenantId $tenant -Database $db -AppPort $port -Slug $slug
+        $after = @((Read-AcceptedTenantFingerprint 'a'), (Read-AcceptedTenantFingerprint 'b'))
+        if (Compare-Object $before $after -SyncWindow 0) { throw 'Kalıcı A/B fixture verisi değişti.' }
+        $proof
+        return
+    }
     $privileges = Read-Sql $db @"
 SELECT has_database_privilege('$r','firma_randevu_mt_tenant_a','CONNECT'),
  has_database_privilege('$r','firma_randevu_mt_tenant_b','CONNECT'),

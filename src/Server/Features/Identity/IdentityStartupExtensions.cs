@@ -31,7 +31,8 @@ public static class IdentityStartupExtensions
         var protection = builder.Services.AddDataProtection()
             .PersistKeysToFileSystem(TenantIdentityKeys.PrivateDirectory(keysRoot, "panel"));
         TenantIdentityKeys.ConfigureRing(protection, "FirmaRandevu.MT04B.Panel.Csrf");
-        builder.Services.AddSingleton(new TenantIdentityKeys(keysRoot, settings.Credentials.Values.Select(c => c.TenantId)));
+        builder.Services.AddSingleton(new TenantIdentityKeys(keysRoot, settings.Credentials.Values.Select(c => c.TenantId),
+            provisioned: settings.ProvisionedCredentialsDirectory is not null));
         AddIdentityServices(builder, tenantMode: true);
         builder.Services.AddSingleton<DisabledTenantDelivery>();
         builder.Services.AddSingleton<IOwnerEmailVerificationDelivery>(sp => sp.GetRequiredService<DisabledTenantDelivery>());
@@ -85,6 +86,12 @@ public static class IdentityStartupExtensions
             .AddTokenProvider<OwnerPasswordResetTokenProvider>("OwnerPasswordReset");
         if (tenantMode) identity.AddTokenProvider<TenantDefaultTokenProvider>(TokenOptions.DefaultProvider);
         builder.Services.AddScoped<ISecurityStampValidator, ActiveSecurityStampValidator>();
+    }
+
+    internal static void AddTenantIdentityStores(this WebApplicationBuilder builder)
+    {
+        builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+        AddIdentityServices(builder, tenantMode: false);
     }
 
     private static void AddResetDeliveryServices(WebApplicationBuilder builder)

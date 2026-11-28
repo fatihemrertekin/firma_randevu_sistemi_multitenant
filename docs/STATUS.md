@@ -1,5 +1,9 @@
 # STATUS — Güncel durum ve sıradaki iş
 
+**MT07 — yerel sentetik provisioning.** Ayrı komut platform envanteri ve audit, tenant DB/rolleri, mevcut 43 migration, ilk Owner, ayrı key ring ve atomik credential yayınıyla kurulum yapar. Çalışan sentetik uygulama yeni tenant rotasını yeniden başlatma olmadan okuyabilir. Sıradaki kapı MT07 PR kabulüdür. MT08, asgari yedek ve izole restore doğrulamasıyla ayrı onay bekler. [Komut ve kabul](../README.md#mt07-sentetik-tenant-kurulumu) · [ADR-019](adr/019-multitenant-platform-database.md#mt07-yerel-provisioning-kararı)
+
+Yerel kabulde geçici tenant rol, migration zinciri, Owner, credential ve key ring hataları sonrasında yönlendirilemez kaldı. Aynı işlem kimliğiyle devam, audit sırası ve yeni Owner MFA'sı geçti. Aynı Kestrel süreci yeni tenant'ı tanıdı. Kalıcı A/B veri parmak izleri eşleşti. TB01–TB06 ve üretim koşulları açık.
+
 **MT04B — izole ve sentetik yerel PoC kabul edildi.** Ortak giriş, doğrulanmış tenant Identity store, TenantId'ye bağlı cookie ve MFA challenge, tenant antiforgery ve grant sınırları `SyntheticIdentity` modundadır. 9080 single-tenant ve Operatör ayrı kalır. Ürün API'leri ve dış sağlayıcılar kapalıdır. Sıradaki iş MT07 için açık onay bekleniyor. [PR #5](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/5) · [Kimlik kararı ve kabul koşulları](adr/019-multitenant-platform-database.md#mt04b-yerel-kabulü-ve-sonraki-aşamaların-koşulları)
 
 Yerel doğrulamada 7 MT04B backend testi, 84 farklı mevcut backend regresyonu, 74 React auth testi ve loopback Kestrel/Chrome kabulü geçti. A/B kimlikleri aynı e-posta, UserId ve stamp ile sınandı. EF komut gözlemi, uyuşmayan ticket ve challenge için hesap sorgusu oluşmadığını doğruladı. Tarayıcıda eski sekme, gecikmiş yanıt, geri tuşu ve yenileme sınandı. Yeni migration yok. TB01–TB06, 100 tenant kapasitesi, production pooling, gerçek ağ izolasyonu, TLS ve anahtar restore kabulleri açık.

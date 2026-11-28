@@ -1,0 +1,104 @@
+using System.ComponentModel.DataAnnotations;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql;
+using Server.Features.Identity;
+
+namespace Server.Infrastructure;
+
+internal static class LocalTenantProvisioning
+{
+    internal static async Task<int> RunAsync(string command)
+    {
+        try
+        {
+            if (!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("FIRMA_MT07_LOCAL") != "1" ||
+                Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") != Environments.Development ||
+                Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") != Environments.Development)
+                throw new TenantTargetException();
+            TenantRoutingSettings.RejectInheritedPostgresSettings();
+            if (command == "mt07-package")
+            {
+                using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+                    .UseNpgsql("Host=127.0.0.1;Port=1;Database=ef_offline;Username=ef_offline").Options);
+                var sql = db.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
+                var revision = typeof(AppDbContext).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                    .Split('+', 2).Last();
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    Revision = revision, Sql = sql, Sha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql))),
+                    Migrations = TenantDatabaseVerification.TenantMigrations,
+                    PlatformMigrations = TenantDatabaseVerification.PlatformMigrations
+                }));
+                return 0;
+            }
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            var input = (await Console.In.ReadLineAsync(deadline.Token)) is { Length: <= 8192 } payload
+                ? JsonSerializer.Deserialize<Preparation>(payload) : null;
+            if (input is null || input.Id == Guid.Empty || input.OperationId == Guid.Empty || !TenantSlug.IsValid(input.Slug) ||
+                input.Email.Length > 254 || !new EmailAddressAttribute().IsValid(input.Email)
+                || !input.Email.EndsWith(".test", StringComparison.OrdinalIgnoreCase)
+                || input.Password is { Length: > 1024 })
+                throw new TenantTargetException();
+
+            await PrepareAsync(input, deadline.Token);
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            // No input, credentials, EF parameters or provider messages in diagnostics.
+            Console.Error.WriteLine($"MT07 doğrulaması durdu ({ex.GetType().Name}).");
+            return 1;
+        }
+    }
+
+    private static async Task PrepareAsync(Preparation input, CancellationToken token)
+    {
+        var root = TenantRoutingHost.ProjectRoot(Directory.GetCurrentDirectory());
+        var settings = TenantRoutingHost.LoadLocal(root);
+        if (!settings.Endpoints.TryGetValue(ProvisionedTenantCredential.LocalEndpoint, out var endpoint) ||
+            settings.ProvisionedCredentialsDirectory is not { } directory)
+            throw new TenantTargetException();
+        var access = ProvisionedTenantCredential.Read(Path.Combine(Path.GetDirectoryName(directory)!, "pending"), input.Id);
+        var keysRoot = Path.Combine(root, ".local", "mt", "mt04b", "keys");
+        ProvisionedTenantCredential.CheckPrivateDirectory(Path.Combine(keysRoot, "tenants", input.Id.ToString("N")));
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = Environments.Development, ContentRootPath = root
+        });
+        builder.Configuration.Sources.Clear();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["TenantRouting:Mode"] = "SyntheticIdentity" });
+        builder.Logging.ClearProviders();
+        TenantRoutingHost.Add(builder, settings);
+        // Bootstrap needs the existing Identity stores only. The CLI never starts HTTP or workers.
+        builder.AddTenantIdentityStores();
+        await using var app = builder.Build();
+        await using var scope = app.Services.CreateAsyncScope();
+        var tenant = scope.ServiceProvider.GetRequiredService<TenantRequest>();
+        await tenant.BindAsync(new TenantRoute(TenantSurface.Panel, input.Slug, input.Id, 1), endpoint, access, token);
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var proof = await db.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (SELECT 1 FROM pg_db_role_setting s
+            WHERE s.setdatabase = (SELECT oid FROM pg_database WHERE datname = current_database())
+              AND s.setrole = 0 AND { $"app.mt07_operation_id={input.OperationId:D}" } = ANY(s.setconfig))
+              AND EXISTS (SELECT 1 FROM "BusinessProfiles" WHERE "Id" = 1 AND "Name" = {input.Name}) AS "Value"
+            """).SingleAsync(token);
+        if (!proof || !await BootstrapOwner.CreateAsync(scope.ServiceProvider, input.Email, input.Password, input.Id, token))
+            throw new TenantTargetException();
+
+        const string purpose = "FirmaRandevu.MT07.LocalContinuity.v1";
+        var first = TenantIdentityKeys.CreateTenantRing(keysRoot, input.Id).CreateProtector(purpose);
+        var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var protectedValue = first.Protect(nonce);
+        var reopened = TenantIdentityKeys.CreateTenantRing(keysRoot, input.Id).CreateProtector(purpose);
+        if (reopened.Unprotect(protectedValue) != nonce) throw new TenantTargetException();
+    }
+
+    private sealed record Preparation(Guid Id, Guid OperationId, string Slug, string Name, string Email, string? Password);
+}

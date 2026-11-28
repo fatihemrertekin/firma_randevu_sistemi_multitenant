@@ -9,8 +9,7 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
     private static readonly Regex DatabaseFormat = new("^firma_randevu_mt_tenant_[a-z0-9_]{1,32}$", RegexOptions.NonBacktracking);
     private static readonly Regex RoleFormat = new("^mt04_runtime_[a-z0-9_]{1,32}$", RegexOptions.NonBacktracking);
     private readonly SemaphoreSlim requests = new(8, 8);
-    private readonly Dictionary<Guid, SemaphoreSlim> tenantSlots = settings.Credentials.Values.Select(value => value.TenantId)
-        .Distinct().ToDictionary(id => id, _ => new SemaphoreSlim(4, 4));
+    private readonly TenantResources<SemaphoreSlim> tenantSlots = new(_ => new SemaphoreSlim(4, 4));
 
     internal async Task UseAsync(HttpContext http, RequestDelegate next)
     {
@@ -42,13 +41,17 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
             entered = true;
             var target = await ReadAsync(slug!, token);
             if (target is null) { http.Response.StatusCode = 404; return; }
-            if (!settings.Endpoints.TryGetValue(target.EndpointReference, out var destination) ||
-                !settings.Credentials.TryGetValue(target.SecretReference, out var access) ||
+            if (target.Id == Guid.Empty || !settings.Endpoints.TryGetValue(target.EndpointReference, out var destination) ||
+                settings.ResolveCredential(target.Id, target.SecretReference) is not { } access ||
                 access.TenantId != target.Id || access.Database != target.Database || access.EndpointReference != target.EndpointReference ||
-                !DatabaseFormat.IsMatch(target.Database) || !RoleFormat.IsMatch(access.Role) || target.ServerId == Guid.Empty ||
-                target.Id == Guid.Empty || target.Revision < 1 || target.Schema != TenantDatabaseVerification.TenantMigrations.LastOrDefault())
+                !DatabaseFormat.IsMatch(target.Database) || target.ServerId == Guid.Empty ||
+                (target.SecretReference.StartsWith("mt07-", StringComparison.Ordinal)
+                    ? target.Database != ProvisionedTenantCredential.Database(target.Id) ||
+                      access.Role != ProvisionedTenantCredential.Runtime(target.Id) || target.ServerId != ProvisionedTenantCredential.LocalServerId
+                    : !RoleFormat.IsMatch(access.Role)) ||
+                target.Revision < 1 || target.Schema != TenantDatabaseVerification.TenantMigrations.LastOrDefault())
                 throw new TenantTargetException();
-            var tenantSlot = tenantSlots[target.Id];
+            var tenantSlot = tenantSlots.For(target.Id);
             await tenantSlot.WaitAsync(token);
             acquiredTenantSlot = tenantSlot;
             var scope = http.RequestServices.GetRequiredService<TenantRequest>();

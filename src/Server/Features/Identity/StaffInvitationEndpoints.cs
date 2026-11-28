@@ -1,8 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
@@ -21,14 +19,14 @@ public static class StaffInvitationEndpoints
     public static void MapStaffInvitationEndpoints(this IEndpointRouteBuilder app)
     {
         var invitations = app.MapGroup("/api/staff-invitations");
-        invitations.MapGet("/", async (HttpContext context, AppDbContext db, IConfiguration config, TimeProvider clock) =>
+        invitations.MapGet("/", async (HttpContext context, AppDbContext db, IdentityBoundary identity, TimeProvider clock) =>
         {
             context.Response.Headers.CacheControl = "no-store";
             var now = clock.GetUtcNow();
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             var rows = await db.StaffInvitations.AsNoTracking()
-                .Where(entry => entry.InstanceId == config["Auth:InstanceId"] && entry.AcceptedAt == null &&
+                .Where(entry => entry.InstanceId == identity.InstanceId && entry.AcceptedAt == null &&
                     entry.RevokedAt == null && entry.ExpiresAt > now)
                 .OrderBy(entry => entry.ExpiresAt).Take(20)
                 .Select(entry => new
@@ -53,7 +51,6 @@ public static class StaffInvitationEndpoints
 
     private static bool ValidEmail(string? email) => email is { Length: > 0 and <= 256 } &&
         new EmailAddressAttribute().IsValid(email.Trim());
-    private static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
     private static IResult InvalidInvitation() => Results.Problem(statusCode: 400, title: "Davet kodu veya e-posta geçersiz; davet kullanılmış, iptal edilmiş ya da süresi dolmuş olabilir.");
     private static IResult Conflict() => Results.Problem(statusCode: 409, title: "Bu adres için hesap veya geçerli davet var. Gerekirse bekleyen daveti iptal edin.");
     private static StaffInvitationAudit Audit(StaffInvitation invitation, Guid actor, string kind, TimeProvider clock) =>
@@ -72,8 +69,8 @@ public static class StaffInvitationEndpoints
     }
 
     private static async Task<IResult> IssueAsync(IssueRequest request, HttpContext context,
-        IAntiforgery antiforgery, AppDbContext db, UserManager<AppUser> users, IConfiguration config,
-        TimeProvider clock, PartitionedRateLimiter<Guid> accountLimiter)
+        IAntiforgery antiforgery, AppDbContext db, UserManager<AppUser> users, IdentityBoundary identity,
+        TimeProvider clock)
     {
         context.Response.Headers.CacheControl = "no-store";
         if (!await AuthEndpoints.HasValidCsrfAsync(antiforgery, context)) return AuthEndpoints.InvalidCsrf();
@@ -83,13 +80,13 @@ public static class StaffInvitationEndpoints
         if (!Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var ownerId)) return Results.Unauthorized();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
-        using var lease = await accountLimiter.AcquireAsync(ownerId, cancellationToken: timeout.Token);
+        using var lease = await identity.AcquireAsync(ownerId, "staff-invite-issue", timeout.Token);
         if (!lease.IsAcquired) return Results.StatusCode(429);
         await using var transaction = await db.Database.BeginTransactionAsync(timeout.Token);
         if (await LockOwnerAsync(ownerId, context, db, users, timeout.Token) is null) return Results.Unauthorized();
         var email = request.Email.Trim();
         var normalized = users.NormalizeEmail(email) ?? throw new InvalidOperationException("E-posta normalleştirilemedi.");
-        var instance = config["Auth:InstanceId"] ?? throw new InvalidOperationException("Firma kimliği gerekli.");
+        var instance = identity.InstanceId ?? throw new InvalidOperationException("Firma kimliği gerekli.");
         var invitation = await db.StaffInvitations.FromSqlInterpolated(
             $"SELECT * FROM \"StaffInvitations\" WHERE \"InstanceId\" = {instance} AND \"NormalizedEmail\" = {normalized} FOR UPDATE")
             .SingleOrDefaultAsync(timeout.Token);
@@ -105,12 +102,12 @@ public static class StaffInvitationEndpoints
                 InstanceId = instance,
                 Email = email,
                 NormalizedEmail = normalized,
-                TokenHash = Hash(token)
+                TokenHash = identity.HashInvitation(token)
             };
             db.StaffInvitations.Add(invitation);
         }
         invitation.Email = email;
-        invitation.TokenHash = Hash(token);
+        invitation.TokenHash = identity.HashInvitation(token);
         invitation.IssuedById = ownerId;
         invitation.StaffPermissions = permissions;
         invitation.PermissionTokenHash = invitation.TokenHash;
@@ -130,7 +127,7 @@ public static class StaffInvitationEndpoints
     }
 
     private static async Task<IResult> RevokeAsync(Guid id, HttpContext context, IAntiforgery antiforgery,
-        AppDbContext db, UserManager<AppUser> users, IConfiguration config, TimeProvider clock)
+        AppDbContext db, UserManager<AppUser> users, IdentityBoundary identity, TimeProvider clock)
     {
         context.Response.Headers.CacheControl = "no-store";
         if (!await AuthEndpoints.HasValidCsrfAsync(antiforgery, context)) return AuthEndpoints.InvalidCsrf();
@@ -139,7 +136,7 @@ public static class StaffInvitationEndpoints
         await using var transaction = await db.Database.BeginTransactionAsync(timeout.Token);
         if (!Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var ownerId)) return Results.Unauthorized();
         if (await LockOwnerAsync(ownerId, context, db, users, timeout.Token) is null) return Results.Unauthorized();
-        var instance = config["Auth:InstanceId"];
+        var instance = identity.InstanceId;
         var invitation = await db.StaffInvitations.FromSqlInterpolated(
             $"SELECT * FROM \"StaffInvitations\" WHERE \"Id\" = {id} AND \"InstanceId\" = {instance} FOR UPDATE")
             .SingleOrDefaultAsync(timeout.Token);
@@ -154,8 +151,8 @@ public static class StaffInvitationEndpoints
     }
 
     private static async Task<IResult> AcceptAsync(AcceptRequest request, HttpContext context,
-        IAntiforgery antiforgery, AppDbContext db, UserManager<AppUser> users, IConfiguration config,
-        TimeProvider clock, PartitionedRateLimiter<Guid> accountLimiter)
+        IAntiforgery antiforgery, AppDbContext db, UserManager<AppUser> users, IdentityBoundary identity,
+        TimeProvider clock)
     {
         context.Response.Headers.CacheControl = "no-store";
         if (!await AuthEndpoints.HasValidCsrfAsync(antiforgery, context)) return AuthEndpoints.InvalidCsrf();
@@ -166,12 +163,12 @@ public static class StaffInvitationEndpoints
             return Results.Problem(statusCode: 400, title: "Parola ve aynı tekrarı gerekli.");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
-        var hash = Hash(request.Token);
-        var instance = config["Auth:InstanceId"];
+        var hash = identity.HashInvitation(request.Token);
+        var instance = identity.InstanceId;
         var id = await db.StaffInvitations.AsNoTracking().Where(entry => entry.InstanceId == instance && entry.TokenHash == hash)
             .Select(entry => (Guid?)entry.Id).SingleOrDefaultAsync(timeout.Token);
         if (id is null) return InvalidInvitation();
-        using var lease = await accountLimiter.AcquireAsync(id.Value, cancellationToken: timeout.Token);
+        using var lease = await identity.AcquireAsync(id.Value, "staff-invite-accept", timeout.Token);
         if (!lease.IsAcquired) return Results.StatusCode(429);
         await using var transaction = await db.Database.BeginTransactionAsync(timeout.Token);
         var invitation = await db.StaffInvitations.FromSqlInterpolated(

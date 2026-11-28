@@ -14,7 +14,7 @@ public static class OwnerRecoveryEmailEndpoints
     public sealed record StatusResponse(string Email, DateTimeOffset? VerifiedAt, bool DeliveryAvailable);
     public sealed record ConfirmRequest(string Token);
     internal static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
-    private static string TokenHash(string token, IConfiguration configuration) => Hash(configuration["Auth:InstanceId"] + "\n" + token);
+    private static string TokenHash(string token, IdentityBoundary identity) => Hash(identity.InstanceId + "\n" + token);
     private static bool MatchesEmail(OwnerRecoveryEmail record, AppUser owner) =>
         record.EmailHash == Hash(owner.NormalizedEmail ?? "");
     private static IResult InvalidToken() => Results.Problem(statusCode: 400, title: "Doğrulama bağlantısı geçersiz veya süresi dolmuş.");
@@ -41,7 +41,7 @@ public static class OwnerRecoveryEmailEndpoints
 
     private static async Task<IResult> RequestAsync(HttpContext context, IAntiforgery antiforgery,
         AppDbContext db, UserManager<AppUser> users, IOwnerEmailVerificationDelivery delivery,
-        IConfiguration configuration, TimeProvider clock)
+        IdentityBoundary identity, TimeProvider clock)
     {
         context.Response.Headers.CacheControl = "no-store";
         if (!await AuthEndpoints.HasValidCsrfAsync(antiforgery, context))
@@ -77,7 +77,7 @@ public static class OwnerRecoveryEmailEndpoints
             }
             record.EmailHash = Hash(owner.NormalizedEmail ?? "");
             record.StampHash = Hash(owner.SecurityStamp ?? "");
-            record.TokenHash = TokenHash(token, configuration);
+            record.TokenHash = TokenHash(token, identity);
             record.RequestedAt = now;
             record.ExpiresAt = expiresAt;
             record.VerifiedAt = null;
@@ -94,7 +94,7 @@ public static class OwnerRecoveryEmailEndpoints
         {
             using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(3));
             await db.OwnerRecoveryEmails.Where(entry => entry.OwnerId == id &&
-                entry.TokenHash == TokenHash(token, configuration) && entry.VerifiedAt == null)
+                entry.TokenHash == TokenHash(token, identity) && entry.VerifiedAt == null)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(entry => entry.TokenHash, (string?)null), cleanup.Token);
             return Results.Problem(statusCode: 503, title: "Doğrulama iletisi teslim edilemedi. Bir dakika sonra yeniden deneyin.");
         }
@@ -102,14 +102,14 @@ public static class OwnerRecoveryEmailEndpoints
     }
 
     private static async Task<IResult> ConfirmAsync(ConfirmRequest request, HttpContext context,
-        IAntiforgery antiforgery, AppDbContext db, UserManager<AppUser> users, IConfiguration configuration, TimeProvider clock)
+        IAntiforgery antiforgery, AppDbContext db, UserManager<AppUser> users, IdentityBoundary identity, TimeProvider clock)
     {
         context.Response.Headers.CacheControl = "no-store";
         if (!await AuthEndpoints.HasValidCsrfAsync(antiforgery, context))
             return AuthEndpoints.InvalidCsrf();
         if (request.Token is not { Length: 43 } || request.Token.Any(character =>
             !char.IsAsciiLetterOrDigit(character) && character is not '-' and not '_')) return InvalidToken();
-        var hash = TokenHash(request.Token, configuration);
+        var hash = TokenHash(request.Token, identity);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
         var grant = await db.OwnerRecoveryEmails.AsNoTracking().SingleOrDefaultAsync(entry => entry.TokenHash == hash, timeout.Token);

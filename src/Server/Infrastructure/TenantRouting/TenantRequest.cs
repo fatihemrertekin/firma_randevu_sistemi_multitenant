@@ -15,10 +15,11 @@ internal sealed class TenantRequest : IAsyncDisposable
     private bool verified;
 
     internal TenantRoute Route => route ?? throw new TenantTargetException();
+    internal TenantRoute? BoundRoute => route;
 
     internal async Task BindAsync(TenantRoute target, TenantEndpoint destination, TenantCredential access, CancellationToken token)
     {
-        if (connection is not null) throw new TenantTargetException();
+        if (connection is not null || target.TenantId != access.TenantId) throw new TenantTargetException();
         endpoint = destination;
         credential = access;
         connection = destination.Openable(access.Database, access.Role, access.Password);

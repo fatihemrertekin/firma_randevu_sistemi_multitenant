@@ -124,6 +124,7 @@ Akış: endpoint/controller → gerektiğinde iş servisi → EF DbContext. Basi
 - Identity hash, giriş limiti, süreli tek kullanımlık davet/sıfırlama, oturum iptali. Üretim sahibinde ve altyapı hesaplarında MFA. Varsayılan şifre/açık yönetici kaydı yok.
 - Session cookie Secure, HttpOnly, SameSite, host-only; mümkünse __Host- öneki. Ortak domain cookie'si yok. Cookie ile durum değiştiren istekte anti-forgery; SameSite tek başına yetmez. JWT localStorage'da tutulmaz.
 - Data Protection anahtarı kalıcı, yedekli ve firma başına ayrı; application name benzersiz. A cookie'si B'de çalışmamalı. Sırlar repo/imaj/log/frontend VITE değişkeninde değil; sır deposu/ortamdan gelir.
+- MT04B panel antiforgery ring'i ayrı bir kapsamdır. Tenant oturum, MFA ve Identity token anahtarları TenantId bazındadır. Antiforgery token'ı doğrulanmış TenantId ve tarayıcı oturumuna bağlanır. Operatör anahtar kapsamı ayrıdır. [ADR-019](docs/adr/019-multitenant-platform-database.md)
 - HTTPS, güvenilen proxy ve Host allowlist. Forwarded başlıklara kör güvenme. Aynı origin; gereksiz CORS/kimlikli wildcard yok. CSP/frame/güvenlik başlıklarını arayüzle test et.
 - Giriş/rezervasyon/OTP/token uçlarında IP/hesap/telefon ve global limit. OTP süre/deneme/harcama sınırı; kod loglanmaz. Telefon veya isim benzerliğinden otomatik kişi birleştirme yapma.
 - Parametreli sorgu, server doğrulaması, DTO alan allowlist'i, HTML kaçışı. Kullanıcı metnini HTML basma. Upload tür/boyut/piksel sınırı; SVG/HTML varsayılan kapalı, dosyalar çalıştırılabilir dizinde değil.

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,9 @@ namespace Server.Features.Identity;
 
 public static class AuthEndpoints
 {
-    public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
+    public static void MapAuthEndpoints(this IEndpointRouteBuilder app) => MapAuthEndpoints(app, tenantMode: false);
+
+    internal static void MapAuthEndpoints(this IEndpointRouteBuilder app, bool tenantMode)
     {
         var auth = app.MapGroup("/api/auth");
         OwnerSelfServiceResetFlow.MapEndpoint(auth);
@@ -18,6 +21,10 @@ public static class AuthEndpoints
             context.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new { token = antiforgery.GetAndStoreTokens(context).RequestToken });
         });
+        if (tenantMode)
+            auth.MapGet("/mfa/status", async (HttpContext context, IAuthenticationService authentication) =>
+                Results.Ok(new { pending = (await authentication.AuthenticateAsync(context, IdentityConstants.TwoFactorUserIdScheme)).Succeeded }))
+                .AllowAnonymous();
 
         auth.MapPost("/login", async (
             LoginRequest request,
@@ -45,6 +52,7 @@ public static class AuthEndpoints
                     title: "E-posta veya parola hatalı.");
             }
 
+            if (tenantMode) context.Items[TenantIdentitySession.Starting] = request.RememberMe;
             var result = await signIn.PasswordSignInAsync(user, request.Password,
                 isPersistent: request.RememberMe, lockoutOnFailure: true);
             if (result.RequiresTwoFactor)
@@ -69,6 +77,10 @@ public static class AuthEndpoints
             {
                 return AuthEndpoints.InvalidCsrf();
             }
+
+            if (tenantMode && context.User.Identity?.IsAuthenticated != true &&
+                !(await context.AuthenticateAsync(IdentityConstants.TwoFactorUserIdScheme)).Succeeded)
+                return Results.Unauthorized();
 
             await signIn.SignOutAsync();
             return Results.NoContent();

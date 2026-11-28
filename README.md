@@ -124,6 +124,18 @@ Mevcut MT DB ve Identity konteynerleri çalışırken, depo kökünden ilgili .N
 
 Yerel profil `.local/mt/mt04a/routing.json` içinde özel tutulur. Bu kabul 9080'i single-tenant bırakır. `Synthetic` host ürün, Identity ve worker kayıtlarını yüklemez. Sentetik okuma/yazma handler'ları yalnız TestServer'da tanımlıdır. [Merkezi URL ve tenant sınırları](docs/adr/019-multitenant-platform-database.md)
 
+### MT04B sentetik kimlik kabulü
+
+MT PostgreSQL ve platform çalışırken, PowerShell 7 ile depo kökünden aşağıdaki komutları çalıştırın. Tarayıcı kontrolü kurulu Chrome'u ve mevcut `src/Web` ile `tests/Web.E2E` bağımlılıklarını kullanır.
+
+```powershell
+dotnet build tests/Server.Tests/Server.Tests.csproj -c Release --no-restore -m:1
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt04bIdentityTests.ps1
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt04bIdentityTests.ps1 -Browser
+```
+
+Koşu, mevcut MT cluster'ında geçici iki tenant oluşturur. Kestrel ve Chrome yalnız koşuya ait loopback portunu kullanır. DNS/hosts ve 9080 ayarlarına dokunulmaz. Normal tamamlanmada geçici DB, rol, rota, anahtar ve tarayıcı derlemesi temizlenir. İşlem güç kesintisiyle yarıda kalırsa çıktıda yazan manifest kimliğiyle `Invoke-Mt04bIdentityTests.ps1 -RecoverManifest <kimlik>` çalıştırılabilir. [Kimlik ve oturum kararı](docs/adr/019-multitenant-platform-database.md#mt04b-kimlik-ve-oturum-kararı)
+
 ## Owner MFA kurtarma (yerel, yetkili operatör)
 
 Bu işlem yalnız doğrulayıcı ve bütün kurtarma kodları kaybolduğunda, mevcut parola biliniyorsa kullanılır. Kurtarma isteyen kişinin işletme sahibi olduğunu ve işlem yetkisini mevcut sözleşme/kurulum kayıtları üzerinden bağımsız olarak doğrulayın; yalnız telefon veya e-posta bilgisi yeterli değildir. Onayı ayrı bir destek kaydında tutun. Script kimlik doğrulaması yapmaz; yetki işletim sistemi/Docker erişimine ve operatörün bu kontrolüne dayanır. Ortak admin hesabı veya web kurtarma ucu yoktur.

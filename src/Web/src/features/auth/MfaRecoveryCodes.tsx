@@ -1,3 +1,4 @@
+import { identityApiUrl, identitySignal } from './tenantIdentityScope'
 import { requestErrorMessage } from '../../app/api'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import ErrorMessage from '../../components/ErrorMessage'
@@ -29,7 +30,7 @@ export default function MfaRecoveryCodes({ post, disabled, onReplaced, onBusyCha
   useEffect(() => { onCountChange?.(loading ? undefined : countError ? null : remaining) }, [loading, remaining, countError, onCountChange])
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/auth/mfa/recovery-codes', { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    fetch(identityApiUrl('/api/auth/mfa/recovery-codes'), { cache: 'no-store', signal: identitySignal(AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])) })
       .then(async response => {
         if (!response.ok) { if (!controller.signal.aborted) setCountError(response.status === 401 ? 'Oturumunuz sona erdi. Yeniden giriş yapın.' : response.status === 403 ? 'Bu işlem için yetkiniz yok.' : 'Kod sayısı alınamadı. Yeniden deneyin.'); return }
         const body: unknown = await response.json()

@@ -18,10 +18,28 @@ public static class IdentityStartupExtensions
         var secureCookie = builder.Environment.IsDevelopment()
             ? CookieSecurePolicy.SameAsRequest
             : CookieSecurePolicy.Always;
-        AddIdentityServices(builder);
+        AddIdentityServices(builder, tenantMode: false);
         AddResetDeliveryServices(builder);
-        ConfigureCookies(builder, secureCookie);
-        ConfigureAccessProtection(builder, secureCookie);
+        ConfigureCookies(builder, secureCookie, tenantMode: false);
+        ConfigureAccessProtection(builder, secureCookie, tenantMode: false);
+    }
+
+    internal static void AddTenantApplicationIdentity(this WebApplicationBuilder builder, TenantRoutingSettings settings, string keysRoot)
+    {
+        if (!builder.Environment.IsDevelopment() || builder.Configuration["TenantRouting:Mode"] != "SyntheticIdentity")
+            throw new InvalidOperationException("MT04B yalnız açık Development sentetik modunda çalışır.");
+        var protection = builder.Services.AddDataProtection()
+            .PersistKeysToFileSystem(TenantIdentityKeys.PrivateDirectory(keysRoot, "panel"));
+        TenantIdentityKeys.ConfigureRing(protection, "FirmaRandevu.MT04B.Panel.Csrf");
+        builder.Services.AddSingleton(new TenantIdentityKeys(keysRoot, settings.Credentials.Values.Select(c => c.TenantId)));
+        AddIdentityServices(builder, tenantMode: true);
+        builder.Services.AddSingleton<DisabledTenantDelivery>();
+        builder.Services.AddSingleton<IOwnerEmailVerificationDelivery>(sp => sp.GetRequiredService<DisabledTenantDelivery>());
+        builder.Services.AddSingleton<IOwnerPasswordResetDelivery>(sp => sp.GetRequiredService<DisabledTenantDelivery>());
+        builder.Services.AddSingleton<Microsoft.AspNetCore.Antiforgery.IAntiforgeryAdditionalDataProvider, TenantAntiforgery>();
+        AddResetFlow(builder, tenantMode: true);
+        ConfigureCookies(builder, CookieSecurePolicy.SameAsRequest, tenantMode: true);
+        ConfigureAccessProtection(builder, CookieSecurePolicy.SameAsRequest, tenantMode: true);
     }
 
     private static void ConfigureDataProtection(WebApplicationBuilder builder)
@@ -43,9 +61,10 @@ public static class IdentityStartupExtensions
             .PersistKeysToFileSystem(new DirectoryInfo(keysDirectory));
     }
 
-    private static void AddIdentityServices(WebApplicationBuilder builder)
+    private static void AddIdentityServices(WebApplicationBuilder builder, bool tenantMode)
     {
-        builder.Services.AddIdentity<AppUser, IdentityRole<Guid>>(options =>
+        builder.Services.AddScoped<IdentityBoundary>();
+        var identity = builder.Services.AddIdentity<AppUser, IdentityRole<Guid>>(options =>
             {
                 options.User.RequireUniqueEmail = true;
                 options.SignIn.RequireConfirmedEmail = true;
@@ -64,12 +83,12 @@ public static class IdentityStartupExtensions
             .AddDefaultTokenProviders()
             .AddUserConfirmation<ActiveUserConfirmation>()
             .AddTokenProvider<OwnerPasswordResetTokenProvider>("OwnerPasswordReset");
+        if (tenantMode) identity.AddTokenProvider<TenantDefaultTokenProvider>(TokenOptions.DefaultProvider);
         builder.Services.AddScoped<ISecurityStampValidator, ActiveSecurityStampValidator>();
     }
 
     private static void AddResetDeliveryServices(WebApplicationBuilder builder)
     {
-        builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IdentityEmailOptions>();
         builder.Services.AddSingleton<IIdentityEmailTransport, SmtpIdentityEmailTransport>();
         builder.Services.AddSingleton<SmtpOwnerEmailDelivery>();
@@ -83,15 +102,23 @@ public static class IdentityStartupExtensions
             });
         builder.Services.AddSingleton<IOwnerPasswordResetDelivery>(services =>
             (IOwnerPasswordResetDelivery)services.GetRequiredService<IOwnerEmailVerificationDelivery>());
-        builder.Services.AddSingleton<OwnerSelfServiceResetFlow>();
+        AddResetFlow(builder, tenantMode: false);
         builder.Services.AddHostedService<OwnerResetDeliveryWorker>();
-        builder.Services.AddSingleton(PartitionedRateLimiter.Create<Guid, Guid>(ownerId =>
-            RateLimitPartition.GetFixedWindowLimiter(ownerId, _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 10,
-                Window = TimeSpan.FromMinutes(5)
-            })));
     }
+
+    private static void AddResetFlow(WebApplicationBuilder builder, bool tenantMode)
+    {
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<OwnerSelfServiceResetFlow>();
+        if (tenantMode)
+            builder.Services.AddSingleton(PartitionedRateLimiter.Create<(Guid, Guid, string), (Guid, Guid, string)>(key =>
+                RateLimitPartition.GetFixedWindowLimiter(key, _ => AccountLimit())));
+        else
+            builder.Services.AddSingleton(PartitionedRateLimiter.Create<Guid, Guid>(id =>
+                RateLimitPartition.GetFixedWindowLimiter(id, _ => AccountLimit())));
+    }
+
+    private static FixedWindowRateLimiterOptions AccountLimit() => new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(5) };
 
     private static string DevelopmentCookieName(WebApplicationBuilder builder, string name)
     {
@@ -99,11 +126,11 @@ public static class IdentityStartupExtensions
         return instance?.StartsWith("firma-randevu-mt-", StringComparison.Ordinal) == true ? $"{name}.{instance}" : name;
     }
 
-    private static void ConfigureCookies(WebApplicationBuilder builder, CookieSecurePolicy secureCookie)
+    private static void ConfigureCookies(WebApplicationBuilder builder, CookieSecurePolicy secureCookie, bool tenantMode)
     {
         builder.Services.ConfigureApplicationCookie(options =>
         {
-            options.Cookie.Name = builder.Environment.IsDevelopment()
+            options.Cookie.Name = tenantMode ? "FirmaRandevu.MT04B.App" : builder.Environment.IsDevelopment()
                 ? DevelopmentCookieName(builder, "FirmaRandevu.Dev")
                 : "__Host-FirmaRandevu";
             options.Cookie.HttpOnly = true;
@@ -118,10 +145,16 @@ public static class IdentityStartupExtensions
                     context.Properties.IsPersistent = true;
                 if (context.Properties.IsPersistent && context.Properties.IssuedUtc is { } issuedUtc)
                     context.Properties.ExpiresUtc = issuedUtc.AddHours(12);
+                if (tenantMode) TenantIdentitySession.Stamp(context);
                 return Task.CompletedTask;
             };
             options.Events.OnValidatePrincipal = async context =>
             {
+                if (tenantMode && !TenantIdentitySession.Matches(context.HttpContext, context.Principal))
+                {
+                    context.RejectPrincipal();
+                    return;
+                }
                 await SecurityStampValidator.ValidatePrincipalAsync(context);
                 // Identity'nin hesap kontrolü sabit oturum süresini uzatmamalı.
                 context.ShouldRenew = false;
@@ -139,7 +172,7 @@ public static class IdentityStartupExtensions
         });
         builder.Services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme, options =>
         {
-            options.Cookie.Name = builder.Environment.IsDevelopment()
+            options.Cookie.Name = tenantMode ? "FirmaRandevu.MT04B.Mfa" : builder.Environment.IsDevelopment()
                 ? DevelopmentCookieName(builder, "FirmaRandevu.TwoFactor.Dev")
                 : "__Host-FirmaRandevu.TwoFactor";
             options.Cookie.HttpOnly = true;
@@ -150,6 +183,7 @@ public static class IdentityStartupExtensions
             options.SlidingExpiration = false;
             options.Events.OnSigningIn = async context =>
             {
+                if (tenantMode) TenantIdentitySession.Stamp(context);
                 var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<AppUser>>();
                 var userId = context.Principal?.FindFirstValue(ClaimTypes.Name);
                 var user = userId is null ? null : await users.FindByIdAsync(userId);
@@ -160,6 +194,11 @@ public static class IdentityStartupExtensions
             };
             options.Events.OnValidatePrincipal = async context =>
             {
+                if (tenantMode && !TenantIdentitySession.Matches(context.HttpContext, context.Principal))
+                {
+                    context.RejectPrincipal();
+                    return;
+                }
                 var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<AppUser>>();
                 var userId = context.Principal?.FindFirstValue(ClaimTypes.Name);
                 var user = userId is null ? null : await users.FindByIdAsync(userId);
@@ -176,6 +215,8 @@ public static class IdentityStartupExtensions
             options.ValidationInterval = TimeSpan.Zero;
             options.OnRefreshingPrincipal = context =>
             {
+                if (tenantMode && context.CurrentPrincipal is { } source && context.NewPrincipal is { } target)
+                    TenantIdentitySession.CopyClaims(source, target);
                 // Identity geçerli stamp sonrası kimliği yeniden kurar. Doğrulanmış
                 // cookie'nin MFA bilgisini koru; Owner yetkisi yenilemede kaybolmasın.
                 if (context.CurrentPrincipal?.HasClaim("amr", "mfa") == true &&
@@ -186,9 +227,21 @@ public static class IdentityStartupExtensions
                 return Task.CompletedTask;
             };
         });
+        if (tenantMode)
+        {
+            var cookieManager = new TenantIdentitySession.TenantCookieManager();
+            foreach (var scheme in new[] { IdentityConstants.ApplicationScheme, IdentityConstants.TwoFactorUserIdScheme,
+                IdentityConstants.TwoFactorRememberMeScheme, IdentityConstants.ExternalScheme })
+                builder.Services.AddOptions<CookieAuthenticationOptions>(scheme).Configure<TenantIdentityKeys, IHttpContextAccessor>(
+                    (options, keys, context) =>
+                    {
+                        options.CookieManager = cookieManager;
+                        options.TicketDataFormat = new TenantTicketFormat(keys, context, scheme);
+                    });
+        }
     }
 
-    private static void ConfigureAccessProtection(WebApplicationBuilder builder, CookieSecurePolicy secureCookie)
+    private static void ConfigureAccessProtection(WebApplicationBuilder builder, CookieSecurePolicy secureCookie, bool tenantMode)
     {
         builder.Services.AddAuthorizationBuilder()
             .AddPolicy("OwnMfaSetup", policy => policy.RequireRole("Owner", "Staff"))
@@ -205,7 +258,8 @@ public static class IdentityStartupExtensions
         builder.Services.AddAntiforgery(options =>
         {
             options.HeaderName = "X-CSRF-TOKEN";
-            if (builder.Environment.IsDevelopment() &&
+            if (tenantMode) options.Cookie.Name = "FirmaRandevu.MT04B.Csrf";
+            else if (builder.Environment.IsDevelopment() &&
                 builder.Configuration["Auth:InstanceId"]?.StartsWith("firma-randevu-mt-", StringComparison.Ordinal) == true)
                 options.Cookie.Name = DevelopmentCookieName(builder, "FirmaRandevu.Csrf.Dev");
             options.Cookie.SecurePolicy = secureCookie;
@@ -225,15 +279,23 @@ public static class IdentityStartupExtensions
                 await Results.Problem(statusCode: 429, title: "Çok fazla istek. Belirtilen bekleme süresinden sonra yeniden deneyin.")
                     .ExecuteAsync(rejection.HttpContext);
             };
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(_ =>
+            var global = PartitionedRateLimiter.Create<HttpContext, string>(_ =>
                 RateLimitPartition.GetFixedWindowLimiter("all-requests", _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = 600,
                     Window = TimeSpan.FromMinutes(1)
                 }));
+            options.GlobalLimiter = tenantMode ? PartitionedRateLimiter.CreateChained(global,
+                PartitionedRateLimiter.Create<HttpContext, string>(context => RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 120,
+                        Window = TimeSpan.FromMinutes(1)
+                    }))) : global;
             options.AddPolicy("login", context =>
                 RateLimitPartition.GetFixedWindowLimiter(
-                    (context.Connection.RemoteIpAddress?.ToString() ?? "unknown") + context.Request.Path,
+                    (context.Connection.RemoteIpAddress?.ToString() ?? "unknown") +
+                    (tenantMode ? (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText : context.Request.Path.Value),
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 10,

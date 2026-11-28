@@ -1,3 +1,4 @@
+import { identityApiUrl, identitySignal } from './tenantIdentityScope'
 import Button from '../../components/ui/Button'
 import { Input } from '../../components/ui/Controls'
 import { requestErrorMessage } from '../../app/api'
@@ -29,7 +30,7 @@ export default function OwnerPasswordResetRequest({ onCancel, onDone, onManual, 
     const controller = new AbortController()
     let active = true
     const timer = setTimeout(() => controller.abort(), 15000)
-    fetch('/api/auth/password-reset-options', { cache: 'no-store', signal: controller.signal })
+    fetch(identityApiUrl('/api/auth/password-reset-options'), { cache: 'no-store', signal: identitySignal(controller.signal) })
       .then(async response => {
         if (!response.ok) throw new Error('status')
         const result: unknown = await response.json()

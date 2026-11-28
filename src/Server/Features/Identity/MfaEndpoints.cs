@@ -153,7 +153,7 @@ public static class MfaEndpoints
 
             var result = await signIn.TwoFactorAuthenticatorSignInAsync(
                 request.Code.Replace(" ", string.Empty, StringComparison.Ordinal),
-                isPersistent: request.RememberMe, rememberClient: false);
+                isPersistent: await TenantIdentitySession.RememberAfterMfaAsync(context, request.RememberMe), rememberClient: false);
             return result.Succeeded
                 ? Results.NoContent()
                 : Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
@@ -177,7 +177,7 @@ public static class MfaEndpoints
             }
 
             // Identity'nin kurtarma kodu metodu kalıcı oturum parametresi sunmuyor.
-            context.Items[PersistentRecoveryLogin] = request.RememberMe;
+            context.Items[PersistentRecoveryLogin] = await TenantIdentitySession.RememberAfterMfaAsync(context, request.RememberMe);
             var result = await signIn.TwoFactorRecoveryCodeSignInAsync(request.Code.Trim());
             return result.Succeeded
                 ? Results.NoContent()

@@ -5,6 +5,7 @@ param(
     [string]$RunId = [Guid]::NewGuid().ToString('N').Substring(0, 12),
     [switch]$CleanOnly,
     [switch]$ProvisionOnly,
+    [switch]$IdentityFixture,
     [ValidatePattern('^[0-9a-f]{32}$')]
     [string]$SqlPackageId
 )
@@ -79,6 +80,7 @@ if ($CleanOnly) {
     Clear-Probe
     return
 }
+if ($IdentityFixture -and !$ProvisionOnly) { throw 'Kimlik fixture yalnız geçici tenant kurulumu içindir.' }
 
 $null = pwsh -NoProfile -File (Join-Path $PSScriptRoot 'Test-Mt04aPerformanceBudget.ps1')
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -179,9 +181,11 @@ WHERE d.datname=current_database() AND NOT has_database_privilege('mt04_runtime_
     $report.ProvisionMs = $report.DatabaseAndRolesMs + $report.EfAndGrantsMs + $report.ActivationAndProofMs
 
     $watch.Restart()
-    $seed = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'mt04a-performance-seed.sql') -Raw
-    Invoke-ProbeSql $source $migrator "SET ROLE $owner;`n$seed"
-    $report.SeedMs = $watch.ElapsedMilliseconds
+    if (!$IdentityFixture) {
+        $seed = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'mt04a-performance-seed.sql') -Raw
+        Invoke-ProbeSql $source $migrator "SET ROLE $owner;`n$seed"
+        $report.SeedMs = $watch.ElapsedMilliseconds
+    }
     $counts = @'
 SELECT (SELECT count(*) FROM "StaffMembers"), (SELECT count(*) FROM "ServiceDefinitions"),
   (SELECT count(*) FROM "StaffServiceAssignments"), (SELECT count(*) FROM "StaffWorkingDays"),
@@ -190,7 +194,8 @@ SELECT (SELECT count(*) FROM "StaffMembers"), (SELECT count(*) FROM "ServiceDefi
   (SELECT count(*) FROM "__EFMigrationsHistory");
 '@
     $sourceCounts = Invoke-ProbeSql $source postgres $counts
-    if ($sourceCounts -cne '5|10|50|35|500|3000|3000|3000|43') { throw 'Sentetik veri profili eksik.' }
+    $expectedCounts = if ($IdentityFixture) { '0|0|0|0|0|0|0|0|43' } else { '5|10|50|35|500|3000|3000|3000|43' }
+    if ($sourceCounts -cne $expectedCounts) { throw 'Sentetik veri profili eksik.' }
     $fingerprint = @'
 SELECT md5(string_agg(row_to_json(a)::text, ',' ORDER BY "Id")) FROM "Appointments" a
 UNION ALL SELECT md5(string_agg(row_to_json(b)::text, ',' ORDER BY "AppointmentId")) FROM "AppointmentTimeBlocks" b

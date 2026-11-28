@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -41,8 +40,7 @@ public static class StaffPasswordResetEndpoints
 
     private static async Task<IResult> IssueAsync(IssueRequest request, HttpContext context,
         IAntiforgery antiforgery, AppDbContext db, UserManager<AppUser> users,
-        IDataProtectionProvider protection, IConfiguration config, TimeProvider clock,
-        PartitionedRateLimiter<Guid> accountLimiter)
+        IdentityBoundary identity, TimeProvider clock)
     {
         context.Response.Headers.CacheControl = "no-store";
         if (!await AuthEndpoints.HasValidCsrfAsync(antiforgery, context))
@@ -54,7 +52,7 @@ public static class StaffPasswordResetEndpoints
             return Results.Unauthorized();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
-        using var ownerLease = await accountLimiter.AcquireAsync(ownerId, cancellationToken: timeout.Token);
+        using var ownerLease = await identity.AcquireAsync(ownerId, "staff-reset-issue", timeout.Token);
         if (!ownerLease.IsAcquired) return Results.StatusCode(429);
         await using var transaction = await db.Database.BeginTransactionAsync(timeout.Token);
         // Revalidate the Owner after the lock: a waiting revoked session cannot issue a code.
@@ -76,14 +74,14 @@ public static class StaffPasswordResetEndpoints
         if (staff is null || !staff.IsActive || !staff.EmailConfirmed || !await users.IsInRoleAsync(staff, "Staff") ||
             await users.IsInRoleAsync(staff, "Owner"))
             return Results.Problem(statusCode: 400, title: "Sıfırlama yalnız mevcut Staff hesabı için yapılabilir.");
-        using var staffLease = await accountLimiter.AcquireAsync(staff.Id, cancellationToken: timeout.Token);
+        using var staffLease = await identity.AcquireAsync(staff.Id, "staff-reset-target", timeout.Token);
         if (!staffLease.IsAcquired) return Results.StatusCode(429);
         var now = clock.GetUtcNow();
         var expiresAt = now.AddMinutes(30);
         var grantId = Guid.NewGuid();
         var token = await users.GeneratePasswordResetTokenAsync(staff);
-        var envelope = protection.CreateProtector(EnvelopePurpose).Protect($"{grantId:N}\n{token}");
-        var instance = config["Auth:InstanceId"] ?? throw new InvalidOperationException("Firma kimliği gerekli.");
+        var envelope = identity.Protection.CreateProtector(EnvelopePurpose).Protect($"{grantId:N}\n{token}");
+        var instance = identity.InstanceId ?? throw new InvalidOperationException("Firma kimliği gerekli.");
         db.StaffPasswordResetAudits.Add(Audit(grantId, staff.Id, ownerId, instance, "Issued", now, expiresAt));
         await db.SaveChangesAsync(timeout.Token);
         await transaction.CommitAsync(timeout.Token);
@@ -92,8 +90,7 @@ public static class StaffPasswordResetEndpoints
 
     private static async Task<IResult> CompleteAsync(PasswordResetEndpoints.ResetRequest request,
         HttpContext context, IAntiforgery antiforgery, AppDbContext db, UserManager<AppUser> users,
-        SignInManager<AppUser> signIn, IDataProtectionProvider protection, IConfiguration config,
-        TimeProvider clock, PartitionedRateLimiter<Guid> accountLimiter)
+        SignInManager<AppUser> signIn, IdentityBoundary identity, TimeProvider clock)
     {
         context.Response.Headers.CacheControl = "no-store";
         if (!await AuthEndpoints.HasValidCsrfAsync(antiforgery, context))
@@ -106,15 +103,15 @@ public static class StaffPasswordResetEndpoints
             return Results.Problem(statusCode: 400, title: "Yeni parola ve aynı tekrarı gerekli.");
         if (string.IsNullOrWhiteSpace(request.Token) || request.Token.Length > 8192) return InvalidToken();
         string[] contents;
-        try { contents = protection.CreateProtector(EnvelopePurpose).Unprotect(request.Token).Split('\n', 2); }
+        try { contents = identity.Protection.CreateProtector(EnvelopePurpose).Unprotect(request.Token).Split('\n', 2); }
         catch (Exception exception) when (exception is CryptographicException or FormatException) { return InvalidToken(); }
         if (contents.Length != 2 || !Guid.TryParseExact(contents[0], "N", out var grantId)) return InvalidToken();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
         var issued = await db.StaffPasswordResetAudits.AsNoTracking().SingleOrDefaultAsync(entry =>
-            entry.GrantId == grantId && entry.Kind == "Issued" && entry.InstanceId == config["Auth:InstanceId"], timeout.Token);
+            entry.GrantId == grantId && entry.Kind == "Issued" && entry.InstanceId == identity.InstanceId, timeout.Token);
         if (issued is null) return InvalidToken();
-        using var lease = await accountLimiter.AcquireAsync(issued.StaffId, cancellationToken: timeout.Token);
+        using var lease = await identity.AcquireAsync(issued.StaffId, "staff-reset-complete", timeout.Token);
         if (!lease.IsAcquired) return Results.StatusCode(429);
         await using var transaction = await db.Database.BeginTransactionAsync(timeout.Token);
         db.ChangeTracker.Clear();

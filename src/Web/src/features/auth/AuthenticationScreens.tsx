@@ -13,8 +13,12 @@ import { useBlocker, useLocation, useNavigate } from 'react-router'
 import { authPaths, resolveRoute } from '../../app/routes'
 import NavigationLink from '../../app/NavigationLink'
 import { useNavigationChange } from '../../app/NavigationEvents'
+import PasswordChangeForm from './PasswordChangeForm'
+import MfaRecoveryCodes from './MfaRecoveryCodes'
 
-export default function AuthenticationScreens({ auth, onCancelStaffSetup }: { auth: ReturnType<typeof useAuthentication>; onCancelStaffSetup?: () => void }) {
+export default function AuthenticationScreens({ auth, onCancelStaffSetup, tenantSlug }: {
+  auth: ReturnType<typeof useAuthentication>; onCancelStaffSetup?: () => void; tenantSlug?: string
+}) {
   const {
     account, setAccount, loading, busy, error, setError, email, setEmail,
     password, setPassword, rememberMe, setRememberMe, mfaRequired, setMfaRequired, useRecoveryCode, setUseRecoveryCode,
@@ -49,6 +53,7 @@ export default function AuthenticationScreens({ auth, onCancelStaffSetup }: { au
   function clearFeedback() { setPassword(''); setError(''); setNotice('') }
   return (
     <AuthenticationLayout>
+        {tenantSlug && <p><strong>İşletme</strong> {tenantSlug} · <a href="/giris">İşletme değiştir</a></p>}
         {loading ? (
           <p role="status">Oturum kontrol ediliyor…</p>
         ) : page === 'invitation' ? (
@@ -88,7 +93,19 @@ export default function AuthenticationScreens({ auth, onCancelStaffSetup }: { au
             <Button type="button" onClick={() => setRecoveryCodes(null)}>Kodları kaydettim</Button>
           </>
         ) : account ? (
-          account.mfaEnabled ? (
+          tenantSlug && account.mfaEnabled ? (
+            <>
+              <h1 id="page-title" tabIndex={-1}>İşletme oturumu açık</h1>
+              <p>{account.email} · {account.ownerAccess ? 'İşletme sahibi' : 'Çalışan'}</p>
+              <Button type="button" onClick={handleLogout} disabled={busy}>Çıkış yap</Button>
+              <PasswordChangeForm currentPassword={auth.currentPassword} newPassword={auth.newPassword}
+                confirmPassword={auth.confirmPassword} busy={busy} disabled={busy} error={error} notice={notice}
+                onCurrentPassword={auth.setCurrentPassword} onNewPassword={auth.setNewPassword}
+                onConfirmPassword={auth.setConfirmPassword} onSubmit={auth.handlePasswordChange} />
+              <MfaRecoveryCodes post={postWithCsrf} disabled={busy} onBusyChange={reportBusy}
+                onReplaced={codes => { setRecoveryCodes(codes); setAccount(null) }} />
+            </>
+          ) : account.mfaEnabled ? (
             <>
               <h1 id="page-title" tabIndex={-1}>Yeniden giriş yapın</h1>
               <p>İki aşamalı giriş etkin. Hesaba devam etmek için yeniden giriş yapın.</p>

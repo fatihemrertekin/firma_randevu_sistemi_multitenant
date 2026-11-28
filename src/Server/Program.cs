@@ -14,9 +14,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddTrustedReverseProxy();
 if (TenantRoutingHost.SelectSynthetic(builder, args))
 {
-    TenantRoutingHost.Add(builder, TenantRoutingHost.LoadLocal(builder.Environment.ContentRootPath));
+    var settings = TenantRoutingHost.LoadLocal(builder.Environment.ContentRootPath);
+    var tenantIdentity = builder.Configuration["TenantRouting:Mode"] == "SyntheticIdentity";
+    TenantRoutingHost.Add(builder, settings);
+    if (tenantIdentity)
+        builder.AddTenantApplicationIdentity(settings, Path.Combine(TenantRoutingHost.ProjectRoot(builder.Environment.ContentRootPath),
+            ".local", "mt", "mt04b", "keys"));
     var synthetic = builder.Build();
-    TenantRoutingHost.Map(synthetic);
+    TenantRoutingHost.Map(synthetic, tenantIdentity);
     await synthetic.RunAsync();
     return;
 }

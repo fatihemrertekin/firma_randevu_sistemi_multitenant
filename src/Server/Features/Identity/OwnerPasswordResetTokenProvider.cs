@@ -7,8 +7,8 @@ namespace Server.Features.Identity;
 
 // A separate provider keeps the reset lifetime independent from future invitations.
 public sealed class OwnerPasswordResetTokenProvider(
-    IDataProtectionProvider protection, ILogger<DataProtectorTokenProvider<AppUser>> logger)
-    : DataProtectorTokenProvider<AppUser>(protection,
+    IdentityBoundary identity, ILogger<DataProtectorTokenProvider<AppUser>> logger)
+    : DataProtectorTokenProvider<AppUser>(identity.Protection,
         Microsoft.Extensions.Options.Options.Create(new DataProtectionTokenProviderOptions
         {
             Name = "OwnerPasswordReset",

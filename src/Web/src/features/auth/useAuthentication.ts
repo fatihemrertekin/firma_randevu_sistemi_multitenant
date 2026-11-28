@@ -1,6 +1,7 @@
 import { requestErrorMessage } from '../../app/api'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { getAccount, postWithCsrf, type Account } from '../../app/api'
+import { identityApiUrl, identitySignal, isTenantIdentityHost } from './tenantIdentityScope'
 
 type SetupInfo = { key: string; uri: string }
 
@@ -88,8 +89,19 @@ export default function useAuthentication() {
   useEffect(() => {
     const controller = new AbortController()
     let active = true
-    getAccount(AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]))
-      .then(value => { if (active) setAccount(value) })
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])
+    getAccount(signal)
+      .then(async value => {
+        if (!active) return
+        setAccount(value)
+        if (!value && isTenantIdentityHost()) {
+          const response = await fetch(identityApiUrl('/api/auth/mfa/status'), { cache: 'no-store', signal: identitySignal(signal) })
+          if (response.ok) {
+            const status = await response.json() as { pending?: boolean }
+            if (active) setMfaRequired(status.pending === true)
+          }
+        }
+      })
       .catch(() => { if (active) setError('Oturum durumu alınamadı. Sayfayı yenileyin.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false; controller.abort() }

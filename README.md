@@ -154,6 +154,22 @@ $port = Read-Host 'SyntheticIdentity loopback portu'
 
 Koşuya özel gerçek PostgreSQL ve loopback HTTP kabulü için `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1` çalıştırın. [Yetki, yaşam döngüsü ve MT08 önkoşulları](docs/adr/019-multitenant-platform-database.md#mt07-yerel-provisioning-kararı)
 
+### MT08A yerel şifreli yedek ve izole restore
+
+Depo kökünde PowerShell 7, Python, .NET 10 SDK ve çalışır MT Docker Desktop servisleri gerekir. `$tenantId` yerine MT07'nin verdiği TenantId'yi kullanın.
+
+```powershell
+$tool = './deploy/Invoke-Mt08aBackup.ps1'
+& $tool -Action Plan -TenantId $tenantId
+$key = (& $tool -Action NewKey | ConvertFrom-Json).keyId
+$backup = (& $tool -Action Backup -TenantId $tenantId -KeyId $key | ConvertFrom-Json).backupId
+& $tool -Action Verify -TenantId $tenantId -KeyId $key -BackupId $backup
+& $tool -Action Restore -TenantId $tenantId -KeyId $key -BackupId $backup
+& $tool -Action Report -BackupId $backup
+```
+
+Şifreli paket `.local/mt/mt08a/packages`, yerel anahtar `keys`, sır içermeyen restore raporu `reports` altındadır. Anahtarı paketten ayrı koruyun. Paket kimlik bilgileri içerir ve erişimi yalnız yerel Windows kullanıcısına açıktır. MT07 sonrası Release derlemesiyle uçtan uca sentetik prova için `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1 -BackupRestore` kullanın. [Restore sınırları ve MT08B önkoşulları](docs/adr/019-multitenant-platform-database.md#mt08a-yerel-yedek-ve-restore)
+
 ## Owner MFA kurtarma (yerel, yetkili operatör)
 
 Bu işlem yalnız doğrulayıcı ve bütün kurtarma kodları kaybolduğunda, mevcut parola biliniyorsa kullanılır. Kurtarma isteyen kişinin işletme sahibi olduğunu ve işlem yetkisini mevcut sözleşme/kurulum kayıtları üzerinden bağımsız olarak doğrulayın; yalnız telefon veya e-posta bilgisi yeterli değildir. Onayı ayrı bir destek kaydında tutun. Script kimlik doğrulaması yapmaz; yetki işletim sistemi/Docker erişimine ve operatörün bu kontrolüne dayanır. Ortak admin hesabı veya web kurtarma ucu yoktur.

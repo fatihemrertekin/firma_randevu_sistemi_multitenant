@@ -4,7 +4,9 @@ param(
     [ValidatePattern('^[0-9a-f]{12}$')]
     [string]$RunId = [Guid]::NewGuid().ToString('N').Substring(0, 12),
     [switch]$CleanOnly,
-    [switch]$ProvisionOnly
+    [switch]$ProvisionOnly,
+    [ValidatePattern('^[0-9a-f]{32}$')]
+    [string]$SqlPackageId
 )
 
 $ErrorActionPreference = 'Stop'
@@ -59,7 +61,7 @@ END `$`$;
 DELETE FROM control."Installations" WHERE "Id"='$tenantId' AND "Code"='$slug'
   AND "RoutingMode"='CentralPath' AND "DatabaseName"='$source' AND "RuntimeSecretReference"='$stamp';
 "@
-    Invoke-ProbeSql $maintenance postgres "DROP DATABASE IF EXISTS $restore;`nDROP DATABASE IF EXISTS $source;`nDROP ROLE IF EXISTS $runtime,$migrator,$owner;"
+    Invoke-ProbeSql $maintenance postgres "SET client_min_messages=warning;`nDROP DATABASE IF EXISTS $restore;`nDROP DATABASE IF EXISTS $source;`nDROP ROLE IF EXISTS $runtime,$migrator,$owner;"
     docker @mt exec -T db rm -f -- $archive
     if ($LASTEXITCODE) { throw 'MT04A-P geçici arşivi temizlenemedi.' }
     $remaining = Invoke-ProbeSql $maintenance postgres "SELECT (SELECT count(*) FROM pg_database WHERE datname IN ('$source','$restore')) + (SELECT count(*) FROM pg_roles WHERE rolname IN ($roleList));"
@@ -88,16 +90,23 @@ if ($occupied -cne '0' -or $occupiedRoute -cne '0' -or (Test-Path -LiteralPath $
 docker @mt exec -T db test '!' -e $archive
 if ($LASTEXITCODE) { throw 'Koşu arşivi zaten mevcut.' }
 
-$previous = $env:ConnectionStrings__AppDatabase
-$mode = $env:TenantRouting__Mode
-try {
-    $env:TenantRouting__Mode = 'SingleTenant'
-    $env:ConnectionStrings__AppDatabase = 'Host=127.0.0.1;Port=1;Database=ef_offline;Username=ef_offline;Timeout=1'
-    $migrations = dotnet tool run dotnet-ef migrations script --idempotent --no-build --configuration Release --project src/Server --startup-project src/Server
-    if ($LASTEXITCODE) { throw 'Çevrimdışı migration SQL paketi üretilemedi.' }
-} finally {
-    $env:ConnectionStrings__AppDatabase = $previous
-    $env:TenantRouting__Mode = $mode
+if ($SqlPackageId) {
+    if (!$ProvisionOnly) { throw 'Paylaşılan SQL paketi yalnız ölçek hazırlığı içindir.' }
+    $package = Get-Item -LiteralPath (Join-Path $directory "$SqlPackageId.ef.sql")
+    if ($package.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'SQL paketi yeniden yönlendirilemez.' }
+    $migrations = Get-Content -LiteralPath $package.FullName
+} else {
+    $previous = $env:ConnectionStrings__AppDatabase
+    $mode = $env:TenantRouting__Mode
+    try {
+        $env:TenantRouting__Mode = 'SingleTenant'
+        $env:ConnectionStrings__AppDatabase = 'Host=127.0.0.1;Port=1;Database=ef_offline;Username=ef_offline;Timeout=1'
+        $migrations = dotnet tool run dotnet-ef migrations script --idempotent --no-build --configuration Release --project src/Server --startup-project src/Server
+        if ($LASTEXITCODE) { throw 'Çevrimdışı migration SQL paketi üretilemedi.' }
+    } finally {
+        $env:ConnectionStrings__AppDatabase = $previous
+        $env:TenantRouting__Mode = $mode
+    }
 }
 
 function New-ProbeDatabase([string]$Database, [string]$Marker, [string]$AllowedRole) {
@@ -231,6 +240,45 @@ UNION ALL SELECT md5(string_agg(row_to_json(c)::text, ',' ORDER BY "Id")) FROM "
     $watch.Restart()
     Invoke-ProbeSql $source $migrator $ddl
     $report.RepeatDdlMs = $watch.ElapsedMilliseconds
+
+    $lock = [Diagnostics.ProcessStartInfo]::new('docker')
+    $lock.UseShellExecute = $false
+    $lock.CreateNoWindow = $true
+    $lock.RedirectStandardOutput = $true
+    foreach ($argument in @($mt) + @('exec','-T','db','psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U',$migrator,'-d',$source,'-c',
+        ('BEGIN; SET LOCAL ROLE {0}; LOCK TABLE public."StaffMembers" IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(5); ROLLBACK;' -f $owner))) {
+        $lock.ArgumentList.Add($argument)
+    }
+    $blocker = [Diagnostics.Process]::Start($lock)
+    try {
+        $held = $false
+        for ($attempt=0; $attempt -lt 10 -and !$blocker.HasExited; $attempt++) {
+            $held = (Invoke-ProbeSql $source postgres @'
+SELECT EXISTS (SELECT 1 FROM pg_locks
+WHERE database=(SELECT oid FROM pg_database WHERE datname=current_database())
+  AND relation='public."StaffMembers"'::regclass AND mode='AccessExclusiveLock' AND granted);
+'@) -ceq 't'
+            if ($held) { break }
+            Start-Sleep -Milliseconds 100
+        }
+        if (!$held) { throw 'Temsili migration kilidi doğrulanamadı.' }
+        $negative = "SET ROLE $owner; SET lock_timeout='300ms'; ALTER TABLE public.`"StaffMembers`" ADD COLUMN mt04ap_recovery integer;"
+        $watch.Restart()
+        $failure = docker @mt exec -T db psql -X -qAt -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -U $migrator -d $source -c $negative 2>&1
+        if (!$LASTEXITCODE -or ($failure -join "`n") -notmatch '\b55P03\b') {
+            throw 'Kilitli DDL beklenen PostgreSQL SQLSTATE 55P03 ile durmadı.'
+        }
+        $report.LockFailureMs = $watch.ElapsedMilliseconds
+        if (!$blocker.WaitForExit(8000) -or $blocker.ExitCode) { throw 'Temsili DDL kilidi zamanında kapanmadı.' }
+        Invoke-ProbeSql $source $migrator $negative
+        $report.LockRetryVerified = $true
+    } finally {
+        if (!$blocker.HasExited) {
+            $blocker.Kill($true)
+            $blocker.WaitForExit()
+        }
+        $blocker.Dispose()
+    }
 } finally {
     if (!$retained) {
         Clear-Probe

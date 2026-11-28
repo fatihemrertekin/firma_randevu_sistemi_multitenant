@@ -88,8 +88,14 @@ public sealed class TenantPerformanceTests(ITestOutputHelper output)
             await VerifyPoolResetAsync(endpoint, firstTwo[0]);
         var normalSeconds = ids.Length switch { 10 => 60, 50 => 120, _ => 600 };
         var busySeconds = ids.Length == 10 ? 45 : 120;
-        await MeasureAsync([("warmup", 30, 20, false), ("normal", normalSeconds, 20, false),
-            ("busy-warmup", 30, 50, false), ("busy", busySeconds, 50, false)],
+        var windows = new List<(string Name, int Seconds, int Rate, bool Hot)>
+        {
+            ("warmup", 30, 20, false), ("normal", normalSeconds, 20, false),
+            ("busy-warmup", 30, 50, false), ("busy", busySeconds, 50, false)
+        };
+        if (ids.Length > 10 && variant == "platform")
+            windows.AddRange([("random", 30, 20, false), ("few-active", 30, 20, false), ("churn", 30, 20, false)]);
+        await MeasureAsync(windows.ToArray(),
             $"scale-{ids.Length}-{variant}", trace: true, experiment, targets.ToArray());
         if (variant != "off") await Task.Delay(TimeSpan.FromSeconds(90), TestContext.Current.CancellationToken);
 
@@ -112,6 +118,15 @@ public sealed class TenantPerformanceTests(ITestOutputHelper output)
             Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant());
         var badSecret = await Assert.ThrowsAsync<PostgresException>(() => wrongPassword.OpenAsync(token));
         Assert.Equal(PostgresErrorCodes.InvalidPassword, badSecret.SqlState);
+        await using var scope = new TenantRequest();
+        var wrongTarget = new TenantCredential
+        {
+            TenantId = a.TenantId, Database = b.Database, Role = b.Role,
+            Password = b.Password, EndpointReference = b.EndpointReference
+        };
+        await Assert.ThrowsAsync<TenantTargetException>(() => scope.BindAsync(
+            new TenantRoute(TenantSurface.Panel, "fixture-proof", a.TenantId, 1), endpoint, wrongTarget, token));
+        Assert.Throws<TenantTargetException>(() => scope.CreateDbContext());
     }
 
     private static async Task VerifyPoolResetAsync(TenantEndpoint endpoint, TenantCredential credential)
@@ -210,8 +225,10 @@ public sealed class TenantPerformanceTests(ITestOutputHelper output)
         var stages = new ConcurrentDictionary<string, ConcurrentQueue<double>>();
         using var listener = trace ? StartDatabaseTrace(stages) : null;
         var duration = TimeSpan.FromSeconds(seconds);
+        var started = DateTimeOffset.UtcNow;
         var clock = Stopwatch.StartNew();
         var random = new Random(Seed);
+        var tenantRandom = new Random(Seed + 1);
         using var slots = new SemaphoreSlim(MaximumOutstanding);
         var active = new int[targets.Length];
         var peakTenants = 0;
@@ -223,7 +240,13 @@ public sealed class TenantPerformanceTests(ITestOutputHelper output)
             for (var remaining = due - clock.Elapsed; remaining > TimeSpan.Zero; remaining = due - clock.Elapsed)
                 await Task.Delay(remaining > TimeSpan.FromMilliseconds(1) ? remaining : TimeSpan.FromMilliseconds(1), token);
             // At 50 rps, one of every five slots remains B's 10 rps baseline.
-            var targetIndex = hot ? (index % 5 == 0 ? 1 : 0) : index % targets.Length;
+            var targetIndex = name switch
+            {
+                "random" => tenantRandom.Next(targets.Length),
+                "few-active" => index % Math.Min(3, targets.Length),
+                "churn" => ((index / rate) * 5 + index % 5) % targets.Length,
+                _ => hot ? (index % 5 == 0 ? 1 : 0) : index % targets.Length
+            };
             var value = random.Next(100);
             var operation = (allowWrites ? value + 5 : value) switch
             { < 25 => 0, < 40 => 1, < 55 => 2, < 75 => 3, < 85 => 4, _ => 5 };
@@ -240,7 +263,7 @@ public sealed class TenantPerformanceTests(ITestOutputHelper output)
         var samples = await Task.WhenAll(requests);
         var errors = samples.Count(sample => sample.Status != "ok");
         var latency = Summarize(samples.Select(sample => sample.ElapsedMs));
-        return new RunSummary(name, targets.Length, seconds, rate, requests.Length, dispatched,
+        return new RunSummary(name, started, started.Add(duration), targets.Length, seconds, rate, requests.Length, dispatched,
             samples.Count(sample => sample.Status is not ("dropped" or "timeout" or "transport")),
             samples.Count(sample => sample.Status == "timeout"), samples.Count(sample => sample.Status == "dropped"),
             samples.Count(sample => sample.Status == "wrong-tenant"), errors, (double)errors / samples.Length,
@@ -389,7 +412,8 @@ public sealed class TenantPerformanceTests(ITestOutputHelper output)
     private sealed record Proof(Guid TenantId, string Profile);
     private sealed record Sample(string Status, double ElapsedMs, int TargetIndex);
     private sealed record Percentiles(int Count, double P50, double P95, double P99);
-    private sealed record RunSummary(string Name, int RegisteredTenants, int Seconds, int Rate, int Targeted, int Dispatched,
+    private sealed record RunSummary(string Name, DateTimeOffset WindowStartUtc, DateTimeOffset WindowEndUtc,
+        int RegisteredTenants, int Seconds, int Rate, int Targeted, int Dispatched,
         int Completed, int Timeout, int Dropped, int WrongTenant, int Errors, double ErrorRatio, double P50, double P95, double P99,
         int PeakActiveTenants, int ReachedTenants, Dictionary<string, int> CompletedByTenant, Dictionary<string, int> Outcomes,
         Dictionary<string, Percentiles> TenantLatency, Dictionary<string, Percentiles> DatabaseStages);

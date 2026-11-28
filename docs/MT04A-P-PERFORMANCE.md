@@ -37,12 +37,12 @@ MT04A kaynak incelemesi `TenantResolver`, `TenantRequest`, `TenantDatabaseVerifi
 | Normal gecikme ve beklenmeyen hata | p95 ≤250 ms, p99 ≤500 ms, hata ≤%0,1 | Ölçülemedi |
 | Yoğun trafik, warm-up hariç | 50 istek/sn, en az 2 dk | Ölçülemedi |
 | Yoğun gecikme ve beklenmeyen hata | p95 ≤750 ms, hata ≤%1 | Ölçülemedi |
-| Noisy-neighbor | Sağlıklı tenant p95 ≤ kendi normal referansının 2 katı | Ölçülemedi |
-| Sürekli kaynak kullanımı | RAM ≤%75, CPU ≤%70 | Ölçülemedi |
+| Noisy-neighbor | Sağlıklı tenant p95 ≤ kendi normal referansının 2 katı | **Geçti**, A/B 1,30 kat |
+| Sürekli kaynak kullanımı | RAM ≤%75, CPU ≤%70 | Windows **Kaldı**. 50'de iki çalışmada CPU koruması tetiklendi. Docker VM RAM ayrı örneklendi. |
 | Depolama | Disk doluluk ≤%80, ek tüketim ≤5.000.000.000 bayt | Başlangıç **Kaldı** (%81,13 dolu). Kullanıcı temizliği sonrası ön kontrol **Geçti** (%76,87 dolu). |
-| Tek tenant provisioning | ≤60 sn, toplu geçmiş veri üretimi hariç | Ölçülemedi |
+| Tek tenant provisioning | ≤60 sn, toplu geçmiş veri üretimi hariç | **Geçti**, tekil prova 2,98 sn ve 50'lik ilk dalgada maksimum 5,23 sn |
 | 100 DB'de küçük migration | ≤15 dk | Ölçülemedi |
-| Güvenlik ve temiz kapanış | Çapraz veri erişimi, yanlış hedefte iş sorgusu/yazma, doğrulanmamış bağlantı, `AppDatabase` fallback'i ve bağlantı sızıntısı: her biri 0 | Ölçülemedi. PR #3 yerel güvenlik kanıtı önceki aşamaya ait. |
+| Güvenlik ve temiz kapanış | Çapraz veri erişimi, yanlış hedefte iş sorgusu/yazma, doğrulanmamış bağlantı, `AppDatabase` fallback'i ve bağlantı sızıntısı: her biri 0 | Koşulan kontroller **Geçti**. Tam negatif matrisin her A/B havuzunda yeniden kabulü **Ölçülemedi**. |
 
 **Koşu sırası.** 2 tenant ile onaylı MT04A referansı → 10 tenant ile aday elemesi → 50 tenant ile ölçek → 100 tenant ile ana kabul. 200 yalnız 100 kabulünden sonra ve kalan bütçe yeterliyse. Her aşamada kayıtlı, en az bir istek alan ve eşzamanlı işlenen tenant sayılarını ayrı say. İlk 30 saniyeyi warm-up say. Soğuk bağlantıyı ayrı örnekle. Boşta kalma testinde 90 saniye izleyerek fiziksel bağlantıların düşüşünü ölç.
 
@@ -84,6 +84,87 @@ Tek geçici tenant 5 personel, 10 hizmet, 50 personel-hizmet eşleştirmesi, 35 
 
 `pg_dump -Fc` **0,497 sn**, sıkıştırılmış arşiv **741.732 bayt**, hedefe restore **0,776 sn**. Satır sayıları ve üç randevu/audit veri özeti eşleşti. Restore hedefinde ayrı kalıcı marker doğrulandı. Runtime ve platform router rolleri restore hedefine bağlanamadı. Restore hedefi routing'e açılmadı. Bir DB'de küçük eklemeli DDL **0,293 sn**, idempotent tekrar **0,286 sn**. Bu iki süre 100 DB migration kabulü yerine geçmez. DB'ler, üç rol, geçici platform kaydı ve yedek temizlendi.
 
+## 10 tenant pool karşılaştırması
+
+Her yapılandırma 10 geçici tenant'a erişti. Her DB'de 500 sentetik kişi ve 3.000 randevu vardı. Toplam veri boyutu 144,61 MB, DB başına yaklaşık 14,46 MB. İki eşzamanlı kurulum slotuyla 10 hazırlığın gözlenen süresi 128,22 sn. Tekil provisioning 2,94–3,54 sn ve 3,21 sn ortalama. Veri üretimi tekil 0,90–1,56 sn ve 1,13 sn ortalama. İlk 10 tenant girişimi yük başlamadan komut parametresi hatasıyla durdu ve kendi kaynaklarını sildi. Aşağıdaki ölçümler düzeltilen ikinci koşudan.
+
+Her aday normal pencerede 1.200 ve yoğun pencerede 2.250 istek gönderip HTTP yanıtı aldı. Timeout, düşürülen istek ve tenant kimliği uyuşmazlığı sıfır.
+
+| Pool | Normal p50 / p95 / p99 | Yoğun p50 / p95 / p99 | Normal / yoğun hata | Aynı anda aktif tenant en çok normal / yoğun | Ölçülen açık / aktif / idle PG tepe |
+|---|---:|---:|---:|---:|---:|
+| Kapalı | 42,66 / 60,06 / 71,35 ms | 46,96 / 65,40 / 85,22 ms | 0 / 1 HTTP 503 | 2 / 8 | 2 / 2 / 1 |
+| A (platform ve tenant, 2/30 sn) | 19,89 / 30,02 / 48,39 ms | 21,60 / 32,96 / 42,40 ms | 0 / 0 | 2 / 3 | 12 / 1 / 12 |
+| B (platform ve tenant, 4/60 sn) | 23,24 / 56,87 / 104,06 ms | 19,18 / 33,60 / 45,31 ms | 0 / 0 | 4 / 4 | 18 / 1 / 18 |
+| Yalnız platform (2/30 sn) | 31,65 / 45,25 / 52,07 ms | 34,29 / 48,18 / 59,04 ms | 0 / 0 | 4 / 4 | 3 / 1 / 2 |
+
+| Pool | Windows CPU 60 sn / tepe | Windows RAM 60 sn / tepe | Docker VM CPU ort. / RAM tepe | Runner CPU ort. / RAM tepe | WAL |
+|---|---:|---:|---:|---:|---:|
+| Kapalı | %33,4 / %84 | %82,8 / %83,6 | %11,4 / %20,5 | 0,40 çekirdek / 150 MiB | +360.832 B |
+| A | %30,1 / %82 | %83,7 / %87,8 | %4,4 / %20,1 | 0,11 çekirdek / 150 MiB | +197.997 B |
+| B | %41,4 / %99 | %82,7 / %84,4 | %4,7 / %19,4 | 0,11 çekirdek / 151 MiB | +222.200 B |
+| Yalnız platform | %38,3 / %63 | %83,9 / %87,1 | %8,2 / %20,3 | 0,25 çekirdek / 153 MiB | +219.160 B |
+
+Kısa gecikme ve hata eşikleri **Geçti**. Sürekli Windows CPU **Geçti**, Windows RAM **Kaldı**. A ve B, geçici DB'lerde aynı fiziksel backend üzerindeki session marker reset'ini ve gerçek katalog marker kontrolünün tekrar çalıştığını kanıtladı. Tüm adaylarda yanlış rol ve parola reddedildi. Eşzamanlı profil okuması ve hedef TenantId ile korunan sentetik yazma değerlendirmesinde yanlış tenant saptanmadı. 90 sn boşta izleme boyunca ilk sıfır fiziksel bağlantı örnekleri trafik bitiminden yaklaşık 18–23 sn sonra görüldü ve son örnekler de sıfırdı. Npgsql 10.0.3 budama sayısını havuzun örneklenen idle sayaçlarının medyanından çıkarır. Bu süreler her bağlantı için ayrı bir kapanış garantisi değildir. [Npgsql 10.0.3 havuz kaynağı](https://github.com/npgsql/npgsql/blob/v10.0.3/src/Npgsql/PoolingDataSource.cs#L350-L401)
+
+Doğrulanmış yedek ve restore sonrasında 10 küçük eklemeli DDL sıralı **2,873 sn**, dört paralel **1,223 sn** sürdü. Hedef başına 259–370 ms sıralı ve 337–437 ms paralel ölçüldü. Her iki grupta 10/10 geçti. 2 sn lock ve 10 sn statement timeout ayarlandı. Yoğun kilit yarışının etkisi ayrı ölçülmedi.
+
+10 tenant'a kadar A, yoğun p95 ve fiziksel bağlantı dengesiyle B'den uygun görünüyor. 50 ve 100 tenant'ta tenant başına statik A/B havuzlarının teorik toplamı ayrılan küme bütçesini aşar. Bu nedenle üst ölçek adayında tenant bağlantıları havuzsuz ve platform havuzu iki bağlantıyla sınırlı tutulur.
+
+Deneysel havuzlar tek xUnit sürecinin yaşam döngüsüyle sınırlı. Npgsql aynı hedef ve kimlik bilgisiyle oluşan havuzu yeniden kullanır. Soğuk açılış ve boşta budama ölçüldü. Canlı credential rotasyonunda önceki havuzun kapatılması ve routing revision değişiminde eski hedefin devreden çıkarılması üretim kabulünde ayrıca doğrulanmalı. Deneysel profil normal uygulama yapılandırmasından etkinleştirilemez.
+
+### Doğrulama maliyeti
+
+10 tenant havuzsuz normal penceresinde Npgsql komut/konektör izlemesinin dağılımı:
+
+| Aşama | p50 | p95 |
+|---|---:|---:|
+| Platform fiziksel bağlantı | 8,34 ms | 12,91 ms |
+| Platform marker ve rol | 4,14 ms | 7,02 ms |
+| Platform migration geçmişi | 1,24 ms | 2,14 ms |
+| Platform `RoutingTargets` | 2,08 ms | 3,45 ms |
+| Tenant fiziksel bağlantı | 8,02 ms | 12,26 ms |
+| Tenant marker ve rol | 4,15 ms | 6,90 ms |
+| Tenant migration geçmişi | 1,28 ms | 2,24 ms |
+| İş SQL komutu, 1.576 örnek | 1,55 ms | 3,49 ms |
+
+Pool A'da aynı normal pencere boyunca platform 3 ve tenant 19 yeni fiziksel bağlantı açtı. Her iki tarafta marker/rol ve migration geçmişi 1.200'er kez çalıştı. Bağlantı açılışı alanında yalnız fiziksel açılışlar izleniyor. Mantıksal pool bekleme süresi ayrı ölçülemedi. NpgsqlBatch geliştirilmedi. İlk optimizasyon kanıtı, doğrulamaları koruyarak bağlantı açma maliyetini azaltmayı destekliyor.
+
+### Tek tenant yoğunluğu
+
+Havuzsuz A/B referansında sağlıklı tenant B 10 istek/sn hızında kaldı. A'nın hızı 10'dan 40 istek/sn'ye çıkarıldı. B'nin p95'i **66,76 → 87,06 ms (1,30 kat)**, p99'u **79,98 → 242,38 ms** oldu. A'nın p95'i **67,28 → 87,18 ms**. B 1.200/1.200, A 4.800/4.800 başarılı yanıt aldı. Timeout, 503, düşürülen istek ve tenant kimliği uyuşmazlığı yok. Sağlıklı tenant p95 ≤2 kat koşulu **Geçti**. Genel slot öncesi adım p95'i 0,14 → 0,17 ms, routing sorgusundan tenant fiziksel açılışına kadar geçen adım p95'i 1,84 → 2,25 ms oldu. Bu aralıklar middleware ve DB bağlantı kapanış maliyetini de içerir. Sürekli slot doygunluğu ve uzun süreli açlık bu hızda kanıtlanmadı. Ürün çalışma modu ve semaphore sırası korundu.
+
+## 50 tenant ölçek denemesi
+
+İlk 50 tenant dalgası 50/50 hazırladı. Toplam DB boyutu 726,02 MB ve DB başına ortalama 14,52 MB. Tekil provisioning 2,44–5,23 sn (ortalama 3,21 sn), veri yükü 0,70–2,01 sn (ortalama 0,94 sn). 50 kurulumun bütün hazırlık duvar süresi 9 dk 39 sn. Bu süre ayrı migration script üretimi ve yerel kaynak ön kontrollerini de kapsıyor.
+
+İlk koşuda 50 tenant'a erişen 600/600 ısınma isteği başarılıydı. Ölçülen CPU penceresinde Windows ortalaması %72 ve tepe %100 görüldüğü için koşu 72,8 saniyede kesildi. Windows RAM tepe yaklaşık %95,9. Örneklenen en yüksek açık benchmark bağlantısı 8. Normal pencere tamamlanmadı ve yoğun pencere başlamadı. **İlk kaynak koşusu Kaldı.** Bu girişimin ısınma gecikmeleri sıcak çalışma olarak kullanılmadı. Provisioning sonrasında Windows CPU'nun düşmesini bekleyen aynı seviye tekrar planlandı. Kabul eşikleri değişmedi.
+
+Tekrarda provisioning sonrası üç düşük CPU örneği beklendi. İki yapılandırmanın ulaştığı pencere sonuçları:
+
+| Pool | Pencere | Hedef / gönderilen / HTTP yanıtı | Aynı anda aktif / erişilen tenant | p50 / p95 / p99 | Hata |
+|---|---|---|---|---|---|
+| Kapalı | Normal, 120 sn | 2.400 / 2.400 / 2.400 | 2 / 50 | 44,04 / 62,91 / 77,59 ms | 0 |
+| Kapalı | Yoğun, 120 sn | 6.000 / 6.000 / 6.000 | 7 / 50 | 51,48 / 77,49 / 94,49 ms | 0 |
+| Yalnız platform | Normal, 120 sn | 2.400 / 2.400 / 2.400 | 4 / 50 | 33,52 / 64,19 / 91,45 ms | 3 HTTP 503 (%0,125) |
+| Yalnız platform | Yoğun | Durdu | Ölçülemedi | Ölçülemedi | Windows CPU sınırı |
+
+Tamamlanan pencerelerde timeout, düşürme ve yanlış tenant yoktu. Yalnız platform havuzu kullanıldığında medyan düştü. P95 iyileşmedi ve kısa normal pencerenin hata oranı %0,1 hedefini aştı. Üç 503'te tenant fiziksel açılışı gözlendi ve tenant marker/geçmiş aşaması tamamlanmadı. Kesin hata nedeni saptanmadı.
+
+| Kaynak | Kapalı, tamamlanan ölçüm | Yalnız platform, kesilen ölçüm |
+|---|---:|---:|
+| Windows CPU yaklaşık 60 sn ortalama maksimum / tepe | %40,1 / %64 | **%71,8 / %100** |
+| Windows RAM yaklaşık 60 sn ortalama maksimum / tepe | **%88,6 / %89,4** | **%93,3 / %95,5** |
+| Docker VM CPU ortalama / RAM tepe | %12,9 / %20,3 | %9,8 / %19,9 |
+| PostgreSQL CPU tepe, mantıksal çekirdek | 2,23 | 4,32 |
+| Runner ortalama CPU / tepe RAM | 0,43 çekirdek / 164 MiB | 0,27 çekirdek / 164 MiB |
+| Ölçülen açık / aktif / idle PG tepe | 3 / 2 / 2 | 6 / 3 / 3 |
+
+50 tenant havuzsuz pencereleri gecikme ve hata için **Geçti**, Windows RAM **Kaldı**. Yalnız platform havuzu Windows CPU/RAM ve normal hata kriterlerinde **Kaldı**. CPU sınırı yeniden aşıldığı için 100 tenant koşusu başlatılmadı. 100'de normal ve yoğun trafik, alternatif dağılımlar, 100 DB migration ve 200 ileri stres sonucu **Ölçülemedi**. Bu sınır PostgreSQL bağlantı bütçesinin tükenmesinden önce görüldü. 50 tenant kesilen koşunun geçici kaynakları temizlendi.
+
+Havuzsuz 50 tenant koşusundaki tek örnek tenant'ta canlı tuple tahmini 9.148, ölü tuple 1 → 8, autovacuum ve autoanalyze sayısı 3'er olarak sabit kaldı. Boyut 14.628.543 baytta kaldı. Koşu boyunca açık olan autovacuum'un, daha uzun süre veya farklı yazma profili altındaki bakım maliyeti için ayrıca ölçüm gerekir. Test sorgularının Npgsql komut süreleri ölçüldü. DB server içi transaction gecikmesi ve ayrı mantıksal pool bekleme süresi **Ölçülemedi**.
+
+50 DB yalnız operasyon koşusunda ikinci bağımsız dump/restore provası geçti. Dump 1,004 sn, arşiv 742.019 bayt, doğrulanmış restore 1,266 sn. Temsili DDL çakışmasında PostgreSQL `55P03` ile durdu ve kilit kalkınca tekrar başarıyla uygulandı. DDL hata tespitinin ölçülen duvar süresi 0,982 sn. Bu koşuda ortam kesintisi sonrası 50 DB seri/paralel sonucu ve temizlik ayrı doğrulanacaktır.
+
 ### Ön kontrolü tekrar çalıştırma
 
 Mevcut Windows PowerShell 7.4+, Docker Desktop Linux ve kurulu MT Compose ortamında:
@@ -103,16 +184,21 @@ pwsh -NoProfile -File ./deploy/Invoke-Mt04aPerformanceBaseline.ps1
 pwsh -NoProfile -File ./deploy/Invoke-Mt04aPerformanceBaseline.ps1 -NoisyNeighbor
 pwsh -NoProfile -File ./deploy/Invoke-Mt04aPerformanceOperations.ps1
 pwsh -NoProfile -File ./deploy/Invoke-Mt04aPerformanceScale.ps1 -TenantCount 10
+pwsh -NoProfile -File ./deploy/Invoke-Mt04aPerformanceScale.ps1 -TenantCount 50 -OperationsOnly
 ```
 
 Koşular tek tek başlatılır. Ölçek runner'ında `50` ve `100` yalnız önceki kademenin güvenlik, disk ve kaynak sonucu incelendikten sonra kullanılır. Normal A/B fixture'ları salt okunur. Operasyon ve ölçek komutları yalnız benzersiz koşu kimliği taşıyan geçici hedefe yazabilir. Her yük adımında xUnit seçimi ve benzersiz çıktı dosyaları kullanılır. Tarayıcı, Kestrel ve gerçek ingress yükü ölçülmez. Ölçek kalibrasyonu 10'da 60 sn normal ve 45 sn yoğun, 50'de 120 sn normal ve 120 sn yoğundur. 100'de ana 10 dk + 2 dk eşiği uygulanır. Pool'lu koşular sondaki 90 sn boşta pencereyi de ölçer.
 
-Ham örnekler ve geçici manifest Git dışındaki `.local/mt/mt04a-p` içinde. Standart temizlik `finally` üzerinden çalışır. Yarıda kesilirse konsoldaki manifest kimliğiyle `Invoke-Mt04aPerformanceScale.ps1 -RecoverManifest <kimlik>`, tek operasyon için `Invoke-Mt04aPerformanceOperations.ps1 -RunId <kimlik> -CleanOnly` kullanılır. Temizlik doğrulanmış DB sahipliği, koşu damgası ve DB marker'ı ile sınırlıdır.
+Ham örnekler ve geçici manifest Git dışındaki `.local/mt/mt04a-p` içinde. Standart temizlik `finally` üzerinden çalışır. Yarıda kesilirse konsoldaki manifest kimliğiyle `Invoke-Mt04aPerformanceScale.ps1 -RecoverManifest <kimlik>`, tek operasyon için `Invoke-Mt04aPerformanceOperations.ps1 -RunId <kimlik> -CleanOnly` kullanılır. Tamamlanmış kurulum ve doğrulanmış restore kanıtıyla kesilen DDL ölçümü `-ResumeOperations <kimlik>` ile aynı geçici DB'lerde yeni bir test sütunu kullanarak yeniden ölçülebilir. Temizlik doğrulanmış DB sahipliği, koşu damgası ve DB marker'ı ile sınırlıdır.
 
 Kullanıcının Windows RAM'ini daha geniş kullanma onayından sonra ölçek koşuları `-UseAvailableHostRam` ile çalıştırılabilir. %75 rapor kabul eşiği olarak kalır. Bu seçenek eşiğin aşılmasını başarı olarak sınıflandırmaz. Disk, PostgreSQL bağlantı ve sürekli CPU durdurma kontrolleri çalışmaya devam eder. Olağan runner işlemleri dışında bellek boşaltma veya başka süreçleri kapatma yapılmaz.
 
 ## Karar sınırları
 
+**Öneri C.** Kesin kapasite kararı için izole VPS staging testi gerekli. Mevcut Database-per-Tenant yapısı, 50 tenant havuzsuz sentetik koşuda ölçülen 20 ve 50 istek/sn yükünü taşıdı. İki kez görülen Windows CPU baskısı ve Windows RAM eşiği, yerel kapasite kabulünü sınırladı. Bu ölçüm PostgreSQL kaynak sınırına ulaşıldığını veya mimarinin 100 tenant'ta başarısız olduğunu göstermiyor.
+
 Yerel 16 mantıksal işlemcili ölçüm, gerçek VPS kapasitesine çevrilemez. 4 GiB senaryosunda %75 bütçe 3 GiB, 8 GiB senaryosunda 6 GiB'dir. Her iki bütçe ASP.NET Core, PostgreSQL, operatör, tanıtım sitesi, Coolify, proxy, işletim sistemi, yedekleme ve bakımı birlikte karşılamalıdır. Bunlar ölçüm için kaynak profilleridir. Yerel ölçekte 100 kabulünden ve işletim payı kontrolünden sonra 200 ileri stres koşusu değerlendirilebilir.
 
-Kaynak limitine takılmak Database-per-Tenant başarısızlığına ilişkin kanıt sağlamaz. Şu anda onaylı MT04A varsayılanı `Pooling=false` olarak korunur. Shared DB + RLS karşılaştırması ancak güvenli Database-per-Tenant adayının uygulanabilir kapasite veya operasyon hedeflerini karşılayamaması durumunda ayrı PoC olarak değerlendirilmeli. MT04B, mimari karar kapısı ve açık kullanıcı onayından sonra başlar.
+İlk staging için 8 GiB toplam bütçe ve bağımsız bir yük üreticisi, altyapıyla uygulamanın birlikte ölçülebileceği bir çalışma varsayımıdır. 4 GiB için ayrı envanter ve aynı trafik tekrarına ihtiyaç var. 100 tenant için havuzsuz referans ve iki bağlantılı platform havuzu, TLS ve gerçek ingress dahil kontrollü olarak karşılaştırılabilir.
+
+Onaylı MT04A varsayılanı `Pooling=false` olarak korunur. A, yalnız 10 tenant'taki gözlenen p95 ve bağlantı dengesi için öne çıktı. Yalnız platform havuzu, 50 tenant'ta varsayılanı değiştirmek için yeterli kanıt vermedi. Shared DB + RLS karşılaştırması, güvenli Database-per-Tenant adayının izole staging'de kapasite veya operasyon hedeflerine ulaşamaması halinde ayrı PoC olarak değerlendirilmeli. MT04B için öneri, mevcut izolasyon ve havuzsuz varsayılanı koruyarak açık mimari kararı ve onayı beklemek. TB01–TB06 açık.

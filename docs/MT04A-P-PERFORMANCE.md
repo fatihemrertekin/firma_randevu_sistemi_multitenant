@@ -163,7 +163,23 @@ Tamamlanan pencerelerde timeout, düşürme ve yanlış tenant yoktu. Yalnız pl
 
 Havuzsuz 50 tenant koşusundaki tek örnek tenant'ta canlı tuple tahmini 9.148, ölü tuple 1 → 8, autovacuum ve autoanalyze sayısı 3'er olarak sabit kaldı. Boyut 14.628.543 baytta kaldı. Koşu boyunca açık olan autovacuum'un, daha uzun süre veya farklı yazma profili altındaki bakım maliyeti için ayrıca ölçüm gerekir. Test sorgularının Npgsql komut süreleri ölçüldü. DB server içi transaction gecikmesi ve ayrı mantıksal pool bekleme süresi **Ölçülemedi**.
 
-50 DB yalnız operasyon koşusunda ikinci bağımsız dump/restore provası geçti. Dump 1,004 sn, arşiv 742.019 bayt, doğrulanmış restore 1,266 sn. Temsili DDL çakışmasında PostgreSQL `55P03` ile durdu ve kilit kalkınca tekrar başarıyla uygulandı. DDL hata tespitinin ölçülen duvar süresi 0,982 sn. Bu koşuda ortam kesintisi sonrası 50 DB seri/paralel sonucu ve temizlik ayrı doğrulanacaktır.
+50 DB yalnız operasyon koşusunda ikinci bağımsız dump/restore provası geçti. Dump 1,004 sn, arşiv 742.019 bayt, doğrulanmış restore 1,266 sn. Temsili DDL çakışmasında PostgreSQL `55P03` ile durdu ve kilit kalkınca tekrar başarıyla uygulandı. DDL hata tespitinin ölçülen duvar süresi 0,982 sn.
+
+Docker kesintisinden sonra doğrulanmış aynı manifest ve aynı 50 geçici DB ile ölçüm yeniden başlatıldı. Daha önce kısmen uygulanmış DDL'nin süreyi kısaltmasını önlemek için benzersiz yeni sütun kullanıldı.
+
+| 50 DB'de küçük eklemeli DDL | Duvar süresi | Hedef başına ortalama / aralık | Sonuç |
+|---|---:|---:|---|
+| Sıralı | 15,259 sn | 296 / 269–389 ms | **50/50 geçti** |
+| Dört paralel | 5,354 sn | 402 / 279–462 ms | **50/50 geçti** |
+
+Süreler yerel komut, bağlantı, hedef kimliği denetimi ve DDL'yi kapsıyor. Dört paralel hat, tek hedef süresinde artışa rağmen toplam süreyi yaklaşık 2,85 kat kısalttı. 100 DB hedefi ve daha pahalı migration türleri **Ölçülemedi**.
+
+## Kapanış ve yerel kabul
+
+- Etkilenen MT04A güvenlik kontrollerinden 6/6 ve yerel Compose kontrollerinden 3/3 geçti. Release test runner derlemesi 0 hata ve 0 uyarı verdi. Yanlış tenant, rol, parola ve session state kanıtları koşu kapsamıyla sınırlı. Tüm negatif matris her havuz çeşidinde tekrar çalıştırılmadı.
+- Son envanterde geçici DB, rol, routing kaydı ve benchmark backend bağlantısı sıfırdı. Geçici dump, EF SQL paketi, manifest ve erişim dosyaları temizlendi. Yalnız yerel ham ölçüm sonuçları inceleme için bırakıldı.
+- Beş kalıcı MT DB korundu. Operatör Identity ayrı DB'de. A/B profil adları, kalıcı tenant marker'ları, 43'er migration ve routing revision 41/1 doğrulandı. Docker kesintisinden sonra durmuş MT Operatör ve Identity container'ları mevcut imaj ve volume'larla başlatıldı. `9080` single-tenant ve `9092` operatör readiness HTTP 200. Son envanter 4 container, 2 network ve 4 volume.
+- En düşük örneklenen sıcak C: boş alanı 116,53 GB (yaklaşık %22,8). Docker veri VHDX'i 38,69 GB'dan 39,18 GB'a çıktı (+0,49 GB). Son C: boş alanı %23,25. İzlenen disk bütçesi **Geçti**. VHDX küçültme veya prune yapılmadı.
 
 ### Ön kontrolü tekrar çalıştırma
 

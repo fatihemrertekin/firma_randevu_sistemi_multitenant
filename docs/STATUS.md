@@ -1,6 +1,6 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**MT04A-P — 50 tenant kademesine ulaşıldı.** Havuzsuz 50 tenant yük pencereleri tamamlandı. Yalnız platform havuzlu denemede Windows CPU sınırı nedeniyle 100 tenant'a geçilmedi. Mimari karar ve MT04B açık onay gerektirir. [PR #4](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/4) · [Ölçüm raporu](MT04A-P-PERFORMANCE.md)
+**MT04A-P — yerel ölçümler ve temizlik tamamlandı.** Havuzsuz 50 tenant yük pencereleri ve 50 DB migration provası tamamlandı. Windows kaynak sınırı nedeniyle 100 tenant kabulü ölçülemedi. Karar önerisi C, izole staging. Mimari karar ve MT04B açık onay gerektirir. [PR #4](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/4) · [Ölçüm raporu](MT04A-P-PERFORMANCE.md)
 
 **MT04A — izole, sentetik yerel PoC kabulü.** Sabit panel ve rezervasyon hostları ile slug üzerinden iki sentetik tenant için aynı bağlantıda kalıcı DB kimliği, rol ve EF geçmişi doğrulanır. `9080` single-tenant çalışır. TestServer kabulü yerel ve sentetiktir. Gerçek ingress, DNS, TLS ve üretim yükü ayrı kabul gerektirir. [PR #3](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/3) · [ADR-019](adr/019-multitenant-platform-database.md) · [Sentetik kabul adımları](../README.md#mt04a-sentetik-yönlendirme-kabulü)
 

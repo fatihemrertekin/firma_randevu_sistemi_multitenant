@@ -1,37 +1,18 @@
 {
   "files": [
-    "deploy/Initialize-Mt04aTenants.ps1",
-    "deploy/operator-control/install.sql",
-    "deploy/operator-control/migrations.sql",
-    "src/Operator/Control/Migrations/20261127161141_CentralTenantRoutes.Designer.cs",
-    "src/Operator/Control/Migrations/20261127161141_CentralTenantRoutes.cs",
-    "src/Operator/Control/Migrations/OperatorControlDbModelSnapshot.cs",
-    "src/Operator/Control/OperatorControlDb.cs",
-    "src/Operator/Control/OperatorControlEndpoints.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantDatabaseVerification.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantRequest.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantRoute.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
+    "deploy/Invoke-Mt04aPerformanceBaseline.ps1",
+    "deploy/Invoke-Mt04aPerformanceOperations.ps1",
+    "deploy/Invoke-Mt04aPerformanceScale.ps1",
+    "deploy/Test-Mt04aPerformanceBudget.ps1",
+    "deploy/mt04a-performance-seed.sql",
     "src/Server/Infrastructure/TenantRouting/TenantRoutingSettings.cs",
-    "src/Server/Program.cs",
-    "src/Server/Server.csproj",
-    "src/Server/appsettings.json",
-    "src/Web/src/features/subscription-operator/OperatorInventory.test.tsx",
-    "src/Web/src/features/subscription-operator/inventoryApi.ts",
-    "tests/Server.Tests/OperatorControlInventoryTests.cs",
-    "tests/Server.Tests/TenantRoutingTests.cs"
+    "tests/Server.Tests/TenantPerformanceTests.cs"
   ],
-  "reason": "Merkezi path yönlendirmesi platform migration ve ACL'yi, Operatör envanterini, iş DB bağlantısını ve tek işletmeli uygulamanın çalışma modu sınırını etkiler.",
-  "web": [
-    "src/features/subscription-operator/OperatorInventory.test.tsx"
-  ],
+  "reason": "Yerel ölçüm kodu tenant DB bağlantı fabrikasındaki yalnız testten seçilen Npgsql havuzunu ve geçici Compose PostgreSQL akışını etkiler.",
+  "web": [],
   "server": [
     "Server.Tests.TenantRoutingTests",
-    "Server.Tests.OperatorControlInventoryTests",
-    "Server.Tests.HealthEndpointsTests",
-    "Server.Tests.SubscriptionAccessTests",
-    "Server.Tests.OwnerSessionTests"
+    "Server.Tests.TenantPerformanceTests"
   ],
   "compose": true
 }

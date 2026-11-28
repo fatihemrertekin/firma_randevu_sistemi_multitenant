@@ -1,5 +1,7 @@
 # STATUS — Güncel durum ve sıradaki iş
 
+**MT04A-P — sınırlı yerel kabul tamamlandı.** Havuzsuz 50 tenant yük pencereleri ve 50 DB migration provası kabul edildi. Database-per-Tenant ve `Pooling=false` ile yerel geliştirme devam edebilir. 100 tenant kapasite kabulü açık. VPS staging, MT06 sonrasına ve production pilotu öncesine ertelendi. Sıradaki iş için MT04B'nin açık onayı bekleniyor. [PR #4](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/4) · [Ölçüm raporu ve açık kabuller](MT04A-P-PERFORMANCE.md)
+
 **MT04A — izole, sentetik yerel PoC kabulü.** Sabit panel ve rezervasyon hostları ile slug üzerinden iki sentetik tenant için aynı bağlantıda kalıcı DB kimliği, rol ve EF geçmişi doğrulanır. `9080` single-tenant çalışır. TestServer kabulü yerel ve sentetiktir. Gerçek ingress, DNS, TLS ve üretim yükü ayrı kabul gerektirir. [PR #3](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/3) · [ADR-019](adr/019-multitenant-platform-database.md) · [Sentetik kabul adımları](../README.md#mt04a-sentetik-yönlendirme-kabulü)
 
 ### Sonraki aşamaların kabul koşulları

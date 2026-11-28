@@ -32,12 +32,14 @@ public sealed class IdentityBoundary(IConfiguration configuration, IDataProtecti
             : services.GetRequiredService<PartitionedRateLimiter<Guid>>().AcquireAsync(account, cancellationToken: token);
 }
 
-internal sealed class TenantIdentityKeys(string root, IEnumerable<Guid> tenants)
+internal sealed class TenantIdentityKeys(string root, IEnumerable<Guid> tenants, bool provisioned = false)
 {
-    private readonly FrozenDictionary<Guid, Lazy<IDataProtectionProvider>> rings = tenants.Distinct().ToFrozenDictionary(
-        id => id, id => new Lazy<IDataProtectionProvider>(() =>
-            DataProtectionProvider.Create(PrivateDirectory(root, "tenants", id.ToString("N")), builder =>
-                ConfigureRing(builder, $"FirmaRandevu.MT04B.Tenant.{id:D}"))));
+    private readonly FrozenSet<Guid> initial = tenants.ToFrozenSet();
+    private readonly TenantResources<Lazy<IDataProtectionProvider>> rings = new(id => new(() => CreateTenantRing(root, id)));
+
+    internal static IDataProtectionProvider CreateTenantRing(string root, Guid id) =>
+        DataProtectionProvider.Create(PrivateDirectory(root, "tenants", id.ToString("N")), builder =>
+            ConfigureRing(builder, $"FirmaRandevu.MT04B.Tenant.{id:D}"));
 
     internal static void ConfigureRing(IDataProtectionBuilder builder, string application)
     {
@@ -45,8 +47,16 @@ internal sealed class TenantIdentityKeys(string root, IEnumerable<Guid> tenants)
         if (OperatingSystem.IsWindows()) builder.ProtectKeysWithDpapi();
     }
 
-    internal IDataProtectionProvider ForTenant(Guid id) => rings.TryGetValue(id, out var ring) ? ring.Value
-        : throw new TenantTargetException();
+    internal IDataProtectionProvider ForTenant(Guid id)
+    {
+        if (!initial.Contains(id))
+        {
+            var directory = Path.Combine(root, "tenants", id.ToString("N"));
+            if (!provisioned || !Directory.Exists(directory)) throw new TenantTargetException();
+            ProvisionedTenantCredential.CheckPrivateDirectory(directory);
+        }
+        return rings.For(id).Value;
+    }
 
     internal static DirectoryInfo PrivateDirectory(string root, params string[] segments)
     {

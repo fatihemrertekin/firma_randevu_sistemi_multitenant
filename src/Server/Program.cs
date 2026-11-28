@@ -10,6 +10,12 @@ using Server.Features.Subscriptions;
 using Server.Infrastructure;
 using Server.Features.WhatsApp;
 
+if (args is ["mt07-package"] or ["mt07-prepare"])
+{
+    Environment.ExitCode = await LocalTenantProvisioning.RunAsync(args[0]);
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 builder.AddTrustedReverseProxy();
 if (TenantRoutingHost.SelectSynthetic(builder, args))
@@ -18,8 +24,11 @@ if (TenantRoutingHost.SelectSynthetic(builder, args))
     var tenantIdentity = builder.Configuration["TenantRouting:Mode"] == "SyntheticIdentity";
     TenantRoutingHost.Add(builder, settings);
     if (tenantIdentity)
+    {
+        builder.Configuration["AllowedHosts"] = $"{TenantRoutePath.PanelHost};{TenantRoutePath.BookingHost}";
         builder.AddTenantApplicationIdentity(settings, Path.Combine(TenantRoutingHost.ProjectRoot(builder.Environment.ContentRootPath),
             ".local", "mt", "mt04b", "keys"));
+    }
     var synthetic = builder.Build();
     TenantRoutingHost.Map(synthetic, tenantIdentity);
     await synthetic.RunAsync();

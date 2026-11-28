@@ -136,6 +136,24 @@ pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt04bIdentityTests.ps1 -Browser
 
 Koşu, mevcut MT cluster'ında geçici iki tenant oluşturur. Kestrel ve Chrome yalnız koşuya ait loopback portunu kullanır. DNS/hosts ve 9080 ayarlarına dokunulmaz. Normal tamamlanmada geçici DB, rol, rota, anahtar ve tarayıcı derlemesi temizlenir. İşlem güç kesintisiyle yarıda kalırsa çıktıda yazan manifest kimliğiyle `Invoke-Mt04bIdentityTests.ps1 -RecoverManifest <kimlik>` çalıştırılabilir. [Kimlik ve oturum kararı](docs/adr/019-multitenant-platform-database.md#mt04b-kimlik-ve-oturum-kararı)
 
+### MT07 sentetik tenant kurulumu
+
+Depo kökünden Release derlemesini alın. Ayrı bir PowerShell oturumunda `src/Server` dizinine geçin, `DOTNET_ENVIRONMENT` ve `ASPNETCORE_ENVIRONMENT` değerlerini `Development`, `TenantRouting__Mode` değerini `SyntheticIdentity` yapın ve `dotnet bin/Release/net10.0/Server.dll` çalıştırın. Çıktıda gösterilen loopback portunu kullanın.
+
+```powershell
+dotnet build src/Server/Server.csproj -c Release --no-restore
+./deploy/Initialize-Mt07Tenant.ps1 -EnableVerifiedLocalServer
+$operation = [guid]::NewGuid()
+$port = Read-Host 'SyntheticIdentity loopback portu'
+./deploy/Initialize-Mt07Tenant.ps1 -OperationId $operation `
+    -ServerId 3d010824-71b6-4d35-9258-eb166eca4e2a -Slug sentetik-salon `
+    -DisplayName 'Sentetik Salon' -OwnerEmail 'owner@example.test' -ApplicationPort $port
+```
+
+İlk Owner parolası güvenli istemde alınır. Yarım kurulum aynı işlem kimliği ve girdilerle sürdürülür. Başarılı tekrar mevcut hesabı veya parolasını değiştirmez. Araç doğrulanmış yerel MT hedefi için ayrılmıştır. Credential ve işlem kayıtları `.local/mt/mt07` altında, tenant anahtarı `.local/mt/mt04b/keys/tenants` altındadır. Sırlar ve anahtarlar Git dışındadır.
+
+Koşuya özel gerçek PostgreSQL ve loopback HTTP kabulü için `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1` çalıştırın. [Yetki, yaşam döngüsü ve MT08 önkoşulları](docs/adr/019-multitenant-platform-database.md#mt07-yerel-provisioning-kararı)
+
 ## Owner MFA kurtarma (yerel, yetkili operatör)
 
 Bu işlem yalnız doğrulayıcı ve bütün kurtarma kodları kaybolduğunda, mevcut parola biliniyorsa kullanılır. Kurtarma isteyen kişinin işletme sahibi olduğunu ve işlem yetkisini mevcut sözleşme/kurulum kayıtları üzerinden bağımsız olarak doğrulayın; yalnız telefon veya e-posta bilgisi yeterli değildir. Onayı ayrı bir destek kaydında tutun. Script kimlik doğrulaması yapmaz; yetki işletim sistemi/Docker erişimine ve operatörün bu kontrolüne dayanır. Ortak admin hesabı veya web kurtarma ucu yoktur.

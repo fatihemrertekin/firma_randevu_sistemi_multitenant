@@ -35,7 +35,9 @@ internal static class TenantRoutingHost
         if (new[] { local, mt, directory, profile }.Any(path =>
             (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
             throw new InvalidOperationException("MT04A profili başka bir konuma yönlendirilemez.");
-        return TenantRoutingSettings.Load(profile);
+        var settings = TenantRoutingSettings.Load(profile);
+        settings.ProvisionedCredentialsDirectory = Path.Combine(mt, "mt07", "credentials");
+        return settings;
     }
 
     internal static void Add(WebApplicationBuilder builder, TenantRoutingSettings settings)

@@ -15,7 +15,7 @@ public interface IOwnerPasswordResetDelivery
 }
 
 public sealed class OwnerSelfServiceResetFlow(IConfiguration configuration, IWebHostEnvironment environment,
-    IDataProtectionProvider protection, TimeProvider clock)
+    TimeProvider clock)
 {
     public const string OutboxPurpose = "OwnerSelfServiceReset.Outbox.v1";
     public const string OperatorReference = "self-service";
@@ -40,9 +40,9 @@ public sealed class OwnerSelfServiceResetFlow(IConfiguration configuration, IWeb
         job.StampHash == OwnerRecoveryEmailEndpoints.Hash(owner.SecurityStamp ?? "");
 
     public async Task RequestAsync(string input, AppDbContext db, UserManager<AppUser> users,
-        IOwnerPasswordResetDelivery delivery, CancellationToken cancellationToken)
+        IOwnerPasswordResetDelivery delivery, IdentityBoundary identity, CancellationToken cancellationToken)
     {
-        if (!Enabled || string.IsNullOrWhiteSpace(input) || input.Length > 254) return;
+        if ((!Enabled && identity.Route is null) || string.IsNullOrWhiteSpace(input) || input.Length > 254) return;
         var normalized = users.NormalizeEmail(input.Trim());
         var id = await db.Users.Where(owner => owner.NormalizedEmail == normalized)
             .Select(owner => (Guid?)owner.Id).SingleOrDefaultAsync(cancellationToken);
@@ -64,11 +64,11 @@ public sealed class OwnerSelfServiceResetFlow(IConfiguration configuration, IWeb
         }
         var grantId = Guid.NewGuid();
         var token = await users.GeneratePasswordResetTokenAsync(owner);
-        var envelope = protection.CreateProtector(IssueOwnerPasswordReset.EnvelopePurpose).Protect($"{grantId:N}\n{token}");
+        var envelope = identity.Protection.CreateProtector(IssueOwnerPasswordReset.EnvelopePurpose).Protect($"{grantId:N}\n{token}");
         job.GrantId = grantId;
         job.EmailHash = email.EmailHash;
         job.StampHash = OwnerRecoveryEmailEndpoints.Hash(owner.SecurityStamp ?? "");
-        job.ProtectedPayload = protection.CreateProtector(OutboxPurpose).Protect(envelope);
+        job.ProtectedPayload = identity.Protection.CreateProtector(OutboxPurpose).Protect(envelope);
         job.RequestedAt = now;
         job.ExpiresAt = now.AddMinutes(30);
         job.Status = "Pending";
@@ -81,7 +81,7 @@ public sealed class OwnerSelfServiceResetFlow(IConfiguration configuration, IWeb
             Id = Guid.NewGuid(),
             GrantId = grantId,
             OwnerId = owner.Id,
-            InstanceId = configuration["Auth:InstanceId"] ?? "firma-randevu-development",
+            InstanceId = identity.InstanceId ?? "firma-randevu-development",
             OperatorReference = OperatorReference,
             RequestReference = grantId.ToString("N"),
             Kind = IssuedKind,
@@ -96,22 +96,24 @@ public sealed class OwnerSelfServiceResetFlow(IConfiguration configuration, IWeb
     public static void MapEndpoint(RouteGroupBuilder auth)
     {
         auth.MapGet("/password-reset-options", (HttpContext context, OwnerSelfServiceResetFlow flow,
-            IOwnerPasswordResetDelivery delivery) =>
+            IOwnerPasswordResetDelivery delivery, IdentityBoundary identity) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(new { available = flow.Enabled && delivery.Available });
+            return Results.Ok(new { available = (flow.Enabled || identity.Route is not null) && delivery.Available });
         }).AllowAnonymous();
         auth.MapPost("/password-reset-request", async (RequestBody request, HttpContext context,
             IAntiforgery antiforgery, OwnerSelfServiceResetFlow flow, AppDbContext db, UserManager<AppUser> users,
-            IOwnerPasswordResetDelivery delivery) =>
+            IOwnerPasswordResetDelivery delivery, IdentityBoundary identity) =>
         {
             context.Response.Headers.CacheControl = "no-store";
             if (!await AuthEndpoints.HasValidCsrfAsync(antiforgery, context))
                 return AuthEndpoints.InvalidCsrf();
+            if (identity.Route is not null && !delivery.Available)
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
             var elapsed = Stopwatch.StartNew();
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
-            await flow.RequestAsync(request.Email, db, users, delivery, timeout.Token);
+            await flow.RequestAsync(request.Email, db, users, delivery, identity, timeout.Token);
             var remaining = TimeSpan.FromMilliseconds(350) - elapsed.Elapsed;
             if (remaining > TimeSpan.Zero) await Task.Delay(remaining, timeout.Token);
             return Results.Accepted(value: new { message = "Bilgiler uygunsa e-postanıza sıfırlama bağlantısı hazırlanacaktır." });

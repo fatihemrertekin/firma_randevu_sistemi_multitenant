@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.Features;
 
@@ -22,14 +23,23 @@ internal static class TenantRoutePath
 {
     internal const string PanelHost = "panel.firma.test";
     internal const string BookingHost = "randevu.firma.test";
+    internal static readonly object IdentitySurface = new();
 
-    internal static TenantSurface? Surface(HttpRequest request) => request.Headers.Host.Count != 1 ? null :
-        request.Host.Value?.ToLowerInvariant() switch
+    internal static TenantSurface? Surface(HttpRequest request)
+    {
+        if (request.Headers.Host.Count != 1) return null;
+        var value = request.Host.Value;
+        var http = request.HttpContext;
+        if (http.Items[IdentitySurface] is true && request.Host.Port is { } port && http.Connection.LocalPort == port &&
+            http.Connection.LocalIpAddress is { } address && IPAddress.IsLoopback(address))
+            value = request.Host.Host;
+        return value?.ToLowerInvariant() switch
         {
             PanelHost => TenantSurface.Panel,
             BookingHost => TenantSurface.Booking,
             _ => null
         };
+    }
 
     internal static bool IsCanonical(HttpRequest request)
     {

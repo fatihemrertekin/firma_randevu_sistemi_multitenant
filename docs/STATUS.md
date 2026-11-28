@@ -1,6 +1,10 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**MT04A-P — sınırlı yerel kabul tamamlandı.** Havuzsuz 50 tenant yük pencereleri ve 50 DB migration provası kabul edildi. Database-per-Tenant ve `Pooling=false` ile yerel geliştirme devam edebilir. 100 tenant kapasite kabulü açık. VPS staging, MT06 sonrasına ve production pilotu öncesine ertelendi. Sıradaki iş için MT04B'nin açık onayı bekleniyor. [PR #4](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/4) · [Ölçüm raporu ve açık kabuller](MT04A-P-PERFORMANCE.md)
+**MT04B — izole ve sentetik yerel PoC kabul edildi.** Ortak giriş, doğrulanmış tenant Identity store, TenantId'ye bağlı cookie ve MFA challenge, tenant antiforgery ve grant sınırları `SyntheticIdentity` modundadır. 9080 single-tenant ve Operatör ayrı kalır. Ürün API'leri ve dış sağlayıcılar kapalıdır. Sıradaki iş MT07 için açık onay bekleniyor. [PR #5](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/5) · [Kimlik kararı ve kabul koşulları](adr/019-multitenant-platform-database.md#mt04b-yerel-kabulü-ve-sonraki-aşamaların-koşulları)
+
+Yerel doğrulamada 7 MT04B backend testi, 84 farklı mevcut backend regresyonu, 74 React auth testi ve loopback Kestrel/Chrome kabulü geçti. A/B kimlikleri aynı e-posta, UserId ve stamp ile sınandı. EF komut gözlemi, uyuşmayan ticket ve challenge için hesap sorgusu oluşmadığını doğruladı. Tarayıcıda eski sekme, gecikmiş yanıt, geri tuşu ve yenileme sınandı. Yeni migration yok. TB01–TB06, 100 tenant kapasitesi, production pooling, gerçek ağ izolasyonu, TLS ve anahtar restore kabulleri açık.
+
+**MT04A-P — sınırlı yerel kabul tamamlandı.** Havuzsuz 50 tenant yük pencereleri ve 50 DB migration provası kabul edildi. Database-per-Tenant ve `Pooling=false` ile yerel geliştirme devam edebilir. 100 tenant kapasite kabulü ve üretim havuzu kabulü açık. VPS staging, MT06 sonrasına ve production pilotu öncesine ertelendi. [PR #4](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/4) · [Ölçüm raporu ve açık kabuller](MT04A-P-PERFORMANCE.md)
 
 **MT04A — izole, sentetik yerel PoC kabulü.** Sabit panel ve rezervasyon hostları ile slug üzerinden iki sentetik tenant için aynı bağlantıda kalıcı DB kimliği, rol ve EF geçmişi doğrulanır. `9080` single-tenant çalışır. TestServer kabulü yerel ve sentetiktir. Gerçek ingress, DNS, TLS ve üretim yükü ayrı kabul gerektirir. [PR #3](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/3) · [ADR-019](adr/019-multitenant-platform-database.md) · [Sentetik kabul adımları](../README.md#mt04a-sentetik-yönlendirme-kabulü)
 
@@ -8,8 +12,9 @@
 
 - **MT04B:** Doğrulanmış oturumun değişmez `TenantId` değeri, istekten çözümlenen tenant kimliğiyle eşleşmeden korumalı işletme verisine erişim reddedilir.
 - **Yönetim ve rezervasyon endpoint'leri:** Host, tenant scope, endpoint metadata ve yetkilendirme denetimleri varsayılan olarak erişimi reddeder. Erişim için gerekli denetimlerin tamamı geçmelidir.
-- **MT04B ve MT05A:** Aynı panel origin'ini paylaşan işletmeler için tarayıcı depolaması, istemci cache'i, oturum değiştirme ve eşzamanlı sekme davranışları değerlendirilir.
-- **MT07:** Yeni işletme credential'larının uygulama yeniden deploy edilmeden güvenli biçimde erişilebilir hale getirilmesi değerlendirilir.
+- **MT05A ve MT06:** Ortak origin izolasyonu, logout ve eski oturumun yeniden kullanımı, cookie birikimi ve aynı tenant'a tekrar girişte gecikmiş yanıtlar sınanır. Trafik sınırlarının etkisi ölçülür. MT06 ve ayrı onaylı production öncesi kabul, MT04B opt-in testlerini içerir.
+- **MT05C:** Gerçek SMTP, WhatsApp ve tenant-aware olmayan worker'lar bu aşamaya kadar kapalı kalır.
+- **MT07 ve MT08:** Güvenli endpoint, credential, slot ve key ring tanıma ile ilk Owner kurulumu MT07 kapsamındadır. MT08 öncesi asgari yedek ve restore doğrulaması gerekir. Windows DPAPI ve üretim anahtarlarının kabul sınırları ADR-019'da kayıtlıdır.
 - **MT11:** Bağlantı havuzu, genel ve tenant başına slotlar, yoğun tenant'ın diğer tenant'lara etkisi ve kaynak dağılımının adilliği ölçülür.
 
 **MT03 — yerel PoC kabulü.** Ayrı platform DB ve Operatör Identity sınırı korundu. [MT03 birleştirmesi](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/2) · [MT00 başlangıcı](MULTITENANT-BASELINE.md)

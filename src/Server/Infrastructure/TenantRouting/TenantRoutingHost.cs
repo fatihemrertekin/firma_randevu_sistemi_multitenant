@@ -1,4 +1,6 @@
 using System.Net;
+using Microsoft.AspNetCore.StaticFiles;
+using Server.Features.Identity;
 
 namespace Server.Infrastructure;
 
@@ -9,7 +11,7 @@ internal static class TenantRoutingHost
         return builder.Configuration["TenantRouting:Mode"] switch
         {
             "SingleTenant" => false,
-            "Synthetic" when builder.Environment.IsDevelopment() && args.Length == 0 &&
+            "Synthetic" or "SyntheticIdentity" when builder.Environment.IsDevelopment() && args.Length == 0 &&
                 string.IsNullOrEmpty(builder.Configuration.GetConnectionString("AppDatabase")) &&
                 !builder.Configuration.GetSection("Kestrel:Endpoints").Exists() &&
                 !string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_FORWARDEDHEADERS_ENABLED"), "true", StringComparison.OrdinalIgnoreCase) => true,
@@ -17,21 +19,23 @@ internal static class TenantRoutingHost
         };
     }
 
-    internal static TenantRoutingSettings LoadLocal(string contentRoot)
+    internal static string ProjectRoot(string contentRoot)
     {
         for (var root = new DirectoryInfo(contentRoot); root is not null; root = root.Parent)
-        {
-            if (!File.Exists(Path.Combine(root.FullName, "FirmaRandevu.slnx"))) continue;
-            var local = Path.Combine(root.FullName, ".local");
-            var mt = Path.Combine(local, "mt");
-            var directory = Path.Combine(mt, "mt04a");
-            var profile = Path.Combine(directory, "routing.json");
-            if (new[] { local, mt, directory, profile }.Any(path =>
-                (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
-                throw new InvalidOperationException("MT04A profili başka bir konuma yönlendirilemez.");
-            return TenantRoutingSettings.Load(profile);
-        }
-        throw new InvalidOperationException("MT04A yerel proje profili gerekli.");
+            if (File.Exists(Path.Combine(root.FullName, "FirmaRandevu.slnx"))) return root.FullName;
+        throw new InvalidOperationException("Yerel MT proje kökü bulunamadı.");
+    }
+
+    internal static TenantRoutingSettings LoadLocal(string contentRoot)
+    {
+        var local = Path.Combine(ProjectRoot(contentRoot), ".local");
+        var mt = Path.Combine(local, "mt");
+        var directory = Path.Combine(mt, "mt04a");
+        var profile = Path.Combine(directory, "routing.json");
+        if (new[] { local, mt, directory, profile }.Any(path =>
+            (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
+            throw new InvalidOperationException("MT04A profili başka bir konuma yönlendirilemez.");
+        return TenantRoutingSettings.Load(profile);
     }
 
     internal static void Add(WebApplicationBuilder builder, TenantRoutingSettings settings)
@@ -45,7 +49,7 @@ internal static class TenantRoutingHost
         builder.Services.AddScoped(services => services.GetRequiredService<TenantRequest>().CreateDbContext());
     }
 
-    internal static void Map(WebApplication app)
+    internal static void Map(WebApplication app, bool tenantIdentity = false)
     {
         app.UseExceptionHandler(error => error.Run(context =>
         {
@@ -55,6 +59,19 @@ internal static class TenantRoutingHost
         app.UseTrustedReverseProxy();
         app.Use(async (context, next) =>
         {
+            if (tenantIdentity)
+            {
+                context.Items[TenantRoutePath.IdentitySurface] = true;
+                context.Response.OnStarting(() =>
+                {
+                    context.Response.Headers.CacheControl = "no-store";
+                    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+                    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                    context.Response.Headers.ContentSecurityPolicy =
+                        "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+                    return Task.CompletedTask;
+                });
+            }
             if (TenantRoutePath.Surface(context.Request) is null || !TenantRoutePath.IsCanonical(context.Request))
             {
                 context.Response.StatusCode = 404;
@@ -63,8 +80,60 @@ internal static class TenantRoutingHost
             await next(context);
         });
         app.UseRouting();
+        if (tenantIdentity)
+        {
+            app.UseRateLimiter();
+            app.Use(async (context, next) =>
+            {
+                if (context.GetEndpoint()?.Metadata.GetMetadata<TenantSurfaceMetadata>()?.Surface == TenantSurface.Panel &&
+                    !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method) &&
+                    !IsSameOrigin(context.Request))
+                {
+                    context.Response.StatusCode = 403;
+                    return;
+                }
+                await next(context);
+            });
+        }
         app.Use(app.Services.GetRequiredService<TenantResolver>().UseAsync);
+        if (tenantIdentity)
+        {
+            app.UseAuthentication();
+            app.UseAuthorization();
+            MapTenantIdentity(app);
+        }
         app.MapGet("/health/live", () => Results.Ok());
         app.MapGet("/health/ready", (HttpContext context, TenantResolver resolver) => resolver.ReadinessAsync(context));
+    }
+
+    private static bool IsSameOrigin(HttpRequest request)
+    {
+        if (request.Headers.TryGetValue("Sec-Fetch-Site", out var site) && site != "same-origin" && site != "none") return false;
+        return !request.Headers.TryGetValue("Origin", out var origins) ||
+            origins.Count == 1 && string.Equals(origins[0], $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void MapTenantIdentity(WebApplication app)
+    {
+        var web = app.Environment.WebRootFileProvider;
+        var types = new FileExtensionContentTypeProvider();
+        IResult Asset(string path)
+        {
+            var file = web.GetFileInfo(path);
+            if (!file.Exists || !types.TryGetContentType(path, out var contentType)) return Results.NotFound();
+            return Results.Stream(file.CreateReadStream(), contentType);
+        }
+
+        var common = app.MapGroup("").RequireHost(TenantRoutePath.PanelHost);
+        common.MapGet("/", () => Asset("index.html"));
+        common.MapGet("/giris", () => Asset("index.html"));
+        common.MapGet("/favicon-32x32.png", () => Asset("favicon-32x32.png"));
+        common.MapGet("/assets/{name}", (string name) => name.IndexOfAny(['/', '\\']) >= 0
+            ? Results.NotFound() : Asset($"assets/{name}"));
+        var panel = app.MapTenantSurface(TenantSurface.Panel);
+        foreach (var path in new[] { "", "/giris", "/parola-yenile", "/parola-yenile/kod", "/calisan/parola-yenile",
+            "/calisan/davet-kabul", "/eposta-dogrula" })
+            panel.MapGet(path, () => Asset("index.html"));
+        panel.MapAuthEndpoints(tenantMode: true);
     }
 }

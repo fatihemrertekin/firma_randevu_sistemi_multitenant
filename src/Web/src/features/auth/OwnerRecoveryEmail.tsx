@@ -1,3 +1,4 @@
+import { identityApiUrl, identitySignal } from './tenantIdentityScope'
 import { requestErrorMessage } from '../../app/api'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import ErrorMessage from '../../components/ErrorMessage'
@@ -24,7 +25,7 @@ export default function OwnerRecoveryEmail({ post, disabled = false }: Props) {
     let active = true
     checking.current = true
     const timer = setTimeout(() => controller.abort(), 15000)
-    fetch('/api/auth/recovery-email/', { cache: 'no-store', signal: controller.signal })
+    fetch(identityApiUrl('/api/auth/recovery-email/'), { cache: 'no-store', signal: identitySignal(controller.signal) })
       .then(async response => {
         if (!response.ok) { if (active) setError(response.status === 401 ? 'Oturumunuz sona erdi. Yeniden giriş yapın.' : response.status === 403 ? 'Bu işlem için yetkiniz yok.' : 'E-posta doğrulama durumu alınamadı. Yeniden deneyin.'); return }
         const value: unknown = await response.json()

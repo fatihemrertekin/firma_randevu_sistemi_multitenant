@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -21,8 +20,7 @@ public static class PasswordResetEndpoints
     private static async Task<IResult> ResetAsync(
         ResetRequest request, HttpContext context, IAntiforgery antiforgery, AppDbContext db,
         UserManager<AppUser> users, SignInManager<AppUser> signIn,
-        IDataProtectionProvider protection, IConfiguration configuration, TimeProvider clock,
-        PartitionedRateLimiter<Guid> accountLimiter)
+        IdentityBoundary identity, TimeProvider clock)
     {
         context.Response.Headers.CacheControl = "no-store";
         if (!await AuthEndpoints.HasValidCsrfAsync(antiforgery, context))
@@ -34,7 +32,7 @@ public static class PasswordResetEndpoints
         string[] contents;
         try
         {
-            contents = protection.CreateProtector(IssueOwnerPasswordReset.EnvelopePurpose)
+            contents = identity.Protection.CreateProtector(IssueOwnerPasswordReset.EnvelopePurpose)
                 .Unprotect(request.Token).Split('\n', 2);
         }
         catch (Exception exception) when (exception is CryptographicException or FormatException)
@@ -47,12 +45,12 @@ public static class PasswordResetEndpoints
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
         var issued = await db.OwnerPasswordResetAudits.AsNoTracking().SingleOrDefaultAsync(entry =>
             entry.GrantId == grantId && (entry.Kind == "Issued" || entry.Kind == OwnerSelfServiceResetFlow.IssuedKind) &&
-                entry.InstanceId == configuration["Auth:InstanceId"], timeout.Token);
+                entry.InstanceId == identity.InstanceId, timeout.Token);
         if (issued is null) return InvalidToken();
         if (context.User.Identity?.IsAuthenticated == true && users.GetUserId(context.User) != issued.OwnerId.ToString())
             return Results.Problem(statusCode: StatusCodes.Status409Conflict,
                 title: "Başka bir hesap açık. Önce çıkış yapıp sıfırlama bağlantısını yeniden açın.");
-        using var lease = await accountLimiter.AcquireAsync(issued.OwnerId, cancellationToken: timeout.Token);
+        using var lease = await identity.AcquireAsync(issued.OwnerId, "owner-reset", timeout.Token);
         if (!lease.IsAcquired) return Results.StatusCode(StatusCodes.Status429TooManyRequests);
         await using var transaction = await db.Database.BeginTransactionAsync(timeout.Token);
         // Share the same account lock with password change, issuance and MFA recovery.

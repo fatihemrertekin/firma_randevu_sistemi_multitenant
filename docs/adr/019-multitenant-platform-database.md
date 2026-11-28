@@ -40,6 +40,16 @@ MT04A `Synthetic` modu yalnız Development'ta ayrı ve geçici yönlendirme kabu
 - MT04A'da dinamik yönlendirme sentetik kabul kapsamıyla sınırlıdır. Gerçek ürün erişimi için MT04B tenant kimliği ve oturum izolasyonu kabulü gerekir.
 - EF migration ile deployment SQL'deki trigger ve grant'ler birlikte doğrulanır.
 
+### MT04B yerel kabulü ve sonraki aşamaların koşulları
+
+MT04B izole ve sentetik yerel PoC kapsamında kabul edildi. Üretim güvenliği, kapasitesi, bağlantı havuzu, gerçek ağ izolasyonu, TLS ve anahtar restore kabulleri açıktır. [PR #5](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/5)
+
+- MT07, yeni tenant'ın doğrulanmış endpoint ve credential bilgilerini, bağlantı slotunu ve Data Protection key ring kapsamını güvenli biçimde tanımalıdır. `TenantIdentityKeys` ve `TenantResolver` başlangıçta oluşturulan sabit tenant listeleri kullanır. Provisioning sırasında yeni kaydın nasıl tanınacağı ve doğrulanacağı değerlendirilmeli, kontrolsüz dinamik kayıt eklenmemelidir. İlk Owner hesabı güvenli biçimde oluşturulmalı ve ortak varsayılan parola kullanılmamalıdır.
+- Yerel Windows DPAPI anahtarları taşınabilir production yedeği olarak kullanılamaz. Üretim anahtar şifreleme, yedekleme ve restore yöntemi ayrı doğrulanır. MT08 migration otomasyonundan önce asgari yedekleme ve restore mekanizması doğrulanır.
+- Aktif tarayıcı oturumu seçicisi sunucu tarafında kalıcı oturum iptali sağlamaz. MT05A ve MT06, logout sonrasında eski oturumun yeniden kullanılmasını ve gerekli iptal politikasını değerlendirecektir. Çok sayıda tenant'a girişte cookie birikimi, aynı tenant'a tekrar girişte gecikmiş yanıtlar ve eşzamanlı sekmeler de sınanır.
+- Yeni ürün endpoint'leri varsayılan olarak erişimi reddeder. Erişim için host, tenant scope, endpoint metadata ve authorization kontrolleri geçmelidir. MT05A ve MT06'da ortak origin altında XSS, cache, browser storage ve istemci state izolasyonu yeniden sınanır. Uygulama genelindeki 600 istek/dakika ve IP sınırlarının gerçek multi-tenant trafikteki etkisi ölçülür. Güvenlik sınırları ancak açık onayla gevşetilebilir.
+- Gerçek SMTP, WhatsApp ve tenant-aware olmayan worker'lar MT05C'ye kadar kapalı kalır. Gerçek sağlayıcılar için ağ çıkış kabulü ayrıca gereklidir. Açık opt-in MT04B testleri MT06 kapsamlı yerel PoC'de ve ayrı onaylı production öncesi kabulde korunur.
+
 ## İşletim ve ilerleme
 
 Worker açık tenant scope ve sınırlı eşzamanlılıkla mevcut PostgreSQL iş/lease mekanizmalarını kullanır. Webhook ham imza ve doğrulanmış sağlayıcı–tenant eşlemesi olmadan tenant DB açmaz. SMS geri getirilmez. Gerçek sağlayıcılar ağ çıkış kabulüne kadar kapalıdır.

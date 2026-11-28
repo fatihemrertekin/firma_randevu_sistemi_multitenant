@@ -12,6 +12,7 @@
     "src/Server/Infrastructure/TenantRouting/TenantRoutingSettings.cs",
     "src/Server/Program.cs",
     "tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1",
+    "tests/Server.Tests/Support/Invoke-Mt07InterruptedProvision.ps1",
     "tests/Server.Tests/TenantProvisioningTests.cs"
   ],
   "reason": "MT07, tenant yönlendirmesi, çalışma zamanı credential ve anahtar kapsamı, Owner bootstrap ve Operatör envanter sınırını etkiler. Ayrı yerel PowerShell kabulü doğrulanmış MT Docker ve PostgreSQL gerektirir.",

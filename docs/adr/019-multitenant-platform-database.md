@@ -39,7 +39,7 @@ Mevcut 43 işletme migration'ı korunur. Yeni migration'lar açık hedef, şema 
 | --- | --- |
 | MT03 | Ayrı platform DB, envanter ve rol sınırları |
 | MT04A | Fail-closed resolver ve scoped DB. Yerel sentetik kabul tamamlandı. |
-| MT04A-P | [Performans, kapasite ve mimari karar kapısı](../MT04A-P-PERFORMANCE.md) |
+| MT04A-P | [Sınırlı yerel sentetik kabul ve mimari devam kararı](../MT04A-P-PERFORMANCE.md) |
 | MT04B | Tenant kimlik ve oturum güvenliği |
 | MT07 | Öne alınan asgari güvenli provisioning otomasyonu |
 | MT08 | Minimum yedek ve restore doğrulamasından sonra öne alınan asgari güvenli migration otomasyonu |
@@ -50,6 +50,10 @@ Mevcut 43 işletme migration'ı korunur. Yeni migration'lar açık hedef, şema 
 | MT11 | İleri ölçeklendirme, kaynak ölçümü ve birden fazla sunucu |
 | MT12 | Staging, izinli CI, tam regresyon ve pilot |
 
-MT07 ve MT08'de yalnız asgari güvenli otomasyon ürün modüllerinden önce alınır. MT04B ve MT05A kabulü, aynı origin'i paylaşan tenant'ların XSS, cookie, CSRF, tarayıcı depolama ve cache izolasyonunu kapsar.
+MT07 ve MT08'de yalnız asgari güvenli otomasyon ürün modüllerinden önce alınır. Migration otomasyonu öncesinde minimum yedekleme ve restore mekanizması doğrulanır. MT04B ve MT05A kabulü, aynı origin'i paylaşan tenant'ların oturum, XSS, cookie, CSRF, tarayıcı depolama ve cache izolasyonunu kapsar.
+
+MT04A-P kararı, yerel geliştirmede Database-per-Tenant, sabit panel ve rezervasyon URL'leri, ortak ASP.NET Core ve React, mevcut platform DB ve ayrı Operatör Identity ile devam etmektir. Varsayılan `Pooling=false` korunur. Havuz seçenekleri benchmark'a özeldir. Shared Database + RLS dönüşümü, Redis, PgBouncer ve ek altyapı kapsam dışıdır. MT04B ayrı başlangıç onayı gerektirir.
+
+VPS staging ertelendi. 100 tenant gerçek altyapı kapasite kabulü MT06 sonrasında ve production pilotundan önce yapılır. Production kapasite onayı başarılı staging kabulüne bağlıdır. Herhangi bir üretim havuzu etkinleştirilmeden önce tam negatif güvenlik matrisi, credential rotasyonu, session reset, eski havuzların temizliği ve toplam fiziksel bağlantı bütçesi doğrulanır.
 
 Açık konular MT04B anahtar uygulaması, gerçek ingress/TLS ve egress kabulü, 17 → 18 prova gereksinimi, veri aktarım yetkisi, kapasite ve ölçülen RPO/RTO'dur. [MT00 referansı](../MULTITENANT-BASELINE.md) · [Durum ve açık teknik borçlar](../STATUS.md)

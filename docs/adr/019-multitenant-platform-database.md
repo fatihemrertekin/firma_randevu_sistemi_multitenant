@@ -63,7 +63,9 @@ MT04B izole ve sentetik yerel PoC kapsamında kabul edildi. Üretim güvenliği,
 - Slug ve OperationId çakışmalarında mevcut kurulum korunur. Yarım kalan işlem aynı OperationId, doğrulanmış DB ve rol kimliğiyle sürdürülür. Normal Operatör API'sinde açılmış taslakların güvenli devri MT09 kapsamındadır. Yerel `EnableVerifiedLocalServer` ve CLI audit aktörü MT09'da gerçek Operatör kimliği ve yetkilendirmesiyle ilişkilendirilecektir.
 - Windows credential dosyası ve DPAPI key ring yerel sentetik kabul kapsamındadır. Production secret store ve taşınabilir anahtar restore ayrı doğrulama gerektirir. MT08 öncesinde doğrulanmış asgari yedek ve izole restore zorunludur.
 
-Aktivasyon commit'i, tam şema, Owner, credential ve key ring doğrulamalarından sonra gelir. CLI bu commit ile `Verified` audit kaydı arasında sonlanırsa hazır tenant'ın sentetik kimlik rotası erişilebilir kalabilir. Kullanıcı yetkileri ve MFA kuralları uygulanır. Kesilen komut başarı bildirmez. Aynı OperationId ile devam, mevcut durumu denetler. Son HTTP kontrolü başarısız olursa Failed geçişi rotayı kapatır.
+Aktivasyon commit'i, tam şema, Owner, credential ve key ring doğrulamalarından sonra gelir. `Active` durumu sentetik Identity rotasını erişime açar. `Verified` audit kaydı CLI'ın sonraki HTTP kontrolünü tamamladığını belgeler. CLI bu iki adım arasında sonlandırıldığında hazırlığı tamamlanmış tenant'ın sentetik Identity rotasına erişilebildi ve MFA ile yetki kuralları uygulandı. Aynı `OperationId` ile devam mevcut durumu doğrular. Son HTTP kontrolü başarısızsa `Failed` geçişi rotayı kapatır. Gerçek ürün endpoint'leri açılmadan önce MT05A erişim sözleşmesini belirler. MT09 operatör aktivasyonu ve belirsiz işlem kurtarma politikasını tamamlar.
+
+MT07 tamamlayıcı kesinti kabulü izole ve sentetik yerel PoC kapsamında tamamlandı. Migration ortasında süreç kesintisi ve aynı `OperationId` ile devam, aktivasyon commit'i öncesi rollback, commit sonrası belirsiz sonuç, `Failed` telafisi ve yeni tenant kurulurken açık A/B oturumlarının korunması doğrulandı. [PR #6](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/6)
 
 ## İşletim ve ilerleme
 

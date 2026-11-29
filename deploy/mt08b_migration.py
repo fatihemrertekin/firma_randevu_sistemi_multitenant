@@ -78,7 +78,8 @@ def migration_package():
                     sourceContract='EF-prefix', targetCommit=git_head, targetTree=tree,
                     source=target[:-1], target=target, sourceLast=target[-2], targetLast=TARGET,
                     platform=platform, postgres=backup.VERSION, ef=ef['Ef'], sql=sha(script),
-                    grants=sha(grants), compatibility='maintenance', rollback='no-down-or-in-place-restore')
+                    grants=sha(grants), aclCheck=sha(reviewed_bytes('deploy/release-schema-check.sql')),
+                    compatibility='maintenance', rollback='no-down-or-in-place-restore')
     manifest['packageSha'] = sha(packed(manifest))
     return manifest, script.decode(), grants.decode()
 
@@ -116,8 +117,16 @@ WHERE i."Id"='{tenant}' AND i."RoutingMode"='CentralPath';
 
 
 def transition(container, current, operation, next_status, schema, event):
-    # CAS and audit share one platform transaction.
-    result = sql(container, CONTROL, f"""
+    # PostgreSQL roles are cluster-wide. The platform CAS, audit and login gate can commit together.
+    limits = {'Maintenance': BLOCKED, 'Activated': ADMITTED, 'HttpBlocked': BLOCKED}
+    admission = limits.get(event)
+    role = runtime_role(UUID(current['id']))
+    prior_gate = (f"AND EXISTS(SELECT FROM pg_roles WHERE rolname='{role}' "
+                  f"AND rolconnlimit={BLOCKED if admission == ADMITTED else ADMITTED})"
+                  if admission is not None else '')
+    alter = '' if admission is None else (
+        f'RESET ROLE;\nALTER ROLE {role} CONNECTION LIMIT {admission};')
+    result = sql(container, CONTROL, rf"""
 BEGIN;
 SET LOCAL ROLE operator_control_owner;
 SELECT pg_advisory_xact_lock(70407,1);
@@ -128,6 +137,7 @@ WITH changed AS (
    AND "Status"={lit(current['status'])} AND "ObservedSchemaVersion"={lit(current['schema'])}
    AND "ServerId"={lit(current['server'])} AND "DatabaseName"={lit(current['db'])}
    AND "RuntimeSecretReference"={lit(current['secret'])} AND "Code"={lit(current['slug'])}
+   {prior_gate}
    AND ({lit(event)} IN ('Activated','HttpBlocked') OR NOT EXISTS(SELECT FROM control."OperationAuditLogs"
       WHERE "Operation"='{AUDIT}' AND "CorrelationId"='{operation}' AND "Outcome"={lit(event)}))
  RETURNING "Id"
@@ -135,9 +145,16 @@ WITH changed AS (
  INSERT INTO control."OperationAuditLogs" ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId")
  SELECT gen_random_uuid(),'00000000-0000-0000-0000-000000000000',"Id",'{AUDIT}',{lit(event)},now(),'{operation}' FROM changed
 )
-SELECT count(*) FROM changed;
+SELECT count(*)=1 AS mt08b_moved FROM changed \gset
+\if :mt08b_moved
+{alter}
+\else
+ROLLBACK;
+\quit 3
+\endif
 COMMIT;
-""", write=True, role='operator_control_migrator')
+SELECT 1;
+""", write=True, role='operator_control_migrator' if admission is None else 'postgres')
     require(result == ['', '1'], 'Platform Version/RoutingRevision geçişi uygulanamadı.')
 
 
@@ -145,6 +162,13 @@ def identity(container, tenant, state, history):
     spec = backup.specs(tenant)['tenant']
     proof = backup.metadata(container, 'tenant', spec, state['provision'], history)
     backup.access_rights(container, 'tenant', state['db'], spec[2])
+    if history[-1] != TARGET:
+        require(one(container, state['db'], """
+SELECT to_regclass('public."IX_AppointmentMoveCommands_AuditId"') IS NOT NULL
+ AND to_regclass('public."IX_AppointmentMoveCommands_AuditSnapshot"') IS NULL
+ AND NOT EXISTS(SELECT FROM pg_attribute WHERE attrelid='public."AppointmentMoveCommands"'::regclass
+      AND NOT attisdropped AND attname IN ('PreviousStaffMemberId','PreviousStartsAt'));
+""") == 't', 'Kaynak şema gözden geçirilmiş migration ile uyuşmuyor.')
     return proof
 
 
@@ -159,11 +183,6 @@ def runtime_role(tenant):
 
 def role_limit(container, tenant):
     return int(one(container, 'postgres', f"SELECT rolconnlimit FROM pg_roles WHERE rolname='{runtime_role(tenant)}';"))
-
-
-def change_admission(container, tenant, limit):
-    sql(container, 'postgres', f'ALTER ROLE {runtime_role(tenant)} CONNECTION LIMIT {limit};', write=True)
-    require(role_limit(container, tenant) == limit, 'Runtime bağlantı kapısı doğrulanamadı.')
 
 
 def wait_drained(container, tenant, database):
@@ -295,9 +314,7 @@ def prepare(args, manifest, state, container, initial):
             and state['revision'] == original['revision'] + 1 and state['version'] != original['version']
             and all(state[key] == original[key] for key in ('id', 'slug', 'db', 'server', 'endpoint', 'secret', 'schema', 'provision')),
             'İşlem kendi bakım kaydını doğrulayamadı.')
-    require(role_limit(container, tenant) in (ADMITTED, BLOCKED), 'Runtime bağlantı limiti değişmiş.')
-    if role_limit(container, tenant) != BLOCKED:
-        change_admission(container, tenant, BLOCKED)
+    require(role_limit(container, tenant) == BLOCKED, 'Bakım runtime girişini kapatmamış.')
     started = time.monotonic()
     wait_drained(container, tenant, state['db'])
     existing = load(operation, 'drained')
@@ -428,8 +445,8 @@ def finalize(args, manifest, container, initial, drained, state):
     proof = load(operation, 'proved')
     require(proof and load(operation, 'applied'), 'Doğrulanmış migration kaydı gerekli.')
     started = time.monotonic()
-    running_release(args.port, '/health/ready', revision=manifest['targetCommit'])
     if state['status'] == 'Maintenance':
+        running_release(args.port, '/health/ready', revision=manifest['targetCommit'])
         verify_applied(container, args, manifest, state, initial, proof)
     base_state = drained['state']
     if state == base_state:
@@ -443,25 +460,18 @@ def finalize(args, manifest, container, initial, drained, state):
     require(digest == initial['credentialSha'], 'Runtime credential değişmiş.')
     if state['status'] == 'Maintenance':
         require(state['events'][-1] in ('SchemaVerified','HttpBlocked'), 'Bakım audit zinciri ayrışmış.')
-        change_admission(container, tenant, ADMITTED)
-        try:
-            backup.runtime_proof(container, tenant, state['db'], credential)
-            transition(container, state, operation, 'Active', manifest['targetLast'], 'Activated')
-        except Exception:
-            # Commit sonucu belirsizse gerçek platform durumunu sonraki Resume uzlaştırır.
-            found = control_state(container, tenant, operation)
-            if found['status'] == 'Maintenance':
-                change_admission(container, tenant, BLOCKED)
-            raise
+        require(role_limit(container, tenant) == BLOCKED, 'Bakım runtime girişini kapatmamış.')
+        transition(container, state, operation, 'Active', manifest['targetLast'], 'Activated')
         state = control_state(container, tenant, operation)
     require(state['status'] == 'Active' and 'Activated' in state['events']
             and role_limit(container, tenant) == ADMITTED, 'Aktivasyon hedefi uyuşmuyor.')
     try:
+        running_release(args.port, '/health/ready', revision=manifest['targetCommit'])
+        backup.runtime_proof(container, tenant, state['db'], credential)
         running_release(args.port, f"/isletme/{state['slug']}/api/auth/csrf")
     except (RuntimeError, OSError, http.client.HTTPException):
         if 'Finalized' not in state['events']:
             transition(container, state, operation, 'Maintenance', manifest['targetLast'], 'HttpBlocked')
-            change_admission(container, tenant, BLOCKED)
         raise
     if 'Finalized' not in state['events']:
         transition(container, state, operation, 'Active', manifest['targetLast'], 'Finalized')
@@ -477,6 +487,7 @@ def execute(args):
             and all(re.fullmatch(r'[a-f0-9]{64}', item) for item in args.sources), 'Açık tenant ve MT hedefleri gerekli.')
     container = args.sources[0]
     backup.check_tools(container)
+    backup.endpoint_address(container)
     cluster = backup.cluster_identity(container)
     manifest, script, grants = migration_package()
     state = control_state(container, tenant, operation)

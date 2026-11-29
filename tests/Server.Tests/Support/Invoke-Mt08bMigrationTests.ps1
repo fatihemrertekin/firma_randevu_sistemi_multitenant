@@ -36,7 +36,16 @@ ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
     $null = Read-Sql $db ($sourceSql -join [Environment]::NewLine) $migrator
     $seed = Get-Content -LiteralPath (Join-Path $MtRoot 'deploy/mt04a-performance-seed.sql') -Raw
     $null = Read-Sql $db ($seed.Replace('generate_series(0,2999)', 'generate_series(0,4)'))
+    $null = Read-Sql $db @'
+INSERT INTO public."SubscriptionPeriods" ("Id","StartsOn","EndsOn","DueOn","AmountTry","Version","RecordedBy","RecordedAt")
+SELECT gen_random_uuid(), date_trunc('month',now())::date,(date_trunc('month',now())+interval '1 month')::date,
+ (date_trunc('month',now())+interval '14 days')::date,3500,gen_random_uuid(),"Id",now() FROM public."AspNetUsers";
+INSERT INTO public."SubscriptionPayments" ("Id","PeriodId","AmountTry","PaidOn","Reference","RequestKey","RequestHash","RecordedBy","RecordedAt")
+SELECT gen_random_uuid(),"Id",2000,"StartsOn",'MT08B-TEST',gen_random_uuid(),repeat('A',64),"RecordedBy",now()
+FROM public."SubscriptionPeriods";
+'@
     Assert-Equals (Read-Sql $db 'SELECT count(*) FROM public."__EFMigrationsHistory";') '42' 'kaynak şema'
+    Assert-Equals (Read-Sql $db 'SELECT count(*) FROM public."SubscriptionPayments";') '1' 'sentetik mali kayıt'
     Assert-Equals (Read-Sql $platform @"
 UPDATE control."Installations" SET "ObservedSchemaVersion"='$($package.Migrations[-2])',
  "Status"='Active',"RoutingRevision"="RoutingRevision"+1,"Version"=gen_random_uuid()
@@ -130,7 +139,9 @@ COMMIT;
             $fixtureSlug = "mt07-test-$($fixtureId.ToString('N'))"
             $fixture = @{Operation=$fixtureId; Slug=$fixtureSlug; Migration=[guid]::NewGuid()}
             $work.Add($fixture)
-            $parameters = New-Mt07Arguments $fixtureId $fixtureSlug "migration-$($fixtureId.ToString('N'))@example.test" $safePassword
+            $fixture.Email = "migration-$($fixtureId.ToString('N'))@example.test"
+            $fixture.Session = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
+            $parameters = New-Mt07Arguments $fixtureId $fixtureSlug $fixture.Email $safePassword
             $provisioned = & $tool @parameters | ConvertFrom-Json
             $fixture.Tenant = [guid]$provisioned.TenantId
             $fixture.Database = "firma_randevu_mt_tenant_$($fixture.Tenant.ToString('N'))"
@@ -142,12 +153,19 @@ COMMIT;
         $sqlContainer = @(docker @compose ps -q db)
         if ($LASTEXITCODE -or $sqlContainer.Count -ne 1 -or $sqlContainer[0] -cnotmatch '^[a-f0-9]{64}$') { throw 'MT08B kesinti hedefi doğrulanamadı.' }
         $null = Run-Migration Plan $pilot
+        $held = [IO.File]::Open((Join-Path $MtRoot '.local/mt/mt07/provision.lock'), 'Open', 'Read', 'None')
+        try { Denied { Run-Migration Prepare $pilot } 'aynı provisioning ve backup kilidi' }
+        finally { $held.Dispose() }
         $drainSeconds = Prepare-WithWriter $pilot $sqlContainer[0]
         Denied { Run-Migration Apply $pilot } 'yedek ve prova olmadan Apply'
         $proof = Run-Migration Prove $pilot
+        $null = Read-Sql $pilot.Database 'UPDATE public."BusinessProfiles" SET "Name"=''MT08B stale backup'' WHERE "Id"=1;'
+        try { Denied { Run-Migration Apply $pilot } 'yedekten sonra kaynak değişmiş' }
+        finally { $null = Read-Sql $pilot.Database 'UPDATE public."BusinessProfiles" SET "Name"=''MT08B drained writer'' WHERE "Id"=1;' }
         $applied = Run-Migration Apply $pilot
         $final = Run-Migration Finalize $pilot
         Assert-Equals $final.result 'active' 'pilot aktif'
+        Complete-OwnerMfa $pilot.Session $pilot.Slug $pilot.Email $password
         $evidence += @{Tenant='pilot'; DrainSeconds=$drainSeconds; Backup=$proof.backupResult; Rehearsal=$proof.restoreResult.restoreTotalSeconds; Apply=$applied; Final=$final}
 
         $second = $work[1]
@@ -164,6 +182,13 @@ COMMIT;
         Denied { Run-Migration Finalize $second $pilot.Migration 9092 } 'hedef olmayan uygulama'
         $final = Run-Migration Resume $second $pilot.Migration
         Assert-Equals $final.result 'active' 'ikinci tenant devam'
+        Complete-OwnerMfa $second.Session $second.Slug $second.Email $password
+        foreach ($side in $pilot,$second) {
+            $side['CookieHashes'] = @(Get-SessionHashes $side.Session)
+            $side['Fingerprint'] = Get-OwnerFingerprint $side.Tenant
+            $side['KeyHashes'] = @(Get-RunKeyHashes $side.Tenant)
+            $sideFixtures += $side
+        }
         $evidence += @{Tenant='second'; Backup=$proof.backupResult; Rehearsal=$proof.restoreResult.restoreTotalSeconds; Apply=$applied; Final=$final}
 
         $null = Run-Migration Prepare $third $pilot.Migration
@@ -174,8 +199,9 @@ COMMIT;
         Assert-Equals $applied.reconciled $true 'commit aynı işlemle uzlaştırıldı'
         $final = Run-Migration Finalize $third $pilot.Migration
         Assert-Equals $final.result 'active' 'sonraki dalga açıldı'
+        Assert-LiveSideFixtures
         $evidence += @{Tenant='third'; Backup=$proof.backupResult; Rehearsal=$proof.restoreResult.restoreTotalSeconds; Apply=$applied; Final=$final}
-        return @{Passed=$true; Tenants=$evidence; InterruptedRollback=$true; CommitAcknowledgementReconciled=$true}
+        return @{Passed=$true; Tenants=$evidence; InterruptedRollback=$true; CommitAcknowledgementReconciled=$true; PreservedSessions=2}
     } finally {
         $cleanupErrors = @()
         foreach ($fixture in $work) {

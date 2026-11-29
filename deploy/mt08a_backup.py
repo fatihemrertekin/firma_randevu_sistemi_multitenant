@@ -378,7 +378,7 @@ FROM control."RoutingTargets" r WHERE r."TenantId"='{tenant}'::uuid;
     return raw
 
 
-def runtime_proof(container, tenant, db, current):
+def endpoint_address(container):
     address = docker('inspect', '--format',
                      '{{(index .NetworkSettings.Networks "firma-randevu-mt-local_default").IPAddress}}',
                      container, stage='Tenant endpoint kimliği').decode().strip()
@@ -386,6 +386,11 @@ def runtime_proof(container, tenant, db, current):
     require(re.fullmatch(r'172\.\d+\.\d+\.\d+', address)
             and profile['Endpoints']['mt-local']['ServerAddress'] == address
             and profile['Endpoints']['mt-local']['LoopbackPort'] == 56432, 'Tenant PostgreSQL endpoint uyuşmuyor.')
+    return address
+
+
+def runtime_proof(container, tenant, db, current):
+    address = endpoint_address(container)
     # Password travels over stdin only. No environment override reaches the host or Docker configuration.
     script = ('IFS= read -r PGPASSWORD; export PGPASSWORD; export PGCONNECT_TIMEOUT=5; '
               'exec psql -X -qAt -w -v ON_ERROR_STOP=1 -h "$1" -d "$2" -U "$3" '

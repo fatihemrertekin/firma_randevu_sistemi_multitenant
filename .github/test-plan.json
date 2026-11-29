@@ -11,7 +11,8 @@
     "src/Server/Program.cs",
     "tests/Deployment/test_mt08b_migration.py",
     "tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1",
-    "tests/Server.Tests/Support/Invoke-Mt08bMigrationTests.ps1"
+    "tests/Server.Tests/Support/Invoke-Mt08bMigrationTests.ps1",
+    "tests/Server.Tests/TenantRoutingTests.cs"
   ],
   "reason": "MT08B tenant bağlantı kabulünü, platform bakım envanterini ve MT07/MT08A yerel CLI akışlarını etkiler. CI routing, Identity, Operatör ve Compose kapılarını korur. Windows DPAPI ve yerel DB migration provası ayrı kabulde çalışır.",
   "web": [],

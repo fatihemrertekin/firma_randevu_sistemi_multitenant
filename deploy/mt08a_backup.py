@@ -141,13 +141,13 @@ def docker(*args, data=None, stage, timeout=120):
     return binary(['docker', '--context', 'desktop-linux', *args], data, stage=stage, timeout=timeout)
 
 
-def sql(container, db, query, *, write=False):
+def sql(container, db, query, *, write=False, role='postgres'):
     prefix = "SET statement_timeout='60s'; SET lock_timeout='5s'; SET timezone='UTC';"
     if not write:
         prefix += ' SET default_transaction_read_only=on;'
     data = (prefix + '\n' + query + '\n').encode()
     output = docker('exec', '-i', container, 'psql', '-X', '-qAt', '-h', '/var/run/postgresql',
-                    '-U', 'postgres', '-d', db, '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=sqlstate',
+                    '-U', role, '-d', db, '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=sqlstate',
                     data=data, stage=f'{db} katalog/SQL')
     return output.decode().splitlines()
 
@@ -214,17 +214,18 @@ def specs(tenant):
     }
 
 
-def migration_contract(kind):
+def migration_contract(kind, revision='HEAD'):
     if kind == 'operator':
         return []
     location = 'src/Operator/Control/Migrations' if kind == 'platform' else 'src/Server/Infrastructure/Migrations'
-    migrations = sorted(file.stem for file in (ROOT / location).glob('*.cs')
-                        if re.fullmatch(r'\d{14}_[A-Za-z0-9_]+', file.stem))
-    require(len(migrations) == (3 if kind == 'platform' else 43), 'MT08A migration sözleşmesi değişmiş.')
-    return migrations
+    paths = binary(['git', 'ls-tree', '-r', '--name-only', revision, '--', location],
+                   stage='Git migration envanteri').decode().splitlines()
+    result = sorted(Path(path).stem for path in paths if re.fullmatch(r'\d{14}_[A-Za-z0-9_]+', Path(path).stem))
+    require(result and len(result) == len(set(result)), 'Git migration sözleşmesi bulunamadı.')
+    return result
 
 
-def metadata(container, kind, spec, operation):
+def metadata(container, kind, spec, operation, history_contract=None):
     db, owner, roles, marker, schema, endpoint = spec
     raw = json.loads(one(container, db, DB_SQL))
     expected_settings = [marker]
@@ -257,7 +258,8 @@ WHERE r.rolname IN ({names}) OR m.rolname IN ({names}) ORDER BY r.rolname,m.roln
     require(sorted(acl) == sorted(expected_acl), f'{kind}: DB ACL uyuşmuyor.')
     history = [] if kind == 'operator' else sql(
         container, db, f'SELECT "MigrationId" FROM {schema}."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C";')
-    require(history == migration_contract(kind), f'{kind}: migration geçmişi uyuşmuyor.')
+    require(history == (migration_contract(kind) if history_contract is None else history_contract),
+            f'{kind}: migration geçmişi uyuşmuyor.')
     schemas = sql(container, db, "SELECT nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' "
                                 "AND nspname<>'information_schema' ORDER BY nspname;")
     require(schemas == (['control', 'public'] if kind == 'platform' else ['public']),
@@ -376,7 +378,7 @@ FROM control."RoutingTargets" r WHERE r."TenantId"='{tenant}'::uuid;
     return raw
 
 
-def runtime_proof(container, tenant, db, current):
+def endpoint_address(container):
     address = docker('inspect', '--format',
                      '{{(index .NetworkSettings.Networks "firma-randevu-mt-local_default").IPAddress}}',
                      container, stage='Tenant endpoint kimliği').decode().strip()
@@ -384,6 +386,11 @@ def runtime_proof(container, tenant, db, current):
     require(re.fullmatch(r'172\.\d+\.\d+\.\d+', address)
             and profile['Endpoints']['mt-local']['ServerAddress'] == address
             and profile['Endpoints']['mt-local']['LoopbackPort'] == 56432, 'Tenant PostgreSQL endpoint uyuşmuyor.')
+    return address
+
+
+def runtime_proof(container, tenant, db, current):
+    address = endpoint_address(container)
     # Password travels over stdin only. No environment override reaches the host or Docker configuration.
     script = ('IFS= read -r PGPASSWORD; export PGPASSWORD; export PGCONNECT_TIMEOUT=5; '
               'exec psql -X -qAt -w -v ON_ERROR_STOP=1 -h "$1" -d "$2" -U "$3" '
@@ -402,7 +409,7 @@ def key_proof(private, tenant, files, samples=None):
                              packed(message), stage='Data Protection anahtar provası'))
 
 
-def source_backup(args, tenant, backup_id, key):
+def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_maintenance=None):
     containers = dict(zip(('tenant', 'operator', 'operator_app'), args.sources, strict=True))
     containers['platform'] = containers['tenant']
     for name in ('tenant', 'operator'):
@@ -410,7 +417,10 @@ def source_backup(args, tenant, backup_id, key):
     clusters = {name: cluster_identity(containers[name]) for name in ('tenant', 'operator')}
     require(len(set(clusters.values())) == 2, 'Operatör Identity ve tenant kaynak instance kimlikleri uyuşmuyor.')
     spec = specs(tenant)
-    routing = route(containers['platform'], tenant, spec)
+    require((maintenance is None) == (read_maintenance is None), 'Bakım yedeği yetkisi eksik.')
+    read_route = read_maintenance or (lambda: route(containers['platform'], tenant, spec))
+    routing = read_route()
+    history = maintenance['source'] if maintenance else None
     marker = json.loads(one(containers['tenant'], spec['tenant'][0], DB_SQL))['settings']
     operations = [item.split('=', 1)[1] for item in marker if item.startswith('app.mt07_operation_id=')]
     require(len(operations) == 1 and str(UUID(operations[0])) == operations[0], 'MT07 kalıcı işlem marker eksik.')
@@ -421,12 +431,17 @@ def source_backup(args, tenant, backup_id, key):
     require(intent['TenantId'] == str(tenant) and intent['OperationId'] == operation,
             'MT07 yerel kurulum kaydı uyuşmuyor.')
     files = {'tenant-credential.json': secret_bytes(ROOT / f'.local/mt/mt07/credentials/{tenant.hex}.json', 8192)}
-    runtime_proof(containers['tenant'], tenant, spec['tenant'][0], credential(
-        files['tenant-credential.json'], tenant, spec['tenant'][0]))
+    current = credential(files['tenant-credential.json'], tenant, spec['tenant'][0])
+    if maintenance is None:
+        runtime_proof(containers['tenant'], tenant, spec['tenant'][0], current)
+    else:
+        require(maintenance['credentialSha'] == sha(files['tenant-credential.json']),
+                'Bakım öncesi doğrulanan runtime credential değişmiş.')
     files['tenant-keys.json'] = file_keys(ROOT / f'.local/mt/mt04b/keys/tenants/{tenant.hex}')
     files['panel-keys.json'] = file_keys(ROOT / '.local/mt/mt04b/keys/panel')
     files['operator-keys.json'] = operator_keys(containers['operator_app'])
-    sources = {kind: metadata(containers[kind], kind, entry, operation) for kind, entry in spec.items()}
+    sources = {kind: metadata(containers[kind], kind, entry, operation, history if kind == 'tenant' else None)
+               for kind, entry in spec.items()}
     for kind in ('tenant', 'platform'):
         access_rights(containers[kind], kind, spec[kind][0], spec[kind][2])
     require(sum(value['bytes'] for value in sources.values()) < 192 * 1024**2, 'Sentetik DB bütçesi aşıldı.')
@@ -441,11 +456,11 @@ def source_backup(args, tenant, backup_id, key):
         source['dumpSeconds'] = round(time.monotonic() - now, 3)
         after = fingerprint(container, kind, db)
         require(before == after, f'{kind}: yedek aralığında içerik değişti.')
-        stable = metadata(container, kind, spec[kind], operation)
+        stable = metadata(container, kind, spec[kind], operation, history if kind == 'tenant' else None)
         require({k: v for k, v in source.items() if k not in ('bytes', 'dumpSeconds')}
                 == {k: v for k, v in stable.items() if k != 'bytes'}, f'{kind}: yedek aralığında DB kimliği değişti.')
         source['proof'] = before
-    require(routing == route(containers['platform'], tenant, spec), 'Yedek aralığında routing kaydı değişti.')
+    require(routing == read_route(), 'Yedek aralığında routing kaydı değişti.')
     head = binary(['git', 'rev-parse', 'HEAD', 'HEAD^{tree}'], stage='Git sürümü').decode().splitlines()
     samples = key_proof(PRIVATE, tenant, files)
     sdk = binary(['dotnet', '--version'], stage='SDK sürümü').decode().strip()
@@ -455,6 +470,8 @@ def source_backup(args, tenant, backup_id, key):
                     operation=operation, sources=sources, routing=routing, keyProof=samples,
                     backupSeconds=round(time.monotonic() - started, 3),
                     files={name: {'bytes': len(raw), 'sha256': sha(raw)} for name, raw in files.items()})
+    if maintenance is not None:
+        manifest.update(format='mt08b-1', maintenance=maintenance)
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as output:
         for name, value in {**files, 'manifest.json': packed(manifest)}.items():
@@ -468,26 +485,36 @@ def source_backup(args, tenant, backup_id, key):
                 for name, value in sources.items()}}
 
 
-def read_bundle(tenant, backup_id, key):
-    encrypted = secret_bytes(PRIVATE / 'packages' / f'{backup_id}.frbk', LIMIT + 34)
+def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
+    if encrypted is None:
+        encrypted = secret_bytes(PRIVATE / 'packages' / f'{backup_id}.frbk', LIMIT + 34)
     raw = crypt(encrypted, key, 'Decrypt')
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         entries = archive.infolist()
         require(sorted(entry.filename for entry in entries) == sorted((*MEMBERS, 'manifest.json'))
                 and sum(entry.file_size for entry in entries) <= LIMIT, 'Eksik veya geçersiz paket üyeleri.')
         manifest = json.loads(archive.read('manifest.json'))
-        require(manifest['format'] == 'mt08a-1' and manifest['status'] == 'complete'
+        expected_format = 'mt08b-1' if maintenance is not None else 'mt08a-1'
+        require(manifest['format'] == expected_format and manifest['status'] == 'complete'
                 and manifest['backupId'] == backup_id and manifest['tenant'] == str(tenant)
-                and manifest['postgres'] == VERSION, 'Manifest yedek/tenant/sürüm kimliği uyuşmuyor.')
+                and manifest['postgres'] == VERSION and manifest.get('maintenance') == maintenance,
+                'Manifest yedek/tenant/sürüm kimliği uyuşmuyor.')
         files = {name: archive.read(name) for name in MEMBERS}
     require(manifest['files'] == {name: {'bytes': len(value), 'sha256': sha(value)} for name, value in files.items()},
             'Paket üyesi SHA-256 veya boyut uyuşmazlığı.')
     expected = specs(tenant)
     require(set(manifest['sources']) == set(expected), 'Üç bağımsız DB kapsamı gerekli.')
     for kind, source in manifest['sources'].items():
+        if maintenance is not None:
+            history = maintenance['source'] if kind == 'tenant' else migration_contract(kind, maintenance['targetCommit'])
+        else:
+            # Legacy v1 packages carry their source commit. Its tracked chain remains verifiable after an upgrade.
+            revision = manifest.get('commit', '7d4a21f552b283d291408e61862fdb3f306c5744')
+            require(re.fullmatch(r'[a-f0-9]{40}', revision), 'Yedek kaynak commit kimliği geçersiz.')
+            history = migration_contract(kind, revision)
         require((source['db'], source['owner'], source['endpoint']) ==
                 (expected[kind][0], expected[kind][1], expected[kind][-1])
-                and source['migrations'] == migration_contract(kind), 'Manifest DB veya migration sözleşmesi uyuşmuyor.')
+                and source['migrations'] == history, 'Manifest DB veya migration sözleşmesi uyuşmuyor.')
         require(files[f'{kind}.dump'].startswith(b'PGDMP'), 'PostgreSQL custom arşivi gerekli.')
     credential(files['tenant-credential.json'], tenant, expected['tenant'][0])
     for kind in ('tenant', 'panel', 'operator'):
@@ -557,7 +584,7 @@ FROM pg_database WHERE datname={lit(database)};
 """) == 't', 'Restore hedefi karantinaya alınamadı.')
 
 
-def restore_database(container, kind, spec, source, operation, archive, run, image):
+def restore_database(container, kind, spec, source, operation, archive, run, image, *, replay=None):
     verify_container(container, run, image)
     db, owner, roles, _, _, _ = spec
     quoted = id_sql(db)
@@ -590,7 +617,7 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS true;
            data=archive, stage=f'{kind} izole pg_restore')
     elapsed = round(time.monotonic() - started, 3)
     started = time.monotonic()
-    restored = metadata(container, kind, spec, operation)
+    restored = metadata(container, kind, spec, operation, source['migrations'])
     expected = {k: source[k] for k in ('db', 'endpoint', 'owner', 'settings', 'roles', 'memberships', 'migrations',
                                       'extensions')}
     require({k: restored[k] for k in expected} == expected and
@@ -600,20 +627,22 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS true;
     mismatches = sorted(name for name in proof if proof[name] != source['proof'][name])
     require(not mismatches, f'{kind}: restore parmak izi uyuşmuyor ({",".join(mismatches)}).')
     access_rights(container, kind, db, roles)
+    replay_proof = replay(container, db) if replay is not None and kind == 'tenant' else None
     sql(container, 'postgres', f"""
 ALTER DATABASE {quoted} SET app.mt08a_restore_run={lit(run)};
 ALTER DATABASE {quoted} ALLOW_CONNECTIONS false;""", write=True)
     confirm_closed(container, db)
     return {'restoreSeconds': elapsed, 'verificationSeconds': round(time.monotonic() - started, 3),
             'tables': proof['tables'], 'databaseBytes': restored['bytes'], 'sourceDataAndSchemaMatch': True,
-            'rows': sum(proof['counts'].values()), 'migrations': len(restored['migrations']), 'closed': True}
+            'rows': sum(proof['counts'].values()), 'migrations': len(restored['migrations']), 'closed': True,
+            **({'migration': replay_proof} if replay_proof is not None else {})}
 
 
-def restore_bundle(tenant, manifest, files):
+def restore_bundle(tenant, manifest, files, *, replay=None):
     backup_id = manifest['backupId']
     report_path = PRIVATE / 'reports' / f'{backup_id}.json'
     no_links(report_path)
-    require(not report_path.exists(), 'Bu yedek için sonuç raporu var.')
+    require(replay is not None or not report_path.exists(), 'Bu yedek için sonuç raporu var.')
     started = time.monotonic()
     image = docker('image', 'inspect', IMAGE, '--format', '{{.Id}}', stage='Yerel PostgreSQL imajı').decode().strip()
     require(re.fullmatch(r'sha256:[a-f0-9]{64}', image), 'Yerel PostgreSQL imaj kimliği doğrulanamadı.')
@@ -657,7 +686,7 @@ def restore_bundle(tenant, manifest, files):
                                                for membership in source['memberships'])]
         sql(container, 'postgres', '\n'.join(commands), write=True)
         result = {kind: restore_database(container, kind, item, manifest['sources'][kind], manifest['operation'],
-                                         files[f'{kind}.dump'], run, image)
+                                         files[f'{kind}.dump'], run, image, replay=replay)
                   for kind, item in spec.items()}
         for item in spec.values():
             db, _, local_roles, *_ = item
@@ -678,7 +707,8 @@ SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname IN ({outside})
     report = {'result': 'verified-quarantined-removed', 'backupId': backup_id, 'run': run, 'tenant': str(tenant),
               'databases': result, 'keyProof': keys, 'keyVerificationSeconds': key_elapsed,
               'restoreTotalSeconds': round(time.monotonic() - started, 3), 'scope': 'local-synthetic'}
-    atomic(report_path, packed(report))
+    if replay is None:
+        atomic(report_path, packed(report))
     return report
 
 

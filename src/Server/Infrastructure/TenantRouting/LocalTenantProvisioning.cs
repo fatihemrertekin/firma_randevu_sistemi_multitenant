@@ -14,6 +14,9 @@ namespace Server.Infrastructure;
 
 internal static class LocalTenantProvisioning
 {
+    internal static string? Revision => typeof(AppDbContext).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+        ?.InformationalVersion.Split('+', 2).Last();
+
     internal static async Task<int> RunAsync(string command)
     {
         try
@@ -23,17 +26,31 @@ internal static class LocalTenantProvisioning
                 Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") != Environments.Development)
                 throw new TenantTargetException();
             TenantRoutingSettings.RejectInheritedPostgresSettings();
-            if (command == "mt07-package")
+            if (command is "mt07-package" or "mt08b-package")
             {
                 using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
                     .UseNpgsql("Host=127.0.0.1;Port=1;Database=ef_offline;Username=ef_offline").Options);
-                var sql = db.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
-                var revision = typeof(AppDbContext).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-                    .Split('+', 2).Last();
+                var migrator = db.GetService<IMigrator>();
+                var history = TenantDatabaseVerification.TenantMigrations;
+                if (command == "mt08b-package")
+                {
+                    Console.WriteLine(JsonSerializer.Serialize(new
+                    {
+                        Revision,
+                        Migrations = history,
+                        PlatformMigrations = TenantDatabaseVerification.PlatformMigrations,
+                        Ef = db.Model.GetProductVersion(),
+                        Sql = migrator.GenerateScript(history[^2], history[^1], MigrationsSqlGenerationOptions.NoTransactions)
+                            .ReplaceLineEndings("\n"),
+                        SourceSql = migrator.GenerateScript(toMigration: history[^2]).ReplaceLineEndings("\n")
+                    }));
+                    return 0;
+                }
+                var sql = migrator.GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
                 Console.WriteLine(JsonSerializer.Serialize(new
                 {
-                    Revision = revision, Sql = sql, Sha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql))),
-                    Migrations = TenantDatabaseVerification.TenantMigrations,
+                    Revision, Sql = sql, Sha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql))),
+                    Migrations = history,
                     PlatformMigrations = TenantDatabaseVerification.PlatformMigrations
                 }));
                 return 0;

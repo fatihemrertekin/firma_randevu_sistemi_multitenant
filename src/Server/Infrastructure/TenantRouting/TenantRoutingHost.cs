@@ -105,7 +105,14 @@ internal static class TenantRoutingHost
             MapTenantIdentity(app);
         }
         app.MapGet("/health/live", () => Results.Ok());
-        app.MapGet("/health/ready", (HttpContext context, TenantResolver resolver) => resolver.ReadinessAsync(context));
+        app.MapGet("/health/ready", async (HttpContext context, TenantResolver resolver) =>
+        {
+            var result = await resolver.ReadinessAsync(context);
+            if (tenantIdentity && result is IStatusCodeHttpResult { StatusCode: 200 } &&
+                LocalTenantProvisioning.Revision is { Length: 40 } revision)
+                context.Response.Headers["X-Mt-Application-Revision"] = revision;
+            return result;
+        });
     }
 
     private static bool IsSameOrigin(HttpRequest request)

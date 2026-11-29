@@ -1,10 +1,14 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Plan','NewKey','Backup','Verify','Restore','Report')][string]$Action,
+    [Parameter(Mandatory)][ValidateSet('Plan','NewKey','Backup','Verify','Restore','Report','Migration')][string]$Action,
     [guid]$TenantId = [guid]::Empty,
     [guid]$KeyId = [guid]::Empty,
-    [guid]$BackupId = [guid]::Empty
+    [guid]$BackupId = [guid]::Empty,
+    [ValidateSet('Plan','Prepare','Prove','Apply','Resume','Status','Finalize')][string]$MigrationAction,
+    [guid]$OperationId = [guid]::Empty,
+    [guid]$PilotOperationId = [guid]::Empty,
+    [ValidateRange(0,65535)][int]$ApplicationPort
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,6 +55,17 @@ if ($Action -in 'Backup','Verify','Restore') {
     if ($KeyId -eq [guid]::Empty) { throw 'Ayrı saklanan KeyId gerekli.' }
     Assert-Mt08aPath (Join-Path $root "keys/$($KeyId.ToString('N')).key") -Private
 }
+if ($Action -eq 'Migration') {
+    if (!$MigrationAction -or $TenantId -eq [guid]::Empty -or $OperationId -eq [guid]::Empty) {
+        throw 'Migration adımı, TenantId ve OperationId gerekli.'
+    }
+    $operations = Join-Path $root 'migrations'
+    if (!(Test-Path -LiteralPath $operations)) { $null = [IO.Directory]::CreateDirectory($operations) }
+    Assert-Mt08aPath $operations -Private
+    if ($KeyId -ne [guid]::Empty) {
+        Assert-Mt08aPath (Join-Path $root "keys/$($KeyId.ToString('N')).key") -Private
+    }
+}
 if ($Action -in 'Verify','Restore','Report' -and $BackupId -eq [guid]::Empty) { throw 'BackupId gerekli.' }
 if ($Action -in 'Verify','Restore') { Assert-Mt08aPath (Join-Path $root "packages/$($BackupId.ToString('N')).frbk") -Private }
 if ($Action -eq 'Report') { Assert-Mt08aPath (Join-Path $root "reports/$($BackupId.ToString('N')).json") -Private }
@@ -59,18 +74,18 @@ $source = @()
 $lease = $null
 $previousLocal = $env:FIRMA_MT08A_LOCAL
 try {
-    if ($Action -in 'Plan','Backup','Restore') {
+    if ($Action -in 'Plan','Backup','Restore' -or ($Action -eq 'Migration' -and $MigrationAction -notin 'Plan','Status')) {
         $budget = & (Join-Path $PSScriptRoot 'Test-Mt04aPerformanceBudget.ps1') -ExpectedGrowthBytes 1000000000 | ConvertFrom-Json
         if (!$budget.Allowed) { throw 'MT08A fiziksel disk bütçesi doğrulanamadı.' }
     }
-    if ($Action -in 'Plan','Backup') {
+    if ($Action -in 'Plan','Backup','Migration') {
         if ($TenantId -eq [guid]::Empty) { throw 'MT07 TenantId gerekli.' }
         $local = Get-MtComposeArgs Local
         $operator = Get-MtComposeArgs Operator
         Assert-MtLocalDatabase $local
         $lock = Join-Path $MtRoot '.local/mt/mt07/provision.lock'
         Assert-Mt08aPath $lock -Private
-        $lease = [IO.File]::Open($lock, 'Open', 'Read', 'None')
+        if ($Action -ne 'Migration') { $lease = [IO.File]::Open($lock, 'Open', 'Read', 'None') }
         $credential = Join-Path $MtRoot ".local/mt/mt07/credentials/$($TenantId.ToString('N')).json"
         Assert-Mt08aPath $credential -Private
         $tenantKeys = Join-Path $MtRoot ".local/mt/mt04b/keys/tenants/$($TenantId.ToString('N'))"
@@ -87,8 +102,14 @@ try {
         $source = @('--sources', $db[0], $identityDb[0], $app[0])
     }
     $env:FIRMA_MT08A_LOCAL = '1'
-    & python -B (Join-Path $PSScriptRoot 'mt08a_backup.py') $Action.ToLowerInvariant() `
-        --tenant $TenantId.ToString('D') --key $KeyId.ToString('N') --backup $BackupId.ToString('N') @source
+    if ($Action -eq 'Migration') {
+        & python -B (Join-Path $PSScriptRoot 'mt08b_migration.py') $MigrationAction.ToLowerInvariant() `
+            --tenant $TenantId.ToString('D') --key $KeyId.ToString('N') --operation $OperationId.ToString('D') `
+            --pilot $PilotOperationId.ToString('D') --port $ApplicationPort @source
+    } else {
+        & python -B (Join-Path $PSScriptRoot 'mt08a_backup.py') $Action.ToLowerInvariant() `
+            --tenant $TenantId.ToString('D') --key $KeyId.ToString('N') --backup $BackupId.ToString('N') @source
+    }
     if ($LASTEXITCODE) { throw 'MT08A işlemi başarısız.' }
 } finally {
     $env:FIRMA_MT08A_LOCAL = $previousLocal

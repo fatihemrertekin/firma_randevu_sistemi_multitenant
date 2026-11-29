@@ -276,6 +276,35 @@ public sealed class TenantRoutingTests
     }
 
     [Fact]
+    public async Task RequestAdmissionRechecksAfterSharedLockAndRejectsAStaleRouteOnReopen()
+    {
+        var endpoint = settings.Endpoints["mt-local"];
+        var route = new TenantRoute(TenantSurface.Panel, "ahmet-kuafor", A.TenantId, 1);
+        await using var contender = Connection(A);
+        await contender.OpenAsync(Token);
+        await using var command = new NpgsqlCommand("SELECT pg_try_advisory_lock(70808,1)", contender);
+        var current = true;
+        var checks = 0;
+        async Task VerifyAsync(CancellationToken token)
+        {
+            checks++;
+            Assert.False((bool)(await command.ExecuteScalarAsync(token))!);
+            if (!current) throw new TenantTargetException();
+        }
+
+        await using var request = new TenantRequest();
+        await request.BindAsync(route, endpoint, A, Token, VerifyAsync);
+        Assert.Equal(1, checks);
+        await using var db = request.CreateDbContext();
+        await db.Database.GetDbConnection().CloseAsync();
+        current = false;
+        await Assert.ThrowsAsync<TenantTargetException>(() => db.Database.OpenConnectionAsync(Token));
+        Assert.Equal(2, checks);
+        Assert.Equal(System.Data.ConnectionState.Closed, db.Database.GetDbConnection().State);
+        Assert.True((bool)(await command.ExecuteScalarAsync(Token))!);
+    }
+
+    [Fact]
     public async Task PostgresRolesCannotCrossDatabaseBoundariesCreateObjectsOrChangeLedger()
     {
         var endpoint = settings.Endpoints["mt-local"];

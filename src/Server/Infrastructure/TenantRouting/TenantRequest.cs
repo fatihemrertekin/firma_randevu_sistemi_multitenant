@@ -12,16 +12,19 @@ internal sealed class TenantRequest : IAsyncDisposable
     private NpgsqlConnection? connection;
     private TenantEndpoint? endpoint;
     private TenantCredential? credential;
+    private Func<CancellationToken, Task>? confirmRouting;
     private bool verified;
 
     internal TenantRoute Route => route ?? throw new TenantTargetException();
     internal TenantRoute? BoundRoute => route;
 
-    internal async Task BindAsync(TenantRoute target, TenantEndpoint destination, TenantCredential access, CancellationToken token)
+    internal async Task BindAsync(TenantRoute target, TenantEndpoint destination, TenantCredential access, CancellationToken token,
+        Func<CancellationToken, Task>? confirmCurrentRouting = null)
     {
         if (connection is not null || target.TenantId != access.TenantId) throw new TenantTargetException();
         endpoint = destination;
         credential = access;
+        confirmRouting = confirmCurrentRouting;
         connection = destination.Openable(access.Database, access.Role, access.Password);
         connection.StateChange += (_, _) => verified = false;
         await connection.OpenAsync(token);
@@ -47,6 +50,13 @@ internal sealed class TenantRequest : IAsyncDisposable
         try
         {
             await TenantDatabaseVerification.VerifyAsync(connection, endpoint, credential.Database, credential.Role, credential.TenantId, token);
+            if (confirmRouting is not null)
+            {
+                // Database-local, session-scoped. Pooling=false makes close and cancellation release it.
+                await using var admission = new NpgsqlCommand("SELECT pg_try_advisory_lock_shared(70808, 1)", connection);
+                if (await admission.ExecuteScalarAsync(token) is not true) throw new TenantTargetException();
+                await confirmRouting(token);
+            }
             verified = true;
         }
         catch

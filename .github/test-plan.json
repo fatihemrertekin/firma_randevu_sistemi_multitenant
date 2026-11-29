@@ -9,18 +9,22 @@
     "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
     "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
     "src/Server/Program.cs",
+    "tests/Deployment/mt08b_http_fixture.py",
     "tests/Deployment/test_mt08b_migration.py",
     "tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1",
+    "tests/Server.Tests/Support/Invoke-Mt08bHttpMaintenance.ps1",
     "tests/Server.Tests/Support/Invoke-Mt08bMigrationTests.ps1",
+    "tests/Server.Tests/TenantHttpMaintenanceTests.cs",
     "tests/Server.Tests/TenantRoutingTests.cs"
   ],
-  "reason": "MT08B tenant bağlantı kabulünü, platform bakım envanterini ve MT07/MT08A yerel CLI akışlarını etkiler. CI routing, Identity, Operatör ve Compose kapılarını korur. Windows DPAPI ve yerel DB migration provası ayrı kabulde çalışır.",
+  "reason": "MT08B tenant bağlantı kabulünü, platform bakım envanterini ve MT07/MT08A yerel CLI akışlarını etkiler. CI routing, Identity, Operatör ve Compose kapılarını korur. Windows DPAPI, yerel DB migration provası ve gerçek Kestrel bakım yarışı ayrı yerel kabulde çalışır.",
   "web": [],
   "server": [
     "Server.Tests.AuthReadinessTests",
     "Server.Tests.OperatorControlInventoryTests",
     "Server.Tests.OwnerMfaTests",
     "Server.Tests.OwnerSessionTests",
+    "Server.Tests.TenantHttpMaintenanceTests",
     "Server.Tests.TenantIdentityTests",
     "Server.Tests.TenantProvisioningTests",
     "Server.Tests.TenantRoutingTests"

@@ -408,14 +408,17 @@ def apply(args, manifest, script, grants, container, initial, drained):
     history = sql(container, state['db'], HISTORY)
     intent = load(operation, 'apply')
     started = time.monotonic()
+    sql_seconds = None
     if history == manifest['source']:
         require(identity(container, tenant, state, history)['oid'] == initial['oid']
                 and backup.fingerprint(container, 'tenant', state['db']) == proof['sourceProof'],
                 'Yedek sonrası kaynak veri veya şema değişti.')
         if intent is None:
             save(operation, 'apply', {'packageSha': manifest['packageSha'], 'encryptedSha': proof['encryptedSha']})
+        ddl_started = time.monotonic()
         apply_sql(container, tenant, state['db'], state['provision'], initial['oid'], manifest['source'],
                   manifest['target'], script, grants, isolated=False)
+        sql_seconds = round(time.monotonic() - ddl_started, 3)
     else:
         require(history == manifest['target'] and intent == {'packageSha': manifest['packageSha'],
                                                               'encryptedSha': proof['encryptedSha']},
@@ -424,7 +427,7 @@ def apply(args, manifest, script, grants, container, initial, drained):
     result = load(operation, 'applied')
     if result is None:
         result = {'result': 'verified-applied', 'reconciled': history == manifest['target'],
-                  'seconds': round(time.monotonic() - started, 3)}
+                  'seconds': round(time.monotonic() - started, 3), 'sqlSeconds': sql_seconds}
         save(operation, 'applied', result)
     return result
 

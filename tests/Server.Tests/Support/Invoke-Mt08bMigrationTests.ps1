@@ -187,8 +187,8 @@ COMMIT;
             $side['CookieHashes'] = @(Get-SessionHashes $side.Session)
             $side['Fingerprint'] = Get-OwnerFingerprint $side.Tenant
             $side['KeyHashes'] = @(Get-RunKeyHashes $side.Tenant)
-            $sideFixtures += $side
         }
+        [object[]]$sideFixtures = @($pilot,$second)
         $evidence += @{Tenant='second'; Backup=$proof.backupResult; Rehearsal=$proof.restoreResult.restoreTotalSeconds; Apply=$applied; Final=$final}
 
         $null = Run-Migration Prepare $third $pilot.Migration
@@ -201,6 +201,15 @@ COMMIT;
         Assert-Equals $final.result 'active' 'sonraki dalga açıldı'
         Assert-LiveSideFixtures
         $evidence += @{Tenant='third'; Backup=$proof.backupResult; Rehearsal=$proof.restoreResult.restoreTotalSeconds; Apply=$applied; Final=$final}
+        for ($index = 0; $index -lt $work.Count; $index++) {
+            $fixture = $work[$index]
+            $evidence[$index]['MaintenanceSeconds'] = [double](Read-Sql $platform @"
+SELECT ROUND(extract(epoch FROM max("OccurredAt") FILTER (WHERE "Outcome"='Finalized')-
+    min("OccurredAt") FILTER (WHERE "Outcome"='Maintenance'))::numeric,3)
+FROM control."OperationAuditLogs" WHERE "Operation"='MT08BMigration'
+ AND "InstallationId"='$($fixture.Tenant)' AND "CorrelationId"='$($fixture.Migration)';
+"@)
+        }
         return @{Passed=$true; Tenants=$evidence; InterruptedRollback=$true; CommitAcknowledgementReconciled=$true; PreservedSessions=2}
     } finally {
         $cleanupErrors = @()

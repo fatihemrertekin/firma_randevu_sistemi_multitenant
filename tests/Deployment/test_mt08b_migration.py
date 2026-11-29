@@ -1,7 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor
+import json
 from pathlib import Path
 import sys
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from uuid import UUID
@@ -77,6 +79,23 @@ SELECT coalesce(max(pid),0) FROM pg_stat_activity WHERE datname=current_database
 
 
 class MigrationAdmissionTests(unittest.TestCase):
+    def test_modified_generated_sql_cannot_enter_a_reviewed_package(self):
+        revision, tree = 'a' * 40, 'b' * 40
+        source, grants = b'migration-partial', b'reviewed grants'
+        chain = ['20261119234422_StaffAppointmentStatusAudit', migration.TARGET]
+        platform = ['20261127161141_CentralTenantRoutes']
+        decision = {migration.TARGET: {'mode': 'maintenance', 'source': migration.sha(source * 2),
+                                        'sql': migration.sha(b'reviewed'), 'grants': migration.sha(grants)}}
+        package = {'Revision': revision, 'Migrations': chain, 'PlatformMigrations': platform,
+                   'Ef': '10.0.12', 'Sql': 'modified'}
+        with patch.object(migration, 'git', side_effect=[f'{revision}\n{tree}\n'.encode(), b'', json.dumps(decision).encode()]), \
+             patch.object(migration, 'reviewed_bytes', side_effect=[grants, source, source]), \
+             patch.object(migration.backup, 'binary', return_value=json.dumps(package).encode()), \
+             patch.object(migration.backup, 'migration_contract', side_effect=[chain, platform]), \
+             patch.dict(migration.os.environ):
+            with self.assertRaisesRegex(RuntimeError, 'checksum'):
+                migration.migration_package()
+
     def test_maintenance_requires_exact_version_and_routing_revision(self):
         current = {'status': 'Maintenance', 'revision': 11, 'version': 'current'}
         with patch.object(migration, 'control_state', return_value=current), \
@@ -103,6 +122,39 @@ class MigrationAdmissionTests(unittest.TestCase):
              patch.object(migration, 'apply_sql', side_effect=AssertionError('no proof reached DDL')):
             with self.assertRaisesRegex(RuntimeError, 'izole prova'):
                 migration.apply(args, {}, '', '', 'local', {}, {})
+
+    def test_stale_success_cannot_authorize_another_operation_backup(self):
+        key = UUID(int=4)
+        args = SimpleNamespace(tenant=UUID(int=1), key=key)
+        binding = {'keyId': str(key), 'backupId': UUID(int=3).hex, 'operation': str(UUID(int=2))}
+        stale = {'binding': {**binding, 'operation': str(UUID(int=8))}, 'encryptedSha': migration.sha(b'ciphertext')}
+        with patch.object(migration.backup, 'secret_bytes', return_value=b'ciphertext'), \
+             patch.object(migration.backup, 'read_bundle', side_effect=AssertionError('Stale report reached decryption')):
+            with self.assertRaisesRegex(RuntimeError, 'işlem bağı'):
+                migration.read_proof(args, binding, stale)
+
+    def test_changed_ciphertext_is_rejected_before_replay(self):
+        key = UUID(int=4)
+        args = SimpleNamespace(tenant=UUID(int=1), key=key)
+        binding = {'keyId': str(key), 'backupId': UUID(int=3).hex}
+        proof = {'binding': binding, 'encryptedSha': migration.sha(b'original')}
+        with patch.object(migration.backup, 'secret_bytes', return_value=b'changed'), \
+             patch.object(migration.backup, 'read_bundle', side_effect=AssertionError('Changed backup reached replay')):
+            with self.assertRaisesRegex(RuntimeError, 'checksum'):
+                migration.read_proof(args, binding, proof)
+
+    def test_wrong_cluster_is_rejected_before_maintenance(self):
+        operation, tenant = UUID(int=1), UUID(int=2)
+        args = SimpleNamespace(tenant=tenant, operation=operation, action='resume',
+                               sources=[digit * 64 for digit in 'abc'])
+        record = {'operation': str(operation), 'tenant': str(tenant), 'packageSha': 'sha', 'cluster': 'other'}
+        with patch.object(migration.backup, 'check_tools'), patch.object(migration.backup, 'endpoint_address'), \
+             patch.object(migration.backup, 'cluster_identity', return_value='expected'), \
+             patch.object(migration, 'migration_package', return_value=({'packageSha': 'sha'}, '', '')), \
+             patch.object(migration, 'control_state'), patch.object(migration, 'load', side_effect=[record, None]), \
+             patch.object(migration, 'prepare', side_effect=AssertionError('Wrong cluster reached Prepare')):
+            with self.assertRaisesRegex(RuntimeError, 'farklı tenant, PostgreSQL'):
+                migration.execute(args)
 
 
 if __name__ == '__main__':

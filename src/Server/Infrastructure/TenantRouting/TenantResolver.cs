@@ -55,7 +55,11 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
             await tenantSlot.WaitAsync(token);
             acquiredTenantSlot = tenantSlot;
             var scope = http.RequestServices.GetRequiredService<TenantRequest>();
-            await scope.BindAsync(new TenantRoute(surface.Value, slug!, target.Id, target.Revision), destination, access, token);
+            await scope.BindAsync(new TenantRoute(surface.Value, slug!, target.Id, target.Revision), destination, access, token,
+                async cancellation =>
+                {
+                    if (await ReadAsync(slug, cancellation) != target) throw new TenantTargetException();
+                });
             await next(http);
         }
         catch (Exception error) when (!http.Response.HasStarted && IsUnavailable(error, http.RequestAborted))

@@ -1,13 +1,18 @@
 {
   "files": [
     "deploy/Invoke-Mt08aBackup.ps1",
-    "deploy/Mt08aKeyProof.cs",
+    "deploy/Invoke-Mt08bMigration.ps1",
     "deploy/mt08a_backup.py",
-    "tests/Deployment/test_mt08a_backup.py",
+    "deploy/mt08b_migration.py",
+    "src/Server/Infrastructure/TenantRouting/LocalTenantProvisioning.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantRequest.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
+    "src/Server/Program.cs",
     "tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1",
-    "tests/Server.Tests/Support/Invoke-Mt08aRestoreTests.ps1"
+    "tests/Server.Tests/Support/Invoke-Mt08bMigrationTests.ps1"
   ],
-  "reason": "MT08A yerel yedek aracı MT07 kaynak kimliğine, tenant routing ve Identity rollerine, operatör envanterine ve doğrulanmış Compose kaynaklarına dayanır. Windows DPAPI ile üç DB restore provası ayrı yerel kabulde, manifest negatifleri Python birim testinde çalışır.",
+  "reason": "MT08B tenant bağlantı kabulünü, platform bakım envanterini ve MT07/MT08A yerel CLI akışlarını etkiler. CI routing, Identity, Operatör ve Compose kapılarını korur. Windows DPAPI ve yerel DB migration provası ayrı kabulde çalışır.",
   "web": [],
   "server": [
     "Server.Tests.AuthReadinessTests",

@@ -1,6 +1,6 @@
 #Requires -Version 7.4
 [CmdletBinding()]
-param([switch]$CleanStart, [switch]$Interruptions, [switch]$BackupRestore)
+param([switch]$CleanStart, [switch]$Interruptions, [switch]$BackupRestore, [switch]$Migration)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../../deploy/LocalCompose.ps1')
@@ -20,7 +20,7 @@ $previousPlacement = $null
 $changedPlacement = $null
 $active = $null
 $sideFixtures = @()
-if ($Interruptions -and ($CleanStart -or $BackupRestore)) { throw 'Tek MT07 kabul modu seçin.' }
+if (@($CleanStart,$Interruptions,$BackupRestore,$Migration).Where({ $_ }).Count -gt 1) { throw 'Tek MT07 kabul modu seçin.' }
 if ($BackupRestore) { $CleanStart = $true }
 
 function Read-Sql([string]$Database, [string]$Command, [string]$Role = 'postgres') {
@@ -439,6 +439,14 @@ try {
     if ($Matches[1] -ceq 'f') {
         & $tool -EnableVerifiedLocalServer
         $changedPlacement = Read-Placement
+    }
+    if ($Migration) {
+        . (Join-Path $PSScriptRoot 'Support/Invoke-Mt08bMigrationTests.ps1')
+        $proof = Invoke-Mt08bMigrationAcceptance
+        $after = @((Read-AcceptedTenantFingerprint 'a'), (Read-AcceptedTenantFingerprint 'b'))
+        if (Compare-Object $before $after -SyncWindow 0) { throw 'Kalıcı A/B fixture verisi değişti.' }
+        $proof | ConvertTo-Json -Depth 8
+        return
     }
     $args = New-Mt07Arguments $operation $slug $email $safePassword
     if ($Interruptions) {

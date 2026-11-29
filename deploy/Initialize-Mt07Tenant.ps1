@@ -172,7 +172,9 @@ SELECT current_database(), pg_get_userbyid(d.datdba),
  (SELECT string_agg("MigrationId",',' ORDER BY "MigrationId" COLLATE "C") FROM control."__EFMigrationsHistory")
 FROM pg_database d WHERE d.datname=current_database() AND current_user='postgres';
 '@
-if ($platformProof -cne "$platform|operator_control_owner|1|$($package.PlatformMigrations -join ',')") { throw 'Platform DB kimliği doğrulanamadı.' }
+$legacyPlatformProof = "$platform|operator_control_owner|1|$($package.PlatformMigrations -join ',')"
+$platformProductProof = $platformProof -ceq "$legacyPlatformProof,$($package.ProductPlatformMigration)"
+if (!$platformProductProof -and $platformProof -cne $legacyPlatformProof) { throw 'Platform DB kimliği doğrulanamadı.' }
 if ($EnableVerifiedLocalServer) {
     $placement = Invoke-Sql $platform operator_control_migrator @"
 SET ROLE operator_control_owner;
@@ -478,11 +480,13 @@ COMMIT;
     $stage = 'loopback kabulü'
     Assert-Route 200
     if (!$wasVerified) {
+        $proofColumn = if ($platformProductProof) { ', "ProofRevision"' } else { '' }
+        $proofValue = if ($platformProductProof) { ', "RoutingRevision"' } else { '' }
         $verifiedNow = Invoke-Sql $platform operator_control_migrator @"
 SET ROLE operator_control_owner;
 WITH audited AS (
- INSERT INTO control."OperationAuditLogs" ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId")
- SELECT gen_random_uuid(),'00000000-0000-0000-0000-000000000000',"Id",'MT07Provision','Verified',now(),'$operation'
+ INSERT INTO control."OperationAuditLogs" ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId"$proofColumn)
+ SELECT gen_random_uuid(),'00000000-0000-0000-0000-000000000000',"Id",'MT07Provision','Verified',now(),'$operation'$proofValue
  FROM control."Installations" WHERE "Id"='$id' AND "Status"='Active' AND "Version"='$version'
  RETURNING "InstallationId"
 ) SELECT "InstallationId" FROM audited;

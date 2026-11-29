@@ -1,3 +1,4 @@
+import { getApi } from '../../app/api'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { postWithCsrf } from '../../app/api'
@@ -58,7 +59,7 @@ export default function Appointments({ post, onDirtyChange, onBusyChange, onUnau
     if (creating || id) return
     const controller = new AbortController(), parameters = new URLSearchParams({ date: day, page: String(page), pageSize: String(pageSize) })
     if (staff) parameters.set('staffMemberId', staff)
-    void fetch(appointmentEndpoint + (weekly ? 'week' : '') + '?' + parameters, { cache: 'no-store', signal: signal(controller) })
+    void getApi(appointmentEndpoint + (weekly ? 'week' : '') + '?' + parameters, { cache: 'no-store', signal: signal(controller) })
       .then(async response => weekly ? { view: 'week' as const, page: await readAppointmentWeekPage(response) }
         : { view: 'day' as const, page: await readAppointmentPage(response) }).then(value => {
       if (controller.signal.aborted) return

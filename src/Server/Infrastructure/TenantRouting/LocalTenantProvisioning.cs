@@ -38,7 +38,7 @@ internal static class LocalTenantProvisioning
                     {
                         Revision,
                         Migrations = history,
-                        PlatformMigrations = TenantDatabaseVerification.PlatformMigrations,
+                        PlatformMigrations = TenantDatabaseVerification.PlatformMigrations.Append(TenantDatabaseVerification.ProductPlatformMigration),
                         Ef = db.Model.GetProductVersion(),
                         Sql = migrator.GenerateScript(history[^2], history[^1], MigrationsSqlGenerationOptions.NoTransactions)
                             .ReplaceLineEndings("\n"),
@@ -51,7 +51,8 @@ internal static class LocalTenantProvisioning
                 {
                     Revision, Sql = sql, Sha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql))),
                     Migrations = history,
-                    PlatformMigrations = TenantDatabaseVerification.PlatformMigrations
+                    PlatformMigrations = TenantDatabaseVerification.PlatformMigrations,
+                    ProductPlatformMigration = TenantDatabaseVerification.ProductPlatformMigration
                 }));
                 return 0;
             }

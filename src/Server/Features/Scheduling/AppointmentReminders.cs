@@ -9,7 +9,9 @@ namespace Server.Features.Scheduling;
 public static class AppointmentReminders
 {
     internal static Task SyncAsync(HttpContext context, AppDbContext db, Appointment appointment, AppointmentTimeBlock block, DateTimeOffset now, CancellationToken token) =>
-        context.RequestServices.GetRequiredService<Server.Features.WhatsApp.WhatsAppReminders>().SyncAsync(db, appointment, block, now, token);
+        TenantManagementEndpoints.RequiresVerification(context)
+            ? Task.CompletedTask // Sentetik modda consent teslimi ve hatırlatma outbox'ı kapalıdır.
+            : context.RequestServices.GetRequiredService<Server.Features.WhatsApp.WhatsAppReminders>().SyncAsync(db, appointment, block, now, token);
 
     public sealed record DisableRequest(Guid Version);
     public sealed record ReminderResponse(Guid AppointmentVersion, bool Suppressed, bool HasStarted,

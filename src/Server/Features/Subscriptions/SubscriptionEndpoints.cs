@@ -18,6 +18,11 @@ public static class SubscriptionEndpoints
     public static void MapSubscriptionEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/subscription", ReadAsync).RequireAuthorization("Owner").RequireRateLimiting("subscription");
+        app.MapSubscriptionAccessEndpoint();
+    }
+
+    internal static void MapSubscriptionAccessEndpoint(this IEndpointRouteBuilder app)
+    {
         app.MapGet("/api/subscription/access", AccessAsync).RequireAuthorization("PasswordChange").RequireRateLimiting("subscription");
     }
 

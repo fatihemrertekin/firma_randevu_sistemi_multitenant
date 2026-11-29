@@ -188,6 +188,12 @@ $key = (& ./deploy/Invoke-Mt08aBackup.ps1 -Action NewKey | ConvertFrom-Json).key
 
 Kesintiden sonra aynı kimlikle `Status` ve ardından `Resume` kullanın. Resume bir sonraki eksik adımı yürütür. Prova ve uygulama için ilk KeyId, erişime açma için hedef loopback portu gerekir. Yedek ve işlem kaydı saklanır. [Bakım ve sürüm sözleşmesi](docs/adr/019-multitenant-platform-database.md#mt08b-yerel-uygulama-sözleşmesi)
 
+### MT05A sentetik yönetim paneli
+
+Yerel yönetim modu Development ve geçici loopback portu kullanır. Ayrı bir PowerShell oturumunda MT07'deki uygulama çalıştırma adımlarını izleyip `TenantRouting__Mode` değerini `SyntheticManagement` seçin. Web çıktısı ve Release derlemesi gerekir. Platformda dördüncü migration uygulanmış izole fixture, güncel Verified ve varsa Finalized kanıtı gerekir. Kalıcı platformu veya MT04A A/B fixture'larını bu amaçla yükseltmeyin.
+
+Ortak giriş `http://panel.firma.test:<port>/giris`. Doğrudan giriş `/isletme/<slug>/giris`, panel `/isletme/<slug>/yonetim`, API `/isletme/<slug>/api/...`. Tarayıcı kabulünde loopback host çözümlemesi kullanılır. Mevcut 9080 legacy ve 9092 Operatör portlarının çalışma biçimi ayrıdır. [Ürün erişim, bakım ve tarayıcı sınırları](docs/adr/019-multitenant-platform-database.md#mt05a-sentetik-yönetim-sözleşmesi) · [Kabul durumu](docs/STATUS.md)
+
 ## Owner MFA kurtarma (yerel, yetkili operatör)
 
 Bu işlem yalnız doğrulayıcı ve bütün kurtarma kodları kaybolduğunda, mevcut parola biliniyorsa kullanılır. Kurtarma isteyen kişinin işletme sahibi olduğunu ve işlem yetkisini mevcut sözleşme/kurulum kayıtları üzerinden bağımsız olarak doğrulayın; yalnız telefon veya e-posta bilgisi yeterli değildir. Onayı ayrı bir destek kaydında tutun. Script kimlik doğrulaması yapmaz; yetki işletim sistemi/Docker erişimine ve operatörün bu kontrolüne dayanır. Ortak admin hesabı veya web kurtarma ucu yoktur.

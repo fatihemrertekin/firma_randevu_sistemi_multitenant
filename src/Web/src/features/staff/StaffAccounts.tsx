@@ -1,4 +1,4 @@
-import { requestErrorMessage } from '../../app/api'
+import { getApi, requestErrorMessage } from '../../app/api'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import ErrorMessage from '../../components/ErrorMessage'
@@ -91,7 +91,7 @@ export default function StaffAccounts({ post, disabled, onBusyChange, onDirtyCha
   useEffect(() => {
     const controller = new AbortController()
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])
-    void fetch(`/api/staff-accounts/?page=${page}${pageSize !== 20 ? `&pageSize=${pageSize}` : ''}`, { cache: 'no-store', signal })
+    void getApi(`/api/staff-accounts/?page=${page}${pageSize !== 20 ? `&pageSize=${pageSize}` : ''}`, { cache: 'no-store', signal })
       .then(async response => {
         if (!response.ok) throw new StaffRequestError(failure(response.status))
         const body = parsePage(await response.json())

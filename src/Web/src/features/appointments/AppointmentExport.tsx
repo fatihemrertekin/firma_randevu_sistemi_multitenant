@@ -1,3 +1,4 @@
+import { getApi } from '../../app/api'
 import Button from '../../components/ui/Button'
 import { Input } from '../../components/ui/Controls'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
@@ -27,7 +28,7 @@ export default function AppointmentExport({ day, staff, disabled, onUnauthorized
     const controller = new AbortController(); request.current = controller; setBusy(true); setError('')
     const query = new URLSearchParams({ from, to }); if (staff) query.set('staffMemberId', staff)
     try {
-      const file = await readAppointmentWorkbook(await fetch(appointmentEndpoint + 'export?' + query, { cache: 'no-store', signal: signal(controller) }))
+      const file = await readAppointmentWorkbook(await getApi(appointmentEndpoint + 'export?' + query, { cache: 'no-store', signal: signal(controller) }))
       if (controller.signal.aborted) return
       const url = URL.createObjectURL(file), link = document.createElement('a')
       link.href = url; link.download = `randevular_${from}_${to}.xlsx`; document.body.append(link)

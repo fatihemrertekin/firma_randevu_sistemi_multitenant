@@ -1,7 +1,23 @@
 import { readPermissions, type StaffPermission } from '../features/staff/staffPermissions'
-import { announceTenantSession, identityApiUrl, identitySignal } from '../features/auth/tenantIdentityScope'
+import { announceTenantSession, identityApiUrl, identitySignal, isTenantIdentityHost } from '../features/auth/tenantIdentityScope'
 
 export type Account = { email: string; mfaEnabled: boolean; ownerAccess: boolean; staffAccess: boolean; staffPermissions?: StaffPermission[] }
+
+export function getApi(path: string, { signal, ...options }: Pick<RequestInit, 'cache' | 'headers' | 'signal'> = {}) {
+  if (!isTenantIdentityHost()) return fetch(path, { ...options, cache: 'no-store', signal })
+  return fetch(identityApiUrl(path), { ...options, cache: 'no-store',
+    signal: identitySignal(signal ?? AbortSignal.timeout(15000)), redirect: 'error' })
+}
+
+export function newRequestId() {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  // The synthetic panel uses HTTP on a loopback-bound named host.
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-')
+}
 
 export async function getAccount(signal: AbortSignal = AbortSignal.timeout(15000)): Promise<Account | null> {
   const response = await fetch(identityApiUrl('/api/auth/me'), { cache: 'no-store', signal: identitySignal(signal) })

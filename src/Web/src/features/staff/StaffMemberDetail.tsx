@@ -1,4 +1,4 @@
-import { RequestVerificationError, requestErrorMessage } from '../../app/api'
+import { getApi, RequestVerificationError, requestErrorMessage } from '../../app/api'
 import { useCallback, useEffect, useRef, useState, type Ref } from 'react'
 import Button from '../../components/ui/Button'
 import { Card, PageHeader } from '../../components/ui/Layout'
@@ -32,7 +32,7 @@ export default function StaffMemberDetail({ headingRef, memberId, task, listPath
   useEffect(() => () => onDirtyChange(false), [onDirtyChange])
   useEffect(() => {
     const controller = new AbortController()
-    void fetch(`/api/staff-members/${memberId}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    void getApi(`/api/staff-members/${memberId}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
       .then(readMember).then(value => {
         if (value.id !== memberId) throw new MemberRequestError(500)
         if (!controller.signal.aborted) { setMember(value); setStale(false) }

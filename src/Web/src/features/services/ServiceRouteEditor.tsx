@@ -1,3 +1,4 @@
+import { getApi } from '../../app/api'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import ServiceEditor from './ServiceEditor'
 import ServiceActions from './ServiceActions'
@@ -28,7 +29,7 @@ export default function ServiceRouteEditor({ id, viewOnly = false, onUnauthorize
     if (!id) return
     const controller = new AbortController()
     onBusyChange(true)
-    void fetch(`/api/services/${id}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    void getApi(`/api/services/${id}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
       .then(readService).then(value => {
         if (value.id !== id) throw new ServiceRequestError(500)
         if (!controller.signal.aborted) setService(value)

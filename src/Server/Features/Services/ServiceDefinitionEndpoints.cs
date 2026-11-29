@@ -152,7 +152,7 @@ public static class ServiceDefinitionEndpoints
         if (added == 0) return !item.IsDeleted && Matches(item, definition) ? Results.Ok(Response(item)) : Conflict();
         Audit(db, item, owner.Id, "Created", clock);
         await db.SaveChangesAsync(timeout.Token); await transaction.CommitAsync(timeout.Token);
-        return Results.Created($"/api/services/{item.Id}", Response(item));
+        return Results.Created(TenantManagementEndpoints.Location(context, $"/api/services/{item.Id}"), Response(item));
     }
     private static bool Matches(ServiceDefinition item, Definition definition) =>
         item.Name == definition.Name && item.DurationMinutes == definition.DurationMinutes && item.Price == definition.Price;

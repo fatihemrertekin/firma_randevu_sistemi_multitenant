@@ -1,4 +1,4 @@
-import { RequestVerificationError, requestErrorMessage } from '../../app/api'
+import { getApi, newRequestId, RequestVerificationError, requestErrorMessage } from '../../app/api'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import ErrorMessage from '../../components/ErrorMessage'
 import useUnsavedChanges from '../../app/useUnsavedChanges'
@@ -17,7 +17,7 @@ type Props = {
 }
 export default function ServiceEditor({ service, post, onSaved, onCancel, onDirtyChange, onBusyChange, disabled = false, requiresReload = false, onReloaded }: Props) {
   const [original, setOriginal] = useState(service)
-  const [id] = useState(() => service?.id ?? crypto.randomUUID())
+  const [id] = useState(() => service?.id ?? newRequestId())
   const [name, setName] = useState(service?.name ?? '')
   const [duration, setDuration] = useState(service ? String(service.durationMinutes) : '')
   const [price, setPrice] = useState(service?.price.replace('.', ',') ?? '')
@@ -75,7 +75,7 @@ export default function ServiceEditor({ service, post, onSaved, onCancel, onDirt
     if (sending.current || (dirty && !window.confirm('Güncel hizmet yüklensin ve kaydedilmemiş değişiklikler silinsin mi?'))) return
     pending(true); setError(''); setFieldErrors({})
     try {
-      const current = await readService(await fetch(`/api/services/${id}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) }))
+      const current = await readService(await getApi(`/api/services/${id}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) }))
       if (current.id !== id) throw new ServiceRequestError(500)
       setOriginal(current); setName(current.name); setDuration(String(current.durationMinutes)); setPrice(current.price.replace('.', ','))
       setReloadRequired(false); onDirtyChange(false)

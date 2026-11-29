@@ -4,6 +4,7 @@ import AuthenticationScreens from '../features/auth/AuthenticationScreens'
 import ManagementLayout from './ManagementLayout'
 import { authPaths, canOpenManagementRoute, managementHome, resolveRoute, safeReturnPath, sectionPaths } from './routes'
 import useLinkProof, { type LinkProof } from '../features/auth/useLinkProof'
+import { tenantPrefix } from '../features/auth/tenantIdentityScope'
 import OwnerEmailConfirmation from '../features/auth/OwnerEmailConfirmation'
 import LinkPasswordReset from '../features/auth/LinkPasswordReset'
 import AuthenticationLayout from '../features/auth/AuthenticationLayout'
@@ -11,9 +12,9 @@ import { postWithCsrf } from './api'
 import NavigationLink from './NavigationLink'
 import { useCallback, useState } from 'react'
 
-export default function Application({ initialProof }: { initialProof: () => LinkProof }) {
+export default function Application({ initialProof, tenantSlug }: { initialProof: () => LinkProof; tenantSlug?: string }) {
   const auth = useAuthentication(), location = useLocation(), navigate = useNavigate()
-  const { proof, clearProof } = useLinkProof(initialProof)
+  const { proof, clearProof } = useLinkProof(initialProof, tenantSlug ? tenantPrefix(tenantSlug) : undefined)
   const route = resolveRoute(location.pathname)
   const focusUnavailablePage = useCallback((heading: HTMLHeadingElement | null) => {
     if (!heading) return
@@ -38,9 +39,9 @@ export default function Application({ initialProof }: { initialProof: () => Link
     }} />
   if (proof?.kind === 'verify') return <OwnerEmailConfirmation key={proof.token} token={proof.token}
     onClose={() => { clearProof(); void navigate(authPaths.login, { replace: true }) }} />
-  if (auth.loading) return <AuthenticationScreens auth={auth} />
+  if (auth.loading) return <AuthenticationScreens auth={auth} tenantSlug={tenantSlug} />
   if (account?.staffAccess && account.email === staffSetupEmail && !account.mfaEnabled)
-    return <AuthenticationScreens auth={auth} onCancelStaffSetup={closeStaffSetup} />
+    return <AuthenticationScreens auth={auth} tenantSlug={tenantSlug} onCancelStaffSetup={closeStaffSetup} />
   if (route.kind === 'home') return <Navigate replace to={ready ? home : authPaths.login} />
   if (route.kind === 'management' && !ready) return <Navigate replace
     to={authPaths.login + '?donus=' + encodeURIComponent(safeReturnPath(location.pathname + location.search) ?? sectionPaths.security)} />
@@ -55,5 +56,5 @@ export default function Application({ initialProof }: { initialProof: () => Link
     <p>{route.kind === 'missing' ? 'Bu adres uygulamada bulunmuyor.' : 'E-postanızdaki doğrulama bağlantısını yeniden açın.'}</p>
     <NavigationLink to={authPaths.login}>Girişe dön</NavigationLink>
   </AuthenticationLayout>
-  return <AuthenticationScreens auth={auth} />
+  return <AuthenticationScreens auth={auth} tenantSlug={tenantSlug} />
 }

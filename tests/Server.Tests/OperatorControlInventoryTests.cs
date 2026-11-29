@@ -246,11 +246,75 @@ public sealed class OperatorControlInventoryTests
             RESET ROLE;
             """);
         await InstallAsync(env);
-        Assert.Equal("20261123014844_InitialOperatorControl,20261127135741_PlatformRoutingInventory,20261127161141_CentralTenantRoutes",
+        Assert.Equal("20261123014844_InitialOperatorControl,20261127135741_PlatformRoutingInventory,20261127161141_CentralTenantRoutes,20261129204000_TenantProductReadiness",
             await ScalarAsync<string>(admin, """SELECT string_agg("MigrationId", ',' ORDER BY "MigrationId") FROM control."__EFMigrationsHistory" """));
         Assert.Equal("historical-target", await ScalarAsync<string>(admin, """SELECT "SubscriptionTargetId" FROM control."Installations" """));
         Assert.Equal(1L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."OperationAuditLogs" """));
         Assert.Equal(0L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."RoutingTargets" """));
+    }
+
+    [Fact]
+    public async Task ProductRoutingRequiresTheTrustedCurrentProvisioningOrMigrationProof()
+    {
+        await using var env = new OperatorTestEnvironment();
+        await env.StartAsync();
+        await using var admin = await PrepareScriptsAsync(env);
+        await InstallAsync(env);
+        await BootstrapServerAsync(env);
+
+        var tenant = Guid.NewGuid();
+        var provision = Guid.NewGuid();
+        var migration = Guid.NewGuid();
+        var unrelated = Guid.NewGuid();
+        await ExecuteAsync(admin, $"""
+            INSERT INTO control."Installations" ("Id","Code","DisplayName","ServerId","Status","CreatedAt","UpdatedAt","Version",
+              "DatabaseName","RuntimeSecretReference","ObservedSchemaVersion","RoutingRevision","RoutingMode")
+            VALUES ('{tenant}','fixture-product','Product fixture','{ServerId}','Active',now(),now(),gen_random_uuid(),
+              'fixture_product','mt07-{tenant:N}','schema-fixture',1,'CentralPath');
+            """);
+        await using var router = Connect(env, PlatformDatabase, RouterUser, RouterPassword);
+        await router.OpenAsync(Token);
+        const string product = """SELECT count(*) FROM control."ProductRoutingTargets" """;
+        Assert.Equal(0L, await ScalarAsync<long>(router, product));
+        Assert.Equal(1L, await ScalarAsync<long>(router, """SELECT count(*) FROM control."RoutingTargets" """));
+
+        string Audit(Guid operation, string kind, string outcome, long? revision) => $"""
+            INSERT INTO control."OperationAuditLogs" ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId","ProofRevision")
+            VALUES (gen_random_uuid(),'{ServerId}','{tenant}','{kind}','{outcome}',now(),'{operation}',{revision?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "NULL"});
+            """;
+        async Task TrustedAudit(Guid operation, string kind, string outcome, long? revision) =>
+            await ExecuteAsync(admin, "SET ROLE operator_control_owner;\n" + Audit(operation, kind, outcome, revision) + "\nRESET ROLE;");
+        async Task Move(string status) => await ExecuteAsync(admin, $"""
+            UPDATE control."Installations" SET "Status"='{status}',"Version"=gen_random_uuid() WHERE "Id"='{tenant}';
+            """);
+
+        await using (var manager = Connect(env, PlatformDatabase, RuntimeUser, RuntimePassword))
+        {
+            await manager.OpenAsync(Token);
+            Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, (await Assert.ThrowsAsync<PostgresException>(() =>
+                ExecuteAsync(manager, Audit(provision, "MT07Provision", "Verified", 1)))).SqlState);
+        }
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, (await Assert.ThrowsAsync<PostgresException>(() =>
+            ExecuteAsync(router, """SELECT * FROM control."OperationAuditLogs" """))).SqlState);
+        await TrustedAudit(unrelated, "MT07Provision", "Verified", null);
+        Assert.Equal(0L, await ScalarAsync<long>(router, product));
+        await TrustedAudit(provision, "MT07Provision", "Verified", 1);
+        Assert.Equal(provision, await ScalarAsync<Guid>(router, """SELECT "ProvisioningOperation" FROM control."ProductRoutingTargets" """));
+        await Move("Maintenance");
+        await TrustedAudit(migration, "MT08BMigration", "Maintenance", 2);
+        Assert.Equal(0L, await ScalarAsync<long>(router, product));
+        await Move("Maintenance");
+        await TrustedAudit(migration, "MT08BMigration", "SchemaVerified", 3);
+        await Move("Active");
+        await TrustedAudit(migration, "MT08BMigration", "Activated", 4);
+        Assert.Equal(0L, await ScalarAsync<long>(router, product));
+        await TrustedAudit(unrelated, "MT08BMigration", "Finalized", 4);
+        Assert.Equal(0L, await ScalarAsync<long>(router, product));
+        await Move("Active");
+        await TrustedAudit(migration, "MT08BMigration", "Finalized", 5);
+        Assert.Equal(provision, await ScalarAsync<Guid>(router, """SELECT "ProvisioningOperation" FROM control."ProductRoutingTargets" """));
+        await Move("Active");
+        Assert.Equal(0L, await ScalarAsync<long>(router, product));
     }
 
     [Fact]

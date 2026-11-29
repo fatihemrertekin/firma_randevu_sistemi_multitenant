@@ -37,11 +37,13 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
         SemaphoreSlim? acquiredTenantSlot = null;
         try
         {
+            var product = TenantManagementEndpoints.RequiresVerification(http);
             await requests.WaitAsync(token);
             entered = true;
-            var target = await ReadAsync(slug!, token);
+            var target = await ReadAsync(slug!, token, product);
             if (target is null) { http.Response.StatusCode = 404; return; }
-            if (target.Id == Guid.Empty || !settings.Endpoints.TryGetValue(target.EndpointReference, out var destination) ||
+            if (product && (target.Provisioning is null || target.Provisioning == Guid.Empty) ||
+                target.Id == Guid.Empty || !settings.Endpoints.TryGetValue(target.EndpointReference, out var destination) ||
                 settings.ResolveCredential(target.Id, target.SecretReference) is not { } access ||
                 access.TenantId != target.Id || access.Database != target.Database || access.EndpointReference != target.EndpointReference ||
                 !DatabaseFormat.IsMatch(target.Database) || target.ServerId == Guid.Empty ||
@@ -58,8 +60,8 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
             await scope.BindAsync(new TenantRoute(surface.Value, slug!, target.Id, target.Revision), destination, access, token,
                 async cancellation =>
                 {
-                    if (await ReadAsync(slug, cancellation) != target) throw new TenantTargetException();
-                });
+                    if (await ReadAsync(slug, cancellation, product) != target) throw new TenantTargetException();
+                }, target.Provisioning);
             await next(http);
         }
         catch (Exception error) when (!http.Response.HasStarted && IsUnavailable(error, http.RequestAborted))
@@ -81,24 +83,31 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
         exception is TenantTargetException or NpgsqlException or TimeoutException ||
         exception is OperationCanceledException && !requestAborted.IsCancellationRequested;
 
-    private async Task<Target?> ReadAsync(string? slug, CancellationToken token)
+    private async Task<Target?> ReadAsync(string? slug, CancellationToken token, bool product = false)
     {
         await using var connection = settings.Platform.Openable(TenantRoutingSettings.PlatformDatabase,
             TenantRoutingSettings.RouterRole, settings.PlatformPassword);
         await connection.OpenAsync(token);
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
         await TenantDatabaseVerification.VerifyAsync(connection, settings.Platform, TenantRoutingSettings.PlatformDatabase,
-            TenantRoutingSettings.RouterRole, null, token);
-        await using var command = new NpgsqlCommand("""
-            SELECT "TenantId", "ServerId", "PostgresEndpointReference", "DatabaseName", "RuntimeSecretReference",
-                "ObservedSchemaVersion", "RoutingRevision"
-            FROM control."RoutingTargets" WHERE $1 IS NULL OR "Slug" = $1 LIMIT 2
-            """, connection, transaction);
+            TenantRoutingSettings.RouterRole, null, token, productPlatform: settings.ManagementMode);
+        const string routing = """
+            SELECT r."TenantId", r."ServerId", r."PostgresEndpointReference", r."DatabaseName", r."RuntimeSecretReference",
+                r."ObservedSchemaVersion", r."RoutingRevision",
+            """;
+        var readiness = product
+            ? """
+               p."ProvisioningOperation" FROM control."RoutingTargets" r
+               LEFT JOIN control."ProductRoutingTargets" p ON p."TenantId" = r."TenantId"
+               """
+            : """NULL::uuid FROM control."RoutingTargets" r""";
+        await using var command = new NpgsqlCommand(routing + "\n" + readiness +
+            """ WHERE $1 IS NULL OR r."Slug" = $1 LIMIT 2""", connection, transaction);
         command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text, Value = (object?)slug ?? DBNull.Value });
         await using var reader = await command.ExecuteReaderAsync(token);
         if (!await reader.ReadAsync(token) || slug is null) return null;
         var target = new Target(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), reader.GetString(3),
-            reader.GetString(4), reader.GetString(5), reader.GetInt64(6));
+            reader.GetString(4), reader.GetString(5), reader.GetInt64(6), reader.IsDBNull(7) ? null : reader.GetGuid(7));
         if (await reader.ReadAsync(token)) throw new TenantTargetException();
         return target;
     }
@@ -109,10 +118,11 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
         deadline.CancelAfter(TimeSpan.FromSeconds(5));
         if (!await requests.WaitAsync(0, deadline.Token)) return Results.StatusCode(503);
-        try { await ReadAsync(null, deadline.Token); return Results.Ok(); }
+        try { await ReadAsync(null, deadline.Token, settings.ManagementMode); return Results.Ok(); }
         catch (Exception error) when (IsUnavailable(error, http.RequestAborted)) { return Results.StatusCode(503); }
         finally { requests.Release(); }
     }
 
-    private sealed record Target(Guid Id, Guid ServerId, string EndpointReference, string Database, string SecretReference, string Schema, long Revision);
+    private sealed record Target(Guid Id, Guid ServerId, string EndpointReference, string Database, string SecretReference,
+        string Schema, long Revision, Guid? Provisioning);
 }

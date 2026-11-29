@@ -1,3 +1,4 @@
+import { getApi } from '../../app/api'
 import { useEffect, useRef, useState, type Ref } from 'react'
 import Button from '../../components/ui/Button'
 import { Select } from '../../components/ui/Controls'
@@ -26,7 +27,7 @@ export default function AuditLog({ headingRef }: { headingRef?: Ref<HTMLHeadingE
     const query = new URLSearchParams({ category })
     if (pageSize !== 20) query.set('pageSize', String(pageSize))
     if (cursor) query.set('cursor', cursor)
-    void fetch(`${auditEndpoint}?${query}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    void getApi(`${auditEndpoint}?${query}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
       .then(response => readAuditPage(response, category, pageSize)).then(value => {
         if (!controller.signal.aborted) { setData({ ...value, page: history.length }); setError(''); setLocked(false) }
       }).catch((problem: unknown) => {

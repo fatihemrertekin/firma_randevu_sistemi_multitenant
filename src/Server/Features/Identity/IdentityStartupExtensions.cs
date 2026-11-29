@@ -26,7 +26,8 @@ public static class IdentityStartupExtensions
 
     internal static void AddTenantApplicationIdentity(this WebApplicationBuilder builder, TenantRoutingSettings settings, string keysRoot)
     {
-        if (!builder.Environment.IsDevelopment() || builder.Configuration["TenantRouting:Mode"] != "SyntheticIdentity")
+        if (!builder.Environment.IsDevelopment() ||
+            builder.Configuration["TenantRouting:Mode"] is not ("SyntheticIdentity" or "SyntheticManagement"))
             throw new InvalidOperationException("MT04B yalnız açık Development sentetik modunda çalışır.");
         var protection = builder.Services.AddDataProtection()
             .PersistKeysToFileSystem(TenantIdentityKeys.PrivateDirectory(keysRoot, "panel"));

@@ -96,7 +96,7 @@ def load(operation, stage):
 
 def control_state(container, tenant, operation):
     spec = backup.specs(tenant)
-    backup.metadata(container, 'platform', spec['platform'], None)
+    platform = backup.metadata(container, 'platform', spec['platform'], None)
     state = json.loads(one(container, CONTROL, f"""
 SELECT json_build_object('id',i."Id",'slug',i."Code",'db',i."DatabaseName",
  'server',i."ServerId",'endpoint',s."PostgresEndpointReference",'secret',i."RuntimeSecretReference",
@@ -113,6 +113,7 @@ WHERE i."Id"='{tenant}' AND i."RoutingMode"='CentralPath';
             and isinstance(state['provision'], str) and UUID(state['provision']).int
             and UUID(state['version']).int and state['revision'] > 0
             and re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', state['slug']), 'Tenant platform envanteri uyuşmuyor.')
+    state['productProof'] = platform['migrations'][-1] == backup.PRODUCT_PLATFORM_MIGRATION
     return state
 
 
@@ -126,6 +127,9 @@ def transition(container, current, operation, next_status, schema, event):
                   if admission is not None else '')
     alter = '' if admission is None else (
         f'RESET ROLE;\nALTER ROLE {role} CONNECTION LIMIT {admission};')
+    proof_column = ',"ProofRevision"' if current['productProof'] else ''
+    proof_revision = (f', CASE WHEN {lit(event)} <> \'HttpBlocked\' THEN "RoutingRevision" END'
+                      if current['productProof'] else '')
     result = sql(container, CONTROL, rf"""
 BEGIN;
 SET LOCAL ROLE operator_control_owner;
@@ -140,10 +144,11 @@ WITH changed AS (
    {prior_gate}
    AND ({lit(event)} IN ('Activated','HttpBlocked') OR NOT EXISTS(SELECT FROM control."OperationAuditLogs"
       WHERE "Operation"='{AUDIT}' AND "CorrelationId"='{operation}' AND "Outcome"={lit(event)}))
- RETURNING "Id"
+ RETURNING "Id","RoutingRevision"
 ), audited AS (
- INSERT INTO control."OperationAuditLogs" ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId")
- SELECT gen_random_uuid(),'00000000-0000-0000-0000-000000000000',"Id",'{AUDIT}',{lit(event)},now(),'{operation}' FROM changed
+ INSERT INTO control."OperationAuditLogs" ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId"{proof_column})
+ SELECT gen_random_uuid(),'00000000-0000-0000-0000-000000000000',"Id",'{AUDIT}',{lit(event)},now(),'{operation}'{proof_revision}
+ FROM changed
 )
 SELECT count(*)=1 AS mt08b_moved FROM changed \gset
 \if :mt08b_moved

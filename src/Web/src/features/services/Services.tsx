@@ -1,3 +1,4 @@
+import { getApi } from '../../app/api'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import ErrorMessage from '../../components/ErrorMessage'
@@ -31,7 +32,7 @@ export default function Services({ post, onDirtyChange, onBusyChange, headingRef
   useEffect(() => {
     if (editing) return
     const controller = new AbortController()
-    void fetch(`/api/services/?page=${page}${pageSize !== 20 ? `&pageSize=${pageSize}` : ''}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    void getApi(`/api/services/?page=${page}${pageSize !== 20 ? `&pageSize=${pageSize}` : ''}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
       .then(readServicePage).then(value => { if (!controller.signal.aborted) {
         setData(value)
         if (value.page !== page) completed(sectionPaths.services + pageSearch(value.page, pageSize), { replace: true })

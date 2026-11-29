@@ -51,16 +51,23 @@ public sealed class OperatorControlDb(DbContextOptions<OperatorControlDb> option
         var applied = await Database.SqlQueryRaw<string>("""
             SELECT "MigrationId" AS "Value" FROM control."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C"
             """).ToArrayAsync(token);
-        if (!Database.GetMigrations().SequenceEqual(applied, StringComparer.Ordinal)) return false;
+        var expected = Database.GetMigrations().ToArray();
+        var legacyLocal = instance == "firma-randevu-mt-platform" &&
+            expected.LastOrDefault() == Operator.Control.Migrations.TenantProductReadiness.Id &&
+            expected[..^1].SequenceEqual(applied, StringComparer.Ordinal);
+        if (!legacyLocal && !expected.SequenceEqual(applied, StringComparer.Ordinal)) return false;
 
         await Servers.AsNoTracking().Take(1).ToArrayAsync(token);
         await Installations.AsNoTracking().Take(1).ToArrayAsync(token);
 
         // Denetim tablosu ekleme yetkisini bir kayıt yazmadan doğrula.
-        return await Database.SqlQueryRaw<bool>("""
+        return await Database.SqlQuery<bool>($"""
             SELECT has_table_privilege('control."Installations"', 'INSERT')
                 AND COALESCE(has_table_privilege(to_regclass('control."OperationAuditLogs"'), 'INSERT'), false)
                 AND COALESCE(has_table_privilege('operator_control_router', to_regclass('control."RoutingTargets"'), 'SELECT'), false)
+                AND ({legacyLocal} OR COALESCE(
+                    has_table_privilege('operator_control_router', to_regclass('control."ProductRoutingTargets"'), 'SELECT')
+                    AND NOT has_table_privilege('operator_control_router', to_regclass('control."ProductRoutingTargets"'), 'INSERT,UPDATE,DELETE'), false))
                 AS "Value"
             """).SingleAsync(token);
     }

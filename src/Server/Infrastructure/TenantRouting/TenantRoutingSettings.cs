@@ -13,6 +13,7 @@ internal sealed class TenantRoutingSettings
     public required Dictionary<string, TenantEndpoint> Endpoints { get; init; }
     public required Dictionary<string, TenantCredential> Credentials { get; init; }
     internal string? ProvisionedCredentialsDirectory { get; set; }
+    internal bool ManagementMode { get; set; }
 
     internal TenantCredential? ResolveCredential(Guid tenantId, string reference)
     {

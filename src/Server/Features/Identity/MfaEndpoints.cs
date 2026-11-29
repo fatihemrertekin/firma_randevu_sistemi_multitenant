@@ -158,7 +158,7 @@ public static class MfaEndpoints
                 ? Results.NoContent()
                 : Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
                     title: "Doğrulama kodu hatalı.");
-        }).RequireRateLimiting("login");
+        }).AllowAnonymous().RequireRateLimiting("login");
 
         mfa.MapPost("/recovery-login", async (
             CodeRequest request,
@@ -183,7 +183,7 @@ public static class MfaEndpoints
                 ? Results.NoContent()
                 : Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
                     title: "Kurtarma kodu hatalı.");
-        }).RequireRateLimiting("login");
+        }).AllowAnonymous().RequireRateLimiting("login");
     }
 
     public sealed record PasswordRequest(string Password);

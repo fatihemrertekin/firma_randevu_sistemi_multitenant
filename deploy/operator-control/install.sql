@@ -37,7 +37,7 @@ BEGIN
         SELECT array_agg("MigrationId"::text ORDER BY "MigrationId")
         FROM control."__EFMigrationsHistory"
     ) IS DISTINCT FROM ARRAY['20261123014844_InitialOperatorControl','20261127135741_PlatformRoutingInventory',
-                             '20261127161141_CentralTenantRoutes'] THEN
+                             '20261127161141_CentralTenantRoutes','20261129204000_TenantProductReadiness'] THEN
         RAISE EXCEPTION 'Control migration geçmişi beklenen sürümle uyuşmuyor.';
     END IF;
 END
@@ -72,4 +72,5 @@ GRANT INSERT ON control."OperationAuditLogs" TO operator_control_user;
 GRANT SELECT ("MigrationId") ON control."__EFMigrationsHistory" TO operator_control_user;
 GRANT SELECT ("MigrationId") ON control."__EFMigrationsHistory" TO operator_control_router;
 GRANT SELECT ON control."RoutingTargets" TO operator_control_router;
+GRANT SELECT ON control."ProductRoutingTargets" TO operator_control_router;
 COMMIT;

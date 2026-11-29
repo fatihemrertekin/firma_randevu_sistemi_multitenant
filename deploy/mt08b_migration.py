@@ -51,6 +51,10 @@ def git(*args):
     return backup.binary(['git', *args], stage='Git kaynak sözleşmesi')
 
 
+def reviewed_bytes(path):
+    return git('show', f'HEAD:{path}').decode('utf-8-sig').replace('\r\n', '\n').encode()
+
+
 def migration_package():
     git_head, tree = git('rev-parse', 'HEAD', 'HEAD^{tree}').decode().splitlines()
     paths = ['src/Server', 'deploy/release-migrations.json', 'deploy/app-user-grants.sql']
@@ -62,9 +66,9 @@ def migration_package():
     require(ef['Revision'] == git_head and ef['Migrations'] == target
             and ef['PlatformMigrations'] == platform and target[-1] == TARGET
             and re.fullmatch(r'10\.0\.\d+', ef['Ef']), 'EF derlemesi veya gözden geçirilen migration zinciri uyuşmuyor.')
-    grants = git('show', 'HEAD:deploy/app-user-grants.sql').replace(b'\r\n', b'\n')
-    source = b''.join(git('show', f'HEAD:src/Server/Infrastructure/Migrations/{TARGET}{suffix}.cs')
-                      .replace(b'\r\n', b'\n') for suffix in ('', '.Designer'))
+    grants = reviewed_bytes('deploy/app-user-grants.sql')
+    source = b''.join(reviewed_bytes(f'src/Server/Infrastructure/Migrations/{TARGET}{suffix}.cs')
+                      for suffix in ('', '.Designer'))
     decision = json.loads(git('show', 'HEAD:deploy/release-migrations.json'))[TARGET]
     script = ef['Sql'].encode()
     require(decision['mode'] == 'maintenance' and decision['source'] == sha(source)
@@ -220,7 +224,7 @@ AND EXISTS(SELECT FROM pg_roles WHERE rolname='{role}' AND rolconnlimit={gate})
 AND NOT EXISTS(SELECT FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid()
  AND usesysid IS NOT NULL)
 """
-    acl_sql = git('show', 'HEAD:deploy/release-schema-check.sql').decode()
+    acl_sql = reviewed_bytes('deploy/release-schema-check.sql').decode()
     acl_sql = re.sub(r'\bapp_user\b', role, acl_sql).replace('migration_owner', owner)
     statements = f"""BEGIN;
 SET LOCAL search_path TO public, pg_catalog;

@@ -79,6 +79,49 @@ function Invoke-Mt08bMigrationAcceptance {
         try { $null = & $Check 2>$null } catch { return }
         throw "MT08B beklenen ret olmadı ($Label)."
     }
+    function Prepare-WithWriter($Fixture, [string]$Container) {
+        $runtime = "mt07_runtime_$($Fixture.Tenant.ToString('N'))"
+        $info = [Diagnostics.ProcessStartInfo]::new('docker')
+        $info.UseShellExecute = $false
+        $info.RedirectStandardInput = $true
+        $info.RedirectStandardError = $true
+        $info.RedirectStandardOutput = $true
+        foreach ($arg in '--context','desktop-linux','exec','-i',$Container,'psql','-XqAt','-U',$runtime,
+                          '-d',$Fixture.Database,'-v','ON_ERROR_STOP=1') { $info.ArgumentList.Add($arg) }
+        $writer = [Diagnostics.Process]::Start($info)
+        try {
+            $writer.StandardInput.WriteLine(@'
+BEGIN;
+SET application_name='mt08b-running-writer';
+SELECT pg_advisory_lock_shared(70808,1);
+UPDATE public."BusinessProfiles" SET "Name"='MT08B drained writer' WHERE "Id"=1;
+SELECT pg_sleep(12);
+COMMIT;
+'@)
+            $writer.StandardInput.Close()
+            $out = $writer.StandardOutput.ReadToEndAsync()
+            $err = $writer.StandardError.ReadToEndAsync()
+            $until = [DateTime]::UtcNow.AddSeconds(8)
+            do {
+                $sleeping = Read-Sql $Fixture.Database "SELECT count(*) FROM pg_stat_activity WHERE application_name='mt08b-running-writer' AND datname=current_database() AND wait_event='PgSleep';"
+                if ($sleeping -ceq '1') { break }
+                if ($writer.HasExited -or [DateTime]::UtcNow -ge $until) { throw 'Koşuya ait yazma transaction başlamadı.' }
+                Start-Sleep -Milliseconds 150
+            } while ($true)
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            $null = Run-Migration Prepare $Fixture
+            if (!$writer.WaitForExit(2500) -or $writer.ExitCode) { throw 'Devam eden yazma işlemi tamamlanmadı.' }
+            $null = $out.GetAwaiter().GetResult()
+            $null = $err.GetAwaiter().GetResult()
+            Assert-Equals (Read-Sql $Fixture.Database 'SELECT "Name" FROM public."BusinessProfiles" WHERE "Id"=1;') 'MT08B drained writer' 'yazma commit korundu'
+            $null = docker --context desktop-linux exec $Container psql -XqAt -U $runtime -d $Fixture.Database -c 'SELECT 1;' 2>$null
+            if ($LASTEXITCODE -eq 0) { throw 'Bakım yeni runtime bağlantısı kabul etti.' }
+            return [math]::Round($watch.Elapsed.TotalSeconds,3)
+        } finally {
+            if (!$writer.HasExited) { $writer.Kill($true) }
+            $writer.Dispose()
+        }
+    }
 
     try {
         $null = & $backupTool -Action NewKey -KeyId $key
@@ -96,19 +139,23 @@ function Invoke-Mt08bMigrationAcceptance {
         }
         $evidence = @()
         $pilot = $work[0]
+        $sqlContainer = @(docker @compose ps -q db)
+        if ($LASTEXITCODE -or $sqlContainer.Count -ne 1 -or $sqlContainer[0] -cnotmatch '^[a-f0-9]{64}$') { throw 'MT08B kesinti hedefi doğrulanamadı.' }
         $null = Run-Migration Plan $pilot
-        $null = Run-Migration Prepare $pilot
+        $drainSeconds = Prepare-WithWriter $pilot $sqlContainer[0]
         Denied { Run-Migration Apply $pilot } 'yedek ve prova olmadan Apply'
         $proof = Run-Migration Prove $pilot
         $applied = Run-Migration Apply $pilot
         $final = Run-Migration Finalize $pilot
         Assert-Equals $final.result 'active' 'pilot aktif'
-        $evidence += @{Tenant='pilot'; Backup=$proof.backupResult; Rehearsal=$proof.restoreResult.restoreTotalSeconds; Apply=$applied; Final=$final}
+        $evidence += @{Tenant='pilot'; DrainSeconds=$drainSeconds; Backup=$proof.backupResult; Rehearsal=$proof.restoreResult.restoreTotalSeconds; Apply=$applied; Final=$final}
 
         $second = $work[1]
         $third = $work[2]
         $null = Run-Migration Prepare $second $pilot.Migration
         $proof = Run-Migration Prove $second $pilot.Migration
+        & python -B (Join-Path $MtRoot 'tests/Deployment/test_mt08b_migration.py') --cut-local $sqlContainer[0] $second.Tenant $second.Migration $key interrupt | Out-Null
+        if ($LASTEXITCODE) { throw 'Gerçek migration kesintisi ve rollback kanıtı başarısız.' }
         Denied { Run-Migration Prepare $third $pilot.Migration } 'önceki tenant tamamlanmadan dalga'
         $source = Read-Sql $second.Database 'SELECT count(*) FROM public."__EFMigrationsHistory";'
         Assert-Equals $source '42' 'reddedilen dalgada DDL yok'
@@ -121,11 +168,14 @@ function Invoke-Mt08bMigrationAcceptance {
 
         $null = Run-Migration Prepare $third $pilot.Migration
         $proof = Run-Migration Prove $third $pilot.Migration
-        $applied = Run-Migration Apply $third $pilot.Migration
+        & python -B (Join-Path $MtRoot 'tests/Deployment/test_mt08b_migration.py') --cut-local $sqlContainer[0] $third.Tenant $third.Migration $key ack | Out-Null
+        if ($LASTEXITCODE) { throw 'Commit onayı kesintisi kanıtı başarısız.' }
+        $applied = Run-Migration Resume $third $pilot.Migration
+        Assert-Equals $applied.reconciled $true 'commit aynı işlemle uzlaştırıldı'
         $final = Run-Migration Finalize $third $pilot.Migration
         Assert-Equals $final.result 'active' 'sonraki dalga açıldı'
         $evidence += @{Tenant='third'; Backup=$proof.backupResult; Rehearsal=$proof.restoreResult.restoreTotalSeconds; Apply=$applied; Final=$final}
-        return @{Passed=$true; Tenants=$evidence}
+        return @{Passed=$true; Tenants=$evidence; InterruptedRollback=$true; CommitAcknowledgementReconciled=$true}
     } finally {
         $cleanupErrors = @()
         foreach ($fixture in $work) {

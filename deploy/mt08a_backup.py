@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PRIVATE = ROOT / '.local/mt/mt08a'
 IMAGE = 'firma-randevu-mt-postgres:18.6-trixie'
 VERSION = '180006'
+PRODUCT_PLATFORM_MIGRATION = '20261129204000_TenantProductReadiness'
 SERVER = '3d010824-71b6-4d35-9258-eb166eca4e2a'
 ZERO = UUID(int=0).hex
 LABEL = 'tr.firmarandevu.mt08a-run'
@@ -225,6 +226,12 @@ def migration_contract(kind, revision='HEAD'):
     return result
 
 
+def matches_migration_contract(kind, history, expected):
+    # Existing local platform backups and tools keep their exact pre-MT05A contract.
+    return history == expected or (kind == 'platform' and expected[-1:] == [PRODUCT_PLATFORM_MIGRATION]
+                                   and history == expected[:-1])
+
+
 def metadata(container, kind, spec, operation, history_contract=None):
     db, owner, roles, marker, schema, endpoint = spec
     raw = json.loads(one(container, db, DB_SQL))
@@ -258,7 +265,8 @@ WHERE r.rolname IN ({names}) OR m.rolname IN ({names}) ORDER BY r.rolname,m.roln
     require(sorted(acl) == sorted(expected_acl), f'{kind}: DB ACL uyuşmuyor.')
     history = [] if kind == 'operator' else sql(
         container, db, f'SELECT "MigrationId" FROM {schema}."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C";')
-    require(history == (migration_contract(kind) if history_contract is None else history_contract),
+    expected_history = migration_contract(kind) if history_contract is None else history_contract
+    require(history == expected_history if history_contract is not None else matches_migration_contract(kind, history, expected_history),
             f'{kind}: migration geçmişi uyuşmuyor.')
     schemas = sql(container, db, "SELECT nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' "
                                 "AND nspname<>'information_schema' ORDER BY nspname;")
@@ -514,7 +522,7 @@ def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
             history = migration_contract(kind, revision)
         require((source['db'], source['owner'], source['endpoint']) ==
                 (expected[kind][0], expected[kind][1], expected[kind][-1])
-                and source['migrations'] == history, 'Manifest DB veya migration sözleşmesi uyuşmuyor.')
+                and matches_migration_contract(kind, source['migrations'], history), 'Manifest DB veya migration sözleşmesi uyuşmuyor.')
         require(files[f'{kind}.dump'].startswith(b'PGDMP'), 'PostgreSQL custom arşivi gerekli.')
     credential(files['tenant-credential.json'], tenant, expected['tenant'][0])
     for kind in ('tenant', 'panel', 'operator'):
@@ -557,6 +565,9 @@ SELECT has_database_privilege('{runtime}',current_database(),'CONNECT')
         query = """
 SELECT has_table_privilege('operator_control_router','control."RoutingTargets"','SELECT')
   AND NOT has_table_privilege('operator_control_router','control."RoutingTargets"','INSERT,UPDATE,DELETE')
+  AND CASE WHEN to_regclass('control."ProductRoutingTargets"') IS NULL THEN true ELSE
+      has_table_privilege('operator_control_router',to_regclass('control."ProductRoutingTargets"'),'SELECT')
+      AND NOT has_table_privilege('operator_control_router',to_regclass('control."ProductRoutingTargets"'),'INSERT,UPDATE,DELETE') END
   AND NOT has_table_privilege('operator_control_router','control."OperationAuditLogs"','SELECT')
   AND NOT has_table_privilege('operator_control_router','control."Installations"','SELECT,INSERT,UPDATE,DELETE')
   AND NOT has_database_privilege('operator_control_router',current_database(),'CREATE,TEMP');

@@ -13,18 +13,20 @@ internal sealed class TenantRequest : IAsyncDisposable
     private TenantEndpoint? endpoint;
     private TenantCredential? credential;
     private Func<CancellationToken, Task>? confirmRouting;
+    private Guid? provisioning;
     private bool verified;
 
     internal TenantRoute Route => route ?? throw new TenantTargetException();
     internal TenantRoute? BoundRoute => route;
 
     internal async Task BindAsync(TenantRoute target, TenantEndpoint destination, TenantCredential access, CancellationToken token,
-        Func<CancellationToken, Task>? confirmCurrentRouting = null)
+        Func<CancellationToken, Task>? confirmCurrentRouting = null, Guid? provisioningOperation = null)
     {
         if (connection is not null || target.TenantId != access.TenantId) throw new TenantTargetException();
         endpoint = destination;
         credential = access;
         confirmRouting = confirmCurrentRouting;
+        provisioning = provisioningOperation;
         connection = destination.Openable(access.Database, access.Role, access.Password);
         connection.StateChange += (_, _) => verified = false;
         await connection.OpenAsync(token);
@@ -49,7 +51,7 @@ internal sealed class TenantRequest : IAsyncDisposable
             throw new TenantTargetException();
         try
         {
-            await TenantDatabaseVerification.VerifyAsync(connection, endpoint, credential.Database, credential.Role, credential.TenantId, token);
+            await TenantDatabaseVerification.VerifyAsync(connection, endpoint, credential.Database, credential.Role, credential.TenantId, token, provisioning);
             if (confirmRouting is not null)
             {
                 // Database-local, session-scoped. Pooling=false makes close and cancellation release it.

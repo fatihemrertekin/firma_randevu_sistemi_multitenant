@@ -1,6 +1,7 @@
-import { RequestVerificationError } from '../../app/api'
+import { getApi, newRequestId, RequestVerificationError } from '../../app/api'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import type { postWithCsrf } from '../../app/api'
+import { isTenantManagement } from '../auth/tenantIdentityScope'
 import { formatTryPrice } from '../../app/money'
 import { formatBusinessDateTime } from '../../app/format'
 import ErrorMessage from '../../components/ErrorMessage'
@@ -56,7 +57,7 @@ export default function AppointmentRecord({ readOnly = false, viewOnly = false, 
   useEffect(() => { if (!retryUntil) return; const timer = setTimeout(() => setRetryUntil(0), Math.max(0, retryUntil - Date.now())); return () => clearTimeout(timer) }, [retryUntil])
   useEffect(() => {
     const controller = new AbortController()
-    void fetch(appointmentEndpoint + id, { cache: 'no-store', signal: signal(controller) }).then(response => readAppointment(response, viewOnly)).then(value => {
+    void getApi(appointmentEndpoint + id, { cache: 'no-store', signal: signal(controller) }).then(response => readAppointment(response, viewOnly)).then(value => {
       if (value.id !== id) throw new AppointmentError(500)
       if (!controller.signal.aborted) { setData(value); setLocked(false); setSelected(null); setError('') }
     }).catch((problem: unknown) => {
@@ -120,11 +121,11 @@ export default function AppointmentRecord({ readOnly = false, viewOnly = false, 
         {selected && modalOpen && <dialog ref={modal} className={styles.modal} aria-label="Randevu durum onayı" onKeyDown={wrapCancelDialogFocus} onCancel={event => { event.preventDefault(); cancelConfirmation() }}><div className={styles.confirmation}><p>{data.customerName} · {formatTime(data.startsAt)} randevusu “{statusLabels[selected.target]}” olarak kaydedilsin mi?</p>
           <p>{actionDetails[selected.target].message}</p>
           <div className={styles.actions}><Button ref={confirmation} variant={selected.endpoint === 'cancel' ? 'destructive' : 'primary'} disabled={readOnly || busy || reminderBusy || locked || loading || !!retryUntil}
-            onClick={() => { void change({ action: selected, payload: { version: data.version, requestKey: crypto.randomUUID() } }) }}>{actionDetails[selected.target].label}</Button>
+            onClick={() => { void change({ action: selected, payload: { version: data.version, requestKey: newRequestId() } }) }}>{actionDetails[selected.target].label}</Button>
             <Button ref={dismiss} disabled={busy} onClick={cancelConfirmation}>Vazgeç</Button></div></div></dialog>}
         {attempt && !busy && <div className={styles.confirmation}><p>İşlemin sonucu belirsiz. Durum değişikliği kaydedilmiş olabilir. “Aynı işlemi yeniden dene” düğmesi aynı işlemi ikinci kez uygulamaz. İsterseniz “Güncel randevuyu yükle” ile sonucu kontrol edin.</p>
           <Button disabled={!!retryUntil || busy || reminderBusy} onClick={() => { void change(attempt) }}>Aynı işlemi yeniden dene</Button></div>}
-        {!viewOnly && <AppointmentReminder key={`${data.version}:${revision}`} id={id} version={data.version} disabled={busy || loading || locked || !!selected || !!attempt}
+        {!viewOnly && !isTenantManagement() && <AppointmentReminder key={`${data.version}:${revision}`} id={id} version={data.version} disabled={busy || loading || locked || !!selected || !!attempt}
           post={post} onBusyChange={setReminderBusy} onUnauthorized={onUnauthorized} onReload={reload} />}
       </section>}
     </div>}

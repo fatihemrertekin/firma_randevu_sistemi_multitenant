@@ -7,6 +7,7 @@ import { CompletedNavigation } from './CompletedNavigation'
 import { useNavigationChange } from './NavigationEvents'
 import type { Account } from './api'
 import { postWithCsrf } from './api'
+import { isTenantManagement } from '../features/auth/tenantIdentityScope'
 import type useAuthentication from '../features/auth/useAuthentication'
 import AccountSecurity from '../features/auth/AccountSecurity'
 import BusinessProfile from '../features/business/BusinessProfile'
@@ -71,7 +72,9 @@ export default function ManagementLayout({ auth, account, onStaffMfaSetup }: Pro
   const location = useLocation(), go = useNavigate()
   const route = resolveRoute(location.pathname)
   const forbidden = route.kind === 'management' && !canOpenManagementRoute(account, route)
-  const section = route.kind === 'management' && !forbidden ? route.section : null
+  const tenantManagement = isTenantManagement()
+  const section = route.kind === 'management' && !forbidden &&
+    (!tenantManagement || (route.section !== 'whatsapp' && route.section !== 'subscription')) ? route.section : null
   const [pendingRequests, setPendingRequests] = useState(0)
   const [accessBusy, setAccessBusy] = useState(0)
   const onAccessBusyChange = useCallback((busy: boolean) => { setAccessBusy(current => current + (busy ? 1 : -1)) }, [])
@@ -155,7 +158,8 @@ export default function ManagementLayout({ auth, account, onStaffMfaSetup }: Pro
     if (!preserveDraft) guard.current.dirty = false
     guard.current.busy = false; void go(to, options)
   }, [go])
-  const visibleSections = sections.filter(item => canViewManagementSection(account, item.id)).filter(item => item.id !== 'audit')
+  const visibleSections = sections.filter(item => item.id !== 'audit').filter(item => canViewManagementSection(account, item.id) &&
+    (!tenantManagement || (item.id !== 'whatsapp' && item.id !== 'subscription')))
   const navigation = <>
     <div className={styles.navigationTools}>
       <span className={styles.brand}><img className={styles.brandMark} src={brandMark} width={1065} height={852} alt="FirmaRandevu" decoding="async" /><span className={styles.brandName} aria-hidden="true">FirmaRandevu</span></span>

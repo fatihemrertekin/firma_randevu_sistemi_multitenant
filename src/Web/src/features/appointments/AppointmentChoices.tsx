@@ -1,3 +1,4 @@
+import { getApi } from '../../app/api'
 import { useEffect, useState } from 'react'
 import { readServicePage, type Service } from '../services/servicesApi'
 import { readMemberPage, readStaffFilterPage, type StaffChoice } from '../staff/staffMembersApi'
@@ -26,7 +27,7 @@ export default function AppointmentChoices({ kind, id, value, label, disabled, i
       : kind === 'staff' ? '/api/staff-members/' : '/api/services/'
     const query = new URLSearchParams({ page: String(page), pageSize: '50' })
     if (serviceId) query.set('serviceId', serviceId)
-    void fetch(`${endpoint}?${query}`, { cache: 'no-store', signal: signal(controller) })
+    void getApi(`${endpoint}?${query}`, { cache: 'no-store', signal: signal(controller) })
       .then(async response => {
         if (response.status === 401 && !controller.signal.aborted) onUnauthorized()
         return kind === 'staff' ? agendaFilter || staffCreation || moveId ? readStaffFilterPage(response) : readMemberPage(response) : readServicePage(response)

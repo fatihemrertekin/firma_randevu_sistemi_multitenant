@@ -1,4 +1,4 @@
-import { requestErrorMessage } from '../../app/api'
+import { getApi, requestErrorMessage } from '../../app/api'
 import Button from '../../components/ui/Button'
 import { Input } from '../../components/ui/Controls'
 import ErrorMessage from '../../components/ErrorMessage'
@@ -23,7 +23,7 @@ function parseInvitations(value: unknown): Invitation[] {
   return value
 }
 async function fetchInvitations(signal: AbortSignal) {
-  const response = await fetch('/api/staff-invitations/', { cache: 'no-store', signal })
+  const response = await getApi('/api/staff-invitations/', { cache: 'no-store', signal })
   if (!response.ok) throw new Error('Davet listesi alınamadı. Oturumunuzu kontrol edip yeniden deneyin.')
   return parseInvitations(await response.json())
 }

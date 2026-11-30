@@ -1,3 +1,4 @@
+import { getApi } from '../../app/api'
 import { useEffect, useRef, useState, type Ref } from 'react'
 import Button from '../../components/ui/Button'
 import { PageHeader } from '../../components/ui/Layout'
@@ -38,7 +39,7 @@ export default function StaffMembers({ headingRef, post, onDirtyChange, onBusyCh
   useEffect(() => {
     if (view.kind !== 'list') return
     const controller = new AbortController()
-    void fetch(`/api/staff-members/?page=${page}${pageSize !== 20 ? `&pageSize=${pageSize}` : ''}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    void getApi(`/api/staff-members/?page=${page}${pageSize !== 20 ? `&pageSize=${pageSize}` : ''}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
       .then(readMemberPage).then(value => { if (!controller.signal.aborted) {
         setData(value)
         if (value.page !== page) completed(sectionPaths.personnel + pageSearch(value.page, pageSize), { replace: true })

@@ -21,7 +21,8 @@ builder.AddTrustedReverseProxy();
 if (TenantRoutingHost.SelectSynthetic(builder, args))
 {
     var settings = TenantRoutingHost.LoadLocal(builder.Environment.ContentRootPath);
-    var tenantIdentity = builder.Configuration["TenantRouting:Mode"] == "SyntheticIdentity";
+    var tenantManagement = builder.Configuration["TenantRouting:Mode"] == "SyntheticManagement";
+    var tenantIdentity = tenantManagement || builder.Configuration["TenantRouting:Mode"] == "SyntheticIdentity";
     TenantRoutingHost.Add(builder, settings);
     if (tenantIdentity)
     {
@@ -30,7 +31,7 @@ if (TenantRoutingHost.SelectSynthetic(builder, args))
             ".local", "mt", "mt04b", "keys"));
     }
     var synthetic = builder.Build();
-    TenantRoutingHost.Map(synthetic, tenantIdentity);
+    TenantRoutingHost.Map(synthetic, tenantIdentity, tenantManagement);
     await synthetic.RunAsync();
     return;
 }

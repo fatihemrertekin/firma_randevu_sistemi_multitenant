@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createBrowserRouter, useNavigate } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { postWithCsrf, requestErrorMessage } from '../../app/api'
+import Application from '../../app/Application'
 import { authPaths } from '../../app/routes'
 import { NavigationEvents, type SubscribeNavigation } from '../../app/NavigationEvents'
 import Button from '../../components/ui/Button'
@@ -13,7 +14,7 @@ import LinkPasswordReset from './LinkPasswordReset'
 import OwnerEmailConfirmation from './OwnerEmailConfirmation'
 import useAuthentication from './useAuthentication'
 import useLinkProof, { readLinkProof, type LinkProof } from './useLinkProof'
-import { isTenantSlug, observeTenantSession, tenantPrefix, tenantSlugFromPath } from './tenantIdentityScope'
+import { isTenantManagement, isTenantSlug, observeTenantSession, tenantPrefix, tenantSlugFromPath } from './tenantIdentityScope'
 import styles from './AuthenticationScreens.module.css'
 
 function CommonLogin() {
@@ -85,7 +86,9 @@ export default function TenantIdentityApp() {
     if (!slug) return null
     const prefix = tenantPrefix(slug)
     const proof = readLinkProof(prefix)
-    return createBrowserRouter([{ path: '*', element: <TenantScreen slug={slug} initialProof={proof} /> }], { basename: prefix })
+    return createBrowserRouter([{ path: '*', element: isTenantManagement()
+      ? <Application initialProof={() => proof} tenantSlug={slug} />
+      : <TenantScreen slug={slug} initialProof={proof} /> }], { basename: prefix })
   })
   const subscribe = useCallback<SubscribeNavigation>(listener => {
     if (!router || !slug) return () => {}

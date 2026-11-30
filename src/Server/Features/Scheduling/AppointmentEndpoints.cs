@@ -28,7 +28,7 @@ public static class AppointmentEndpoints
     public sealed record UnavailableReason(string Code, string Message);
     public sealed record AvailabilityResponse(string TimeZone, Guid ServiceVersion, DateTime[] StartsAt, UnavailableReason[] UnavailableReasons);
 
-    public static void MapAppointmentEndpoints(this IEndpointRouteBuilder app)
+    public static void MapAppointmentEndpoints(this IEndpointRouteBuilder app, bool includeReminders = true)
     {
         var root = app.MapGroup("/api/appointments").RequireRateLimiting("appointments");
         var read = root.MapGroup("").RequireAuthorization(StaffReadAuthorization.Appointments);
@@ -46,7 +46,7 @@ public static class AppointmentEndpoints
         appointments.MapPost("/pending", (CreateRequest request, HttpContext context, IAntiforgery csrf, AppDbContext db, UserManager<AppUser> users, TimeProvider clock) => CreateAsync(request, true, context, csrf, db, users, clock));
         root.MapAppointmentStatusEndpoints();
         root.MapAppointmentMoveEndpoints();
-        AppointmentReminders.MapAppointmentReminderEndpoints(appointments);
+        if (includeReminders) AppointmentReminders.MapAppointmentReminderEndpoints(appointments);
     }
 
     internal static CancellationTokenSource Timeout(HttpContext context)
@@ -172,7 +172,8 @@ public static class AppointmentEndpoints
             return Conflict("Bu saat başka bir randevu tarafından alındı. Uygun saatleri yeniden yükleyin.");
         }
         // PostgreSQL zaman hassasiyetini kullan; ilk yanıt ve tekrar aynı son anı döndürür.
-        return Results.Created($"/api/appointments/{appointment.Id}", await ResponseAsync(db, appointment.Id, timeout.Token, includePhone));
+        return Results.Created(TenantManagementEndpoints.Location(context, $"/api/appointments/{appointment.Id}"),
+            await ResponseAsync(db, appointment.Id, timeout.Token, includePhone));
     }
 
     private static IResult Conflict(string title) => Results.Problem(statusCode: 409, title: title);

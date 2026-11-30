@@ -121,7 +121,7 @@ public static class StaffMemberEndpoints
         Audit(db, member, owner.Id, "Created", clock);
         await db.SaveChangesAsync(timeout.Token);
         await transaction.CommitAsync(timeout.Token);
-        return Results.Created($"/api/staff-members/{member.Id}", Response(member));
+        return Results.Created(TenantManagementEndpoints.Location(context, $"/api/staff-members/{member.Id}"), Response(member));
     }
 
     private static Task<IResult> RenameAsync(Guid id, RenameRequest request, HttpContext context, IAntiforgery antiforgery,

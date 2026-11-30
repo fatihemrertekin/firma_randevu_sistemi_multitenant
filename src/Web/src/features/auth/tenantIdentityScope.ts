@@ -3,11 +3,13 @@ const route = /^\/isletme\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?=\/|$)/
 const reserved = new Set(['admin', 'api', 'assets', 'giris', 'health', 'isletme', 'localhost', 'operator',
   'panel', 'randevu', 'www', 'favicon', 'robots', 'sitemap', 'hatirlatma', 'yonetim'])
 const identityPath = /^\/api\/(?:auth|staff-invitations|staff-password-resets|staff-accounts)(?:\/|$)/
+const managementPath = /^\/api\/(?:business-profile|business-hours|booking-policy|services|staff-members|appointments|audit-log)(?:\/|$)/
 const documentRequests = new AbortController()
 const sessionChannel = 'firma-randevu-mt04b-session'
 let commonChannel: BroadcastChannel | null = null
 
 export const isTenantIdentityHost = () => typeof window !== 'undefined' && window.location.hostname === panelHost
+export const isTenantManagement = () => isTenantIdentityHost() && document.getElementById('root')?.hasAttribute('data-mt-management') === true
 export const isTenantSlug = (slug: string) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(slug) && !reserved.has(slug)
 export const tenantPrefix = (slug: string) => {
   if (!isTenantSlug(slug)) throw new Error('Geçersiz işletme kodu.')
@@ -17,10 +19,17 @@ export const tenantSlugFromPath = (path: string) => {
   const slug = route.exec(path)?.[1]
   return slug && isTenantSlug(slug) ? slug : undefined
 }
+const documentSlug = typeof window === 'undefined' ? undefined : tenantSlugFromPath(window.location.pathname)
 export function identityApiUrl(path: string, selectedSlug?: string) {
   if (!isTenantIdentityHost()) return path
-  const slug = selectedSlug ?? tenantSlugFromPath(window.location.pathname)
-  if (!slug || !identityPath.test(path) || path.includes('\\') || /(?:^|\/)\.{1,2}(?:\/|$)|%/i.test(path))
+  const slug = selectedSlug ?? documentSlug
+  const pathname = path.split('?', 1)[0]
+  if (selectedSlug !== undefined && (documentSlug || (pathname !== '/api/auth/login' && pathname !== '/api/auth/csrf')))
+    throw new Error('İşletme seçimi yalnız ortak giriş isteğinde kullanılabilir.')
+  const allowed = identityPath.test(pathname) || (selectedSlug === undefined && isTenantManagement() &&
+    (managementPath.test(pathname) || pathname === '/api/subscription/access'))
+  if (!slug || !allowed || !isTenantSlug(slug) || path.includes('#') || !/^\/api\/[a-z0-9/-]+$/i.test(pathname) ||
+      pathname.includes('//'))
     throw new Error('Kimlik isteği doğrulanmış bir işletme yolu gerektiriyor.')
   return tenantPrefix(slug) + path
 }
@@ -34,7 +43,10 @@ export function observeTenantSession() {
   const hide = () => documentRequests.abort()
   const restore = (event: PageTransitionEvent) => { if (event.persisted) window.location.reload() }
   if (channel) channel.onmessage = event => {
-    if (event.data === 'session-changed') window.location.reload()
+    if (event.data === 'session-changed') {
+      documentRequests.abort()
+      window.location.reload()
+    }
   }
   window.addEventListener('pagehide', hide)
   window.addEventListener('pageshow', restore)

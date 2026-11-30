@@ -1,4 +1,4 @@
-import { RequestVerificationError, requestErrorMessage } from '../app/api'
+import { getApi, RequestVerificationError, requestErrorMessage } from '../app/api'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import ErrorMessage from './ErrorMessage'
 import useUnsavedChanges from '../app/useUnsavedChanges'
@@ -27,7 +27,7 @@ export default function WeeklyHoursEditor({ endpoint, heading, formLabel, subjec
   }, [retry])
   useEffect(() => {
     const controller = new AbortController()
-    void fetch(endpoint, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    void getApi(endpoint, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
       .then(readSnapshot).then(value => {
         if (controller.signal.aborted) return
         setSnapshot(value); setDays(hoursDraft(value)); setLocked(false); setErrors({}); setError('')

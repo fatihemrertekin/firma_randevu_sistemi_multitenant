@@ -1,3 +1,4 @@
+import { getApi } from '../../app/api'
 import { useEffect, useState } from 'react'
 import { retrySeconds } from '../../app/weeklyHoursApi'
 import styles from './Subscription.module.css'
@@ -17,7 +18,7 @@ export default function SubscriptionNotice({ onChange, onUnauthorized, loadingCl
   }, [retry])
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/subscription/access', { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(7000)]) })
+    getApi('/api/subscription/access', { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(7000)]) })
       .then(async response => {
         if (response.status === 401) { if (!controller.signal.aborted) onUnauthorized(); return }
         if (response.status === 429 && !controller.signal.aborted) setRetry(retrySeconds(response))

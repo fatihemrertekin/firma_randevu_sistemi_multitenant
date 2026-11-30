@@ -1,4 +1,4 @@
-import { RequestVerificationError, requestErrorMessage } from '../../app/api'
+import { getApi, RequestVerificationError, requestErrorMessage } from '../../app/api'
 import { useEffect, useRef, useState } from 'react'
 import ErrorMessage from '../../components/ErrorMessage'
 import { readService, ServiceRequestError, serviceFailure, type Service, type ServicePost } from './servicesApi'
@@ -32,7 +32,7 @@ export default function ServiceActions({ service, post, blocked, dirty, onBusyCh
       const updated = await readService(await post(`/api/services/${service.id}/status`,
         { isActive: !service.isActive, version: service.version }, AbortSignal.timeout(15000)))
       if (updated.id !== service.id) throw new ServiceRequestError(500)
-      const current = await readService(await fetch(`/api/services/${service.id}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) }))
+      const current = await readService(await getApi(`/api/services/${service.id}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) }))
       if (current.id !== service.id) throw new ServiceRequestError(500)
       onChanged(current, `${updated.name} ${updated.isActive ? 'aktifleştirildi' : 'pasifleştirildi'}.`)
     } catch (problem: unknown) {

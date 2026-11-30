@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { requestErrorMessage } from '../../app/api'
+import { getApi, requestErrorMessage } from '../../app/api'
 import ErrorMessage from '../../components/ErrorMessage'
 import Button from '../../components/ui/Button'
 import { Card } from '../../components/ui/Layout'
@@ -13,7 +13,7 @@ export default function StaffAssignedServices({ memberId, onUnauthorized }: { me
 
   useEffect(() => {
     const controller = new AbortController()
-    void fetch(`/api/staff-members/${memberId}/assigned-services`, {
+    void getApi(`/api/staff-members/${memberId}/assigned-services`, {
       cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
     }).then(async response => {
       if (!response.ok) throw new MemberRequestError(response.status)

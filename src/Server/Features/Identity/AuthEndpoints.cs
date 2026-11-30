@@ -20,7 +20,7 @@ public static class AuthEndpoints
         {
             context.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new { token = antiforgery.GetAndStoreTokens(context).RequestToken });
-        });
+        }).AllowAnonymous().WithMetadata(TenantManagementEndpoints.Probe);
         if (tenantMode)
             auth.MapGet("/mfa/status", async (HttpContext context, IAuthenticationService authentication) =>
                 Results.Ok(new { pending = (await authentication.AuthenticateAsync(context, IdentityConstants.TwoFactorUserIdScheme)).Succeeded }))
@@ -66,7 +66,7 @@ public static class AuthEndpoints
             }
 
             return Results.NoContent();
-        }).RequireRateLimiting("login");
+        }).AllowAnonymous().RequireRateLimiting("login");
 
         auth.MapPost("/logout", async (
             HttpContext context,

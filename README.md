@@ -188,6 +188,27 @@ $key = (& ./deploy/Invoke-Mt08aBackup.ps1 -Action NewKey | ConvertFrom-Json).key
 
 Kesintiden sonra aynı kimlikle `Status` ve ardından `Resume` kullanın. Resume bir sonraki eksik adımı yürütür. Prova ve uygulama için ilk KeyId, erişime açma için hedef loopback portu gerekir. Yedek ve işlem kaydı saklanır. [Bakım ve sürüm sözleşmesi](docs/adr/019-multitenant-platform-database.md#mt08b-yerel-uygulama-sözleşmesi)
 
+### MT05A sentetik yönetim paneli
+
+Yerel yönetim modu Development ve geçici loopback portu kullanır. Ayrı bir PowerShell oturumunda MT07'deki uygulama çalıştırma adımlarını izleyip `TenantRouting__Mode` değerini `SyntheticManagement` seçin. Web çıktısı ve Release derlemesi gerekir. Platformda dördüncü migration uygulanmış izole fixture, güncel Verified ve varsa Finalized kanıtı gerekir. Kalıcı platformu veya MT04A A/B fixture'larını bu amaçla yükseltmeyin.
+
+Ortak giriş `http://panel.firma.test:<port>/giris`. Doğrudan giriş `/isletme/<slug>/giris`, panel `/isletme/<slug>/yonetim`, API `/isletme/<slug>/api/...`. Tarayıcı kabulünde loopback host çözümlemesi kullanılır. Mevcut 9080 legacy ve 9092 Operatör portlarının çalışma biçimi ayrıdır. [Ürün erişim, bakım ve tarayıcı sınırları](docs/adr/019-multitenant-platform-database.md#mt05a-sentetik-yönetim-sözleşmesi) · [Kabul durumu](docs/STATUS.md)
+
+#### MT05A kabulünü yeniden çalıştırma
+
+Windows, PowerShell 7.4+, yerel MT Compose DB, mevcut MT PostgreSQL 18.6 imajı, Chrome, Python ve depoda sabitlenmiş .NET/Node sürümleri gerekir. Bağımlılıklar eksikse `dotnet restore FirmaRandevu.slnx --locked-mode`, `npm.cmd --prefix src/Web ci --ignore-scripts` ve `npm.cmd --prefix tests/Web.E2E ci --ignore-scripts` kullanın. Web çıktısını `npm.cmd --prefix src/Web run build` ile güncelleyin. Aşağıdaki komutları depo kökünden çalıştırın.
+
+```powershell
+dotnet build src/Server/Server.csproj -c Release --no-restore -m:1
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Products -CaptureScreenshots
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Maintenance
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Accounts
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Browser
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Session
+```
+
+`Products` ortak kimlikli kayıtlar, yazma, Excel/audit ve 1280/320/390 px navigasyonu kapsar. `Maintenance` güncel ürün erişim kanıtı ve gerçek profil yazımı sırasında MT08B drain'i sınar. `Accounts` Staff ve abonelik sınırlarını, `Browser` şema kesintisi, gezinme ve gecikmiş yanıtı, `Session` taslak ve eski sekmeden çıkış sınırını kapsar. Grupları sırayla çalıştırın. Sürücü her grupta iki yeni sentetik MT07 tenant'ı ve 4 migration'lı geçici platform kurar. DB tmpfs ve loopback kullanır. Kimlik bilgileri koşuda üretilir ve geçici çalışma alanı temizlenir. İsteğe bağlı sentetik ekran görüntüleri `.local/mt05a-screens-<koşu>` altında kalır. En az %20 boş disk ve 1 GB çalışma payı önkoşuldur. Kalıcı platform, Operatör ve A/B fixture'ına yeni migration veya yazım uygulanmaz.
+
 ## Owner MFA kurtarma (yerel, yetkili operatör)
 
 Bu işlem yalnız doğrulayıcı ve bütün kurtarma kodları kaybolduğunda, mevcut parola biliniyorsa kullanılır. Kurtarma isteyen kişinin işletme sahibi olduğunu ve işlem yetkisini mevcut sözleşme/kurulum kayıtları üzerinden bağımsız olarak doğrulayın; yalnız telefon veya e-posta bilgisi yeterli değildir. Onayı ayrı bir destek kaydında tutun. Script kimlik doğrulaması yapmaz; yetki işletim sistemi/Docker erişimine ve operatörün bu kontrolüne dayanır. Ortak admin hesabı veya web kurtarma ucu yoktur.

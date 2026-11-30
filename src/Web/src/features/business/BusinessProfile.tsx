@@ -1,4 +1,4 @@
-import { RequestVerificationError, requestErrorMessage } from '../../app/api'
+import { getApi, RequestVerificationError, requestErrorMessage } from '../../app/api'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import ErrorMessage from '../../components/ErrorMessage'
 import Button from '../../components/ui/Button'
@@ -54,7 +54,7 @@ export default function BusinessProfile({ post, disabled = false, onDirtyChange,
     const controller = new AbortController()
     let active = true
     const timer = setTimeout(() => controller.abort(), 15000)
-    fetch('/api/business-profile/', { cache: 'no-store', signal: controller.signal })
+    getApi('/api/business-profile/', { cache: 'no-store', signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error(response.status === 401 ? 'Oturumunuz sona erdi. Yeniden giriş yapın.' : response.status === 403
           ? 'İşletme profilini görüntülemek için işletme sahibi yetkisi gerekir.' : 'Profil yüklenemedi. Yeniden yüklemeyi deneyin.')

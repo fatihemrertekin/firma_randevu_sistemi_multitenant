@@ -1,4 +1,4 @@
-import { RequestVerificationError, requestErrorMessage } from '../../app/api'
+import { getApi, RequestVerificationError, requestErrorMessage } from '../../app/api'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { postWithCsrf } from '../../app/api'
 import useUnsavedChanges from '../../app/useUnsavedChanges'
@@ -53,7 +53,7 @@ export default function BookingPolicy({ post, onDirtyChange, onBusyChange }: Pro
   }
   useEffect(() => {
     const controller = new AbortController()
-    void fetch(bookingPolicyEndpoint, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    void getApi(bookingPolicyEndpoint, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
       .then(response => { if (!controller.signal.aborted && response.status === 429) respectRetry(response); return readBookingPolicy(response) })
       .then(value => {
         if (controller.signal.aborted) return

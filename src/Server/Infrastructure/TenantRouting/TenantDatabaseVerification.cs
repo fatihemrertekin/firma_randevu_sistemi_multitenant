@@ -8,6 +8,7 @@ namespace Server.Infrastructure;
 internal static class TenantDatabaseVerification
 {
     internal const string PlatformMigration = "20261127161141_CentralTenantRoutes";
+    internal const string ProductPlatformMigration = "20261129204000_TenantProductReadiness";
     internal static readonly string[] PlatformMigrations =
         ["20261123014844_InitialOperatorControl", "20261127135741_PlatformRoutingInventory", PlatformMigration];
     internal static readonly string[] TenantMigrations = typeof(AppDbContext).Assembly.GetTypes()
@@ -15,7 +16,7 @@ internal static class TenantDatabaseVerification
         .Select(type => type.GetCustomAttribute<MigrationAttribute>()?.Id).OfType<string>().Order(StringComparer.Ordinal).ToArray();
 
     internal static async Task VerifyAsync(NpgsqlConnection connection, TenantEndpoint endpoint, string database,
-        string role, Guid? tenant, CancellationToken token)
+        string role, Guid? tenant, CancellationToken token, Guid? provisioning = null, bool productPlatform = false)
     {
         const string sql = """
             SELECT current_database(), current_user::text, session_user::text, host(inet_server_addr()), inet_server_port(),
@@ -33,7 +34,8 @@ internal static class TenantDatabaseVerification
                 ARRAY(SELECT setting FROM pg_db_role_setting s CROSS JOIN LATERAL unnest(s.setconfig) setting
                     WHERE s.setdatabase = d.oid AND s.setrole = 0
                     AND split_part(setting, '=', 1) IN ('app.platform_instance', 'app.operator_identity',
-                        'app.tenant_id', 'app.mt_local', 'app.subscription_instance', 'app.release_instance'))
+                        'app.tenant_id', 'app.mt_local', 'app.subscription_instance', 'app.release_instance',
+                        'app.mt07_operation_id'))
             FROM pg_roles r, pg_database d JOIN pg_roles owner ON owner.oid = d.datdba
             WHERE r.rolname = current_user AND d.datname = current_database()
             """;
@@ -43,8 +45,13 @@ internal static class TenantDatabaseVerification
             var marker = tenant is null ? "app.platform_instance=firma-randevu-mt-platform" : $"app.tenant_id={tenant:D}";
             if (!await reader.ReadAsync(token) || reader.GetString(0) != database || reader.GetString(1) != role ||
                 reader.GetString(2) != role || reader.IsDBNull(3) || reader.GetString(3) != endpoint.ServerAddress ||
-                reader.GetInt32(4) != 5432 || !reader.GetBoolean(5) ||
-                !reader.GetFieldValue<string[]>(6).SequenceEqual([marker], StringComparer.Ordinal))
+                reader.GetInt32(4) != 5432 || !reader.GetBoolean(5))
+                throw new TenantTargetException();
+            var markers = reader.GetFieldValue<string[]>(6);
+            var operation = markers.SingleOrDefault(value => value.StartsWith("app.mt07_operation_id=", StringComparison.Ordinal));
+            if (!markers.Where(value => value != operation).SequenceEqual([marker], StringComparer.Ordinal) ||
+                tenant is null && operation is not null ||
+                provisioning is { } expectedOperation && operation != $"app.mt07_operation_id={expectedOperation:D}")
                 throw new TenantTargetException();
         }
 
@@ -56,6 +63,12 @@ internal static class TenantDatabaseVerification
         await using var results = await history.ExecuteReaderAsync(token);
         foreach (var id in expected)
             if (!await results.ReadAsync(token) || results.GetString(0) != id) throw new TenantTargetException();
-        if (expected.Length == 0 || await results.ReadAsync(token)) throw new TenantTargetException();
+        if (expected.Length == 0) throw new TenantTargetException();
+        var extra = await results.ReadAsync(token);
+        if (tenant is null && extra && results.GetString(0) == ProductPlatformMigration)
+        {
+            if (await results.ReadAsync(token)) throw new TenantTargetException();
+        }
+        else if (extra || productPlatform) throw new TenantTargetException();
     }
 }

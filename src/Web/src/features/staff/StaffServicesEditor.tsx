@@ -1,4 +1,4 @@
-import { RequestVerificationError, requestErrorMessage } from '../../app/api'
+import { getApi, RequestVerificationError, requestErrorMessage } from '../../app/api'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import ErrorMessage from '../../components/ErrorMessage'
 import useUnsavedChanges from '../../app/useUnsavedChanges'
@@ -35,7 +35,7 @@ export default function StaffServicesEditor({ memberId, post, onSaved, onCancel,
   useEffect(() => { onBusyChange(loading || busy); return () => onBusyChange(false) }, [loading, busy, onBusyChange])
   useEffect(() => {
     const controller = new AbortController()
-    void fetch(`/api/staff-members/${memberId}/services?page=${page}&pageSize=${pageSize}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    void getApi(`/api/staff-members/${memberId}/services?page=${page}&pageSize=${pageSize}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
       .then(readSelectionPage).then(current => {
         if (controller.signal.aborted) return
         if (!baseline.current || reset.current) {

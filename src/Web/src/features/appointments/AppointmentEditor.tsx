@@ -1,4 +1,4 @@
-import { RequestVerificationError } from '../../app/api'
+import { getApi, newRequestId, RequestVerificationError } from '../../app/api'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import type { postWithCsrf } from '../../app/api'
 import useUnsavedChanges from '../../app/useUnsavedChanges'
@@ -40,7 +40,7 @@ export default function AppointmentEditor({ readOnly = false, staffCreation = fa
     const controller = new AbortController(), query = new URLSearchParams({ staffMemberId: staff, date: day })
     if (!moving) query.set('serviceId', serviceId)
     const path = moving ? `${appointmentEndpoint}${appointment.id}/move-availability` : appointmentEndpoint + 'availability'
-    void fetch(path + '?' + query, { cache: 'no-store', signal: signal(controller) })
+    void getApi(path + '?' + query, { cache: 'no-store', signal: signal(controller) })
       .then(response => readAvailability(response, moving)).then(value => {
         if (controller.signal.aborted) return
         if (moving ? value.version !== appointment.version : value.serviceVersion !== service?.version) throw new AppointmentError(409)
@@ -69,7 +69,7 @@ export default function AppointmentEditor({ readOnly = false, staffCreation = fa
       if (moving) onReload()
       else if (serviceId) {
         const catalog = staffCreation ? appointmentEndpoint + 'creation-services/' : '/api/services/'
-        const response = await fetch(catalog + serviceId, { cache: 'no-store', signal: AbortSignal.timeout(15000) })
+        const response = await getApi(catalog + serviceId, { cache: 'no-store', signal: AbortSignal.timeout(15000) })
         if (response.status === 401) { onUnauthorized(); return }
         const current = await readService(response)
         setService(current)
@@ -103,8 +103,8 @@ export default function AppointmentEditor({ readOnly = false, staffCreation = fa
     if (!moving && (name.trim().length < 2 || name.trim().length > 100 || /\p{Cc}/u.test(name))) errors.customerName = 'Ad 2–100 karakter olmalı.'
     if (!moving && !phone.trim()) errors.customerPhone = 'Telefon girin.'
     if (Object.keys(errors).length) { setFields(errors); return }
-    const payload: Record<string, string> = moving ? { version: appointment.version, requestKey: crypto.randomUUID(), staffMemberId: staff, startsAt: selectedStart }
-      : { requestKey: crypto.randomUUID(), serviceId, serviceVersion: service?.version ?? '', staffMemberId: staff, startsAt, customerName: name.trim(), customerPhone: phone }
+    const payload: Record<string, string> = moving ? { version: appointment.version, requestKey: newRequestId(), staffMemberId: staff, startsAt: selectedStart }
+      : { requestKey: newRequestId(), serviceId, serviceVersion: service?.version ?? '', staffMemberId: staff, startsAt, customerName: name.trim(), customerPhone: phone }
     void send({ path: moving ? `${appointmentEndpoint}${appointment.id}/move` : appointmentEndpoint, payload })
   }
   const summary = useRef<HTMLDetailsElement>(null)

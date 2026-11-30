@@ -11,7 +11,7 @@ internal static class TenantRoutingHost
         return builder.Configuration["TenantRouting:Mode"] switch
         {
             "SingleTenant" => false,
-            "Synthetic" or "SyntheticIdentity" when builder.Environment.IsDevelopment() && args.Length == 0 &&
+            "Synthetic" or "SyntheticIdentity" or "SyntheticManagement" when builder.Environment.IsDevelopment() && args.Length == 0 &&
                 string.IsNullOrEmpty(builder.Configuration.GetConnectionString("AppDatabase")) &&
                 !builder.Configuration.GetSection("Kestrel:Endpoints").Exists() &&
                 !string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_FORWARDEDHEADERS_ENABLED"), "true", StringComparison.OrdinalIgnoreCase) => true,
@@ -44,6 +44,7 @@ internal static class TenantRoutingHost
     {
         if (!builder.Environment.IsDevelopment()) throw new InvalidOperationException("MT04A yalnız Development ortamında çalışır.");
         TenantRoutingSettings.RejectInheritedPostgresSettings();
+        settings.ManagementMode = builder.Configuration["TenantRouting:Mode"] == "SyntheticManagement";
         builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 0));
         builder.Services.AddSingleton(settings);
         builder.Services.AddSingleton<TenantResolver>();
@@ -51,7 +52,7 @@ internal static class TenantRoutingHost
         builder.Services.AddScoped(services => services.GetRequiredService<TenantRequest>().CreateDbContext());
     }
 
-    internal static void Map(WebApplication app, bool tenantIdentity = false)
+    internal static void Map(WebApplication app, bool tenantIdentity = false, bool tenantManagement = false)
     {
         app.UseExceptionHandler(error => error.Run(context =>
         {
@@ -82,6 +83,7 @@ internal static class TenantRoutingHost
             await next(context);
         });
         app.UseRouting();
+        if (tenantManagement) app.Use(TenantManagementEndpoints.RequireClassifiedEndpoint);
         if (tenantIdentity)
         {
             app.UseRateLimiter();
@@ -102,10 +104,16 @@ internal static class TenantRoutingHost
         {
             app.UseAuthentication();
             app.UseAuthorization();
-            MapTenantIdentity(app);
+            if (tenantManagement)
+            {
+                app.Use(TenantManagementEndpoints.RequireMutationProof);
+                app.Use(Server.Features.Subscriptions.SubscriptionAccess.HandleAsync);
+            }
+            MapTenantIdentity(app, tenantManagement);
         }
-        app.MapGet("/health/live", () => Results.Ok());
-        app.MapGet("/health/ready", async (HttpContext context, TenantResolver resolver) =>
+        var health = app.MapGroup("/health").WithMetadata(TenantManagementEndpoints.Common);
+        health.MapGet("/live", () => Results.Ok());
+        health.MapGet("/ready", async (HttpContext context, TenantResolver resolver) =>
         {
             var result = await resolver.ReadinessAsync(context);
             if (tenantIdentity && result is IStatusCodeHttpResult { StatusCode: 200 } &&
@@ -122,7 +130,7 @@ internal static class TenantRoutingHost
             origins.Count == 1 && string.Equals(origins[0], $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static void MapTenantIdentity(WebApplication app)
+    private static void MapTenantIdentity(WebApplication app, bool tenantManagement)
     {
         var web = app.Environment.WebRootFileProvider;
         var types = new FileExtensionContentTypeProvider();
@@ -133,16 +141,36 @@ internal static class TenantRoutingHost
             return Results.Stream(file.CreateReadStream(), contentType);
         }
 
-        var common = app.MapGroup("").RequireHost(TenantRoutePath.PanelHost);
-        common.MapGet("/", () => Asset("index.html"));
-        common.MapGet("/giris", () => Asset("index.html"));
+        async Task<IResult> Document(CancellationToken token)
+        {
+            if (!tenantManagement) return Asset("index.html");
+            var file = web.GetFileInfo("index.html");
+            if (!file.Exists) return Results.NotFound();
+            using var reader = new StreamReader(file.CreateReadStream());
+            var html = (await reader.ReadToEndAsync(token))
+                .Replace("<div id=\"root\">", "<div id=\"root\" data-mt-management>", StringComparison.Ordinal);
+            return Results.Content(html, "text/html; charset=utf-8");
+        }
+
+        var common = app.MapGroup("").RequireHost(TenantRoutePath.PanelHost).WithMetadata(TenantManagementEndpoints.Common);
+        common.MapGet("/", Document);
+        common.MapGet("/giris", Document);
         common.MapGet("/favicon-32x32.png", () => Asset("favicon-32x32.png"));
         common.MapGet("/assets/{name}", (string name) => name.IndexOfAny(['/', '\\']) >= 0
             ? Results.NotFound() : Asset($"assets/{name}"));
         var panel = app.MapTenantSurface(TenantSurface.Panel);
+        var documents = panel.MapGroup("").WithMetadata(TenantManagementEndpoints.Document);
         foreach (var path in new[] { "", "/giris", "/parola-yenile", "/parola-yenile/kod", "/calisan/parola-yenile",
             "/calisan/davet-kabul", "/eposta-dogrula" })
-            panel.MapGet(path, () => Asset("index.html"));
-        panel.MapAuthEndpoints(tenantMode: true);
+            documents.MapGet(path, Document);
+        if (tenantManagement)
+        {
+            documents.MapGet("/yonetim", Document);
+            documents.MapGet("/yonetim/{**page}", Document);
+            var product = panel.MapGroup("").WithMetadata(TenantManagementEndpoints.Product).RequireAuthorization();
+            TenantManagementEndpoints.Map(product);
+            product.MapAuthEndpoints(tenantMode: true);
+        }
+        else panel.MapAuthEndpoints(tenantMode: true);
     }
 }

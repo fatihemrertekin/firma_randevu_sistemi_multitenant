@@ -1,4 +1,4 @@
-import { RequestVerificationError, requestErrorMessage } from '../../app/api'
+import { getApi, newRequestId, RequestVerificationError, requestErrorMessage } from '../../app/api'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import ErrorMessage from '../../components/ErrorMessage'
 import useUnsavedChanges from '../../app/useUnsavedChanges'
@@ -14,7 +14,7 @@ type Props = {
 }
 export default function StaffMemberEditor({ member, post, onSaved, onCancel, onDirtyChange, onBusyChange, embedded, onMemberRead }: Props) {
   const [original, setOriginal] = useState(member)
-  const [id] = useState(() => member?.id ?? crypto.randomUUID())
+  const [id] = useState(() => member?.id ?? newRequestId())
   const [name, setName] = useState(member?.name ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -61,7 +61,7 @@ export default function StaffMemberEditor({ member, post, onSaved, onCancel, onD
     if (sending.current || (dirty && !window.confirm('Güncel kayıt yüklensin ve kaydedilmemiş değişiklikler silinsin mi?'))) return
     pending(true); setError(''); setFieldError('')
     try {
-      const current = await readMember(await fetch(`/api/staff-members/${id}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) }))
+      const current = await readMember(await getApi(`/api/staff-members/${id}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) }))
       setOriginal(current); setName(current.name); setReloadRequired(false); onDirtyChange(false)
       onMemberRead?.(current)
       input.current?.focus()

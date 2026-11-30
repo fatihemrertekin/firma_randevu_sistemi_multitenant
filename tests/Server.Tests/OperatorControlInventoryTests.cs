@@ -8,8 +8,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Operator.Control.Migrations;
 using Server.Tests.Support;
 using SubscriptionOperator;
 using SubscriptionOperator.Control;
@@ -25,6 +27,10 @@ public sealed class OperatorControlInventoryTests
     private const string Servers = "/api/control/servers";
     private const string IdentityDatabase = "operator_identity";
     private const string PlatformDatabase = "synthetic_platform";
+    private const string LegacyPlatformHead = "20261127161141_CentralTenantRoutes";
+    private const string PlatformMigrationChain =
+        "20261123014844_InitialOperatorControl,20261127135741_PlatformRoutingInventory,"
+        + LegacyPlatformHead + "," + TenantProductReadiness.Id;
     private const string InstanceId = "synthetic-platform";
     private const string RouterUser = "operator_control_router";
     private const string RouterPassword = "Synthetic!Router123";
@@ -246,7 +252,7 @@ public sealed class OperatorControlInventoryTests
             RESET ROLE;
             """);
         await InstallAsync(env);
-        Assert.Equal("20261123014844_InitialOperatorControl,20261127135741_PlatformRoutingInventory,20261127161141_CentralTenantRoutes,20261129204000_TenantProductReadiness",
+        Assert.Equal(PlatformMigrationChain,
             await ScalarAsync<string>(admin, """SELECT string_agg("MigrationId", ',' ORDER BY "MigrationId") FROM control."__EFMigrationsHistory" """));
         Assert.Equal("historical-target", await ScalarAsync<string>(admin, """SELECT "SubscriptionTargetId" FROM control."Installations" """));
         Assert.Equal(1L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."OperationAuditLogs" """));
@@ -460,7 +466,8 @@ public sealed class OperatorControlInventoryTests
         var serverVersion = await ScalarAsync<Guid>(admin, """SELECT "Version" FROM control."Servers" """);
         await BootstrapServerAsync(env);
         Assert.Equal(serverVersion, await ScalarAsync<Guid>(admin, """SELECT "Version" FROM control."Servers" """));
-        Assert.Equal(3L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."__EFMigrationsHistory" """));
+        Assert.Equal(PlatformMigrationChain,
+            await ScalarAsync<string>(admin, """SELECT string_agg("MigrationId", ',' ORDER BY "MigrationId") FROM control."__EFMigrationsHistory" """));
         Assert.NotEqual(0, (await ServerScriptAsync(env, Guid.NewGuid())).ExitCode);
         Assert.Equal(1L, await ScalarAsync<long>(admin, """SELECT count(*) FROM control."Servers" """));
         Assert.Equal(before, await IdentitySnapshotAsync(env));
@@ -494,9 +501,22 @@ public sealed class OperatorControlInventoryTests
         await using var controlApp = env.Factory(settings: ControlSettings(env));
         using var scope = controlApp.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<OperatorControlDb>();
-        var generated = db.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent | MigrationsSqlGenerationOptions.NoTransactions);
+        var legacyScript = db.GetService<IMigrator>().GenerateScript(toMigration: LegacyPlatformHead,
+            options: MigrationsSqlGenerationOptions.Idempotent | MigrationsSqlGenerationOptions.NoTransactions);
+        var proofSql = Assert.IsType<SqlOperation>(Assert.Single(new TenantProductReadiness().UpOperations)).Sql;
+        var history = db.GetService<IHistoryRepository>();
+        var historyInsert = history.GetInsertScript(new HistoryRow(TenantProductReadiness.Id, db.Model.GetProductVersion()!))
+            .ReplaceLineEndings("\n").TrimEnd();
+        // Kurulum SQL'i son migration ve geçmiş kaydını aynı idempotency bloğunda uygular.
+        var productScript = $"""
+            {history.GetBeginIfNotExistsScript(TenantProductReadiness.Id).ReplaceLineEndings("\n").TrimEnd()}
+            {proofSql}
+                {historyInsert.Replace("\n", "\n    ")}
+            {history.GetEndIfScript().ReplaceLineEndings("\n").TrimEnd()}
+            """;
         var committed = await File.ReadAllTextAsync(SqlFile("migrations"), Token);
-        Assert.Equal(generated.ReplaceLineEndings("\n").Trim(), committed.ReplaceLineEndings("\n").Trim());
+        Assert.Equal((legacyScript + productScript).ReplaceLineEndings("\n").Trim(),
+            committed.ReplaceLineEndings("\n").Trim());
     }
 
     [Fact]

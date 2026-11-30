@@ -51,9 +51,12 @@
     "src/Web/src/features/staff/StaffMembers.tsx",
     "src/Web/src/features/staff/StaffServicesEditor.tsx",
     "src/Web/src/features/subscriptions/SubscriptionNotice.tsx",
+    "tests/Deployment/mt05a_acceptance_fixture.py",
+    "tests/Server.Tests/Invoke-Mt05aAcceptance.ps1",
     "tests/Server.Tests/OperatorControlInventoryTests.cs",
     "tests/Server.Tests/TenantManagementEndpointsTests.cs",
-    "tests/Web.E2E/navigation.cjs"
+    "tests/Web.E2E/navigation.cjs",
+    "tests/Web.E2E/tenant-management.cjs"
   ],
   "reason": "MT05A doğrulanmış tenant bağlantısı, platform hazırlık kaydı, mevcut ürün ve Identity handler çağrıları ile ortak panel API ve navigasyonunu etkiler. Önceki MT08B kapsamı, Compose ve ürün regresyonları korunur. Gerçek Kestrel ve tarayıcı kabulü ayrıca yerelde doğrulanır.",
   "web": [

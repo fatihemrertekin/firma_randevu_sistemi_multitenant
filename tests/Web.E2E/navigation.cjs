@@ -109,7 +109,7 @@ async function main() {
     await heading(page, 'Hizmetler'); await ready(page); assert.equal(new URL(page.url()).pathname, '/yonetim/hizmetler'); await check(page, 'services')
     await page.setViewportSize({ width: 320, height: 1000 }); await page.getByRole('button', { name: 'Menü', exact: true }).click(); await check(page, 'mobile-menu')
     // check() returns to the desktop viewport, which closes the mobile drawer.
-    await page.setViewportSize({ width: 390, height: 1000 })
+    await page.setViewportSize({ width: 320, height: 1000 })
     await page.getByRole('button', { name: 'Menü', exact: true }).click()
     await page.getByRole('dialog', { name: 'Yönetim menüsü' }).getByRole('link', { name: 'Personel', exact: true }).click()
     await heading(page, 'Personel'); await ready(page)

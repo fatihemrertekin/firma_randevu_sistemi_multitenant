@@ -42,6 +42,7 @@
     "src/Web/src/features/services/ServiceEditor.tsx",
     "src/Web/src/features/services/ServiceRouteEditor.tsx",
     "src/Web/src/features/services/Services.tsx",
+    "src/Web/src/features/staff/AccessManagement.test.tsx",
     "src/Web/src/features/staff/StaffAccounts.tsx",
     "src/Web/src/features/staff/StaffAssignedServices.tsx",
     "src/Web/src/features/staff/StaffInvitations.tsx",
@@ -51,7 +52,8 @@
     "src/Web/src/features/staff/StaffServicesEditor.tsx",
     "src/Web/src/features/subscriptions/SubscriptionNotice.tsx",
     "tests/Server.Tests/OperatorControlInventoryTests.cs",
-    "tests/Server.Tests/TenantManagementEndpointsTests.cs"
+    "tests/Server.Tests/TenantManagementEndpointsTests.cs",
+    "tests/Web.E2E/navigation.cjs"
   ],
   "reason": "MT05A doğrulanmış tenant bağlantısı, platform hazırlık kaydı, mevcut ürün ve Identity handler çağrıları ile ortak panel API ve navigasyonunu etkiler. Önceki MT08B kapsamı, Compose ve ürün regresyonları korunur. Gerçek Kestrel ve tarayıcı kabulü ayrıca yerelde doğrulanır.",
   "web": [

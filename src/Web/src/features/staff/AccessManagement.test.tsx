@@ -1,11 +1,25 @@
 // @vitest-environment jsdom
-import { act, createRef } from 'react'
+import { act, createRef, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import AccessManagement from './AccessManagement'
 
-vi.mock('./StaffAccounts', () => ({ default: () => <section><h2 id="staff-accounts-title" tabIndex={-1}>Hesaplar</h2></section> }))
-vi.mock('./StaffInvitations', () => ({ default: () => <><section><h2 id="staff-invitation-title" tabIndex={-1}>Davet</h2><input id="invite-email" /></section><section><h2 id="pending-invitations-title" tabIndex={-1}>Bekleyen</h2></section></> }))
+type ListProps = { onListSettled?: (ready: boolean) => void }
+vi.mock('./StaffAccounts', () => ({
+  default: function SettledAccounts({ onListSettled }: ListProps) {
+    useEffect(() => { onListSettled?.(true) }, [onListSettled])
+    return <section><h2 id="staff-accounts-title" tabIndex={-1}>Hesaplar</h2></section>
+  },
+}))
+vi.mock('./StaffInvitations', () => ({
+  default: function SettledInvitations({ onListSettled }: ListProps) {
+    useEffect(() => { onListSettled?.(true) }, [onListSettled])
+    return <>
+      <section><h2 id="staff-invitation-title" tabIndex={-1}>Davet</h2><input id="invite-email" /></section>
+      <section><h2 id="pending-invitations-title" tabIndex={-1}>Bekleyen</h2></section>
+    </>
+  },
+}))
 vi.mock('./StaffPasswordReset', () => ({ default: () => <section><h2 id="staff-reset-title" tabIndex={-1}>Sıfırlama</h2></section> }))
 
 let container: HTMLDivElement, root: Root

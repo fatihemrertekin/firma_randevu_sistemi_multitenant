@@ -270,7 +270,7 @@ public sealed class OperatorControlInventoryTests
             INSERT INTO control."Installations" ("Id","Code","DisplayName","ServerId","Status","CreatedAt","UpdatedAt","Version",
               "DatabaseName","RuntimeSecretReference","ObservedSchemaVersion","RoutingRevision","RoutingMode")
             VALUES ('{tenant}','fixture-product','Product fixture','{ServerId}','Active',now(),now(),gen_random_uuid(),
-              'fixture_product','mt07-{tenant:N}','schema-fixture',1,'CentralPath');
+              'fixture_product','mt07-{tenant:N}','{Server.Infrastructure.TenantDatabaseVerification.TenantMigrations[^1]}',1,'CentralPath');
             """);
         await using var router = Connect(env, PlatformDatabase, RouterUser, RouterPassword);
         await router.OpenAsync(Token);

@@ -108,7 +108,11 @@ async function main() {
     await page.getByLabel('Doğrulayıcı uygulama kodu', { exact: true }).fill(totp(key)); await page.getByRole('button', { name: 'Doğrula', exact: true }).click()
     await heading(page, 'Hizmetler'); await ready(page); assert.equal(new URL(page.url()).pathname, '/yonetim/hizmetler'); await check(page, 'services')
     await page.setViewportSize({ width: 320, height: 1000 }); await page.getByRole('button', { name: 'Menü', exact: true }).click(); await check(page, 'mobile-menu')
-    await page.setViewportSize({ width: 320, height: 1000 }); await page.getByRole('link', { name: 'Personel', exact: true }).click(); await heading(page, 'Personel'); await ready(page)
+    // check() returns to the desktop viewport, which closes the mobile drawer.
+    await page.setViewportSize({ width: 390, height: 1000 })
+    await page.getByRole('button', { name: 'Menü', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Yönetim menüsü' }).getByRole('link', { name: 'Personel', exact: true }).click()
+    await heading(page, 'Personel'); await ready(page)
     assert.equal(await page.getByRole('button', { name: 'Menü', exact: true }).getAttribute('aria-expanded'), 'false'); await page.setViewportSize({ width: 1280, height: 1000 })
     await page.goBack(); await heading(page, 'Hizmetler'); await ready(page); await page.goForward(); await heading(page, 'Personel'); await ready(page)
     await page.goto(origin + '/yonetim/personel?sayfa=2'); await page.getByRole('button', { name: 'Sayfa 2', exact: true }).waitFor()

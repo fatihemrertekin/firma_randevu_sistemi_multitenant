@@ -1,10 +1,16 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**MT05A — geliştirme dalında, yerel kabul açık.** `SyntheticManagement` mevcut işletme, hizmet, personel, randevu, erişim ve audit yüzeylerini tenant kapsamına alır. Endpoint kapsamı ve rota kapısı için testler eklendi. 43 işletme migration'ı korunur. Dördüncü platform migration'ı yalnız izole fixture kabulü için hazırlanmıştır. Kalıcı platforma uygulanmadı. [MT05A sözleşmesi](adr/019-multitenant-platform-database.md#mt05a-sentetik-yönetim-sözleşmesi) · [Yerel çalışma notu](../README.md#mt05a-sentetik-yönetim-paneli)
+**MT05A — sentetik yerel kabul.** `SyntheticManagement` mevcut işletme, hizmet, personel, randevu, erişim ve audit yüzeylerini tenant kapsamına alır. 43 işletme migration'ı ve önceki üç platform migration'ı korunur. Dördüncü platform migration'ı yalnız izole PostgreSQL 18.6 fixture'larına uygulandı. Kalıcı platform üç migration'da kaldı. [MT05A sözleşmesi](adr/019-multitenant-platform-database.md#mt05a-sentetik-yönetim-sözleşmesi) · [Yerel çalışma notu](../README.md#mt05a-sentetik-yönetim-paneli)
 
 Altı yönetim envanteri, çalışma modu ve EF/SQL eşitliği testi geçti. Loopback Kestrel doğrulaması sağlık ve yanlış rota reddini kapsadı. MT08A/MT08B'nin 19 çevrimdışı testi ve 10 CI kapsam testi geçti.
 
-Sıradaki iş izole PostgreSQL, gerçek Kestrel ve iki tarayıcı profiliyle ürün ve bakım kabulü. Docker Desktop Linux motoru ve mevcut 9080/9092 readiness uçlarına bu koşuda erişilemedi. Seçili web testlerinde 369 geçti, TB01'in iki odak testi yeniden başarısız oldu. Mock bileşenler `onListSettled` bildirimini yapmadığından ilgili kısayollar devre dışı kalıyor. TB03'te E2E ekran görüntüsü yardımcısı 1280 px'e dönüyor ve uygulama mobil menüyü kapatıyor. Test 320 px'e geri dönüp menüyü tekrar açmadan Personel bağlantısını arıyor. Tarayıcıda yeniden kanıt ve TB01–TB06 açık.
+İzole geçici platformda MT07 ile kurulan A ve B aynı loopback Kestrel'de ve ayrı Chrome profillerinde çalıştı. Ortak ve doğrudan giriş, Owner MFA, işletme profili ve saatleri, hizmet ve personel düzenleme, hizmet ataması, çalışma saati ve izin, randevu kaydı, filtreleme, taşıma, iptal, Excel ve audit sınandı. Çakışan Owner, hizmet, personel ve randevu kimlikleri kullanıldı. A'nın iptali B kaydını değiştirmedi. Excel hücreleri yalnız ilgili tenant kayıtlarını içerdi. Staff daveti, MFA, dar izin, yetkisiz Excel/audit, eski SecurityStamp ve pasif hesap reddi geçti. Borçlu A'nın randevu kaydı `subscription_read_only` ile reddedildi. B'nin abonelik durumu etkilenmedi. Sentetik koşularda WhatsApp işi üretilmedi.
+
+Gerçek profil mutation'ında dört transaction satır kilidinde gözlendi. Beşinci istek eski platform rotasını okudu. MT08B geçişinden sonra yeni istek 404, kuyruktaki eski istek 503 aldı. Başlamış yazımlardan biri commit oldu, diğer üçü sürüm çatışmasıyla reddedildi. B okunabilir kaldı. Drain sonrasında A'ya yeni yazım olmadı. Active ve Finalized arasındaki HTTP ürün reddi ile güncel Finalized sonrası erişim doğrulandı. Eksik Verified, yanlış marker, credential, cookie, MFA challenge ve CSRF ayrıca reddedildi. Geçici platformdaki ACL ile yedek ve restore şema/satır parmak izleri eşleşti.
+
+Desktop 1280 px ve mobil 390 px görüntülerinde mevcut panel korundu. Doğrudan detay ve yenileme, mobil Personel navigasyonu, tenant geçişinde A taslağının temizlenmesi ve eski A oturumunun B'yi kapatamaması ayrı koşularda doğrulandı. TB01 için yalnız mock sözleşmesi düzeltildi. Üç hedefli test geçti. TB03 için masaüstü görüntü taramasından sonra mobil menünün yeniden açılması eklendi ve gerçek tenant panelinde 390 px akış doğrulandı. Önceki 369 başarılı web testi yeniden koşturulmadı.
+
+Eksik şema geçmişi, tek tenant DB ve platform DB kesintilerinde erişim güvenli biçimde kapandı. Tek tenant kesintisinde B çalıştı. Tarayıcıda tenant prefix'iyle sayfa boyutu, geri/ileri, harici dönüş adresinin reddi ve gecikmiş A yanıtının B ekranına taşınmaması doğrulandı. Hızlı ortak IP koşusunda 429 gözlendi. Gecikmiş yanıt senaryosu yeni kota penceresinde geçti. Limitler korundu. Testler yerel sentetik kapsamdadır. Sıradaki iş MT05A PR incelemesidir.
 
 **MT08B — asgari merkezi migration, izole ve sentetik yerel PoC kabul edildi.** Kontrollü CLI, tenant başına `OperationId`, ortak yönetim kilidi, bakım ve bağlantı drain'i, güncel şifreli yedek, aynı gözden geçirilmiş SQL ile ağsız prova ve ayrı Finalize adımı kullanır. İlk paket EF Core 10.0.12 ve PostgreSQL 18.6 ile `20261119234422_StaffAppointmentStatusAudit` → `20261120005532_StaffAppointmentMoveAudit` geçişidir. 43 tenant ve 3 platform migration dosyası korundu. [PR #8](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/8) · [Komutlar](../README.md#mt08b-yerel-tenant-migration) · [Bakım ve sürüm sözleşmesi](adr/019-multitenant-platform-database.md#mt08b-yerel-uygulama-sözleşmesi)
 
@@ -55,11 +61,11 @@ Yerel doğrulamada 7 MT04B backend testi, 84 farklı mevcut backend regresyonu, 
 
 **MT01 — yerel PoC için koşullu kabul.** Yerel ortam izolasyonu, eşzamanlı çalışma, veritabanı ve oturum ayrımı ile Docker kaynaklarının korunması kabul edildi. [PR #1 ve kabul kanıtı](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/1)
 
-### MT01 açık teknik borçları
+### MT01 teknik borçları
 
-- **TB01** — `AccessManagement.test.tsx` içindeki iki odak testi MT00 ve MT01’de aynı şekilde başarısız. Taklit bileşenler `onListSettled` çağrısını yapmıyor. Her iki sürümde 1 test başarılı, 2 test başarısız.
+- **TB01 — kapandı.** MT00 ve MT01'de tekrarlanan iki odak hatası, taklit bileşenlerin `onListSettled` bildirimine bağlandı. MT05A'da yalnız test doubles düzeltildi. Üç hedefli test geçti.
 - **TB02** — `WhatsAppReminderTests` tarayıcı senaryosunda 1280 px görünümde “WhatsApp iznimi geri al” düğmesi 44 px yükseklik beklentisini karşılamıyor.
-- **TB03** — Gezinme E2E testinde genişlik taraması menüyü kapattıktan sonra `Personel` bağlantısı beklenirken zaman aşımı oluşuyor.
+- **TB03 — kapandı.** Ekran görüntüsü taraması 1280 px'e dönünce mobil menüyü kapatıyordu. E2E adımı 390 px'te menüyü yeniden açıyor. Aynı menüden Personel'e geçiş ve menünün kapanması gerçek tenant panelinde doğrulandı.
 - **TB04** — Proxy atlandığında ağ düzeyinde mutlak dış bağlantı engeli doğrulanamadı. Bu risk yalnız izole, sentetik yerel PoC kapsamında kabul edildi. Gerçek sağlayıcıların etkinleştirilmesi ve canlıya geçiş öncesinde ayrı düzeltme ve doğrulama gerekiyor.
 - **TB05** — Tam backend koşusu 556 başarılı, 22 başarısız ve 0 atlanan test verdi. Hedefli tekrarlarla birleşik sonuç 577 başarılı, 1 başarısız ve 0 atlanan test. Tek koşuda tamamen başarılı kabul açık.
 - **TB06** — GitHub Actions kapalı ve çalışma sayısı sıfır. GitHub Actions üzerinden CI kabulü açık.

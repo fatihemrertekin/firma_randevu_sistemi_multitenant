@@ -58,7 +58,7 @@ def reviewed_bytes(path):
 
 def migration_package():
     git_head, tree = git('rev-parse', 'HEAD', 'HEAD^{tree}').decode().splitlines()
-    paths = ['src/Server', 'deploy/release-migrations.json', 'deploy/app-user-grants.sql']
+    paths = ['src/Server', 'deploy/release-migrations.json', 'deploy/app-user-grants.sql', 'deploy/release-schema-check.sql']
     require(not git('status', '--porcelain', '--', *paths), 'Migration üretimi temiz kaynak checkout gerektirir.')
     os.environ.update(FIRMA_MT07_LOCAL='1', DOTNET_ENVIRONMENT='Development', ASPNETCORE_ENVIRONMENT='Development')
     ef = json.loads(backup.binary(['dotnet', str(OFFLINE), 'mt08b-package'], stage='Çevrimdışı EF migration paketi'))

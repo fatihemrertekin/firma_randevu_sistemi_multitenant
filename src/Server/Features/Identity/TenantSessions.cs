@@ -33,8 +33,11 @@ internal sealed class TenantSessions(AppDbContext db, TenantRequest tenant, Tena
         responseFamily = Guid.NewGuid();
         context.Response.Cookies.Append(FamilyCookie, FamilyProtection.Protect(responseFamily.Value.ToString("D")), new CookieOptions
         {
-            HttpOnly = true, Secure = context.Request.IsHttps, SameSite = SameSiteMode.Strict,
-            Path = "/", MaxAge = TimeSpan.FromDays(30)
+            HttpOnly = true,
+            Secure = context.Request.IsHttps,
+            SameSite = SameSiteMode.Strict,
+            Path = "/",
+            MaxAge = TimeSpan.FromDays(30)
         });
     }
 

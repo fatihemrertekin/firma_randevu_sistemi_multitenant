@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger')]
+    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger','BookingGrant')]
     [string]$Scenario = 'Products',
     [switch]$CaptureScreenshots
 )
@@ -24,8 +24,12 @@ if (!$IsWindows -or (Get-Location).Path -cne $root -or $env:POSTGRES_PASSWORD -o
     throw 'MT05A kabulünü hedef MT deposu kökünde çalıştırın.'
 }
 $booking = $Scenario.StartsWith('Booking')
+$grant = $Scenario -ceq 'BookingGrant'
 if ($CaptureScreenshots -and $Scenario -notin @('Products','Booking','BookingLedger')) { throw 'Ekran görüntüleri Products, Booking ve BookingLedger gruplarındadır.' }
-foreach ($file in 'src/Server/bin/Release/net10.0/Server.dll','src/Server/wwwroot/index.html','tests/Web.E2E/node_modules/playwright/package.json') {
+$testAssembly = 'tests/Server.Tests/bin/Release/net10.0/Server.Tests.dll'
+$requiredFiles = @('src/Server/bin/Release/net10.0/Server.dll','src/Server/wwwroot/index.html')
+$requiredFiles += if ($grant) { $testAssembly } else { 'tests/Web.E2E/node_modules/playwright/package.json' }
+foreach ($file in $requiredFiles) {
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "README içindeki MT05A hazırlığı eksik: $file" }
 }
 $budget=& ./deploy/Test-Mt04aPerformanceBudget.ps1 -ExpectedGrowthBytes 1000000000 -UseAvailableCapacity:$booking | ConvertFrom-Json
@@ -69,6 +73,7 @@ try {
     $networkId=docker --context desktop-linux network create --driver bridge --opt com.docker.network.bridge.enable_ip_masquerade=false --opt com.docker.network.bridge.host_binding_ipv4=127.0.0.1 --label "$label=$run" $network
     if ($LASTEXITCODE -or $networkId -cnotmatch '^[a-f0-9]{64}$') { throw 'Geçici ağ oluşturulamadı.' }
     $env:POSTGRES_PASSWORD=Secret
+    if ($grant) { $grantAdminPassword=$env:POSTGRES_PASSWORD }
     $container=docker --context desktop-linux run -d --pull never --rm --name $name --label "$label=$run" --network $network -p 127.0.0.1::5432 --memory 768m --cpus 2 --tmpfs /var/lib/postgresql:rw,nosuid,nodev,size=384m -e POSTGRES_PASSWORD -e POSTGRES_INITDB_ARGS=--locale=en_US.utf8 $image
     Remove-Item Env:POSTGRES_PASSWORD
     if ($container -cnotmatch '^[a-f0-9]{64}$') { throw 'Geçici PG kurulamadı.' }
@@ -175,8 +180,15 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
         $tenants+=@{Slug=$slug;Tenant=$synthetic.TenantId;Operation=$operation.ToString('D');Password=$password;Database="firma_randevu_mt_tenant_$(([guid]$synthetic.TenantId).ToString('N'))"}
         "MT07 $key Active, 43 migration, $($synthetic.ElapsedMs) ms"
     }
-    $sharedUser=[guid]::NewGuid().ToString('D')
-    $collision=@'
+    if ($grant) {
+        @{
+            Run=$run; Port=$port; PgPort=$pgPort; AdminPassword=$grantAdminPassword
+            Tenants=@($tenants | ForEach-Object { @{ Slug=$_.Slug; Tenant=$_.Tenant; Operation=$_.Operation } })
+        } | ConvertTo-Json -Depth 4 -Compress | dotnet $testAssembly -class Server.Tests.TenantBookingGrantTests -explicit only -noColor
+        $grantAdminPassword=$null
+    } else {
+        $sharedUser=[guid]::NewGuid().ToString('D')
+        $collision=@'
 BEGIN;
 CREATE TEMP TABLE owner_role ON COMMIT DROP AS SELECT * FROM "AspNetUserRoles";
 DELETE FROM "AspNetUserRoles";
@@ -185,19 +197,20 @@ INSERT INTO "AspNetUserRoles" ("UserId","RoleId") SELECT '__USER__',"RoleId" FRO
 COMMIT;
 SELECT count(*)=1 FROM "AspNetUsers" WHERE "Id"='__USER__';
 '@
-    foreach ($tenant in $tenants) {
-        if ((Sql $tenant.Database ($collision.Replace('__USER__',$sharedUser))) -cne 't') {
-            throw 'Ortak sentetik Owner kimliği kurulamadı.'
+        foreach ($tenant in $tenants) {
+            if ((Sql $tenant.Database ($collision.Replace('__USER__',$sharedUser))) -cne 't') {
+                throw 'Ortak sentetik Owner kimliği kurulamadı.'
+            }
         }
+        $photoDir = $null
+        if ($CaptureScreenshots) {
+            $photoDir=(New-Item -Path (Join-Path $local "mt05a-screens-$run") -ItemType Directory).FullName
+        }
+        @{
+            Port=$port; Email=$email; Tenants=$tenants; Screens=$photoDir; Work=$work
+            Scenario=$Scenario; Container=$container; Run=$run; User=$sharedUser
+        } | ConvertTo-Json -Depth 5 -Compress | node (Join-Path $root 'tests/Web.E2E/tenant-management.cjs')
     }
-    $photoDir = $null
-    if ($CaptureScreenshots) {
-        $photoDir=(New-Item -Path (Join-Path $local "mt05a-screens-$run") -ItemType Directory).FullName
-    }
-    @{
-        Port=$port; Email=$email; Tenants=$tenants; Screens=$photoDir; Work=$work
-        Scenario=$Scenario; Container=$container; Run=$run; User=$sharedUser
-    } | ConvertTo-Json -Depth 5 -Compress | node (Join-Path $root 'tests/Web.E2E/tenant-management.cjs')
     if ($LASTEXITCODE) { throw "MT05A $Scenario senaryosu başarısız." }
     foreach ($tenant in $tenants) {
         if ((Sql $tenant.Database 'SELECT count(*) FROM "WhatsAppJobs";') -cne '0') {

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import BookingWizard from './BookingWizard'
 import BookingResult from './BookingResult'
 import App from '../../App'
+import * as bookingScope from './bookingScope'
 import { BookingError, businessDay, formatDay, nextDay, readAccess, readResponse, isResult, isCatalog, isAccess, isAvailability, type Result } from './publicBookingApi'
 const id = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`
 const start = new Date(Date.now() + 86400000).toISOString(), end = new Date(Date.parse(start) + 1800000).toISOString()
@@ -80,6 +81,55 @@ it('yanıt kaybında yeni anahtar üretmez ve seçim değişikliğini kilitler',
   expect(container.querySelector<HTMLButtonElement>('[aria-label="Hizmeti değiştir"]')?.disabled).toBe(true)
   await click('Aynı talebi yeniden dene')
   const writes = calls.filter(c => c.url.endsWith('/appointments')); expect(writes).toHaveLength(2); expect(writes[0].body).toEqual(writes[1].body)
+})
+function useTenantGrantFixture(respond: (attempt: number) => Response | Promise<Response>) {
+  vi.spyOn(bookingScope, 'isTenantBookingHost').mockReturnValue(true)
+  vi.spyOn(bookingScope, 'bookingApiUrl').mockImplementation(path => '/test-a' + path)
+  let attempts = 0
+  override = call => {
+    if (call.url.endsWith('/csrf?intent=true')) return Response.json({
+      requestKey: crypto.randomUUID(),
+      accessSecret: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+        .replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', ''),
+      accessGrant: crypto.randomUUID(),
+    })
+    if (call.url.endsWith('/appointments')) return respond(++attempts)
+  }
+}
+it('ilk AccessGrant reddinde yeni kanıtı yalnız müşteri yeniden onaylayınca alır', async () => {
+  useTenantGrantFixture(attempt => attempt === 1 ? Response.json({}, { status: 403 }) : Response.json(result))
+  const created = await verified()
+  await click('Randevu talebi gönder')
+  expect(container.textContent).toContain('Bilgileri gözden geçir')
+  expect(container.textContent).not.toContain('Aynı talebi yeniden dene')
+  expect(calls.filter(call => call.url.endsWith('/csrf?intent=true'))).toHaveLength(1)
+  expect(created).not.toHaveBeenCalled()
+  await click('Bilgileri gözden geçir')
+  await submit()
+  await click('Randevu talebi gönder')
+  const writes = calls.filter(call => call.url.endsWith('/appointments'))
+  expect(writes).toHaveLength(2)
+  for (const field of ['requestKey', 'accessSecret', 'accessGrant'])
+    expect(writes[0].body[field] === writes[1].body[field]).toBe(false)
+  expect(calls.filter(call => call.url.endsWith('/csrf?intent=true'))).toHaveLength(2)
+  expect(created).toHaveBeenCalledTimes(1)
+})
+it('belirsiz yazımdan sonraki AccessGrant reddi aynı isteği ve kanıtı korur', async () => {
+  useTenantGrantFixture(attempt => attempt === 1 ? Promise.reject(new TypeError('lost'))
+    : attempt === 2 ? Response.json({}, { status: 403 }) : Response.json(result))
+  const created = await verified()
+  await click('Randevu talebi gönder')
+  await click('Aynı talebi yeniden dene')
+  expect(container.textContent).toContain('Yeni talep başlatmayın')
+  expect(container.textContent).not.toContain('Bilgileri gözden geçir')
+  expect(container.querySelector<HTMLButtonElement>('[aria-label="Hizmeti değiştir"]')?.disabled).toBe(true)
+  expect(created).not.toHaveBeenCalled()
+  await click('Aynı talebi yeniden dene')
+  const writes = calls.filter(call => call.url.endsWith('/appointments'))
+  expect(writes).toHaveLength(3)
+  expect(writes.every(call => JSON.stringify(call.body) === JSON.stringify(writes[0].body))).toBe(true)
+  expect(calls.filter(call => call.url.endsWith('/csrf?intent=true'))).toHaveLength(1)
+  expect(created).toHaveBeenCalledTimes(1)
 })
 it.each([400,403,409,429,503])('rezervasyon %i reddi başarı üretmez', async status => {
   override = c => c.url.endsWith('/appointments') ? Response.json({}, { status }) : undefined

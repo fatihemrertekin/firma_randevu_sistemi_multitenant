@@ -75,7 +75,7 @@ $lease = $null
 $previousLocal = $env:FIRMA_MT08A_LOCAL
 try {
     if ($Action -in 'Plan','Backup','Restore' -or ($Action -eq 'Migration' -and $MigrationAction -notin 'Plan','Status')) {
-        $budget = & (Join-Path $PSScriptRoot 'Test-Mt04aPerformanceBudget.ps1') -ExpectedGrowthBytes 1000000000 | ConvertFrom-Json
+        $budget = & (Join-Path $PSScriptRoot 'Test-Mt04aPerformanceBudget.ps1') -ExpectedGrowthBytes 1000000000 -UseAvailableCapacity | ConvertFrom-Json
         if (!$budget.Allowed) { throw 'MT08A fiziksel disk bütçesi doğrulanamadı.' }
     }
     if ($Action -in 'Plan','Backup','Migration') {

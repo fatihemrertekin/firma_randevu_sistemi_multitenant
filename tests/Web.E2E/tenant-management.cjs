@@ -342,6 +342,41 @@ async function sessionSwitch(pa,a,b,bkey) {
   assert.equal((await raw(b,'/auth/me',remaining)).status,200)
   console.log('Tenant geçişinde A taslağı temizlendi. Eski A logout çağrısı B oturumunu kapatmadı.')
 }
+
+async function sessionLifecycle(browser,page,tenant,key) {
+  stage='kalıcı tenant oturumu ve bağımsız cihaz'
+  const secondDevice=await browser.newContext({serviceWorkers:'block'})
+  await secondDevice.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort())
+  const activeRows=()=>sql(tenant.Database,`SELECT "FamilyId","SessionId","Version" FROM "TenantSessions"
+    WHERE NOT "IsChallenge" AND "RevokedAt" IS NULL ORDER BY "FamilyId";`).split('\n').filter(Boolean)
+  const [first]=activeRows()
+  assert(first)
+  try {
+    const independent=await secondDevice.newPage()
+    await loginUi(independent,tenant,key,true)
+    const [other]=activeRows().filter(row=>row!==first)
+    assert(other)
+    assert.equal(activeRows().length,2)
+
+    const family=first.split('|')[0]
+    await post(page,tenant,'/auth/login',{email:fixture.Email,password:tenant.Password},202)
+    assert(activeRows().includes(first),'Password alone changed the active family session')
+    await post(page,tenant,'/auth/mfa/login',{code:totp(key)},204)
+    const [replacement]=activeRows().filter(row=>row.startsWith(family+'|'))
+    assert(replacement && replacement!==first)
+    assert(activeRows().includes(other))
+    assert.equal(Number(replacement.split('|')[2]),Number(first.split('|')[2])+1)
+    assert.equal(sql(tenant.Database,`SELECT count(*) FROM "TenantSessions" WHERE "FamilyId"='${family}'
+      AND "IsChallenge" AND "RevokedAt" IS NOT NULL;`),'1')
+
+    await post(page,tenant,'/auth/logout',{},204)
+    await api(page,tenant,'/auth/me',{status:401})
+    assert.deepEqual(activeRows(),[other])
+    assert.equal((await get(independent,tenant,'/auth/me')).ownerAccess,true)
+    await loginUi(page,tenant,key,true)
+    console.log('Kalıcı aile sürümü, MFA tüketimi, çıkış iptali ve bağımsız cihaz oturumu geçti.')
+  } finally { await secondDevice.close() }
+}
 async function outagesAndHistory(pa,pb,a,b) {
   assert.equal(JSON.parse(operate(a,randomUUID(),'state')).id,a.Tenant)
   const csA=await cookie(pa), csB=await cookie(pb)
@@ -556,7 +591,7 @@ async function addTenantDuringUse(browser, pa, pb, a, b) {
   assert.equal(result.status,0,diagnostic??'Disposable MT07 C setup failed')
   const proof=JSON.parse(result.stdout)
   assert.equal(proof.Status,'Active')
-  assert.equal(proof.MigrationCount,43)
+  assert.equal(proof.MigrationCount,44)
   assert.equal(proof.OperationId,c.Operation)
   assert.match(proof.TenantId,idPattern)
   c.Tenant=proof.TenantId
@@ -565,7 +600,7 @@ async function addTenantDuringUse(browser, pa, pb, a, b) {
   fixture.Tenants.push(c)
   verifyDisposableFixture()
   assert.equal(sql('firma_randevu_mt_platform','SELECT count(*) FROM control."__EFMigrationsHistory";'),'4')
-  assert.equal(sql(c.Database,'SELECT count(*) FROM public."__EFMigrationsHistory";'),'43')
+  assert.equal(sql(c.Database,'SELECT count(*) FROM public."__EFMigrationsHistory";'),'44')
   assert.deepEqual(await Promise.all([get(pa,a,'/business-profile/'),get(pb,b,'/business-profile/')]),before)
   const continuedSessions=await Promise.all([cookie(pa),cookie(pb)])
   assert(continuedSessions.every((value,index)=>value===sessions[index]),'A/B browser sessions changed during provisioning')
@@ -843,6 +878,7 @@ async function main() {
       return
     }
     if (fixture.Scenario==='Session') {
+      await sessionLifecycle(browser,pa,a,keys[0])
       await sessionSwitch(pa,a,b,keys[1])
       return
     }

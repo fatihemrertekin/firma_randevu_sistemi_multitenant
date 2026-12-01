@@ -194,7 +194,7 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
     $source=Replace-Once $source '$endpoint.LoopbackPort -ne 56432 -or $profile.Platform.LoopbackPort -ne 56432' ('$endpoint.LoopbackPort -ne '+$pgPort+' -or $profile.Platform.LoopbackPort -ne '+$pgPort)
     $budgetPath = (Join-Path $root 'deploy/Test-Mt04aPerformanceBudget.ps1').Replace("'", "''")
     $fixtureBudget = '$budget = & '''+$budgetPath+''' -ExpectedGrowthBytes 1000000000 -UseAvailableCapacity'
-    $source=Replace-Once $source '$budget = & (Join-Path $PSScriptRoot ''Test-Mt04aPerformanceBudget.ps1'') -ExpectedGrowthBytes 5000000000 | ConvertFrom-Json' ($fixtureBudget+' | ConvertFrom-Json')
+    $source=Replace-Once $source '$budget = & (Join-Path $PSScriptRoot ''Test-Mt04aPerformanceBudget.ps1'') -ExpectedGrowthBytes 5000000000 -UseAvailableCapacity | ConvertFrom-Json' ($fixtureBudget+' | ConvertFrom-Json')
     $cli=Join-Path $tmpDeploy 'Initialize-Mt07Tenant.ps1'
     Save-File $cli $source
     & $cli -EnableVerifiedLocalServer
@@ -234,9 +234,9 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
         $slug="mt05a-$key"
         $operation=[guid]::NewGuid()
         $synthetic=& $cli -OperationId $operation -ServerId $serverId -Slug $slug -DisplayName "Sentetik MT05A $($key.ToUpperInvariant())" -OwnerEmail $email -OwnerPassword (ConvertTo-SecureString $password -AsPlainText -Force) -ApplicationPort $port | ConvertFrom-Json
-        if ($synthetic.Status -cne 'Active' -or $synthetic.MigrationCount -ne 43) { throw 'MT07 kurulum sonucu.' }
+        if ($synthetic.Status -cne 'Active' -or $synthetic.MigrationCount -ne 44) { throw 'MT07 kurulum sonucu.' }
         $tenants+=@{Slug=$slug;Tenant=$synthetic.TenantId;Operation=$operation.ToString('D');Password=$password;Database="firma_randevu_mt_tenant_$(([guid]$synthetic.TenantId).ToString('N'))"}
-        "MT07 $key Active, 43 migration, $($synthetic.ElapsedMs) ms"
+        "MT07 $key Active, 44 migration, $($synthetic.ElapsedMs) ms"
     }
     if ($grant -or $workers) {
         $testClass = if ($workerSafety) { 'Server.Tests.TenantWorkerSafetyTests' } elseif ($workers) { 'Server.Tests.TenantWorkerTests' } else { 'Server.Tests.TenantBookingGrantTests' }

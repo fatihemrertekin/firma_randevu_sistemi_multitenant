@@ -82,7 +82,7 @@ class MigrationAdmissionTests(unittest.TestCase):
     def test_modified_generated_sql_cannot_enter_a_reviewed_package(self):
         revision, tree = 'a' * 40, 'b' * 40
         source, grants = b'migration-partial', b'reviewed grants'
-        chain = ['20261119234422_StaffAppointmentStatusAudit', migration.TARGET]
+        chain = [migration.SOURCE, migration.TARGET]
         platform = ['20261127161141_CentralTenantRoutes']
         decision = {migration.TARGET: {'mode': 'maintenance', 'source': migration.sha(source * 2),
                                         'sql': migration.sha(b'reviewed'), 'grants': migration.sha(grants)}}

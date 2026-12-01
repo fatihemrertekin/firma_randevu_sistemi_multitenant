@@ -15,6 +15,7 @@ internal sealed class TenantRequest : IAsyncDisposable
     private Func<CancellationToken, Task>? confirmRouting;
     private Guid? provisioning;
     private bool verified;
+    private bool identityPinned;
 
     internal TenantRoute Route => route ?? throw new TenantTargetException();
     internal TenantRoute? BoundRoute => route;
@@ -51,6 +52,7 @@ internal sealed class TenantRequest : IAsyncDisposable
             throw new TenantTargetException();
         try
         {
+            if (identityPinned) throw new TenantTargetException();
             await TenantDatabaseVerification.VerifyAsync(connection, endpoint, credential.Database, credential.Role, credential.TenantId, token, provisioning);
             if (confirmRouting is not null)
             {
@@ -66,6 +68,13 @@ internal sealed class TenantRequest : IAsyncDisposable
             await connection.CloseAsync();
             throw;
         }
+    }
+
+    internal void PinIdentityConnection()
+    {
+        if (!verified || connection?.State != ConnectionState.Open) throw new TenantTargetException();
+        // A reopened connection cannot carry an earlier session or transaction advisory lock.
+        identityPinned = true;
     }
 
     internal async Task ConfirmCurrentAsync(CancellationToken token)

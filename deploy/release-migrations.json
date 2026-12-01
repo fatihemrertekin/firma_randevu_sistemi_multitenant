@@ -33,5 +33,12 @@
     "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
     "sql": "790dacb32d25f2e05bc73f05eb9fc2f2caec585e26e5859a0c9de4ace3db1580",
     "reason": "Eski satırlar korunur ve yeni taşıma snapshot alanları boş kalır. Taşıma CHECK, benzersiz kısmi indeks ve StaffMoved audit türü eklenir. DDL kilidi, eski imajın denetim davranışı ve yeni snapshot varsa Down engeli bakım gerektirir."
+  },
+  "20261201203123_TenantServerSessions": {
+    "mode": "maintenance",
+    "source": "a7e39680dcf92a301d66665a47c800623b18ed1c898b0b77aed8600775af3c24",
+    "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
+    "sql": "aedfbab065f2a714ff18b2b7fd6ba247152f0121ecd1e7b127a09ff8d745093f",
+    "reason": "Tenant oturum tablosu iş ve mali satırları değiştirmeden eklenir. Çalışan uygulama tam şema zincirini doğrular ve eski tenant oturumlarını reddeder. Geçiş, yedek ve izole prova ile bakımda yapılır."
   }
 }

@@ -98,13 +98,13 @@ try {
             if ($packageProcess.ExitCode) { throw 'Çevrimdışı migration paketi üretilemedi.' }
             $package=$packageOutput.GetAwaiter().GetResult() | ConvertFrom-Json
         } finally { $packageProcess.Dispose() }
-        if ($package.Migrations.Count -ne 43) { throw 'Fixture migration zinciri değişti.' }
+        if ($package.Migrations.Count -ne 44) { throw 'Fixture migration zinciri değişti.' }
         $roles="SET log_min_error_statement='panic'; ALTER DATABASE $db SET app.mt06_network='$run'; CREATE ROLE app_user LOGIN NOINHERIT PASSWORD '$runtimePassword'; REVOKE ALL ON DATABASE $db FROM PUBLIC; GRANT CONNECT ON DATABASE $db TO app_user;"
         $sql="$roles`n$($package.Sql)`n$([IO.File]::ReadAllText((Join-Path $MtRoot 'deploy/app-user-grants.sql')))"
         $sql | docker --context $context exec -i $applicationDb psql -Xq -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -U postgres -d $db
         if ($LASTEXITCODE) { throw 'Fixture şema kurulumu başarısız.' }
         $marker=docker --context $context exec $applicationDb psql -XqAt -v ON_ERROR_STOP=1 -U postgres -d $db -c "SELECT current_database() || '/' || current_setting('app.mt06_network',true) || '/' || (SELECT count(*)::text FROM public.`"__EFMigrationsHistory`");"
-        if ($LASTEXITCODE -or $marker -cne "$db/$run/43") { throw 'Uygulama DB marker ve şema uyuşmadı.' }
+        if ($LASTEXITCODE -or $marker -cne "$db/$run/44") { throw 'Uygulama DB marker ve şema uyuşmadı.' }
         $appImage='firma-randevu-mt:local'
         $appImageId=docker --context $context image inspect --format '{{.Id}}' $appImage
         if ($LASTEXITCODE -or $appImageId -cnotmatch '^sha256:[a-f0-9]{64}$') { throw 'Yerel MT uygulama tabanı yok.' }
@@ -153,7 +153,7 @@ try {
             if ($httpPort -in @(8080,9080,9092,56432)) { throw 'Kestrel portu kalıcı hedefle çakışıyor.' }
             try {
                 $hostResponse=Invoke-WebRequest "http://127.0.0.1:$httpPort/health/ready" -NoProxy -TimeoutSec 4
-                "Kestrel 43 migration ile iç PostgreSQL readiness ve loopback HTTP $($hostResponse.StatusCode). Dış IPv4, IPv6 ve DNS hedefi erişilemedi."
+                "Kestrel 44 migration ile iç PostgreSQL readiness ve loopback HTTP $($hostResponse.StatusCode). Dış IPv4, IPv6 ve DNS hedefi erişilemedi."
             } catch { 'Kestrel ve iç DB readiness 200. İzole Linux ağında doğrulandı. Host üzerinden HTTP erişimi doğrulanamadı.' }
         } else { 'Kestrel ve iç DB readiness 200. Dış IPv4, IPv6 ve DNS engeli Linux uygulama ağında doğrulandı. Host erişimi doğrulanamadı.' }
     }

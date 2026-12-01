@@ -151,14 +151,18 @@ public static class MfaEndpoints
                     title: "Doğrulama kodu gerekli.");
             }
 
+            var sessions = context.RequestServices.GetService<TenantSessions>();
+            await using var transition = sessions is null ? null : await sessions.BeginAsync(context, completingChallenge: true);
+            if (sessions is not null && transition is null) return Results.Unauthorized();
             var result = await signIn.TwoFactorAuthenticatorSignInAsync(
                 request.Code.Replace(" ", string.Empty, StringComparison.Ordinal),
                 isPersistent: await TenantIdentitySession.RememberAfterMfaAsync(context, request.RememberMe), rememberClient: false);
+            if (!result.Succeeded && transition is not null) await transition.CommitAsync(context.RequestAborted);
             return result.Succeeded
                 ? Results.NoContent()
                 : Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
                     title: "Doğrulama kodu hatalı.");
-        }).AllowAnonymous().RequireRateLimiting("login");
+        }).AllowAnonymous().RequireRateLimiting("login").WithMetadata(TenantSessions.TransitionEndpoint);
 
         mfa.MapPost("/recovery-login", async (
             CodeRequest request,
@@ -176,14 +180,18 @@ public static class MfaEndpoints
                     title: "Kurtarma kodu gerekli.");
             }
 
+            var sessions = context.RequestServices.GetService<TenantSessions>();
+            await using var transition = sessions is null ? null : await sessions.BeginAsync(context, completingChallenge: true);
+            if (sessions is not null && transition is null) return Results.Unauthorized();
             // Identity'nin kurtarma kodu metodu kalıcı oturum parametresi sunmuyor.
             context.Items[PersistentRecoveryLogin] = await TenantIdentitySession.RememberAfterMfaAsync(context, request.RememberMe);
             var result = await signIn.TwoFactorRecoveryCodeSignInAsync(request.Code.Trim());
+            if (!result.Succeeded && transition is not null) await transition.CommitAsync(context.RequestAborted);
             return result.Succeeded
                 ? Results.NoContent()
                 : Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
                     title: "Kurtarma kodu hatalı.");
-        }).AllowAnonymous().RequireRateLimiting("login");
+        }).AllowAnonymous().RequireRateLimiting("login").WithMetadata(TenantSessions.TransitionEndpoint);
     }
 
     public sealed record PasswordRequest(string Password);

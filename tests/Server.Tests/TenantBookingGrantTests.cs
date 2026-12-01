@@ -183,7 +183,7 @@ public sealed class TenantBookingGrantTests
                 current_setting('app.mt07_operation_id', true) AS "Value"
             """).SingleAsync(Token);
         Assert.Equal($"{ProvisionedTenantCredential.Database(target.Tenant)}/{target.Tenant:D}/{target.Operation:D}", marker);
-        Assert.Equal(43, (await db.Database.GetAppliedMigrationsAsync(Token)).Count());
+        Assert.Equal(44, (await db.Database.GetAppliedMigrationsAsync(Token)).Count());
     }
 
     private static async Task<PublicAppointmentEndpoints.Request> PrepareAsync(AppDbContext db, Intent intent)

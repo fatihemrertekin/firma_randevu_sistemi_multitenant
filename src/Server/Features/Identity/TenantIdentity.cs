@@ -89,7 +89,8 @@ internal sealed class TenantAntiforgery : IAntiforgeryAdditionalDataProvider
         if (route.Surface == TenantSurface.Booking) return $"{route.TenantId:D}:booking:anonymous";
         var tenant = route.TenantId;
         var phase = context.User.Identity?.IsAuthenticated == true ? "account" : "anonymous";
-        return $"{tenant:D}:{phase}:{TenantIdentitySession.Incoming(context)}";
+        var family = context.RequestServices.GetRequiredService<TenantSessions>().AntiforgeryFamily(context);
+        return $"{tenant:D}:{phase}:{family:D}:{TenantIdentitySession.Incoming(context)}";
     }
 
     public bool ValidateAdditionalData(HttpContext context, string additionalData) =>
@@ -164,11 +165,11 @@ internal static class TenantIdentitySession
 
     internal static void CopyClaims(ClaimsPrincipal source, ClaimsPrincipal target)
     {
-        foreach (var type in new[] { TenantClaim, SessionClaim })
+        foreach (var type in new[] { TenantClaim, SessionClaim, TenantSessions.FamilyClaim, TenantSessions.IdClaim, TenantSessions.VersionClaim })
             if (source.FindFirstValue(type) is { } value) Replace(target, type, value);
     }
 
-    private static void Replace(ClaimsPrincipal principal, string type, string value)
+    internal static void Replace(ClaimsPrincipal principal, string type, string value)
     {
         foreach (var current in principal.Identities)
             foreach (var claim in current.FindAll(type).ToArray())

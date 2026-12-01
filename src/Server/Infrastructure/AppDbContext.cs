@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Server.Features.Identity;
 
 namespace Server.Infrastructure;
 
@@ -105,6 +106,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        TenantSession.Configure(builder);
         builder.ConfigureSubscriptions();
         builder.Entity<PublicAppointmentAccess>().Property(x => x.CreationProofHash).HasMaxLength(64);
         var quota = builder.Entity<PublicBookingQuotaEvent>();

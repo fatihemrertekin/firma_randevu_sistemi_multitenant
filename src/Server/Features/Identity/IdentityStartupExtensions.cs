@@ -35,6 +35,7 @@ public static class IdentityStartupExtensions
         builder.Services.AddSingleton(new TenantIdentityKeys(keysRoot, settings.Credentials.Values.Select(c => c.TenantId),
             provisioned: settings.ProvisionedCredentialsDirectory is not null));
         AddIdentityServices(builder, tenantMode: true);
+        builder.Services.AddScoped<TenantSessions>();
         if (builder.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey))
         {
             builder.Services.AddSingleton<SyntheticIdentityEmailTransport>();
@@ -158,18 +159,22 @@ public static class IdentityStartupExtensions
             options.Cookie.Path = "/";
             options.ExpireTimeSpan = TimeSpan.FromHours(8);
             options.SlidingExpiration = false;
-            options.Events.OnSigningIn = context =>
+            options.Events.OnSigningIn = async context =>
             {
                 if (context.HttpContext.Items[MfaEndpoints.PersistentRecoveryLogin] is true)
                     context.Properties.IsPersistent = true;
                 if (context.Properties.IsPersistent && context.Properties.IssuedUtc is { } issuedUtc)
                     context.Properties.ExpiresUtc = issuedUtc.AddHours(12);
-                if (tenantMode) TenantIdentitySession.Stamp(context);
-                return Task.CompletedTask;
+                if (tenantMode)
+                {
+                    TenantIdentitySession.Stamp(context);
+                    await context.HttpContext.RequestServices.GetRequiredService<TenantSessions>().IssueAsync(context, challenge: false);
+                }
             };
             options.Events.OnValidatePrincipal = async context =>
             {
-                if (tenantMode && !TenantIdentitySession.Matches(context.HttpContext, context.Principal))
+                if (tenantMode && !await context.HttpContext.RequestServices.GetRequiredService<TenantSessions>()
+                    .ValidateAsync(context.HttpContext, context.Principal, challenge: false))
                 {
                     context.RejectPrincipal();
                     return;
@@ -210,10 +215,13 @@ public static class IdentityStartupExtensions
                 {
                     identity.AddClaim(new Claim("mfa_security_stamp", user.SecurityStamp));
                 }
+                if (tenantMode)
+                    await context.HttpContext.RequestServices.GetRequiredService<TenantSessions>().IssueAsync(context, challenge: true);
             };
             options.Events.OnValidatePrincipal = async context =>
             {
-                if (tenantMode && !TenantIdentitySession.Matches(context.HttpContext, context.Principal))
+                if (tenantMode && !await context.HttpContext.RequestServices.GetRequiredService<TenantSessions>()
+                    .ValidateAsync(context.HttpContext, context.Principal, challenge: true))
                 {
                     context.RejectPrincipal();
                     return;

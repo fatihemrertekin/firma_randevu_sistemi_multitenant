@@ -19,6 +19,7 @@ public static class AuthEndpoints
         auth.MapGet("/csrf", (HttpContext context, IAntiforgery antiforgery) =>
         {
             context.Response.Headers.CacheControl = "no-store";
+            if (tenantMode) context.RequestServices.GetRequiredService<TenantSessions>().EnsureFamily(context);
             return Results.Ok(new { token = antiforgery.GetAndStoreTokens(context).RequestToken });
         }).AllowAnonymous().WithMetadata(TenantManagementEndpoints.Probe);
         if (tenantMode)
@@ -45,6 +46,9 @@ public static class AuthEndpoints
                     title: "E-posta ve parola gerekli.");
             }
 
+            var sessions = tenantMode ? context.RequestServices.GetRequiredService<TenantSessions>() : null;
+            await using var transition = sessions is null ? null : await sessions.BeginAsync(context);
+            if (tenantMode && transition is null) return InvalidCsrf();
             var user = await users.FindByEmailAsync(request.Email.Trim());
             if (user is null)
             {
@@ -61,12 +65,13 @@ public static class AuthEndpoints
             }
             if (!result.Succeeded)
             {
+                if (transition is not null) await transition.CommitAsync(context.RequestAborted);
                 return Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
                     title: "E-posta veya parola hatalı.");
             }
 
             return Results.NoContent();
-        }).AllowAnonymous().RequireRateLimiting("login");
+        }).AllowAnonymous().RequireRateLimiting("login").WithMetadata(TenantSessions.TransitionEndpoint);
 
         auth.MapPost("/logout", async (
             HttpContext context,
@@ -78,13 +83,12 @@ public static class AuthEndpoints
                 return AuthEndpoints.InvalidCsrf();
             }
 
-            if (tenantMode && context.User.Identity?.IsAuthenticated != true &&
-                !(await context.AuthenticateAsync(IdentityConstants.TwoFactorUserIdScheme)).Succeeded)
+            if (tenantMode && !await context.RequestServices.GetRequiredService<TenantSessions>().RevokeAsync(context))
                 return Results.Unauthorized();
 
             await signIn.SignOutAsync();
             return Results.NoContent();
-        }).AllowAnonymous();
+        }).AllowAnonymous().WithMetadata(TenantSessions.TransitionEndpoint);
 
         auth.MapGet("/me", async (
             HttpContext context,

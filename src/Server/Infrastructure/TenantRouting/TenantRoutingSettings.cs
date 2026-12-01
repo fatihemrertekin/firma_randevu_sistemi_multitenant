@@ -1,3 +1,4 @@
+using Server.Features.WhatsApp;
 using System.Net;
 using System.Text.Json;
 using Npgsql;
@@ -14,6 +15,8 @@ internal sealed class TenantRoutingSettings
     public required Dictionary<string, TenantCredential> Credentials { get; init; }
     internal string? ProvisionedCredentialsDirectory { get; set; }
     internal bool ManagementMode { get; set; }
+    [System.Text.Json.Serialization.JsonInclude]
+    internal SyntheticWhatsAppProfile? SyntheticWhatsApp { get; init; }
 
     internal TenantCredential? ResolveCredential(Guid tenantId, string reference)
     {

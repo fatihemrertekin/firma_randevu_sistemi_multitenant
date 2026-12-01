@@ -1,4 +1,4 @@
-import { isTenantSlug } from '../auth/tenantIdentityScope'
+import { hasSyntheticDelivery, isTenantSlug } from '../auth/tenantIdentityScope'
 
 const bookingHost = 'randevu.firma.test'
 const bookingApi = /^\/api\/public-booking\/(?:catalog|staff|availability|csrf|appointments(?:\/[0-9a-f-]{36}(?:\/(?:access|cancel))?)?)$/u
@@ -15,7 +15,11 @@ export function bookingBase(path: string): string | null {
 
 export function bookingApiUrl(path: string): string {
   const base = bookingBase(window.location.pathname)
-  if (!isTenantBookingHost() || !base || !bookingApi.test(path.split('?', 1)[0]) || path.includes('#'))
+  const pathname = path.split('?', 1)[0]
+  const notification = hasSyntheticDelivery() &&
+    (/^\/api\/public-booking\/appointments\/[0-9a-f-]{36}\/whatsapp-consent(?:\/start)?$/.test(pathname) ||
+      /^\/api\/whatsapp-reminders\/view\/[0-9a-f-]{36}(?:\/revoke)?$/.test(pathname))
+  if (!isTenantBookingHost() || !base || (!bookingApi.test(pathname) && !notification) || path.includes('#'))
     throw new Error('Rezervasyon isteği doğrulanmış bir işletme yolu gerektiriyor.')
   return base + path
 }

@@ -29,32 +29,36 @@ public sealed class AppointmentPendingWorker(IServiceScopeFactory scopes, TimePr
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(15)); var token = timeout.Token;
-        Guid[] ids;
-        await using (var scope = scopes.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>(); var now = clock.GetUtcNow().UtcDateTime;
-            ids = await db.AppointmentTimeBlocks.AsNoTracking().Where(item => item.Status == "Pending" && item.PendingExpiresAt <= now)
-                .OrderBy(item => item.PendingExpiresAt).ThenBy(item => item.AppointmentId).Select(item => item.AppointmentId).Take(20).ToArrayAsync(token);
-        }
+        await using var scope = scopes.CreateAsyncScope();
+        return await ProcessBatchAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), null, token);
+    }
+
+    internal async Task<int> ProcessBatchAsync(AppDbContext db, TenantRequest? tenant, CancellationToken token)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var ids = await db.AppointmentTimeBlocks.AsNoTracking().Where(item => item.Status == "Pending" && item.PendingExpiresAt <= now)
+            .OrderBy(item => item.PendingExpiresAt).ThenBy(item => item.AppointmentId).Select(item => item.AppointmentId).Take(20).ToArrayAsync(token);
         var changed = 0;
         foreach (var id in ids)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            try { if (await ExpireAsync(id, token)) changed++; }
+            token.ThrowIfCancellationRequested();
+            if (tenant is not null) await tenant.ConfirmCurrentAsync(token);
+            try { if (await ExpireAsync(db, id, token)) changed++; }
             catch (Exception error) when (error is NpgsqlException or DbUpdateException or OperationCanceledException or InvalidOperationException { InnerException: NpgsqlException })
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                token.ThrowIfCancellationRequested();
+                if (tenant is not null) throw;
                 // Hata metni bağlantı veya kişi verisi içerebilir; başarısız kayıt DB'de yeniden seçilebilir kalır.
                 logger.LogWarning("Bekleyen randevu iptal edilemedi; sonraki çevrimde yeniden denenecek.");
-                if (timeout.IsCancellationRequested) break;
+                // A rolled-back entry must not remain tracked when the next item is processed.
             }
+            finally { db.ChangeTracker.Clear(); }
         }
         return changed;
     }
 
-    private async Task<bool> ExpireAsync(Guid id, CancellationToken token)
+    private async Task<bool> ExpireAsync(AppDbContext db, Guid id, CancellationToken token)
     {
-        await using var scope = scopes.CreateAsyncScope(); var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var memberId = await db.AppointmentTimeBlocks.AsNoTracking().Where(item => item.AppointmentId == id).Select(item => (Guid?)item.StaffMemberId).SingleOrDefaultAsync(token);
         if (memberId is null) return false;
         await using var transaction = await db.Database.BeginTransactionAsync(token);

@@ -1,3 +1,4 @@
+.reminderView, .section { --touch-target: var(--target-min); }
 .root { --touch-target: var(--target-min); container-type: inline-size; min-width: 0; }
 .layout,.stack { display: grid; align-items: start; gap: var(--space-4); min-width: 0; }
 .layout { grid-template-columns: minmax(0,1fr); max-width: var(--business-content-max); }

@@ -1,7 +1,6 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
-using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -31,13 +30,16 @@ public sealed class TenantRoutingTests
     private const string BPath = "/isletme/mehmet-berber/api/probe";
     private const string Platform = TenantRoutingSettings.PlatformDatabase;
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-    private static string Root => OperatorTestEnvironment.RepoRoot();
-    private readonly TenantRoutingSettings settings = TenantRoutingHost.LoadLocal(Root);
+    private LegacyFixture? fixture;
+    private LegacyFixture Fixture => fixture ??= LoadFixture();
+    private TenantRoutingSettings settings => Fixture.Settings;
+    private bool verified;
+
     private TenantCredential A => settings.Credentials["mt04a-tenant-a"];
     private TenantCredential B => settings.Credentials["mt04a-tenant-b"];
     private int businessCalls;
 
-    [Fact]
+    [Fact(Explicit = true)]
     public async Task BothSurfacesUseSameTenantWithIsolatedConcurrentReadsWritesAndScopes()
     {
         await using var app = await StartAsync();
@@ -76,7 +78,7 @@ public sealed class TenantRoutingTests
         Assert.Equal(first.Name, (await ReadAsync(client, Panel, APath)).Name);
     }
 
-    [Fact]
+    [Fact(Explicit = true)]
     public async Task UntrustedSurfacePathAndClientTenantInputsDoNotEnterWrongBusinessScope()
     {
         await using var app = await StartAsync();
@@ -121,7 +123,7 @@ public sealed class TenantRoutingTests
         Assert.Equal(A.TenantId, (await ok.Content.ReadFromJsonAsync<Proof>(Token))!.TenantId);
     }
 
-    [Fact]
+    [Fact(Explicit = true)]
     public async Task WrongTargetsAndLegacyStatesStopBeforeAnyBusinessQuery()
     {
         await using var app = await StartAsync();
@@ -155,7 +157,7 @@ public sealed class TenantRoutingTests
         Assert.Equal(initial.Name, updated.Name);
     }
 
-    [Fact]
+    [Fact(Explicit = true)]
     public async Task AliasEndpointCannotRouteTwoTenantIdentitiesToOneDatabase()
     {
         const string alias = "mt04a-test-alias";
@@ -189,7 +191,7 @@ public sealed class TenantRoutingTests
         }
     }
 
-    [Fact]
+    [Fact(Explicit = true)]
     public async Task PersistentMarkerPrivilegesMigrationAndReopenAreCheckedBeforeQueries()
     {
         await using var app = await StartAsync();
@@ -210,9 +212,9 @@ public sealed class TenantRoutingTests
         await AdminAsync(A.Database, $"ALTER ROLE {A.Role} CREATEDB;");
         try { await RejectAsync(client, Panel, APath); }
         finally { await AdminAsync(A.Database, $"ALTER ROLE {A.Role} NOCREATEDB;"); }
-        await AdminAsync("firma_randevu_mt", $"GRANT CONNECT ON DATABASE {B.Database} TO {A.Role};");
+        await AdminAsync("postgres", $"GRANT CONNECT ON DATABASE {B.Database} TO {A.Role};");
         try { await RejectAsync(client, Panel, APath); }
-        finally { await AdminAsync("firma_randevu_mt", $"REVOKE CONNECT ON DATABASE {B.Database} FROM {A.Role};"); }
+        finally { await AdminAsync("postgres", $"REVOKE CONNECT ON DATABASE {B.Database} FROM {A.Role};"); }
 
         const string extra = "20260101000000_MT04ATestIncompatible";
         await AdminAsync(A.Database, $$"""INSERT INTO public."__EFMigrationsHistory" VALUES ('{{extra}}', 'mt04a-test');""");
@@ -235,7 +237,7 @@ public sealed class TenantRoutingTests
         Assert.Equal(A.TenantId, (await ReadAsync(client, Panel, APath + "?reopen=ef")).TenantId);
     }
 
-    [Fact]
+    [Fact(Explicit = true)]
     public async Task OutagesAndMissingContextCannotFallBackToSingleTenantAndServicesStayClosed()
     {
         var down = new TenantEndpoint { LoopbackPort = 1, ServerAddress = settings.Platform.ServerAddress };
@@ -247,7 +249,7 @@ public sealed class TenantRoutingTests
             using var live = await client.SendAsync(Request(Panel, "/health/live"), Token);
             Assert.Equal(HttpStatusCode.OK, live.StatusCode);
         }
-        await AdminAsync("firma_randevu_mt", $"ALTER DATABASE {A.Database} ALLOW_CONNECTIONS false;");
+        await AdminAsync("postgres", $"ALTER DATABASE {A.Database} ALLOW_CONNECTIONS false;");
         try
         {
             await using var app = await StartAsync();
@@ -265,7 +267,7 @@ public sealed class TenantRoutingTests
                 "/isletme/ahmet-kuafor/api/subscription", "/isletme/ahmet-kuafor/api/appointments" })
                 await RejectAsync(client, Panel, path, HttpStatusCode.NotFound);
         }
-        finally { await AdminAsync("firma_randevu_mt", $"ALTER DATABASE {A.Database} ALLOW_CONNECTIONS true;"); }
+        finally { await AdminAsync("postgres", $"ALTER DATABASE {A.Database} ALLOW_CONNECTIONS true;"); }
         var wrong = new Dictionary<string, TenantCredential>(settings.Credentials)
         {
             ["mt04a-tenant-a"] = Credential(A.TenantId, A.Database, B.Role, B.Password, "mt-local")
@@ -275,9 +277,10 @@ public sealed class TenantRoutingTests
         await RejectAsync(wrongRoleClient, Panel, APath);
     }
 
-    [Fact]
+    [Fact(Explicit = true)]
     public async Task RequestAdmissionRechecksAfterSharedLockAndRejectsAStaleRouteOnReopen()
     {
+        await VerifyFixtureAsync();
         var endpoint = settings.Endpoints["mt-local"];
         var route = new TenantRoute(TenantSurface.Panel, "ahmet-kuafor", A.TenantId, 1);
         await using var contender = Connection(A);
@@ -304,9 +307,10 @@ public sealed class TenantRoutingTests
         Assert.True((bool)(await command.ExecuteScalarAsync(Token))!);
     }
 
-    [Fact]
+    [Fact(Explicit = true)]
     public async Task PostgresRolesCannotCrossDatabaseBoundariesCreateObjectsOrChangeLedger()
     {
+        await VerifyFixtureAsync();
         var endpoint = settings.Endpoints["mt-local"];
         foreach (var (database, role, password) in new[]
         {
@@ -360,6 +364,7 @@ public sealed class TenantRoutingTests
 
     private async Task<WebApplication> StartAsync(TenantRoutingSettings? overrideSettings = null)
     {
+        await VerifyFixtureAsync();
         var builder = Builder(Environments.Development, "Synthetic");
         Assert.True(TenantRoutingHost.SelectSynthetic(builder, []));
         TenantRoutingHost.Add(builder, overrideSettings ?? settings);
@@ -462,33 +467,99 @@ public sealed class TenantRoutingTests
         "RuntimeSecretReference"='mt04a-tenant-a', "ObservedSchemaVersion"='{{TenantDatabaseVerification.TenantMigrations[^1]}}'
         """);
 
-    private static async Task AdminAsync(string database, string sql)
+    [Theory]
+    [InlineData("permanent-container")]
+    [InlineData("permanent-database")]
+    [InlineData("permanent-port")]
+    [InlineData("foreign-owner")]
+    public void PermanentOrMismatchedFixtureIsRejectedBeforeSql(string mismatch)
     {
-        if (database is not ("firma_randevu_mt_tenant_a" or Platform or "firma_randevu_mt"))
-            throw new InvalidOperationException("Unexpected MT04A test database.");
-        var info = new ProcessStartInfo("pwsh")
+        var run = Guid.NewGuid().ToString("N");
+        var container = new string('a', 64);
+        var image = "sha256:" + new string('b', 64);
+        var port = mismatch == "permanent-port" ? 56432 : 50031;
+        var docker = new MtTemporaryPostgres(run, container, image, port);
+        var name = mismatch == "permanent-container" ? "firma-randevu-mt-local-db-1" : $"fr-mt05a-db-{run}";
+        var owner = mismatch == "foreign-owner" ? Guid.NewGuid().ToString("N") : run;
+        var inspected = $"/{name}|{image}|{owner}|fr-mt05a-{run}|true|false|rw,nosuid,nodev,size=384m|0";
+        if (mismatch == "permanent-database")
         {
-            WorkingDirectory = Root, UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true,
-            RedirectStandardError = true, StandardInputEncoding = new UTF8Encoding(false)
-        };
-        foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-Command", $$"""
-            $ErrorActionPreference='Stop'
-            $sql=[Console]::In.ReadToEnd()
-            if (!$sql.Trim()) { throw 'MT04A test SQL missing' }
-            . ./deploy/LocalCompose.ps1
-            $compose=Get-MtComposeArgs Local
-            Assert-MtLocalDatabase $compose
-            $sql | docker @compose exec -T db psql -X -q -U postgres -d {{database}} -v ON_ERROR_STOP=1
-            exit $LASTEXITCODE
-            """ }) info.ArgumentList.Add(argument);
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("MT04A Docker test process could not start.");
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        await process.StandardInput.WriteLineAsync(sql);
-        process.StandardInput.Close();
-        await process.WaitForExitAsync(Token);
-        await stdout;
-        Assert.True(process.ExitCode == 0, await stderr);
+            docker.VerifyDockerTarget(inspected, $"127.0.0.1:{port}");
+            Assert.Throws<InvalidOperationException>(() => RequireTarget(run, "a", "firma_randevu_mt_tenant_a", $"mt04_runtime_r{run[..28]}_a"));
+        }
+        else Assert.Throws<InvalidOperationException>(() => docker.VerifyDockerTarget(inspected, $"127.0.0.1:{port}"));
+    }
+
+    private static void RequireTarget(string run, string key, string database, string role)
+    {
+        var suffix = $"r{run[..28]}_{key}";
+        if (database != $"firma_randevu_mt_tenant_{suffix}" || role != $"mt04_runtime_{suffix}")
+            throw new InvalidOperationException("Legacy routing tests require per-run tenant databases and roles.");
+    }
+
+    private static LegacyFixture LoadFixture()
+    {
+        var id = Environment.GetEnvironmentVariable("FIRMA_MT05C_ROUTING_RUN");
+        if (!Guid.TryParseExact(id, "N", out var run) || run == Guid.Empty || id != run.ToString("N"))
+            throw new InvalidOperationException("Run the disposable Routing acceptance scenario.");
+        var path = Path.Combine(OperatorTestEnvironment.RepoRoot(), ".local", $"mt05a-{id}");
+        ProvisionedTenantCredential.CheckPrivateDirectory(path);
+        var manifest = Path.Combine(path, "legacy-routing.json");
+        if (File.GetAttributes(manifest).HasFlag(FileAttributes.ReparsePoint) || new FileInfo(manifest).Length > 8192)
+            throw new InvalidOperationException("Invalid routing fixture manifest.");
+        var input = JsonSerializer.Deserialize<LegacyFixture>(File.ReadAllText(manifest))
+            ?? throw new InvalidOperationException("Missing routing fixture manifest.");
+        if (input.Run != id || input.Settings.Endpoints.Count != 1 || input.Settings.Credentials.Count != 2 ||
+            !input.Settings.Endpoints.TryGetValue("mt-local", out var endpoint) ||
+            endpoint.LoopbackPort != input.Settings.Platform.LoopbackPort || endpoint.ServerAddress != input.Settings.Platform.ServerAddress)
+            throw new InvalidOperationException("Invalid routing fixture settings.");
+        foreach (var key in new[] { "a", "b" })
+        {
+            var access = input.Settings.Credentials[$"mt04a-tenant-{key}"];
+            RequireTarget(id, key, access.Database, access.Role);
+            if (access.EndpointReference != "mt-local" || access.TenantId == Guid.Empty)
+                throw new InvalidOperationException("Invalid routing fixture tenant.");
+        }
+        if (input.Settings.Credentials.Values.Select(x => x.TenantId).Distinct().Count() != 2)
+            throw new InvalidOperationException("Routing fixture tenant identities must differ.");
+        return input;
+    }
+
+    private async Task VerifyFixtureAsync()
+    {
+        if (verified) return;
+        await Fixture.Postgres.VerifyAsync(settings.Platform, Token);
+        await VerifyRunMarkerAsync();
+        await using var platform = settings.Platform.Openable(Platform, TenantRoutingSettings.RouterRole, settings.PlatformPassword);
+        await platform.OpenAsync(Token);
+        await TenantDatabaseVerification.VerifyAsync(platform, settings.Platform, Platform, TenantRoutingSettings.RouterRole, null, Token);
+        foreach (var access in new[] { A, B })
+        {
+            await using var connection = Connection(access);
+            await connection.OpenAsync(Token);
+            await TenantDatabaseVerification.VerifyAsync(connection, settings.Platform, access.Database, access.Role, access.TenantId, Token);
+        }
+        verified = true;
+    }
+
+    private async Task VerifyRunMarkerAsync()
+    {
+        if (await Fixture.Postgres.ExecuteSqlAsync("postgres", "SELECT current_setting('app.mt05c_fixture', true);", Token) != Fixture.Run)
+            throw new InvalidOperationException("Routing fixture cluster marker does not match its run.");
+    }
+
+    private async Task AdminAsync(string database, string sql)
+    {
+        await VerifyFixtureAsync();
+        if (database != A.Database && (database is not (Platform or "postgres")))
+            throw new InvalidOperationException("Unexpected MT04A test database.");
+        await VerifyRunMarkerAsync();
+        await Fixture.Postgres.ExecuteSqlAsync(database, sql, Token);
+    }
+
+    private sealed record LegacyFixture(string Run, string Container, string ImageId, TenantRoutingSettings Settings)
+    {
+        internal MtTemporaryPostgres Postgres => new(Run, Container, ImageId, Settings.Platform.LoopbackPort);
     }
 
     private sealed record Proof(Guid TenantId, string Surface, long Revision, string Name, Guid ContextId);

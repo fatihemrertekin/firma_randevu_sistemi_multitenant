@@ -33,16 +33,33 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
         deadline.CancelAfter(TimeSpan.FromSeconds(8));
         var token = deadline.Token;
-        var entered = false;
-        SemaphoreSlim? acquiredTenantSlot = null;
         try
         {
             var product = TenantManagementEndpoints.RequiresVerification(http);
+            if (!await ExecuteAsync(http.RequestServices, surface.Value, slug!, product, null,
+                _ => next(http), token))
+                http.Response.StatusCode = 404;
+        }
+        catch (Exception error) when (!http.Response.HasStarted && IsUnavailable(error, http.RequestAborted))
+        {
+            http.Response.StatusCode = 503;
+        }
+    }
+
+    internal async Task<bool> ExecuteAsync(IServiceProvider services, TenantSurface surface, string slug, bool product,
+        Guid? expectedTenant, Func<CancellationToken, Task> action, CancellationToken token)
+    {
+        var entered = false;
+        SemaphoreSlim? acquiredTenantSlot = null;
+        var scope = services.GetRequiredService<TenantRequest>();
+        try
+        {
             await requests.WaitAsync(token);
             entered = true;
-            var target = await ReadAsync(slug!, token, product);
-            if (target is null) { http.Response.StatusCode = 404; return; }
-            if (product && (target.Provisioning is null || target.Provisioning == Guid.Empty) ||
+            var target = await ReadAsync(slug, token, product);
+            if (target is null) return false;
+            if (expectedTenant is not null && target.Id != expectedTenant ||
+                product && (target.Provisioning is null || target.Provisioning == Guid.Empty) ||
                 target.Id == Guid.Empty || !settings.Endpoints.TryGetValue(target.EndpointReference, out var destination) ||
                 settings.ResolveCredential(target.Id, target.SecretReference) is not { } access ||
                 access.TenantId != target.Id || access.Database != target.Database || access.EndpointReference != target.EndpointReference ||
@@ -56,27 +73,53 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
             var tenantSlot = tenantSlots.For(target.Id);
             await tenantSlot.WaitAsync(token);
             acquiredTenantSlot = tenantSlot;
-            var scope = http.RequestServices.GetRequiredService<TenantRequest>();
-            await scope.BindAsync(new TenantRoute(surface.Value, slug!, target.Id, target.Revision), destination, access, token,
+            await scope.BindAsync(new TenantRoute(surface, slug, target.Id, target.Revision), destination, access, token,
                 async cancellation =>
                 {
-                    if (await ReadAsync(slug, cancellation, product) != target) throw new TenantTargetException();
+                    if (await ReadAsync(slug, cancellation, product) != target ||
+                        settings.ResolveCredential(target.Id, target.SecretReference)?.Password != access.Password)
+                        throw new TenantTargetException();
                 }, target.Provisioning);
-            await next(http);
-        }
-        catch (Exception error) when (!http.Response.HasStarted && IsUnavailable(error, http.RequestAborted))
-        {
-            http.Response.StatusCode = 503;
+            await action(token);
+            return true;
         }
         finally
         {
-            try { await http.RequestServices.GetRequiredService<TenantRequest>().DisposeAsync(); }
+            try { await scope.DisposeAsync(); }
             finally
             {
                 acquiredTenantSlot?.Release();
                 if (entered) requests.Release();
             }
         }
+    }
+
+    internal async Task<(Guid Id, string Slug)[]> DiscoverAsync(Guid after, CancellationToken token)
+    {
+        await requests.WaitAsync(token);
+        try
+        {
+            await using var connection = settings.Platform.Openable(TenantRoutingSettings.PlatformDatabase,
+                TenantRoutingSettings.RouterRole, settings.PlatformPassword);
+            await connection.OpenAsync(token);
+            await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+            await TenantDatabaseVerification.VerifyAsync(connection, settings.Platform, TenantRoutingSettings.PlatformDatabase,
+                TenantRoutingSettings.RouterRole, null, token, productPlatform: true);
+            await using var command = new NpgsqlCommand("""
+                SELECT r."TenantId", r."Slug"
+                FROM control."RoutingTargets" r
+                WHERE r."TenantId" > $1 AND EXISTS (
+                    SELECT 1 FROM control."ProductRoutingTargets" p WHERE p."TenantId" = r."TenantId"
+                )
+                ORDER BY r."TenantId" LIMIT 8
+                """, connection, transaction);
+            command.Parameters.AddWithValue(after);
+            await using var reader = await command.ExecuteReaderAsync(token);
+            var page = new List<(Guid, string)>();
+            while (await reader.ReadAsync(token)) page.Add((reader.GetGuid(0), reader.GetString(1)));
+            return page.ToArray();
+        }
+        finally { requests.Release(); }
     }
 
     internal static bool IsUnavailable(Exception exception, CancellationToken requestAborted) =>

@@ -35,9 +35,20 @@ public static class IdentityStartupExtensions
         builder.Services.AddSingleton(new TenantIdentityKeys(keysRoot, settings.Credentials.Values.Select(c => c.TenantId),
             provisioned: settings.ProvisionedCredentialsDirectory is not null));
         AddIdentityServices(builder, tenantMode: true);
-        builder.Services.AddSingleton<DisabledTenantDelivery>();
-        builder.Services.AddSingleton<IOwnerEmailVerificationDelivery>(sp => sp.GetRequiredService<DisabledTenantDelivery>());
-        builder.Services.AddSingleton<IOwnerPasswordResetDelivery>(sp => sp.GetRequiredService<DisabledTenantDelivery>());
+        if (builder.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey))
+        {
+            builder.Services.AddSingleton<SyntheticIdentityEmailTransport>();
+            builder.Services.AddSingleton<IIdentityEmailTransport>(sp => sp.GetRequiredService<SyntheticIdentityEmailTransport>());
+            builder.Services.AddScoped<SyntheticOwnerEmailDelivery>();
+            builder.Services.AddScoped<IOwnerEmailVerificationDelivery>(sp => sp.GetRequiredService<SyntheticOwnerEmailDelivery>());
+            builder.Services.AddScoped<IOwnerPasswordResetDelivery>(sp => sp.GetRequiredService<SyntheticOwnerEmailDelivery>());
+        }
+        else
+        {
+            builder.Services.AddSingleton<DisabledTenantDelivery>();
+            builder.Services.AddSingleton<IOwnerEmailVerificationDelivery>(sp => sp.GetRequiredService<DisabledTenantDelivery>());
+            builder.Services.AddSingleton<IOwnerPasswordResetDelivery>(sp => sp.GetRequiredService<DisabledTenantDelivery>());
+        }
         builder.Services.AddSingleton<Microsoft.AspNetCore.Antiforgery.IAntiforgeryAdditionalDataProvider, TenantAntiforgery>();
         AddResetFlow(builder, tenantMode: true);
         ConfigureCookies(builder, CookieSecurePolicy.SameAsRequest, tenantMode: true);

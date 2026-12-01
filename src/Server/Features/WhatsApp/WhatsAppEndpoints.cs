@@ -19,15 +19,23 @@ public static class WhatsAppEndpoints
 
     public static void MapWhatsAppEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapWhatsAppManagementEndpoints(false);
+        app.MapWhatsAppConsentEndpoints();
+        app.MapWhatsAppWebhookEndpoints();
+    }
+
+    internal static void MapWhatsAppManagementEndpoints(this IEndpointRouteBuilder app, bool synthetic)
+    {
         var group = app.MapGroup("/api/whatsapp-reminders").RequireAuthorization("Owner").RequireRateLimiting("appointments");
         group.MapGet("/", ReadAsync);
         group.MapGet("/history", HistoryAsync);
-        group.MapPost("/connect/start", StartAsync);
-        group.MapPost("/connect/complete", CompleteAsync);
+        if (!synthetic)
+        {
+            group.MapPost("/connect/start", StartAsync);
+            group.MapPost("/connect/complete", CompleteAsync);
+        }
         group.MapPost("/settings", SaveAsync);
         group.MapPost("/disconnect", DisconnectAsync);
-        app.MapWhatsAppConsentEndpoints();
-        app.MapWhatsAppWebhookEndpoints();
     }
 
     private static IResult Conflict() => Results.Problem(statusCode: 409, title: "Ayarlar değişti veya gerekli bağlantı, şablon, ödeme ve tarife doğrulamaları eksik. Güncel durumu yükleyin.");
@@ -52,6 +60,7 @@ public static class WhatsAppEndpoints
             s.Version,
             available = options.Enabled,
             configured = options.Configured,
+            synthetic = options.Synthetic,
             s.Enabled,
             s.Schedule,
             s.Status,
@@ -179,6 +188,8 @@ public static class WhatsAppEndpoints
             if (reminders.Review(snapshot, clock.GetUtcNow(), requireAcceptance: false) is null || access is null || snapshot.WabaId is null || snapshot.PhoneId is null) return Conflict();
             try
             {
+                if (reminders.Enabled && ctx.RequestServices.GetService<TenantRequest>() is { } tenant)
+                    await tenant.ConfirmCurrentAsync(token);
                 if (await api.InspectAsync(access, snapshot.WabaId, snapshot.PhoneId, token) is not { Coexistence: true, TemplateApproved: true }) return Conflict();
             }
             catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException or InvalidOperationException or System.Text.Json.JsonException)

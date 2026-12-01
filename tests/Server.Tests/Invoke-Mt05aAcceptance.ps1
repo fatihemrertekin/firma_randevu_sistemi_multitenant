@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger','BookingGrant')]
+    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger','BookingGrant','Workers','Routing','WorkerSafety')]
     [string]$Scenario = 'Products',
     [switch]$CaptureScreenshots
 )
@@ -23,16 +23,21 @@ if (!$IsWindows -or (Get-Location).Path -cne $root -or $env:POSTGRES_PASSWORD -o
     ((Get-Item -LiteralPath $local -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
     throw 'MT05A kabulünü hedef MT deposu kökünde çalıştırın.'
 }
-$booking = $Scenario.StartsWith('Booking')
+$routing = $Scenario -ceq 'Routing'
+$workerSafety = $Scenario -ceq 'WorkerSafety'
+$workers = $Scenario -ceq 'Workers' -or $workerSafety
+$booking = $Scenario.StartsWith('Booking') -or $workers
 $grant = $Scenario -ceq 'BookingGrant'
-if ($CaptureScreenshots -and $Scenario -notin @('Products','Booking','BookingLedger')) { throw 'Ekran görüntüleri Products, Booking ve BookingLedger gruplarındadır.' }
+if ($CaptureScreenshots -and $Scenario -notin @('Products','Booking','BookingLedger','Workers')) { throw 'Ekran görüntüleri Products, Booking, BookingLedger ve Workers gruplarındadır.' }
 $testAssembly = 'tests/Server.Tests/bin/Release/net10.0/Server.Tests.dll'
-$requiredFiles = @('src/Server/bin/Release/net10.0/Server.dll','src/Server/wwwroot/index.html')
-$requiredFiles += if ($grant) { $testAssembly } else { 'tests/Web.E2E/node_modules/playwright/package.json' }
+$requiredFiles = @('src/Server/bin/Release/net10.0/Server.dll')
+if (!$routing -and !$workerSafety) { $requiredFiles += 'src/Server/wwwroot/index.html' }
+$requiredFiles += if ($grant -or $workers -or $routing) { $testAssembly } else { 'tests/Web.E2E/node_modules/playwright/package.json' }
+if ($workers -and $CaptureScreenshots) { $requiredFiles += 'tests/Web.E2E/node_modules/playwright/package.json' }
 foreach ($file in $requiredFiles) {
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "README içindeki MT05A hazırlığı eksik: $file" }
 }
-$budget=& ./deploy/Test-Mt04aPerformanceBudget.ps1 -ExpectedGrowthBytes 1000000000 -UseAvailableCapacity:$booking | ConvertFrom-Json
+$budget=& ./deploy/Test-Mt04aPerformanceBudget.ps1 -ExpectedGrowthBytes 1000000000 -UseAvailableCapacity:($booking -or $routing) | ConvertFrom-Json
 if (!$budget.Allowed) { throw 'Disk sınırı.' }
 $imageId=docker --context desktop-linux image inspect --format '{{.Id}}' $image
 if ($LASTEXITCODE -or $imageId -cnotmatch '^sha256:[a-f0-9]{64}$') { throw 'MT imajı doğrulanamadı.' }
@@ -43,7 +48,7 @@ function Replace-Once($source,$before,$after) {
     $source.Replace($before,$after)
 }
 function Sql([string]$target,[string]$inputSql,[string]$role='postgres') {
-    if ($target -cnotmatch '^(postgres|firma_randevu_mt(_platform|_tenant_[0-9a-f]{32})?)$') { throw 'Fixture DB allowlist.' }
+    if ($target -cnotmatch '^(postgres|firma_randevu_mt(_platform|_tenant_(?:[0-9a-f]{32}|r[0-9a-f]{28}_[ab]))?)$') { throw 'Fixture DB allowlist.' }
     $r=$inputSql | docker --context desktop-linux exec -i $container psql -X -qAt -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -U $role -d $target
     if ($LASTEXITCODE) { throw "İzole SQL hatası: $target/$role." }
     $r
@@ -68,12 +73,15 @@ try {
         Copy-Item -Destination $bin
     $runtimes = Join-Path $root 'src/Server/bin/Release/net10.0/runtimes'
     if (Test-Path -LiteralPath $runtimes) { Copy-Item -LiteralPath $runtimes -Destination $bin -Recurse }
-    Copy-Item -LiteralPath 'src/Server/wwwroot','src/Server/appsettings.json' -Destination $appRoot -Recurse
+    Copy-Item -LiteralPath 'src/Server/appsettings.json' -Destination $appRoot
+    if (!$routing -and !$workerSafety) {
+        Copy-Item -LiteralPath 'src/Server/wwwroot' -Destination $appRoot -Recurse
+    }
     Copy-Item -LiteralPath 'deploy/app-user-grants.sql' -Destination $tmpDeploy
     $networkId=docker --context desktop-linux network create --driver bridge --opt com.docker.network.bridge.enable_ip_masquerade=false --opt com.docker.network.bridge.host_binding_ipv4=127.0.0.1 --label "$label=$run" $network
     if ($LASTEXITCODE -or $networkId -cnotmatch '^[a-f0-9]{64}$') { throw 'Geçici ağ oluşturulamadı.' }
     $env:POSTGRES_PASSWORD=Secret
-    if ($grant) { $grantAdminPassword=$env:POSTGRES_PASSWORD }
+    if ($grant -or $workers) { $fixtureAdminPassword=$env:POSTGRES_PASSWORD }
     $container=docker --context desktop-linux run -d --pull never --rm --name $name --label "$label=$run" --network $network -p 127.0.0.1::5432 --memory 768m --cpus 2 --tmpfs /var/lib/postgresql:rw,nosuid,nodev,size=384m -e POSTGRES_PASSWORD -e POSTGRES_INITDB_ARGS=--locale=en_US.utf8 $image
     Remove-Item Env:POSTGRES_PASSWORD
     if ($container -cnotmatch '^[a-f0-9]{64}$') { throw 'Geçici PG kurulamadı.' }
@@ -106,9 +114,25 @@ GRANT CONNECT ON DATABASE firma_randevu_mt_platform TO operator_control_migrator
 ALTER DATABASE firma_randevu_mt_platform SET app.platform_instance='firma-randevu-mt-platform';
 ALTER DATABASE firma_randevu_mt SET app.mt_local='firma-randevu-mt-local';
 '@
+    $setup += "`nALTER DATABASE postgres SET app.mt05c_fixture='$run';"
     Sql postgres ($setup.Replace('__ROUTER__',$router)) | Out-Null
     foreach ($file in 'check-target','bootstrap-server','migrations','install') {
-        docker --context desktop-linux cp "deploy/operator-control/$file.sql" ('{0}:/tmp/{1}.sql' -f $container,$file)
+        $sqlFile = "deploy/operator-control/$file.sql"
+        if ($routing -and $file -in @('migrations','install')) {
+            $sqlFile = Join-Path $tmpDeploy "$file.sql"
+            $content = [IO.File]::ReadAllText((Join-Path $root "deploy/operator-control/$file.sql")).Replace("`r`n","`n")
+            if ($file -eq 'migrations') {
+                $anchor = 'DO $EF$' + "`nBEGIN`n    IF NOT EXISTS(SELECT 1 FROM control.`"__EFMigrationsHistory`" WHERE `"MigrationId`" = '20261129204000_TenantProductReadiness')"
+                $offset = $content.IndexOf($anchor,[StringComparison]::Ordinal)
+                if ($offset -lt 0) { throw 'Üç migration sonu doğrulanamadı.' }
+                $content = $content.Substring(0,$offset)
+            } else {
+                $content = Replace-Once $content ",'20261129204000_TenantProductReadiness'" ''
+                $content = Replace-Once $content 'GRANT SELECT ON control."ProductRoutingTargets" TO operator_control_router;' ''
+            }
+            Save-File $sqlFile $content
+        }
+        docker --context desktop-linux cp $sqlFile ('{0}:/tmp/{1}.sql' -f $container,$file)
         if ($LASTEXITCODE) { throw 'Fixture migration kopyası.' }
     }
     $dbArgs=@('--context','desktop-linux','exec',$container,'psql','-X','-q','-U','operator_control_migrator','-d',$db,'-v',"database_name=$db",'-v','instance_id=firma-randevu-mt-platform')
@@ -116,6 +140,18 @@ ALTER DATABASE firma_randevu_mt SET app.mt_local='firma-randevu-mt-local';
     if ($LASTEXITCODE) { throw 'Fixture platform kurulumu.' }
     docker @dbArgs -v "server_id=$serverId" -v 'code=mt-local' -v 'display_name=MT05A isolated' -v 'postgres_endpoint_reference=mt-local' -f /tmp/bootstrap-server.sql
     if ($LASTEXITCODE) { throw 'Fixture yerleşimi.' }
+    if ($routing) {
+        # The legacy routing contract needs three platform migrations and MT04A runtime roles.
+        $legacy = & (Join-Path $PSScriptRoot 'Support/Initialize-MtRoutingTestTenants.ps1') -Container $container -Run $run -ImageId $imageId -Port $pgPort -Address $address -RouterPassword $router -PlatformServer $serverId
+        $priorRun = $env:FIRMA_MT05C_ROUTING_RUN
+        try {
+            $env:FIRMA_MT05C_ROUTING_RUN = $run
+            Save-File (Join-Path $work 'legacy-routing.json') ($legacy | ConvertTo-Json -Depth 5 -Compress)
+            dotnet $testAssembly -class Server.Tests.TenantRoutingTests -explicit on -noColor
+            if ($LASTEXITCODE) { throw 'İzole legacy routing kabulü başarısız.' }
+        } finally { $env:FIRMA_MT05C_ROUTING_RUN = $priorRun }
+        return
+    }
     $ep=@{LoopbackPort=$pgPort;ServerAddress=$address}
     Save-File (Join-Path $profile 'routing.json') (@{Platform=$ep;PlatformPassword=$router;Endpoints=@{'mt-local'=$ep};Credentials=@{}} | ConvertTo-Json -Depth 4)
     $compose=@'
@@ -154,6 +190,7 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
     $start.Environment['ASPNETCORE_ENVIRONMENT']='Development'
     $start.Environment['ConnectionStrings__AppDatabase']=''
     $start.Environment['Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command']='Warning'
+    $start.Environment['Logging__LogLevel__Microsoft.Hosting.Lifetime']='Information'
     $start.UseShellExecute=$false
     $start.RedirectStandardOutput=$true
     $start.RedirectStandardError=$true
@@ -180,12 +217,13 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
         $tenants+=@{Slug=$slug;Tenant=$synthetic.TenantId;Operation=$operation.ToString('D');Password=$password;Database="firma_randevu_mt_tenant_$(([guid]$synthetic.TenantId).ToString('N'))"}
         "MT07 $key Active, 43 migration, $($synthetic.ElapsedMs) ms"
     }
-    if ($grant) {
+    if ($grant -or $workers) {
+        $testClass = if ($workerSafety) { 'Server.Tests.TenantWorkerSafetyTests' } elseif ($workers) { 'Server.Tests.TenantWorkerTests' } else { 'Server.Tests.TenantBookingGrantTests' }
         @{
-            Run=$run; Port=$port; PgPort=$pgPort; AdminPassword=$grantAdminPassword
+            Run=$run; Container=$container; ImageId=$imageId; Port=$port; PgPort=$pgPort; AdminPassword=$fixtureAdminPassword; Browser=[bool]$CaptureScreenshots
             Tenants=@($tenants | ForEach-Object { @{ Slug=$_.Slug; Tenant=$_.Tenant; Operation=$_.Operation } })
-        } | ConvertTo-Json -Depth 4 -Compress | dotnet $testAssembly -class Server.Tests.TenantBookingGrantTests -explicit only -noColor
-        $grantAdminPassword=$null
+        } | ConvertTo-Json -Depth 4 -Compress | dotnet $testAssembly -class $testClass -explicit only -noColor
+        $fixtureAdminPassword=$null
     } else {
         $sharedUser=[guid]::NewGuid().ToString('D')
         $collision=@'
@@ -212,9 +250,11 @@ SELECT count(*)=1 FROM "AspNetUsers" WHERE "Id"='__USER__';
         } | ConvertTo-Json -Depth 5 -Compress | node (Join-Path $root 'tests/Web.E2E/tenant-management.cjs')
     }
     if ($LASTEXITCODE) { throw "MT05A $Scenario senaryosu başarısız." }
-    foreach ($tenant in $tenants) {
-        if ((Sql $tenant.Database 'SELECT count(*) FROM "WhatsAppJobs";') -cne '0') {
-            throw 'Sentetik modda bildirim işi üretildi.'
+    if (!$workers) {
+        foreach ($tenant in $tenants) {
+            if ((Sql $tenant.Database 'SELECT count(*) FROM "WhatsAppJobs";') -cne '0') {
+                throw 'Sentetik modda bildirim işi üretildi.'
+            }
         }
     }
     if ($photoDir) { "Sentetik ekran görüntüleri: $photoDir" }

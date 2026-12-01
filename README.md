@@ -114,15 +114,14 @@ Docker/Compose ortam override'ları, kaynak kurulumun sırları ve harici ağlar
 
 ### MT04A sentetik yönlendirme kabulü
 
-Mevcut MT DB ve Identity konteynerleri çalışırken, depo kökünden ilgili .NET projelerini derleyin. Ardından Operatör platform migration'ını ve iki sentetik tenant'ı kurup hedefli TestServer kabulünü çalıştırın.
+Legacy yönlendirme kabulü yerel MT PostgreSQL imajını kullanarak koşuya özel Docker ağı, loopback PostgreSQL portu, üç migration'lı platform ve iki geçici tenant oluşturur. Yazma senaryoları Docker sahiplik etiketi ve DB marker'ı ile doğrulanmış fixture ister. Olağan xUnit koşusu yapılandırma ve yanlış hedef testlerini çalıştırır. Gerçek DB testlerine bu sürücüyle açıkça girilir.
 
 ```powershell
-./deploy/Initialize-LocalOperator.ps1 -PlatformOnly
-./deploy/Initialize-Mt04aTenants.ps1
-./tests/Server.Tests/Invoke-MtBackendTests.ps1 -TestArguments @('-class', 'Server.Tests.TenantRoutingTests')
+dotnet build tests/Server.Tests/Server.Tests.csproj -c Release --no-restore -m:1
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Routing
 ```
 
-Yerel profil `.local/mt/mt04a/routing.json` içinde özel tutulur. Bu kabul 9080'i single-tenant bırakır. `Synthetic` host ürün, Identity ve worker kayıtlarını yüklemez. Sentetik okuma/yazma handler'ları yalnız TestServer'da tanımlıdır. [Merkezi URL ve tenant sınırları](docs/adr/019-multitenant-platform-database.md)
+Önceki `TenantRoutingTests` kalıcı sentetik A fixture'ına yazmıştı. Rota alanları geri yüklendiğinde `Version` ve `RoutingRevision` ilerledi. Yeni sürücü kalıcı Compose bağlantısını kullanmadan legacy yönlendirme güvenliğini çalıştırır. [Olay ve baseline kaydı](docs/STATUS.md)
 
 ### MT04B sentetik kimlik kabulü
 
@@ -222,6 +221,23 @@ pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Bo
 ```
 
 `Booking` A/B Chrome, müşteri erişim kanıtı, kota ve çakışmayı kapsar. `BookingMaintenance` gerçek public yazım sırasında bakım ve drain sınırını gözler. `BookingLedger` Owner/Staff erişimini, borç ve izinli iptali, dar mali rolü ve 70703 kilidini sınar. Gruplar temiz ve ayrı sentetik fixture kullanır. Koşuda üretilen sırlar geçici çalışma alanında kalır. [MT05B sözleşmesi](docs/adr/019-multitenant-platform-database.md#mt05b-sentetik-rezervasyon-ve-abonelik-sözleşmesi)
+
+### MT05C sentetik worker ve bildirim kabulü
+
+Windows ve yerel Docker Desktop Linux motorunda, depo kökünden Release test assembly'sini ve web paketini hazırlayın. Sürücü mevcut MT PostgreSQL imajını kullanarak yalnız koşuya ait geçici bir platform ve iki MT07 tenant kurar. Çalışan MT uygulamaları ve kalıcı veritabanları bu kurulumun dışında kalır.
+
+```powershell
+dotnet build tests/Server.Tests/Server.Tests.csproj -c Release --no-restore -m:1
+npm.cmd --prefix src/Web run build
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Workers
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Workers -CaptureScreenshots
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario WorkerSafety
+```
+
+WorkerSafety, açık ve kapalı HostedService yaşam döngüsünü, gönderim öncesi ve uçuşta bakım, sağlayıcı kabulü sonrası kayıp sonucu, ortak slot iptali ve geçici DB kesintilerini sınar. Tarayıcı seçeneği mevcut Playwright ve Chrome kurulumunu kullanır. Sentetik ekran görüntüleri `.local/mt05c-screens-<koşu>` altında kalır. `TenantRouting:EnableWorkers` varsayılan kapalıdır ve yalnız Development, loopback Kestrel, `SyntheticManagement` ve açık public booking ile kullanılabilir. Kabul işçisi ve gönderim sağlayıcıları sürecin içindedir. Normal MT uygulaması ve operatörü mevcut adreslerinden çalışmaya devam eder.
+
+Worker etkinleştirilince yerel MT04A routing profilindeki isteğe bağlı `SyntheticWhatsApp` bölümü benzersiz `TenantId`, slug, WABA, PhoneId, Generation ve sentetik tarife kanıtını sabitler. Kabul sürücüsü sırları rastgele üretir. Webhook doğrulama ve imza sırları gerçek sağlayıcı yapılandırmasından okunmaz. Kimlik postası yalnız `.test` alıcıları için yerel belleğe teslim edilir. [MT05C kararları](docs/adr/019-multitenant-platform-database.md#mt05c-sentetik-worker-ve-bildirim-sözleşmesi)
+
 
 ## Owner MFA kurtarma (yerel, yetkili operatör)
 

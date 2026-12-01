@@ -16,6 +16,7 @@ Belge haritası:
 
 - Yalnız firma_randevu_sistemi_multitenant deposu ve aynı adlı yerel klasörde çalış. Ana repo, ana klasör ve Docker kaynakları değiştirilemez veya kullanılamaz.
 - Docker hedefini yerel Docker Desktop olarak doğrula. Yalnız kimliği doğrulanmış MT proje, ağ, volume, imaj ve veritabanlarını kullan. Güvenli, mevcut MT kaynaklarını yeniden kullan.
+- Kalıcı yerel MT veritabanları kabul testlerinde salt okunur. Yazma, yetki ve kesinti testlerinde koşu kimliği, Docker sahipliği, loopback endpoint ve DB marker'ı doğrulanmış geçici fixture kullan.
 - Gereksiz build veya kaynak oluşturma. İş sonu yalnız bu çalışmanın geçici MT kaynaklarını temizle. Genel prune çalıştırma ve kalıcı volume'u izinsiz silme.
 - Yerel MT geliştirme ve kabulünde disk yüzdesini bilgi amaçlı ölç. İşlem için gereken boş alanı doğrula. Geçmiş benchmark eşikleri kendi koşularına aittir.
 - Gerçek SMTP, WhatsApp, Meta veya production API çağrısı yapma. Canlı erişim, Actions, GHCR ve production deploy için ayrı açık onay gerekir.

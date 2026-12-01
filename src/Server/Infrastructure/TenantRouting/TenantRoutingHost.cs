@@ -1,6 +1,8 @@
 using System.Net;
 using Microsoft.AspNetCore.StaticFiles;
 using Server.Features.Identity;
+using Server.Features.Scheduling;
+using Server.Features.WhatsApp;
 
 namespace Server.Infrastructure;
 
@@ -11,6 +13,10 @@ internal static class TenantRoutingHost
         if (builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey) &&
             builder.Configuration["TenantRouting:Mode"] != "SyntheticManagement")
             throw new InvalidOperationException("MT05B rezervasyon seçeneği yalnız SyntheticManagement modunda çalışır.");
+        if (builder.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey) &&
+            (!builder.Environment.IsDevelopment() || builder.Configuration["TenantRouting:Mode"] != "SyntheticManagement" ||
+             !builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey)))
+            throw new InvalidOperationException("MT05C yalnız Development SyntheticManagement ve açık rezervasyon ile çalışır.");
         return builder.Configuration["TenantRouting:Mode"] switch
         {
             "SingleTenant" => false,
@@ -39,6 +45,7 @@ internal static class TenantRoutingHost
             (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
             throw new InvalidOperationException("MT04A profili başka bir konuma yönlendirilemez.");
         var settings = TenantRoutingSettings.Load(profile);
+        if (settings.SyntheticWhatsApp is not null) ProvisionedTenantCredential.CheckPrivateDirectory(directory);
         settings.ProvisionedCredentialsDirectory = Path.Combine(mt, "mt07", "credentials");
         return settings;
     }
@@ -53,6 +60,22 @@ internal static class TenantRoutingHost
         builder.Services.AddSingleton<TenantResolver>();
         builder.Services.AddScoped<TenantRequest>();
         builder.Services.AddScoped(services => services.GetRequiredService<TenantRequest>().CreateDbContext());
+        if (builder.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey))
+        {
+            if (!settings.ManagementMode || !builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey))
+                throw new InvalidOperationException("MT05C doğrulanmış sentetik yönetim ve rezervasyon gerektirir.");
+            var delivery = new SyntheticWhatsAppAccounts(settings.SyntheticWhatsApp);
+            builder.Services.AddSingleton(delivery);
+            builder.Services.AddScoped(services => new WhatsAppOptions(builder.Configuration,
+                services.GetRequiredService<TenantRequest>(), delivery));
+            builder.Services.AddScoped<IWhatsAppCloudApi, SyntheticWhatsAppApi>();
+            builder.Services.AddScoped(services => new WhatsAppReminders(services.GetRequiredService<WhatsAppOptions>(),
+                services.GetRequiredService<IdentityBoundary>().Protection, services.GetRequiredService<IWhatsAppCloudApi>(),
+                services.GetRequiredService<IServiceScopeFactory>(), services.GetRequiredService<TimeProvider>()));
+            builder.Services.AddSingleton<AppointmentPendingWorker>();
+            builder.Services.AddSingleton<OwnerResetDeliveryWorker>();
+            builder.Services.AddHostedService<TenantWorkers>();
+        }
     }
 
     internal static void Map(WebApplication app, bool tenantIdentity = false, bool tenantManagement = false)
@@ -139,6 +162,7 @@ internal static class TenantRoutingHost
     private static void MapTenantIdentity(WebApplication app, bool tenantManagement, bool publicBooking)
     {
         var web = app.Environment.WebRootFileProvider;
+        var workers = app.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey);
         var types = new FileExtensionContentTypeProvider();
         IResult Asset(string path)
         {
@@ -154,6 +178,7 @@ internal static class TenantRoutingHost
             if (!file.Exists) return Results.NotFound();
             using var reader = new StreamReader(file.CreateReadStream());
             var marker = publicBooking ? "data-mt-management data-mt05b" : "data-mt-management";
+            if (workers) marker += " data-mt05c";
             var html = (await reader.ReadToEndAsync(token))
                 .Replace("<div id=\"root\">", $"<div id=\"root\" {marker}>", StringComparison.Ordinal);
             return Results.Content(html, "text/html; charset=utf-8");
@@ -177,7 +202,7 @@ internal static class TenantRoutingHost
             documents.MapGet("/yonetim", Document);
             documents.MapGet("/yonetim/{**page}", Document);
             var product = panel.MapGroup("").WithMetadata(TenantManagementEndpoints.Product).RequireAuthorization();
-            TenantManagementEndpoints.Map(product, publicBooking);
+            TenantManagementEndpoints.Map(product, publicBooking, workers);
             product.MapAuthEndpoints(tenantMode: true);
         }
         else panel.MapAuthEndpoints(tenantMode: true);
@@ -185,9 +210,15 @@ internal static class TenantRoutingHost
         {
             var booking = app.MapTenantSurface(TenantSurface.Booking);
             var pages = booking.MapGroup("").WithMetadata(TenantManagementEndpoints.BookingDocument).AllowAnonymous();
-            pages.MapGet("", () => Asset("index.html"));
-            pages.MapGet("/sonuc/{id:guid}", () => Asset("index.html"));
-            TenantPublicBookingEndpoints.Map(booking);
+            pages.MapGet("", Document);
+            pages.MapGet("/sonuc/{id:guid}", Document);
+            if (workers)
+            {
+                pages.MapGet("/hatirlatma/{id:guid}", Document);
+                app.MapGroup("").RequireHost(TenantRoutePath.BookingHost).WithMetadata(TenantManagementEndpoints.Common)
+                    .MapSyntheticWhatsAppWebhook();
+            }
+            TenantPublicBookingEndpoints.Map(booking, workers);
         }
     }
 }

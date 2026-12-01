@@ -3,6 +3,7 @@ import { createBrowserRouter, createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import Application from './app/Application'
 import { readLinkProof } from './features/auth/useLinkProof'
+import { hasSyntheticDelivery } from './features/auth/tenantIdentityScope'
 import { NavigationEvents, type SubscribeNavigation } from './app/NavigationEvents'
 import PublicBooking from './features/public-booking/PublicBooking'
 import { readAccess } from './features/public-booking/publicBookingApi'
@@ -12,10 +13,10 @@ import WhatsAppAppointmentView, { readReminderAccess } from './features/whatsapp
 function createApplicationRouter() {
   const booking = isTenantBookingHost()
   const stopBooking = booking ? observeBookingDocument() : undefined
-  let reminderAccess = booking ? null : readReminderAccess()
+  let reminderAccess = readReminderAccess()
   const consumeReminderAccess = () => { const value = reminderAccess; reminderAccess = null; return value }
   const captureReminderAccess = () => { const next = readReminderAccess(); if (next) reminderAccess = next }
-  if (typeof window !== 'undefined' && !booking) {
+  if (typeof window !== 'undefined') {
     window.addEventListener('hashchange', captureReminderAccess)
     window.addEventListener('popstate', captureReminderAccess)
   }
@@ -30,8 +31,10 @@ function createApplicationRouter() {
   let proof = booking ? null : readLinkProof()
   const consumeProof = () => { const value = proof; proof = null; return value }
   const publicScreen = <PublicBooking initialAccess={consumeAccess} />
-  const routes = booking ? [{ path: '*', element: publicScreen }]
-    : [{ path: '/hatirlatma/:id', element: <WhatsAppAppointmentView initialAccess={consumeReminderAccess} /> },
+  const reminderScreen = <WhatsAppAppointmentView initialAccess={consumeReminderAccess} />
+  const routes = booking
+    ? [...(hasSyntheticDelivery() ? [{ path: '/:slug/hatirlatma/:id', element: reminderScreen }] : []), { path: '*', element: publicScreen }]
+    : [{ path: '/hatirlatma/:id', element: reminderScreen },
       { path: '/randevu/*', element: publicScreen }, { path: '*', element: <Application initialProof={consumeProof} /> }]
   const router = typeof window === 'undefined' ? createMemoryRouter(routes) : createBrowserRouter(routes)
   return { router, cleanup: () => { if (typeof window !== 'undefined') {

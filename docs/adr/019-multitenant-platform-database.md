@@ -145,6 +145,14 @@ Açık konular production key ring ve restore politikası, gerçek ingress/TLS v
 
 ### AccessGrant tamamlayıcı kabulü
 
-Yeni rezervasyonun bir saatlik grant süresi, saklanan randevunun erişim süresinden bağımsızdır. Geçici tenant key ring'iyle gerçek süresi dolmuş payload yeni yazımda 403 aldı. Kısa ömürlü test payload'ının ilk isteği commit edildi ve yanıt gövdesi okunmadan kapatıldı. Aynı payload süresi dolduktan sonra geçerli ilk token ve aynı içerikle mevcut kaydı döndürdü. Farklı içerik, rotasyon veya token süre sonu 409 döndürdü. Reddedilen istek ve başarılı replay sonrası beş iş tablosunun satırları ve parmak izleri eşleşti. İlk kesin 403 sonrasında kullanıcı yeniden onaylayınca yeni kanıt alınır. Sonucu belirsiz istekte otomatik yeni anahtar, sır veya grant üretilmez.
+Geçerli sunucu üretimli grant 201, on negatif grant senaryosu 403 döndürdü. Yeni rezervasyonun bir saatlik grant süresi, saklanan randevunun erişim süresinden bağımsızdır. Geçici tenant key ring'iyle gerçek süresi dolmuş payload yeni yazımda 403 aldı. Kısa ömürlü test payload'ının ilk isteği commit edildi ve yanıt gövdesi okunmadan kapatıldı. Aynı payload süresi dolduktan sonra geçerli ilk token ve aynı içerikle mevcut kaydı 200 ile döndürdü. Farklı içerik, rotasyon veya token süre sonu 409 döndürdü. Reddedilen istek ve başarılı replay sonrası iki geçici DB’de randevu, zaman bloğu, erişim, audit ve kota tablolarının satırları ve parmak izleri eşleşti. İlk kesin 403 sonrasında kullanıcı yeniden onaylayınca yeni kanıt alınır. Sonucu belirsiz istekte aynı RequestKey, AccessSecret ve AccessGrant korunur.
 
 Depo kökünde Release test assembly'sini `dotnet build tests/Server.Tests/Server.Tests.csproj -c Release --no-restore -m:1` ile hazırladıktan sonra `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario BookingGrant` ile izole kabulü çalıştırın.
+
+### MT05B sonrası açık kabul koşulları
+
+[PR #10](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/10) için kabul sınırlı, izole ve sentetik yerel PoC kapsamındadır. Aşağıdaki koşullar açık kalır.
+
+- MT05C kapsamında tenant'a özel background worker, Pending randevuların otomatik süre sonu, WhatsApp izin ve hatırlatmaları, SMTP parola sıfırlama teslimi, webhook tenant yönlendirmesi ve bakım/drain güvenliği.
+- MT09 kapsamında tenant'a özel mali Operatör bağlantıları. Sunucu tarafında oturum iptali ve replay, aynı tenant'a eşzamanlı giriş, gecikmiş Set-Cookie ve aynı-origin XSS güven sınırı.
+- Ortak IP altında HTTP 429, 128 tenant kaynak sınırı, 100 tenant kapasite kabulü, çok adımlı migration, production pooling, TLS, ağ izolasyonu, yedekleme, restore ve taşınabilir key ring. TB02, TB04, TB05 ve TB06 açık. [Durum](../STATUS.md)

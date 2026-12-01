@@ -53,8 +53,11 @@ public sealed class TenantWorkerSafetyTests
         var b = Account(input.Tenants[1], "252", "352", start);
         var settings = new TenantRoutingSettings
         {
-            Platform = local.Platform, PlatformPassword = local.PlatformPassword, Endpoints = local.Endpoints,
-            Credentials = local.Credentials, ProvisionedCredentialsDirectory = local.ProvisionedCredentialsDirectory,
+            Platform = local.Platform,
+            PlatformPassword = local.PlatformPassword,
+            Endpoints = local.Endpoints,
+            Credentials = local.Credentials,
+            ProvisionedCredentialsDirectory = local.ProvisionedCredentialsDirectory,
             SyntheticWhatsApp = new SyntheticWhatsAppProfile(Key(), Key(), [a, b])
         };
         var keys = Path.Combine(work, ".local", "mt", "mt04b", "worker-safety-keys");
@@ -302,7 +305,7 @@ public sealed class TenantWorkerSafetyTests
     }
 
     private static HttpClient Client(WebApplication app) => new(new SocketsHttpHandler { UseProxy = false, UseCookies = false })
-        { BaseAddress = new Uri(Assert.Single(app.Urls)), Timeout = TimeSpan.FromSeconds(15) };
+    { BaseAddress = new Uri(Assert.Single(app.Urls)), Timeout = TimeSpan.FromSeconds(15) };
 
     private static async Task Expect(HttpClient http, string path, HttpStatusCode expected)
     {
@@ -417,9 +420,17 @@ public sealed class TenantWorkerSafetyTests
         var appointment = existing is null
             ? new Appointment
             {
-                Id = Guid.NewGuid(), Source = "Public", BookingPolicyVersion = Guid.NewGuid(), CustomerCancellationLeadMinutes = 120,
-                RequiresBusinessApproval = false, RequestKey = Guid.NewGuid(), RequestHash = WhatsAppReminders.Hash(Key()),
-                CustomerName = "Sentetik müşteri", CustomerPhone = "+905000000001", CreatedAt = clock.Now.UtcDateTime, Version = Guid.NewGuid()
+                Id = Guid.NewGuid(),
+                Source = "Public",
+                BookingPolicyVersion = Guid.NewGuid(),
+                CustomerCancellationLeadMinutes = 120,
+                RequiresBusinessApproval = false,
+                RequestKey = Guid.NewGuid(),
+                RequestHash = WhatsAppReminders.Hash(Key()),
+                CustomerName = "Sentetik müşteri",
+                CustomerPhone = "+905000000001",
+                CreatedAt = clock.Now.UtcDateTime,
+                Version = Guid.NewGuid()
             }
             : await db.Appointments.SingleAsync(x => x.Id == existing, Token);
         if (existing is null)
@@ -429,22 +440,41 @@ public sealed class TenantWorkerSafetyTests
             db.Appointments.Add(appointment);
             db.AppointmentTimeBlocks.Add(new AppointmentTimeBlock
             {
-                AppointmentId = appointment.Id, StaffMemberId = staff.Id, ServiceDefinitionId = service.Id,
-                StaffName = staff.Name, ServiceName = service.Name, Price = 100, Currency = "TRY", DurationMinutes = 30,
-                StartsAt = start.UtcDateTime, EndsAt = start.UtcDateTime.AddMinutes(30), OccupiedStartsAt = start.UtcDateTime,
-                OccupiedEndsAt = start.UtcDateTime.AddMinutes(30), Status = "Confirmed"
+                AppointmentId = appointment.Id,
+                StaffMemberId = staff.Id,
+                ServiceDefinitionId = service.Id,
+                StaffName = staff.Name,
+                ServiceName = service.Name,
+                Price = 100,
+                Currency = "TRY",
+                DurationMinutes = 30,
+                StartsAt = start.UtcDateTime,
+                EndsAt = start.UtcDateTime.AddMinutes(30),
+                OccupiedStartsAt = start.UtcDateTime,
+                OccupiedEndsAt = start.UtcDateTime.AddMinutes(30),
+                Status = "Confirmed"
             });
         }
         db.WhatsAppConsents.Add(new WhatsAppConsent
         {
-            AppointmentId = appointment.Id, Generation = account.Generation, AcceptedAt = clock.Now, VerifiedAt = clock.Now,
-            PhoneHash = WhatsAppReminders.Hash(appointment.CustomerPhone), ProviderMessageHash = WhatsAppReminders.Hash(Key()),
-            Source = "WhatsAppWebhook", TextVersion = WhatsAppConsentEndpoints.TextVersion
+            AppointmentId = appointment.Id,
+            Generation = account.Generation,
+            AcceptedAt = clock.Now,
+            VerifiedAt = clock.Now,
+            PhoneHash = WhatsAppReminders.Hash(appointment.CustomerPhone),
+            ProviderMessageHash = WhatsAppReminders.Hash(Key()),
+            Source = "WhatsAppWebhook",
+            TextVersion = WhatsAppConsentEndpoints.TextVersion
         });
         var job = new WhatsAppJob
         {
-            AppointmentId = appointment.Id, AppointmentVersion = appointment.Version, Generation = account.Generation,
-            StartsAt = start, LeadMinutes = lead, DueAt = start.AddMinutes(-lead), NextAttemptAt = start.AddMinutes(-lead)
+            AppointmentId = appointment.Id,
+            AppointmentVersion = appointment.Version,
+            Generation = account.Generation,
+            StartsAt = start,
+            LeadMinutes = lead,
+            DueAt = start.AddMinutes(-lead),
+            NextAttemptAt = start.AddMinutes(-lead)
         };
         db.WhatsAppJobs.Add(job);
         await db.SaveChangesAsync(Token);

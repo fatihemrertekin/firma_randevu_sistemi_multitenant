@@ -79,8 +79,11 @@ public sealed class TenantProvisioningTests
 
     private static TenantCredential Credential(Guid id, string endpoint) => new()
     {
-        TenantId = id, Database = ProvisionedTenantCredential.Database(id), Role = ProvisionedTenantCredential.Runtime(id),
-        EndpointReference = endpoint, Password = Password()
+        TenantId = id,
+        Database = ProvisionedTenantCredential.Database(id),
+        Role = ProvisionedTenantCredential.Runtime(id),
+        EndpointReference = endpoint,
+        Password = Password()
     };
 
     private static string Password() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();

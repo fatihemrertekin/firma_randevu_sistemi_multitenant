@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger','BookingGrant','Workers','Routing','WorkerSafety')]
+    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger','BookingGrant','Workers','Routing','WorkerSafety','Identity','IdentityBrowser','Integrated')]
     [string]$Scenario = 'Products',
     [switch]$CaptureScreenshots
 )
@@ -24,20 +24,26 @@ if (!$IsWindows -or (Get-Location).Path -cne $root -or $env:POSTGRES_PASSWORD -o
     throw 'MT05A kabulünü hedef MT deposu kökünde çalıştırın.'
 }
 $routing = $Scenario -ceq 'Routing'
+$identityTests = $Scenario -in @('Identity','IdentityBrowser')
+$legacy = $routing -or $identityTests
 $workerSafety = $Scenario -ceq 'WorkerSafety'
 $workers = $Scenario -ceq 'Workers' -or $workerSafety
-$booking = $Scenario.StartsWith('Booking') -or $workers
+$integrated = $Scenario -ceq 'Integrated'
+$booking = $Scenario.StartsWith('Booking') -or $workers -or $integrated
 $grant = $Scenario -ceq 'BookingGrant'
 if ($CaptureScreenshots -and $Scenario -notin @('Products','Booking','BookingLedger','Workers')) { throw 'Ekran görüntüleri Products, Booking, BookingLedger ve Workers gruplarındadır.' }
 $testAssembly = 'tests/Server.Tests/bin/Release/net10.0/Server.Tests.dll'
 $requiredFiles = @('src/Server/bin/Release/net10.0/Server.dll')
-if (!$routing -and !$workerSafety) { $requiredFiles += 'src/Server/wwwroot/index.html' }
-$requiredFiles += if ($grant -or $workers -or $routing) { $testAssembly } else { 'tests/Web.E2E/node_modules/playwright/package.json' }
+if (!$legacy -and !$workerSafety -or $Scenario -ceq 'IdentityBrowser') { $requiredFiles += 'src/Server/wwwroot/index.html' }
+$requiredFiles += if ($grant -or $workers -or $legacy) { $testAssembly } else { 'tests/Web.E2E/node_modules/playwright/package.json' }
+if ($Scenario -ceq 'IdentityBrowser') { $requiredFiles += 'tests/Web.E2E/node_modules/playwright/package.json' }
 if ($workers -and $CaptureScreenshots) { $requiredFiles += 'tests/Web.E2E/node_modules/playwright/package.json' }
 foreach ($file in $requiredFiles) {
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "README içindeki MT05A hazırlığı eksik: $file" }
 }
-$budget=& ./deploy/Test-Mt04aPerformanceBudget.ps1 -ExpectedGrowthBytes 1000000000 -UseAvailableCapacity:($booking -or $routing) | ConvertFrom-Json
+. (Join-Path $root 'deploy/LocalCompose.ps1')
+$null=Get-MtDockerContext
+$budget=& ./deploy/Test-Mt04aPerformanceBudget.ps1 -ExpectedGrowthBytes 1000000000 -UseAvailableCapacity | ConvertFrom-Json
 if (!$budget.Allowed) { throw 'Disk sınırı.' }
 $imageId=docker --context desktop-linux image inspect --format '{{.Id}}' $image
 if ($LASTEXITCODE -or $imageId -cnotmatch '^sha256:[a-f0-9]{64}$') { throw 'MT imajı doğrulanamadı.' }
@@ -74,7 +80,7 @@ try {
     $runtimes = Join-Path $root 'src/Server/bin/Release/net10.0/runtimes'
     if (Test-Path -LiteralPath $runtimes) { Copy-Item -LiteralPath $runtimes -Destination $bin -Recurse }
     Copy-Item -LiteralPath 'src/Server/appsettings.json' -Destination $appRoot
-    if (!$routing -and !$workerSafety) {
+    if (!$legacy -and !$workerSafety) {
         Copy-Item -LiteralPath 'src/Server/wwwroot' -Destination $appRoot -Recurse
     }
     Copy-Item -LiteralPath 'deploy/app-user-grants.sql' -Destination $tmpDeploy
@@ -90,6 +96,7 @@ try {
     $listen=docker --context desktop-linux port $container 5432/tcp
     if ($LASTEXITCODE -or $listen -cnotmatch '^127\.0\.0\.1:(\d+)$') { throw 'PG loopback portu.' }
     $pgPort=[int]$Matches[1]
+    if ($pgPort -le 1024 -or $pgPort -in @(8080,9080,9092,56432)) { throw 'Geçici PostgreSQL portu kalıcı hedefle çakışıyor.' }
     $address=docker --context desktop-linux inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $container
     if ($LASTEXITCODE -or $address -cnotmatch '^172\.\d+\.\d+\.\d+$') { throw 'PG ağ adresi.' }
     for ($probe=0;$probe -lt 25;$probe++) {
@@ -118,7 +125,7 @@ ALTER DATABASE firma_randevu_mt SET app.mt_local='firma-randevu-mt-local';
     Sql postgres ($setup.Replace('__ROUTER__',$router)) | Out-Null
     foreach ($file in 'check-target','bootstrap-server','migrations','install') {
         $sqlFile = "deploy/operator-control/$file.sql"
-        if ($routing -and $file -in @('migrations','install')) {
+        if ($legacy -and $file -in @('migrations','install')) {
             $sqlFile = Join-Path $tmpDeploy "$file.sql"
             $content = [IO.File]::ReadAllText((Join-Path $root "deploy/operator-control/$file.sql")).Replace("`r`n","`n")
             if ($file -eq 'migrations') {
@@ -140,15 +147,20 @@ ALTER DATABASE firma_randevu_mt SET app.mt_local='firma-randevu-mt-local';
     if ($LASTEXITCODE) { throw 'Fixture platform kurulumu.' }
     docker @dbArgs -v "server_id=$serverId" -v 'code=mt-local' -v 'display_name=MT05A isolated' -v 'postgres_endpoint_reference=mt-local' -f /tmp/bootstrap-server.sql
     if ($LASTEXITCODE) { throw 'Fixture yerleşimi.' }
-    if ($routing) {
-        # The legacy routing contract needs three platform migrations and MT04A runtime roles.
-        $legacy = & (Join-Path $PSScriptRoot 'Support/Initialize-MtRoutingTestTenants.ps1') -Container $container -Run $run -ImageId $imageId -Port $pgPort -Address $address -RouterPassword $router -PlatformServer $serverId
+    if ($legacy) {
+        # Routing and Identity use the same disposable three-migration platform contract.
+        $settings = & (Join-Path $PSScriptRoot 'Support/Initialize-MtRoutingTestTenants.ps1') -Container $container -Run $run -ImageId $imageId -Port $pgPort -Address $address -RouterPassword $router -PlatformServer $serverId
         $priorRun = $env:FIRMA_MT05C_ROUTING_RUN
         try {
             $env:FIRMA_MT05C_ROUTING_RUN = $run
-            Save-File (Join-Path $work 'legacy-routing.json') ($legacy | ConvertTo-Json -Depth 5 -Compress)
-            dotnet $testAssembly -class Server.Tests.TenantRoutingTests -explicit on -noColor
-            if ($LASTEXITCODE) { throw 'İzole legacy routing kabulü başarısız.' }
+            Save-File (Join-Path $work 'legacy-routing.json') ($settings | ConvertTo-Json -Depth 5 -Compress)
+            $selection = switch ($Scenario) {
+                Routing { '-class','Server.Tests.TenantRoutingTests' }
+                Identity { '-class','Server.Tests.TenantIdentityTests','-method-','Server.Tests.TenantIdentityTests.Browser' }
+                IdentityBrowser { '-method','Server.Tests.TenantIdentityTests.Browser' }
+            }
+            dotnet $testAssembly @selection -explicit on -noColor
+            if ($LASTEXITCODE) { throw "İzole $Scenario kabulü başarısız." }
         } finally { $env:FIRMA_MT05C_ROUTING_RUN = $priorRun }
         return
     }
@@ -175,8 +187,7 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
     $source=Replace-Once $source 'firma-randevu-mt-local_default' $network
     $source=Replace-Once $source '$endpoint.LoopbackPort -ne 56432 -or $profile.Platform.LoopbackPort -ne 56432' ('$endpoint.LoopbackPort -ne '+$pgPort+' -or $profile.Platform.LoopbackPort -ne '+$pgPort)
     $budgetPath = (Join-Path $root 'deploy/Test-Mt04aPerformanceBudget.ps1').Replace("'", "''")
-    $fixtureBudget = '$budget = & '''+$budgetPath+''' -ExpectedGrowthBytes 1000000000'
-    if ($booking) { $fixtureBudget += ' -UseAvailableCapacity' }
+    $fixtureBudget = '$budget = & '''+$budgetPath+''' -ExpectedGrowthBytes 1000000000 -UseAvailableCapacity'
     $source=Replace-Once $source '$budget = & (Join-Path $PSScriptRoot ''Test-Mt04aPerformanceBudget.ps1'') -ExpectedGrowthBytes 5000000000 | ConvertFrom-Json' ($fixtureBudget+' | ConvertFrom-Json')
     $cli=Join-Path $tmpDeploy 'Initialize-Mt07Tenant.ps1'
     Save-File $cli $source
@@ -184,8 +195,12 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
     $start=[Diagnostics.ProcessStartInfo]::new('dotnet')
     $start.WorkingDirectory=$appRoot
     $start.ArgumentList.Add((Join-Path $bin 'Server.dll'))
+    foreach ($key in @($start.Environment.Keys)) {
+        if ($key -match '^(TenantRouting|IdentityEmail|WhatsApp|ConnectionStrings)(__|:)') { $null=$start.Environment.Remove($key) }
+    }
     $start.Environment['TenantRouting__Mode']='SyntheticManagement'
     $start.Environment['TenantRouting__EnablePublicBooking']=$booking.ToString().ToLowerInvariant()
+    $start.Environment['TenantRouting__EnableWorkers']=$integrated.ToString().ToLowerInvariant()
     $start.Environment['DOTNET_ENVIRONMENT']='Development'
     $start.Environment['ASPNETCORE_ENVIRONMENT']='Development'
     $start.Environment['ConnectionStrings__AppDatabase']=''
@@ -244,13 +259,23 @@ SELECT count(*)=1 FROM "AspNetUsers" WHERE "Id"='__USER__';
         if ($CaptureScreenshots) {
             $photoDir=(New-Item -Path (Join-Path $local "mt05a-screens-$run") -ItemType Directory).FullName
         }
+        if ($integrated) {
+            Save-File (Join-Path $tmpDeploy 'provision-c.ps1') @'
+$ErrorActionPreference='Stop'
+$request=[Console]::In.ReadToEnd() | ConvertFrom-Json
+& (Join-Path $PSScriptRoot 'Initialize-Mt07Tenant.ps1') -OperationId ([guid]$request.Operation) `
+    -ServerId ([guid]'3d010824-71b6-4d35-9258-eb166eca4e2a') -Slug 'mt05a-c' -DisplayName 'Sentetik MT06 C' `
+    -OwnerEmail 'owner-mt05a@example.test' -OwnerPassword (ConvertTo-SecureString $request.Password -AsPlainText -Force) `
+    -ApplicationPort ([int]$request.Port)
+'@
+        }
         @{
             Port=$port; Email=$email; Tenants=$tenants; Screens=$photoDir; Work=$work
             Scenario=$Scenario; Container=$container; Run=$run; User=$sharedUser
         } | ConvertTo-Json -Depth 5 -Compress | node (Join-Path $root 'tests/Web.E2E/tenant-management.cjs')
     }
     if ($LASTEXITCODE) { throw "MT05A $Scenario senaryosu başarısız." }
-    if (!$workers) {
+    if (!$workers -and !$integrated) {
         foreach ($tenant in $tenants) {
             if ((Sql $tenant.Database 'SELECT count(*) FROM "WhatsAppJobs";') -cne '0') {
                 throw 'Sentetik modda bildirim işi üretildi.'

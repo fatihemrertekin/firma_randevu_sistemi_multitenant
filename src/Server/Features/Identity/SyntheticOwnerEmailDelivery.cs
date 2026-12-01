@@ -46,11 +46,11 @@ internal sealed class SyntheticOwnerEmailDelivery(AppDbContext db, TenantRequest
     {
         var now = clock.GetUtcNow();
         var candidate = await (from reset in db.OwnerSelfServiceResets.AsNoTracking()
-            join user in db.Users on reset.OwnerId equals user.Id
-            join recovery in db.OwnerRecoveryEmails on user.Id equals recovery.OwnerId
-            where reset.GrantId == grant && reset.Status == "Processing" && reset.LeaseUntil > now &&
-                reset.ExpiresAt > now && user.IsActive && user.Email == recipient
-            select new { Reset = reset, User = user, Recovery = recovery }).SingleOrDefaultAsync(token);
+                               join user in db.Users on reset.OwnerId equals user.Id
+                               join recovery in db.OwnerRecoveryEmails on user.Id equals recovery.OwnerId
+                               where reset.GrantId == grant && reset.Status == "Processing" && reset.LeaseUntil > now &&
+                                   reset.ExpiresAt > now && user.IsActive && user.Email == recipient
+                               select new { Reset = reset, User = user, Recovery = recovery }).SingleOrDefaultAsync(token);
         if (candidate is null || !OwnerSelfServiceResetFlow.Matches(candidate.Reset, candidate.User, candidate.Recovery))
             throw new IdentityEmailDeliveryException(false);
     }

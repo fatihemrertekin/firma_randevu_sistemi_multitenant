@@ -25,11 +25,12 @@ class BackupManifestTests(unittest.TestCase):
         self.files['tenant-credential.json'] = recovery.packed(self.credential)
         for kind in ('tenant', 'panel', 'operator'):
             self.files[f'{kind}-keys.json'] = recovery.key_ring({f'key-{uuid4()}.xml': b'<key />'})
+        revision = recovery.binary(['git', 'rev-parse', 'HEAD'], stage='Test source commit').decode().strip()
         self.manifest = {
             'format': 'mt08a-1', 'status': 'complete', 'tenant': str(self.tenant),
-            'backupId': self.backup, 'postgres': recovery.VERSION,
+            'backupId': self.backup, 'postgres': recovery.VERSION, 'commit': revision,
             'sources': {kind: dict(db=entry[0], owner=entry[1], endpoint=entry[-1],
-                                   migrations=recovery.migration_contract(kind))
+                                   migrations=recovery.migration_contract(kind, revision))
                         for kind, entry in spec.items()},
         }
         self.checksums()

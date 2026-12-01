@@ -45,8 +45,11 @@ internal sealed record MtTemporaryPostgres(string Run, string Container, string 
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
         var processInfo = new ProcessStartInfo("docker")
         {
-            UseShellExecute = false, RedirectStandardInput = input is not null, RedirectStandardOutput = true,
-            RedirectStandardError = true, StandardInputEncoding = input is null ? null : new UTF8Encoding(false)
+            UseShellExecute = false,
+            RedirectStandardInput = input is not null,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardInputEncoding = input is null ? null : new UTF8Encoding(false)
         };
         processInfo.ArgumentList.Add("--context");
         processInfo.ArgumentList.Add("desktop-linux");

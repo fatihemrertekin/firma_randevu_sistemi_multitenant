@@ -157,7 +157,7 @@ public sealed class TenantManagementEndpointsTests
 
             using var client = kestrel
                 ? new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
-                    { BaseAddress = new Uri(Assert.Single(app.Urls)) }
+                { BaseAddress = new Uri(Assert.Single(app.Urls)) }
                 : app.GetTestClient();
             using (var live = new HttpRequestMessage(HttpMethod.Get, "/health/live"))
             {

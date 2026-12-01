@@ -174,23 +174,23 @@ public static class WhatsAppWebhookEndpoints
                 !change.Value.TryGetProperty("statuses", out var statuses) || statuses.ValueKind != JsonValueKind.Array) continue;
             foreach (var status in statuses.EnumerateArray())
             {
-            if (!status.TryGetProperty("id", out var provider) || provider.GetString() is not { Length: > 0 and <= 256 } providerId ||
-                !status.TryGetProperty("status", out var state) || state.GetString() is not ("sent" or "delivered" or "read" or "failed") ||
-                !status.TryGetProperty("timestamp", out var timestamp) || !long.TryParse(timestamp.GetString(), out var seconds) ||
-                seconds < 0 || seconds > 253402300799) continue;
-            var occurred = DateTimeOffset.FromUnixTimeSeconds(seconds);
-            if (occurred > clock.GetUtcNow().AddMinutes(5)) continue;
-            Guid.TryParse(status.TryGetProperty("biz_opaque_callback_data", out var correlation) ? correlation.GetString() : null, out var jobId);
-            var job = await db.WhatsAppJobs.SingleOrDefaultAsync(x => x.Generation == settings.Generation &&
-                (x.ProviderId == providerId || x.Id == jobId && x.ProviderId == null) && x.StartedAt != null, token);
-            // Meta zaman damgası saniye hassasiyetindedir; aynı saniyedeki gerçek teslimi eleme.
-            if (job?.StartedAt is not { } started || occurred.ToUnixTimeSeconds() < started.ToUnixTimeSeconds()) continue;
-            var eventId = WhatsAppReminders.Hash(providerId + ":" + state.GetString() + ":" + seconds);
-            if (db.WhatsAppDeliveryEvents.Local.Any(x => x.Id == eventId) || await db.WhatsAppDeliveryEvents.AnyAsync(x => x.Id == eventId, token)) continue;
-            db.WhatsAppDeliveryEvents.Add(new() { Id = eventId, JobId = job.Id, Status = state.GetString()!, OccurredAt = occurred });
-            job.ProviderId ??= providerId;
-            var next = state.GetString() switch { "delivered" => "Delivered", "read" => "Read", "failed" => "Failed", _ => "Accepted" };
-            if (job.Status != "Read" && (job.Status != "Delivered" || next == "Read")) WhatsAppReminders.Finish(job, next);
+                if (!status.TryGetProperty("id", out var provider) || provider.GetString() is not { Length: > 0 and <= 256 } providerId ||
+                    !status.TryGetProperty("status", out var state) || state.GetString() is not ("sent" or "delivered" or "read" or "failed") ||
+                    !status.TryGetProperty("timestamp", out var timestamp) || !long.TryParse(timestamp.GetString(), out var seconds) ||
+                    seconds < 0 || seconds > 253402300799) continue;
+                var occurred = DateTimeOffset.FromUnixTimeSeconds(seconds);
+                if (occurred > clock.GetUtcNow().AddMinutes(5)) continue;
+                Guid.TryParse(status.TryGetProperty("biz_opaque_callback_data", out var correlation) ? correlation.GetString() : null, out var jobId);
+                var job = await db.WhatsAppJobs.SingleOrDefaultAsync(x => x.Generation == settings.Generation &&
+                    (x.ProviderId == providerId || x.Id == jobId && x.ProviderId == null) && x.StartedAt != null, token);
+                // Meta zaman damgası saniye hassasiyetindedir; aynı saniyedeki gerçek teslimi eleme.
+                if (job?.StartedAt is not { } started || occurred.ToUnixTimeSeconds() < started.ToUnixTimeSeconds()) continue;
+                var eventId = WhatsAppReminders.Hash(providerId + ":" + state.GetString() + ":" + seconds);
+                if (db.WhatsAppDeliveryEvents.Local.Any(x => x.Id == eventId) || await db.WhatsAppDeliveryEvents.AnyAsync(x => x.Id == eventId, token)) continue;
+                db.WhatsAppDeliveryEvents.Add(new() { Id = eventId, JobId = job.Id, Status = state.GetString()!, OccurredAt = occurred });
+                job.ProviderId ??= providerId;
+                var next = state.GetString() switch { "delivered" => "Delivered", "read" => "Read", "failed" => "Failed", _ => "Accepted" };
+                if (job.Status != "Read" && (job.Status != "Delivered" || next == "Read")) WhatsAppReminders.Finish(job, next);
             }
         }
         await db.SaveChangesAsync(token);

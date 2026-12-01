@@ -175,3 +175,9 @@ Depo kökünde Release test assembly'sini `dotnet build tests/Server.Tests/Serve
 - Platform durum commit'i ve sağlayıcı sonucu ayrı sistemlerdedir. İzole sentetik kanıt, test edilen kesinti sınırlarını kapsar. Gerçek sağlayıcılar ve tam üretim iş yükü ayrı kabul kapısıdır. [Kalıcı fixture olayı ve yeni baseline](../STATUS.md)
 
 Tam yerel backend ve web regresyonu, tam worker kesinti matrisi, scheduler yükü, eşzamanlı oturum ve gecikmiş Set-Cookie, genel migration ve taşınabilir credential kurtarma açık. TB01–TB03 kapalı. TB04–TB06 açık. [Diğer açık kabul koşulları](../STATUS.md)
+
+## MT06 sistem kabulü
+
+Kalıcı yerel veritabanları, routing profili ve key ring yalnız salt okunur parmak izi karşılaştırmasına girer. MT04B opt-in testleri, yönlendirme ile ortak koşu kimliği ve ayrı DB/rol doğrulaması olan geçici fixture kullanır. Ürün kabulünde dört migration'lı geçici platform ve 43 migration'lı tenant DB'leri kullanılır. [MT06 kabul kaydı](../MT06-LOCAL-ACCEPTANCE.md)
+
+Sentetik Docker ağ probu, Windows Kestrel veya production ağ çıkışı kapsamına girmez. Selector ve tenant'a bağlı ticket doğrulaması tarayıcı oturumu seçimini sınırlar. Oturumun sunucu tarafında iptali ve gecikmiş gerçek yanıtların kabulü staging öncesi ayrı kapıdır. Production TLS/proxy, Meta/SMTP, 100 tenant kapasitesi, pooling, MT09 mali entegrasyonu, genel migration, offsite restore, taşınabilir anahtar ve RPO/RTO koşulları açıktır.

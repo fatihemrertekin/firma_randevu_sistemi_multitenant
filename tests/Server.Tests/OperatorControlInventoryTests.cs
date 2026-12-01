@@ -169,7 +169,7 @@ public sealed class OperatorControlInventoryTests
         await ExpectReadinessAsync(client, HttpStatusCode.ServiceUnavailable);
         var forged = ControlSettings(env);
         forged["ConnectionStrings:OperatorControl"] = new NpgsqlConnectionStringBuilder(ControlConnection(env))
-            { Options = "-c app.platform_instance=synthetic-platform" }.ConnectionString;
+        { Options = "-c app.platform_instance=synthetic-platform" }.ConnectionString;
         await using (var forgedApp = env.Factory(settings: forged))
         using (var forgedClient = forgedApp.CreateClient())
             await ExpectReadinessAsync(forgedClient, HttpStatusCode.ServiceUnavailable);
@@ -184,7 +184,7 @@ public sealed class OperatorControlInventoryTests
 
         var wrongTarget = ControlSettings(env);
         wrongTarget["ConnectionStrings:OperatorControl"] = new NpgsqlConnectionStringBuilder(ControlConnection(env))
-            { Database = IdentityDatabase }.ConnectionString;
+        { Database = IdentityDatabase }.ConnectionString;
         await using (var wrongTargetApp = env.Factory(settings: wrongTarget))
         using (var wrongTargetClient = wrongTargetApp.CreateClient())
             await ExpectReadinessAsync(wrongTargetClient, HttpStatusCode.ServiceUnavailable);

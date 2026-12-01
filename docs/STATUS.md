@@ -1,5 +1,7 @@
 # STATUS — Güncel durum ve sıradaki iş
 
+**MT06 — kapsamlı yerel kabul sürüyor.** Tam backend ve izole ürün kabulü ile kalıcı kaynakların son karşılaştırması kabul kapılarıdır. Actions hedef depoda yeniden etkin. TB06 için PR'ın güncel commit'ine ait başarılı `CI / verify` sonucu gerekir. Kaynak ve kapsam kararı, GitHub kontrolleri ve açık engeller [MT06 kabul kaydında](MT06-LOCAL-ACCEPTANCE.md) izlenir.
+
 **MT05C — sınırlı, izole ve sentetik yerel PoC kapsamında kabul edildi.** Pending sona erme, WhatsApp izni ve hatırlatma ile Owner reset teslimi açık sentetik çalışma seçeneği altındadır. Production sağlayıcıları kapalıdır. 43 tenant ve dört platform migration'ı korunur. Kalıcı platform üç migration'da kalır. TB04–TB06, production ve MT09 kabul kapıları açık. [MT05C sözleşmesi](adr/019-multitenant-platform-database.md#mt05c-sentetik-worker-ve-bildirim-sözleşmesi) · [Kabul komutları](../README.md#mt05c-sentetik-worker-ve-bildirim-kabulü)
 
 İki MT07 tenant aynı loopback Kestrel ve PostgreSQL 18.6 üzerinde sınandı. Aynı AppointmentId, JobId, ProviderId ve OwnerId ile Pending audit, imzalı WhatsApp consent, 24/2 saat gönderim, replay, ret, tenant'a özel Owner reset ve MFA koruması doğrulandı. Bakım sırasında A'nın başlamış sentetik e-posta çağrısı açıkken admission kilidi tutuldu. Yeni webhook 503 döndü, B hazır kaldı. A'nın koşullu acknowledgement işlemi tamamlandı ve kilit bırakıldı. B'de kayıp lease `Uncertain` oldu ve otomatik yeniden gönderim engellendi.

@@ -9,6 +9,13 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if (!$RecoverManifest) {
+    $scenario = if ($Browser) { 'IdentityBrowser' } else { 'Identity' }
+    & (Join-Path $PSScriptRoot 'Invoke-Mt05aAcceptance.ps1') -Scenario $scenario
+    return
+}
+
+# Recovery is only for a manifest left by the historical shared-cluster driver.
 . (Join-Path $PSScriptRoot '../../deploy/LocalCompose.ps1')
 $mt = Get-MtComposeArgs Local
 Assert-MtLocalDatabase $mt
@@ -19,7 +26,7 @@ if ((Test-Path -LiteralPath $directory) -and
     throw 'MT04B fixture dizini yönlendirilemez.'
 }
 [void][IO.Directory]::CreateDirectory($directory)
-$run = if ($RecoverManifest) { $RecoverManifest } else { [Guid]::NewGuid().ToString('N') }
+$run = $RecoverManifest
 $manifest = Join-Path $directory "$run.identity.json"
 $runParent = [IO.Path]::GetFullPath((Join-Path $MtRoot '.local/mt/mt04b/runs'))
 $runDirectory = Join-Path $runParent $run
@@ -62,39 +69,5 @@ function Clear-IdentityFixtures([string[]]$FixtureIds) {
     Remove-Item -LiteralPath $manifest
 }
 
-if ($RecoverManifest) {
-    if ((Get-Item -LiteralPath $manifest).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Manifest yönlendirilemez.' }
-    Clear-IdentityFixtures @(Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json)
-    return
-}
-
-Set-Location $MtRoot
-$ids = @(1..2 | ForEach-Object { [Guid]::NewGuid().ToString('N').Substring(0,12) })
-ConvertTo-Json -InputObject $ids -Compress | Set-Content -LiteralPath $manifest -Encoding UTF8
-"MT04B fixture manifesti $run"
-$exitCode = 1
-$previous = $env:FIRMA_MT04B_FIXTURES
-try {
-    if ($Browser) {
-        Assert-PrivatePath $runDirectory
-        Push-Location (Join-Path $MtRoot 'src/Web')
-        try {
-            & '.\node_modules\.bin\vite.cmd' build --outDir (Join-Path $runDirectory 'web')
-            if ($LASTEXITCODE) { throw 'MT04B tarayıcı derlemesi başarısız.' }
-        } finally { Pop-Location }
-    }
-    foreach ($id in $ids) {
-        $null = pwsh -NoProfile -File $operations -RunId $id -ProvisionOnly -IdentityFixture
-        if ($LASTEXITCODE) { throw 'Geçici kimlik fixture kurulumu başarısız.' }
-    }
-    $env:FIRMA_MT04B_FIXTURES = $run
-    $tests = @('-noColor','-maxThreads','2','-result-xml',(Join-Path $directory "$run.identity.xml"))
-    if ($Browser) { $tests += @('-explicit','only','-method','Server.Tests.TenantIdentityTests.Browser') }
-    else { $tests += @('-explicit','on','-class','Server.Tests.TenantIdentityTests','-method-','Server.Tests.TenantIdentityTests.Browser') }
-    & (Join-Path $PSScriptRoot 'Invoke-MtBackendTests.ps1') -Configuration Release -TestArguments $tests
-    $exitCode = $LASTEXITCODE
-} finally {
-    $env:FIRMA_MT04B_FIXTURES = $previous
-    Clear-IdentityFixtures $ids
-}
-exit $exitCode
+if ((Get-Item -LiteralPath $manifest).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Manifest yönlendirilemez.' }
+Clear-IdentityFixtures @(Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json)

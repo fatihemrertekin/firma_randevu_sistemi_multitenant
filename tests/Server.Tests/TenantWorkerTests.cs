@@ -79,8 +79,11 @@ public sealed class TenantWorkerTests
         var profile = new SyntheticWhatsAppProfile(Key(), Key(), [a, b]);
         var settings = new TenantRoutingSettings
         {
-            Platform = local.Platform, PlatformPassword = local.PlatformPassword, Endpoints = local.Endpoints,
-            Credentials = local.Credentials, ProvisionedCredentialsDirectory = local.ProvisionedCredentialsDirectory,
+            Platform = local.Platform,
+            PlatformPassword = local.PlatformPassword,
+            Endpoints = local.Endpoints,
+            Credentials = local.Credentials,
+            ProvisionedCredentialsDirectory = local.ProvisionedCredentialsDirectory,
             SyntheticWhatsApp = profile
         };
         var keys = Path.Combine(work, ".local", "mt", "mt04b", "workers-keys");
@@ -91,7 +94,8 @@ public sealed class TenantWorkerTests
             ["TenantRouting:Mode"] = "SyntheticManagement",
             [TenantWorkers.ConfigurationKey] = "true",
             [TenantPublicBookingEndpoints.ConfigurationKey] = "true",
-            ["WhatsApp:Enabled"] = "true", ["IdentityEmail:Mode"] = "Smtp"
+            ["WhatsApp:Enabled"] = "true",
+            ["IdentityEmail:Mode"] = "Smtp"
         });
         using var web = new PhysicalFileProvider(Path.Combine(root, "src", "Server", "wwwroot"));
         builder.Environment.WebRootFileProvider = web;
@@ -124,7 +128,7 @@ public sealed class TenantWorkerTests
         var aSecret = await Seed(dbA, input.Tenants[0], a, keys, clock.Now, pending, future, confirmed, ownerId);
         var bSecret = await Seed(dbB, input.Tenants[1], b, keys, clock.Now, pending, future, confirmed, ownerId);
         using var client = new HttpClient(new SocketsHttpHandler { UseProxy = false, UseCookies = false, AllowAutoRedirect = false })
-            { BaseAddress = new(Assert.Single(app.Urls)), Timeout = TimeSpan.FromSeconds(15) };
+        { BaseAddress = new(Assert.Single(app.Urls)), Timeout = TimeSpan.FromSeconds(15) };
         var consentA = $"/{a.Slug}/api/public-booking/appointments/{confirmed}/whatsapp-consent";
         var consentB = $"/{b.Slug}/api/public-booking/appointments/{confirmed}/whatsapp-consent";
         var csrfA = await Csrf(client, TenantRoutePath.BookingHost, $"/{a.Slug}/api/public-booking/csrf");
@@ -133,8 +137,12 @@ public sealed class TenantWorkerTests
             Assert.Equal(HttpStatusCode.Forbidden, rejected.StatusCode);
         var challengeA = await Challenge(client, consentA, aSecret, csrfA);
         var challengeB = await Challenge(client, consentB, bSecret, csrfB);
-        var body = new { @object = "whatsapp_business_account", entry = new[]
-            { ConsentEntry(a, challengeA, clock.Now), ConsentEntry(b, challengeB, clock.Now) } };
+        var body = new
+        {
+            @object = "whatsapp_business_account",
+            entry = new[]
+            { ConsentEntry(a, challengeA, clock.Now), ConsentEntry(b, challengeB, clock.Now) }
+        };
         Assert.Equal(HttpStatusCode.Unauthorized, await Hook(client, body, Key()));
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, await Hook(client, new { padding = new string('x', 65537) }, profile.SigningKey));
         Assert.Equal(HttpStatusCode.BadRequest, await Hook(client, new { entry = Array.Empty<string>() }, profile.SigningKey));
@@ -146,7 +154,7 @@ public sealed class TenantWorkerTests
         Assert.Equal(0, await dbA.WhatsAppConsents.CountAsync(Token));
         Assert.Equal(0, await dbB.WhatsAppConsents.CountAsync(Token));
         Assert.Equal(HttpStatusCode.OK, await Hook(client, new
-            { @object = "whatsapp_business_account", entry = new[] { ConsentEntry(b, challengeA, clock.Now) } }, profile.SigningKey));
+        { @object = "whatsapp_business_account", entry = new[] { ConsentEntry(b, challengeA, clock.Now) } }, profile.SigningKey));
         Assert.Equal(0, await dbB.WhatsAppConsents.CountAsync(Token));
         Assert.Equal(HttpStatusCode.OK, await Hook(client, body, profile.SigningKey));
         Assert.Equal(HttpStatusCode.OK, await Hook(client, body, profile.SigningKey));
@@ -217,14 +225,18 @@ public sealed class TenantWorkerTests
             var details = await reminder.Content.ReadFromJsonAsync<JsonElement>(Token);
             Assert.Equal("WhatsApp", details.GetProperty("channel").GetString());
             Assert.True(details.GetProperty("consentAccepted").GetBoolean());
-            await BrowserAsync(root, new { input.Run, Port = client.BaseAddress.Port,
+            await BrowserAsync(root, new
+            {
+                input.Run,
+                Port = client.BaseAddress.Port,
                 Consent = $"/{a.Slug}/sonuc/{confirmed}#erisim={aSecret}",
                 Reminder = $"/{a.Slug}/hatirlatma/{job.Id}#{reminderToken}",
                 Reset = messages[a.Slug].Link.PathAndQuery + messages[a.Slug].Link.Fragment,
                 Settings = $"/isletme/{a.Slug}/yonetim/isletme/whatsapp-hatirlatmalari",
                 Appointment = $"/isletme/{a.Slug}/yonetim/randevular/{confirmed}",
                 Verification = recoveryLink.PathAndQuery + recoveryLink.Fragment,
-                OwnerCookies = session.Split("; ") });
+                OwnerCookies = session.Split("; ")
+            });
             Assert.NotNull(await dbA.OwnerRecoveryEmails.Select(x => x.VerifiedAt).SingleAsync(Token));
         }
         using (var revoke = await Send(client, TenantRoutePath.BookingHost, consentA, new { accepted = false, textVersion = WhatsAppConsentEndpoints.TextVersion }, csrfA, aSecret))
@@ -382,8 +394,11 @@ public sealed class TenantWorkerTests
         deadline.CancelAfter(TimeSpan.FromSeconds(75));
         var start = new ProcessStartInfo("node")
         {
-            WorkingDirectory = root, UseShellExecute = false, RedirectStandardInput = true,
-            RedirectStandardOutput = true, RedirectStandardError = true
+            WorkingDirectory = root,
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
         };
         start.ArgumentList.Add(Path.Combine(root, "tests", "Web.E2E", "whatsapp-reminders.cjs"));
         start.ArgumentList.Add("tenant-view");
@@ -428,13 +443,23 @@ public sealed class TenantWorkerTests
         var owner = await db.Users.SingleAsync(Token);
         db.OwnerRecoveryEmails.Add(new OwnerRecoveryEmail
         {
-            OwnerId = owner.Id, EmailHash = OwnerRecoveryEmailEndpoints.Hash(owner.NormalizedEmail!),
+            OwnerId = owner.Id,
+            EmailHash = OwnerRecoveryEmailEndpoints.Hash(owner.NormalizedEmail!),
             StampHash = OwnerRecoveryEmailEndpoints.Hash(owner.SecurityStamp!),
-            RequestedAt = now.AddMinutes(-2), ExpiresAt = now.AddMinutes(28), VerifiedAt = now.AddMinutes(-1)
+            RequestedAt = now.AddMinutes(-2),
+            ExpiresAt = now.AddMinutes(28),
+            VerifiedAt = now.AddMinutes(-1)
         });
         var staff = new StaffMember { Id = Guid.NewGuid(), Name = "Sentetik çalışan", Version = Guid.NewGuid() };
-        var service = new ServiceDefinition { Id = Guid.NewGuid(), Name = "Sentetik hizmet", DurationMinutes = 30,
-            Currency = "TRY", Version = Guid.NewGuid(), Price = 100 };
+        var service = new ServiceDefinition
+        {
+            Id = Guid.NewGuid(),
+            Name = "Sentetik hizmet",
+            DurationMinutes = 30,
+            Currency = "TRY",
+            Version = Guid.NewGuid(),
+            Price = 100
+        };
         db.StaffMembers.Add(staff);
         db.ServiceDefinitions.Add(service);
         var secret = Secret();
@@ -444,22 +469,43 @@ public sealed class TenantWorkerTests
             var start = now.UtcDateTime.AddHours(hours).AddMinutes(id == confirmed ? 10 : 0);
             db.Appointments.Add(new Appointment
             {
-                Id = id, Source = "Public", BookingPolicyVersion = Guid.NewGuid(), CustomerCancellationLeadMinutes = 120,
-                RequiresBusinessApproval = deadline is not null, RequestKey = Guid.NewGuid(), RequestHash = WhatsAppReminders.Hash(Key()),
-                CustomerName = "Sentetik müşteri", CustomerPhone = "+905000000001", CreatedAt = now.AddHours(-1).UtcDateTime, Version = Guid.NewGuid()
+                Id = id,
+                Source = "Public",
+                BookingPolicyVersion = Guid.NewGuid(),
+                CustomerCancellationLeadMinutes = 120,
+                RequiresBusinessApproval = deadline is not null,
+                RequestKey = Guid.NewGuid(),
+                RequestHash = WhatsAppReminders.Hash(Key()),
+                CustomerName = "Sentetik müşteri",
+                CustomerPhone = "+905000000001",
+                CreatedAt = now.AddHours(-1).UtcDateTime,
+                Version = Guid.NewGuid()
             });
             db.AppointmentTimeBlocks.Add(new AppointmentTimeBlock
             {
-                AppointmentId = id, StaffMemberId = staff.Id, ServiceDefinitionId = service.Id, StaffName = staff.Name, ServiceName = service.Name,
-                Price = 100, Currency = "TRY", StartsAt = start, EndsAt = start.AddMinutes(30), OccupiedStartsAt = start,
-                OccupiedEndsAt = start.AddMinutes(30), DurationMinutes = 30, Status = deadline is null ? "Confirmed" : "Pending",
+                AppointmentId = id,
+                StaffMemberId = staff.Id,
+                ServiceDefinitionId = service.Id,
+                StaffName = staff.Name,
+                ServiceName = service.Name,
+                Price = 100,
+                Currency = "TRY",
+                StartsAt = start,
+                EndsAt = start.AddMinutes(30),
+                OccupiedStartsAt = start,
+                OccupiedEndsAt = start.AddMinutes(30),
+                DurationMinutes = 30,
+                Status = deadline is null ? "Confirmed" : "Pending",
                 PendingExpiresAt = deadline?.UtcDateTime
             });
         }
         db.PublicAppointmentAccesses.Add(new PublicAppointmentAccess
         {
-            AppointmentId = confirmed, TokenHash = WhatsAppReminders.Hash($"firma-randevu:booking:v1:{target.Tenant:D}:{confirmed:D}:access:{secret}"),
-            Version = Guid.NewGuid(), FirstIssuedAt = now, ExpiresAt = now.AddDays(3)
+            AppointmentId = confirmed,
+            TokenHash = WhatsAppReminders.Hash($"firma-randevu:booking:v1:{target.Tenant:D}:{confirmed:D}:access:{secret}"),
+            Version = Guid.NewGuid(),
+            FirstIssuedAt = now,
+            ExpiresAt = now.AddDays(3)
         });
         var wa = await db.WhatsAppSettings.SingleAsync(Token);
         var ring = TenantIdentityKeys.CreateTenantRing(keys, target.Tenant);
@@ -522,7 +568,8 @@ public sealed class TenantWorkerTests
 
     private static object ConsentEntry(SyntheticWhatsAppAccount account, string message, DateTimeOffset time) => new
     {
-        id = account.WabaId, changes = new[] { new { field = "messages", value = new
+        id = account.WabaId,
+        changes = new[] { new { field = "messages", value = new
         {
             metadata = new { phone_number_id = account.PhoneId }, contacts = new[] { new { wa_id = "905000000001" } },
             messages = new[] { new { from = "905000000001", id = $"synthetic-{account.WabaId}", type = "text",
@@ -531,7 +578,8 @@ public sealed class TenantWorkerTests
     };
     private static object StatusEntry(SyntheticWhatsAppAccount account, string provider, DateTimeOffset time, string state) => new
     {
-        id = account.WabaId, changes = new[] { new { field = "messages", value = new
+        id = account.WabaId,
+        changes = new[] { new { field = "messages", value = new
         {
             metadata = new { phone_number_id = account.PhoneId },
             statuses = new[] { new { id = provider, status = state, timestamp = time.ToUnixTimeSeconds().ToString() } }

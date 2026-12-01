@@ -256,16 +256,16 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
             {
                 var now = clock.GetUtcNow();
                 var leaseCurrent = await (from current in db.WhatsAppJobs
-                    join settings in db.WhatsAppSettings on current.Generation equals settings.Generation
-                    join appointment in db.Appointments on current.AppointmentId equals appointment.Id
-                    join block in db.AppointmentTimeBlocks on appointment.Id equals block.AppointmentId
-                    join consent in db.WhatsAppConsents on appointment.Id equals consent.AppointmentId
-                    where current.Id == job.Id && current.Status == "Processing" && current.LeaseId == attempt.Id &&
-                        current.LeaseUntil > now && current.DueAt.AddMinutes(15) > now && current.StartsAt > now &&
-                        settings.Enabled && settings.Status == "Connected" && settings.Version == connection.Version &&
-                        current.AppointmentVersion == appointment.Version && block.Status == "Confirmed" &&
-                        consent.Generation == current.Generation && consent.RevokedAt == null && consent.VerifiedAt != null
-                    select current.Id).AnyAsync(token);
+                                          join settings in db.WhatsAppSettings on current.Generation equals settings.Generation
+                                          join appointment in db.Appointments on current.AppointmentId equals appointment.Id
+                                          join block in db.AppointmentTimeBlocks on appointment.Id equals block.AppointmentId
+                                          join consent in db.WhatsAppConsents on appointment.Id equals consent.AppointmentId
+                                          where current.Id == job.Id && current.Status == "Processing" && current.LeaseId == attempt.Id &&
+                                              current.LeaseUntil > now && current.DueAt.AddMinutes(15) > now && current.StartsAt > now &&
+                                              settings.Enabled && settings.Status == "Connected" && settings.Version == connection.Version &&
+                                              current.AppointmentVersion == appointment.Version && block.Status == "Confirmed" &&
+                                              consent.Generation == current.Generation && consent.RevokedAt == null && consent.VerifiedAt != null
+                                          select current.Id).AnyAsync(token);
                 await tenant.ConfirmCurrentAsync(token);
                 if (!leaseCurrent || Review(connection, clock.GetUtcNow()) is null) throw new TenantTargetException();
             }

@@ -58,7 +58,9 @@ public sealed class TenantBookingGrantTests
 
         using var client = new HttpClient(new SocketsHttpHandler
         {
-            UseCookies = false, UseProxy = false, AllowAutoRedirect = false
+            UseCookies = false,
+            UseProxy = false,
+            AllowAutoRedirect = false
         })
         {
             BaseAddress = new($"http://127.0.0.1:{input.Port}"),
@@ -120,7 +122,9 @@ public sealed class TenantBookingGrantTests
         var shortGrant = protector.Protect($"{shortKey:D}:{shortSecret}", expiresAt);
         var second = command with
         {
-            RequestKey = shortKey, AccessSecret = shortSecret, AccessGrant = shortGrant,
+            RequestKey = shortKey,
+            AccessSecret = shortSecret,
+            AccessGrant = shortGrant,
             StartsAt = DateTimeOffset.Parse(command.StartsAt!, CultureInfo.InvariantCulture).AddHours(1).ToString("O"),
             CustomerPhone = "05000000002"
         };
@@ -186,8 +190,12 @@ public sealed class TenantBookingGrantTests
     {
         var service = new ServiceDefinition
         {
-            Id = Guid.NewGuid(), Name = "Sentetik hizmet", DurationMinutes = 30, Price = 100,
-            Currency = "TRY", Version = Guid.NewGuid()
+            Id = Guid.NewGuid(),
+            Name = "Sentetik hizmet",
+            DurationMinutes = 30,
+            Price = 100,
+            Currency = "TRY",
+            Version = Guid.NewGuid()
         };
         var member = new StaffMember { Id = Guid.NewGuid(), Name = "Sentetik çalışan", Version = Guid.NewGuid() };
         db.ServiceDefinitions.Add(service);

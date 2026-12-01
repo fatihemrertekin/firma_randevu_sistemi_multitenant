@@ -147,8 +147,11 @@ public sealed class TenantHttpMaintenanceTests
 
         var process = new ProcessStartInfo("python")
         {
-            WorkingDirectory = root, UseShellExecute = false,
-            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
+            WorkingDirectory = root,
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
         };
         foreach (var arg in new[] { "-B", Path.Combine(root, "tests", "Deployment", "mt08b_http_fixture.py"),
                                    fixture.Container, fixture.Target.ToString("D"), fixture.Slug, fixture.Operation.ToString("D") })

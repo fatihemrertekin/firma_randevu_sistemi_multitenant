@@ -60,7 +60,7 @@ internal sealed class TenantIdentityKeys(string root, IEnumerable<Guid> tenants,
 
     internal static DirectoryInfo PrivateDirectory(string root, params string[] segments)
     {
-        var target = new DirectoryInfo(Path.Combine([root, ..segments]));
+        var target = new DirectoryInfo(Path.Combine([root, .. segments]));
         for (var current = target; current is not null; current = current.Parent)
             if (current.LinkTarget is not null || current.Exists && (current.Attributes & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidOperationException("MT04B anahtar dizini yönlendirilemez.");
@@ -137,7 +137,10 @@ internal static class TenantIdentitySession
                     if (http.Response.StatusCode is >= 200 and < 300)
                         http.Response.Cookies.Append(SelectorCookie, selector, new CookieOptions
                         {
-                            HttpOnly = true, Secure = http.Request.IsHttps, SameSite = SameSiteMode.Strict, Path = "/",
+                            HttpOnly = true,
+                            Secure = http.Request.IsHttps,
+                            SameSite = SameSiteMode.Strict,
+                            Path = "/",
                             MaxAge = TimeSpan.FromHours(12)
                         });
                     return Task.CompletedTask;

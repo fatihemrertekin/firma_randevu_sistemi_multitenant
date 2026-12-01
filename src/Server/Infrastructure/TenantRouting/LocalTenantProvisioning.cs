@@ -49,7 +49,9 @@ internal static class LocalTenantProvisioning
                 var sql = migrator.GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
                 Console.WriteLine(JsonSerializer.Serialize(new
                 {
-                    Revision, Sql = sql, Sha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql))),
+                    Revision,
+                    Sql = sql,
+                    Sha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql))),
                     Migrations = history,
                     PlatformMigrations = TenantDatabaseVerification.PlatformMigrations,
                     ProductPlatformMigration = TenantDatabaseVerification.ProductPlatformMigration
@@ -88,7 +90,8 @@ internal static class LocalTenantProvisioning
         ProvisionedTenantCredential.CheckPrivateDirectory(Path.Combine(keysRoot, "tenants", input.Id.ToString("N")));
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
-            EnvironmentName = Environments.Development, ContentRootPath = root
+            EnvironmentName = Environments.Development,
+            ContentRootPath = root
         });
         builder.Configuration.Sources.Clear();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["TenantRouting:Mode"] = "SyntheticIdentity" });
@@ -104,7 +107,7 @@ internal static class LocalTenantProvisioning
         var proof = await db.Database.SqlQuery<bool>($"""
             SELECT EXISTS (SELECT 1 FROM pg_db_role_setting s
             WHERE s.setdatabase = (SELECT oid FROM pg_database WHERE datname = current_database())
-              AND s.setrole = 0 AND { $"app.mt07_operation_id={input.OperationId:D}" } = ANY(s.setconfig))
+              AND s.setrole = 0 AND {$"app.mt07_operation_id={input.OperationId:D}"} = ANY(s.setconfig))
               AND EXISTS (SELECT 1 FROM "BusinessProfiles" WHERE "Id" = 1 AND "Name" = {input.Name}) AS "Value"
             """).SingleAsync(token);
         if (!proof || !await BootstrapOwner.CreateAsync(scope.ServiceProvider, input.Email, input.Password, input.Id, token))

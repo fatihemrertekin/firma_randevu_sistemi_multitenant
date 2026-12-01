@@ -1,9 +1,10 @@
 const { readFileSync } = require('node:fs')
 const { join, resolve } = require('node:path')
-const { randomUUID, createHmac } = require('node:crypto')
+const { randomBytes, randomUUID, createHmac } = require('node:crypto')
 const { request } = require('node:http')
 const { spawn, spawnSync } = require('node:child_process')
 const { inflateRawSync } = require('node:zlib')
+const { performance } = require('node:perf_hooks')
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 
@@ -11,7 +12,7 @@ const fixture = JSON.parse(readFileSync(0, 'utf8'))
 const repo = resolve(__dirname, '../..')
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
 assert(Number.isInteger(fixture.Port) && fixture.Port > 1024 && fixture.Port <= 65535 && ![8080,9080,9092,56432].includes(fixture.Port))
-assert(['Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger'].includes(fixture.Scenario))
+assert(['Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger','Integrated'].includes(fixture.Scenario))
 assert.match(fixture.Run,/^[a-f0-9]{32}$/)
 assert.match(fixture.Container,/^[a-f0-9]{64}$/)
 assert.match(fixture.User,idPattern)
@@ -499,10 +500,118 @@ async function delayedTabSwitch(pa,a,b,keyB) {
   console.log('Bekletilen A hizmet yanıtı oturum değişiminden sonra B ekranına taşınmadı.')
 }
 
+async function addTenantDuringUse(browser, pa, pb, a, b) {
+  stage='MT07 ile üçüncü tenant ve açık A/B oturumları'
+  const c={Slug:'mt05a-c', Operation:randomUUID(), Password:'Z!9'+randomBytes(32).toString('hex')}
+  assert.equal((await raw(c,'/auth/csrf')).status,404)
+  const before=await Promise.all([get(pa,a,'/business-profile/'),get(pb,b,'/business-profile/')])
+  const sessions=await Promise.all([cookie(pa),cookie(pb)])
+  const result=spawnSync('pwsh',['-NoProfile','-NonInteractive','-File',join(fixture.Work,'deploy','provision-c.ps1')],
+    {input:JSON.stringify({Operation:c.Operation,Port:fixture.Port,Password:c.Password}),encoding:'utf8',timeout:90000,windowsHide:true})
+  assert.equal(result.status,0,'Disposable MT07 C setup failed')
+  const proof=JSON.parse(result.stdout)
+  assert.equal(proof.Status,'Active')
+  assert.equal(proof.MigrationCount,43)
+  assert.equal(proof.OperationId,c.Operation)
+  assert.match(proof.TenantId,idPattern)
+  c.Tenant=proof.TenantId
+  assert(!fixture.Tenants.some(t=>t.Tenant===c.Tenant))
+  c.Database='firma_randevu_mt_tenant_'+c.Tenant.replaceAll('-','')
+  fixture.Tenants.push(c)
+  verifyDisposableFixture()
+  assert.equal(sql('firma_randevu_mt_platform','SELECT count(*) FROM control."__EFMigrationsHistory";'),'4')
+  assert.equal(sql(c.Database,'SELECT count(*) FROM public."__EFMigrationsHistory";'),'43')
+  assert.deepEqual(await Promise.all([get(pa,a,'/business-profile/'),get(pb,b,'/business-profile/')]),before)
+  assert.deepEqual(await Promise.all([cookie(pa),cookie(pb)]),sessions)
+
+  const context=await browser.newContext({viewport:{width:768,height:900},serviceWorkers:'block'})
+  const bookingOrigin='http://randevu.firma.test:'+fixture.Port
+  try {
+    await context.route('**/*',route=>[origin,bookingOrigin].includes(new URL(route.request().url()).origin)?route.continue():route.abort())
+    const page=await context.newPage()
+    await page.goto(origin+'/giris')
+    const key=await configureMfa(page,c)
+    await loginUi(page,c,key,true)
+    const profile=await get(page,c,'/business-profile/')
+    assert.equal(profile.name,'Sentetik MT06 C')
+    const service=(await post(page,c,'/services/',{id:serviceId,name:'Sentetik C hizmeti',durationMinutes:30,price:'300.00'},201)).body
+    const hours=await get(page,c,'/business-hours/')
+    await post(page,c,'/business-hours/',{version:hours.version,days})
+    const member=(await post(page,c,'/staff-members/',{id:memberIds[0],name:'Çalışan C'},201)).body
+    const memberPath='/staff-members/'+member.id
+    await post(page,c,memberPath+'/services',{version:member.version,services:[{id:service.id,version:service.version}]})
+    const memberAfterLink=await get(page,c,memberPath)
+    await post(page,c,memberPath+'/hours',{version:memberAfterLink.version,days})
+    await Promise.all([api(pa,a,'/services/'+serviceId,{status:404}),api(pb,b,'/services/'+serviceId,{status:404})])
+    await page.goto(bookingOrigin+'/'+c.Slug)
+    await page.getByText('Sentetik C hizmeti',{exact:true}).waitFor()
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+    const {chooseBooking}=require('./p13-booking.cjs')
+    await chooseBooking(page,date,'10:00')
+    await page.getByLabel('Adınız ve soyadınız').fill('Sentetik MT06 Müşteri C')
+    await page.getByLabel('Cep telefonu').fill('05000000003')
+    await page.getByRole('button',{name:'Devam et',exact:true}).click()
+    const posted=page.waitForResponse(response=>response.url()===bookingOrigin+'/'+c.Slug+'/api/public-booking/appointments'&&response.request().method()==='POST')
+    await page.getByRole('button',{name:'Randevu talebi gönder',exact:true}).click()
+    const created=await posted
+    assert.equal(created.status(),201)
+    const appointment=await created.json()
+    await page.waitForURL(bookingOrigin+'/'+c.Slug+'/sonuc/'+appointment.id)
+    await page.goto(origin+tenantPath(c)+'/yonetim/randevular?tarih='+date)
+    await page.getByText('Sentetik MT06 Müşteri C',{exact:true}).first().waitFor()
+    assert.equal((await get(page,c,'/appointments/'+appointment.id)).id,appointment.id)
+    await Promise.all([api(pa,a,'/appointments/'+appointment.id,{status:404}),api(pb,b,'/appointments/'+appointment.id,{status:404})])
+    console.log('Çalışan Kestrel sürecinde MT07 ile C eklendi. A/B oturumları korundu, C rezervasyonu yalnız C panelinde göründü.')
+    await sampleSharedIp(fixture.Tenants, [...sessions,await cookie(page)])
+  } finally { await context.close() }
+}
+
+async function sampleSharedIp(tenants, sessions) {
+  stage='ortak IP altında sınırlı panel yükü'
+  const counts={}, perTenant=tenants.map(()=>({ok:0,limited:0})), durations=[]
+  const observer=spawn('docker',sqlArgs('postgres'),{windowsHide:true})
+  let observed=''
+  observer.stdout.on('data',data=>{ observed+=data })
+  observer.stderr.resume()
+  const observation=new Promise((resolve,reject)=>{
+    observer.once('error',reject)
+    observer.once('close',code=>{ if(code===0) resolve(); else reject(new Error('PostgreSQL capacity observer failed')) })
+  })
+  const sample=`SELECT count(*),count(*) FILTER (WHERE usename='operator_control_router'),
+       count(*) FILTER (WHERE usename LIKE 'mt07_runtime_%') FROM pg_stat_activity
+WHERE backend_type='client backend' AND pid<>pg_backend_pid();\nSELECT pg_sleep(0.1);\n`
+  observer.stdin.end(sample.repeat(40))
+  const started=performance.now()
+  for(let offset=0;offset<132;offset+=8) {
+    await Promise.all(Array.from({length:Math.min(8,132-offset)},async (_,i)=>{
+      const index=(offset+i)%tenants.length
+      const from=performance.now()
+      const response=await raw(tenants[index],'/auth/me',sessions[index])
+      durations.push(performance.now()-from)
+      counts[response.status]=(counts[response.status]??0)+1
+      if(response.status===200) perTenant[index].ok++
+      if(response.status===429) perTenant[index].limited++
+    }))
+  }
+  durations.sort((a,b)=>a-b)
+  const percentile=p=>Number(durations[Math.ceil(p*durations.length)-1].toFixed(1))
+  const durationMs=Math.round(performance.now()-started)
+  await observation
+  const rows=observed.trim().split(/\s+/).map(row=>row.split('|').map(Number))
+  assert.equal(rows.length,40)
+  const sampledPeak=column=>Math.max(...rows.map(row=>row[column]))
+  console.log('MT06 panel yükü '+JSON.stringify({samples:durations.length,countByStatus:counts,perTenant,
+    durationMs,p50Ms:percentile(.5),p95Ms:percentile(.95),p99Ms:percentile(.99),
+    sampledPostgresPeak:{total:sampledPeak(0),routing:sampledPeak(1),runtime:sampledPeak(2)}}))
+  assert.equal((counts[200]??0)+(counts[429]??0),durations.length)
+  assert(perTenant.every(t=>t.ok>0),'All tenants must complete requests in the shared IP burst')
+}
+
 async function main() {
   verifyDisposableFixture()
   const booking = fixture.Scenario.startsWith('Booking')
-  const hosts = booking ? 'MAP panel.firma.test 127.0.0.1, MAP randevu.firma.test 127.0.0.1' : 'MAP panel.firma.test 127.0.0.1'
+  const integrated = fixture.Scenario==='Integrated'
+  const hosts = booking || integrated ? 'MAP panel.firma.test 127.0.0.1, MAP randevu.firma.test 127.0.0.1' : 'MAP panel.firma.test 127.0.0.1'
   const browser=await chromium.launch({channel:'chrome', args:['--host-resolver-rules='+hosts,'--no-proxy-server','--disable-background-networking']})
   try {
     const pages=[], keys=[]
@@ -522,6 +631,10 @@ async function main() {
     stage='ürün işlemleri'
     const [a,b]=fixture.Tenants
     const [pa,pb]=pages
+    if (integrated) {
+      await addTenantDuringUse(browser,pa,pb,a,b)
+      return
+    }
     if (booking) {
       const { runBooking } = require('./tenant-booking.cjs')
       const staffCheck=async()=>{
@@ -602,7 +715,7 @@ async function main() {
     await pb.goto(origin+tenantPath(b)+'/yonetim/isletme')
     await pb.locator('#business-name').waitFor()
     assert.equal(await pb.locator('#business-name').inputValue(),mb.name)
-    for (const width of [320,390]) {
+    for (const width of [320,768,390]) {
       await pb.setViewportSize({width,height:900})
       await pb.getByRole('button',{name:'Menü',exact:true}).click()
       await pb.getByRole('dialog',{name:'Yönetim menüsü'}).getByRole('link',{name:'Personel',exact:true}).click()
@@ -610,7 +723,7 @@ async function main() {
       await pb.getByText('Çalışan B0',{exact:true}).waitFor()
       assert.equal(await pb.getByRole('button',{name:'Menü',exact:true}).getAttribute('aria-expanded'),'false')
       if (fixture.Screens) await pb.screenshot({path:join(fixture.Screens,'mt05a-mobil-personel-'+width+'.png')})
-      if (width===320) await pb.goBack()
+      if (width!==390) await pb.goBack()
     }
     await pb.goto(origin+tenantPath(b)+'/yonetim/personel/'+mb.members[0].id)
     await pb.locator('#member-name').waitFor()
@@ -621,7 +734,7 @@ async function main() {
     await pb.goForward()
     await pb.waitForURL(origin+tenantPath(b)+'/yonetim/personel/'+mb.members[0].id)
     assert.equal(await pb.evaluate(()=>localStorage.length+sessionStorage.length),0)
-    console.log('Ürün ve veri izolasyonu ile 1280 px masaüstü, 320/390 px mobil Personel menüsü geçti.')
+    console.log('Ürün ve veri izolasyonu ile 1280 px masaüstü ve 320/768/390 px Personel menüsü geçti.')
   } finally { await browser.close() }
 }
 main().catch(error=>{

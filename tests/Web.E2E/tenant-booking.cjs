@@ -190,7 +190,7 @@ async function runBooking({ fixture, browser, pa, pb, a, b, origin, getPanel, po
       await page.getByLabel('Cep telefonu').fill(phones[0])
       await page.getByRole('button',{name:'Devam et',exact:true}).click()
       await page.getByRole('heading',{name:'Son kontrol',exact:true}).waitFor()
-      for(const width of [1280,320,390]) {
+      for(const width of [1280,768,320,390]) {
         await page.setViewportSize({width,height:900})
         await page.evaluate(()=>document.fonts.ready)
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
@@ -266,7 +266,7 @@ async function runBooking({ fixture, browser, pa, pb, a, b, origin, getPanel, po
       await page.getByRole('button',{name:'Randevuyu iptal et',exact:true}).click()
       await page.getByRole('button',{name:'Evet, randevuyu iptal et',exact:true}).click()
       await page.getByRole('heading',{name:'Randevu iptal edildi',exact:true}).waitFor()
-      console.log('Chrome 1280/320/390, sonuç bağlantısı, iptal, geri/ileri, gecikmiş yanıt ve A/B rezervasyonu geçti.')
+      console.log('Chrome 1280/768/320/390, sonuç bağlantısı, iptal, geri/ileri, gecikmiş yanıt ve A/B rezervasyonu geçti.')
       return {appointment,sent,other:otherResult.value}
     } finally { await context.close() }
   }

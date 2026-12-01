@@ -271,10 +271,11 @@ def target_proof(container, tenant, state, manifest, old_data):
     require(projected_data(container, state['db']) == old_data and one(container, state['db'], f"""
 SELECT to_regclass('public."IX_TenantSessions_SessionId"') IS NOT NULL
  AND to_regclass('public."IX_TenantSessions_ExpiresAt"') IS NOT NULL
- AND (SELECT count(*) FROM pg_constraint WHERE conrelid='public."TenantSessions"'::regclass AND convalidated) = 4
+ AND (SELECT count(*) FROM pg_constraint WHERE conrelid='public."TenantSessions"'::regclass AND convalidated
+     AND conname IN ('PK_TenantSessions','CK_TenantSessions_Lifetime','CK_TenantSessions_Proof','FK_TenantSessions_AspNetUsers_UserId')) = 4
  AND NOT EXISTS (SELECT FROM public."TenantSessions")
- AND NOT EXISTS (SELECT FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) privilege
-     WHERE NOT has_table_privilege('{role}', 'public."TenantSessions"', privilege))
+ AND NOT EXISTS (SELECT FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) AS permission(name)
+     WHERE NOT has_table_privilege('{role}', 'public."TenantSessions"', permission.name))
  AND NOT has_table_privilege('{role}', 'public."TenantSessions"', 'TRUNCATE,TRIGGER,REFERENCES');
 """) == 't', 'Hedef şema veya iş/Identity/mali verileri prova sözleşmesiyle uyuşmuyor.')
     return result

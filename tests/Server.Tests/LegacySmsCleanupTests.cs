@@ -136,7 +136,8 @@ public sealed class LegacySmsCleanupTests
     {
         var after = await BookingTestFixture.Fingerprints(db);
         Assert.Equal(7, before.Keys.Except(after.Keys).Count());
-        Assert.Equal(new[] { "StaffAccountPermissions", "StaffPermissionAudits" }, after.Keys.Except(before.Keys).Order().ToArray());
+        Assert.Equal(new[] { "StaffAccountPermissions", "StaffPermissionAudits", "TenantSessions" }, after.Keys.Except(before.Keys).Order().ToArray());
+        Assert.False(await db.Set<Server.Features.Identity.TenantSession>().AnyAsync(Token));
         Assert.False(await db.StaffAccountPermissions.AnyAsync(Token));
         Assert.False(await db.StaffPermissionAudits.AnyAsync(Token));
         foreach (var table in before.Keys.Intersect(after.Keys).Where(table => table != "__EFMigrationsHistory"))

@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger','BookingGrant','Workers','Routing','WorkerSafety','Identity','IdentityBrowser','Integrated')]
+    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','SessionAuthority','Booking','BookingMaintenance','BookingLedger','BookingGrant','Workers','WorkersThree','Routing','WorkerSafety','Identity','IdentityBrowser','Integrated','Migration')]
     [string]$Scenario = 'Products',
     [switch]$CaptureScreenshots,
     [switch]$CompareTraffic,
@@ -29,7 +29,8 @@ $routing = $Scenario -ceq 'Routing'
 $identityTests = $Scenario -in @('Identity','IdentityBrowser')
 $legacy = $routing -or $identityTests
 $workerSafety = $Scenario -ceq 'WorkerSafety'
-$workers = $Scenario -ceq 'Workers' -or $workerSafety
+$workersThree = $Scenario -ceq 'WorkersThree'
+$workers = $Scenario -ceq 'Workers' -or $workersThree -or $workerSafety
 $integrated = $Scenario -ceq 'Integrated'
 if (($CompareTraffic -or $WorkersDisabled) -and !$integrated -or $WorkersDisabled -and !$CompareTraffic) {
     throw 'Worker açık/kapalı ölçümü Integrated -CompareTraffic moduna aittir.'
@@ -229,7 +230,8 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
     $stdout=$app.StandardOutput.ReadToEndAsync()
     $email='owner-mt05a@example.test'
     $tenants=@()
-    foreach ($key in 'a','b') {
+    $fixtureKeys=if ($workersThree) { 'a','b','c' } else { 'a','b' }
+    foreach ($key in $fixtureKeys) {
         $password='Z!9'+(Secret)
         $slug="mt05a-$key"
         $operation=[guid]::NewGuid()
@@ -291,7 +293,7 @@ try {
         }
         @{
             Port=$port; Email=$email; Tenants=$tenants; Screens=$photoDir; Work=$work
-            Scenario=$Scenario; Container=$container; Run=$run; User=$sharedUser
+            Scenario=$Scenario; Container=$container; Run=$run; User=$sharedUser; PgPort=$pgPort
             CompareTraffic=[bool]$CompareTraffic; HostedWorkers=$hostedWorkers; AppProcess=$app.Id
         } | ConvertTo-Json -Depth 5 -Compress | node (Join-Path $root 'tests/Web.E2E/tenant-management.cjs')
     }

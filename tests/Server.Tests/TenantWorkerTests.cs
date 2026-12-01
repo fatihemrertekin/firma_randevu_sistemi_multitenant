@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -65,7 +66,9 @@ public sealed class TenantWorkerTests
             ?? throw new InvalidOperationException("Workers fixture required."), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         Assert.True(Guid.TryParseExact(input.Run, "N", out _));
         Assert.True(input.PgPort is > 1024 and <= 65535 && input.PgPort is not (8080 or 9080 or 9092 or 56432));
-        Assert.Equal(new[] { "mt05a-a", "mt05a-b" }, input.Tenants.Select(x => x.Slug));
+        Assert.InRange(input.Tenants.Length, 2, 3);
+        Assert.Equal(new[] { "mt05a-a", "mt05a-b", "mt05a-c" }.Take(input.Tenants.Length), input.Tenants.Select(x => x.Slug));
+        Assert.Equal(input.Tenants.Length, input.Tenants.Select(x => x.Tenant).Distinct().Count());
         var root = OperatorTestEnvironment.RepoRoot();
         var work = Path.Combine(root, ".local", $"mt05a-{input.Run}");
         ProvisionedTenantCredential.CheckPrivateDirectory(work);
@@ -76,7 +79,8 @@ public sealed class TenantWorkerTests
         var clock = new Clock(DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60 * 60));
         var a = Account(input.Tenants[0], "201", "301", clock.Now);
         var b = Account(input.Tenants[1], "202", "302", clock.Now);
-        var profile = new SyntheticWhatsAppProfile(Key(), Key(), [a, b]);
+        var c = input.Tenants.Length == 3 ? Account(input.Tenants[2], "203", "303", clock.Now) : null;
+        var profile = new SyntheticWhatsAppProfile(Key(), Key(), c is null ? [a, b] : [a, b, c]);
         var settings = new TenantRoutingSettings
         {
             Platform = local.Platform,
@@ -104,6 +108,8 @@ public sealed class TenantWorkerTests
         TenantRoutingHost.Add(builder, settings);
         builder.AddTenantApplicationIdentity(settings, keys);
         builder.Services.AddSingleton<TimeProvider>(clock);
+        foreach (var scheme in new[] { IdentityConstants.ApplicationScheme, IdentityConstants.TwoFactorUserIdScheme })
+            builder.Services.Configure<CookieAuthenticationOptions>(scheme, options => options.TimeProvider = clock);
         builder.Services.AddSingleton<SwitchableEmailTransport>();
         builder.Services.AddSingleton<IIdentityEmailTransport>(services => services.GetRequiredService<SwitchableEmailTransport>());
         // Drive each real coordinator page explicitly for deterministic clock changes and assertions.
@@ -119,8 +125,11 @@ public sealed class TenantWorkerTests
         Assert.Equal(input.PgPort, target.LoopbackPort);
         await using var connectionA = target.Openable(ProvisionedTenantCredential.Database(a.TenantId), "postgres", input.AdminPassword);
         await using var connectionB = target.Openable(ProvisionedTenantCredential.Database(b.TenantId), "postgres", input.AdminPassword);
+        await using var connectionC = c is null ? null : target.Openable(ProvisionedTenantCredential.Database(c.TenantId), "postgres", input.AdminPassword);
         await using var dbA = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionA).Options);
         await using var dbB = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionB).Options);
+        await using var dbC = connectionC is null ? null : new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionC).Options);
+        AppDbContext[] databases = dbC is null ? [dbA, dbB] : [dbA, dbB, dbC];
         var pending = Guid.NewGuid();
         var future = Guid.NewGuid();
         var confirmed = Guid.NewGuid();
@@ -137,12 +146,15 @@ public sealed class TenantWorkerTests
             Assert.Equal(HttpStatusCode.Forbidden, rejected.StatusCode);
         var challengeA = await Challenge(client, consentA, aSecret, csrfA);
         var challengeB = await Challenge(client, consentB, bSecret, csrfB);
-        var body = new
+        var entries = new List<object> { ConsentEntry(a, challengeA, clock.Now), ConsentEntry(b, challengeB, clock.Now) };
+        if (dbC is not null && c is not null)
         {
-            @object = "whatsapp_business_account",
-            entry = new[]
-            { ConsentEntry(a, challengeA, clock.Now), ConsentEntry(b, challengeB, clock.Now) }
-        };
+            var secret = await Seed(dbC, input.Tenants[2], c, keys, clock.Now, pending, future, confirmed, ownerId);
+            var csrf = await Csrf(client, TenantRoutePath.BookingHost, $"/{c.Slug}/api/public-booking/csrf");
+            var challenge = await Challenge(client, $"/{c.Slug}/api/public-booking/appointments/{confirmed}/whatsapp-consent", secret, csrf);
+            entries.Add(ConsentEntry(c, challenge, clock.Now));
+        }
+        var body = new { @object = "whatsapp_business_account", entry = entries };
         Assert.Equal(HttpStatusCode.Unauthorized, await Hook(client, body, Key()));
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, await Hook(client, new { padding = new string('x', 65537) }, profile.SigningKey));
         Assert.Equal(HttpStatusCode.BadRequest, await Hook(client, new { entry = Array.Empty<string>() }, profile.SigningKey));
@@ -159,14 +171,14 @@ public sealed class TenantWorkerTests
         Assert.Equal(HttpStatusCode.OK, await Hook(client, body, profile.SigningKey));
         Assert.Equal(HttpStatusCode.OK, await Hook(client, body, profile.SigningKey));
         var commonJobId = Guid.NewGuid();
-        foreach (var db in new[] { dbA, dbB })
+        foreach (var db in databases)
         {
             Assert.Equal(1, await db.WhatsAppJobs.Where(x => x.LeadMinutes == 1440)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.Id, commonJobId), Token));
             Assert.NotNull(await db.WhatsAppConsents.Select(x => x.VerifiedAt).SingleAsync(Token));
             Assert.Equal(2, await db.WhatsAppJobs.CountAsync(Token));
         }
-        foreach (var account in new[] { a, b })
+        foreach (var account in profile.Accounts)
         {
             var auth = $"/isletme/{account.Slug}/api/auth";
             var csrf = await Csrf(client, TenantRoutePath.PanelHost, auth + "/csrf");
@@ -186,12 +198,12 @@ public sealed class TenantWorkerTests
             Assert.Equal(client.BaseAddress.Port, address.Port);
             messages.Add(address.AbsolutePath.Split('/')[2], (address, mail.MessageId));
         }
-        Assert.Equal(2, messages.Count);
-        Assert.NotEqual(messages[a.Slug].Id, messages[b.Slug].Id);
+        Assert.Equal(input.Tenants.Length, messages.Count);
+        Assert.Equal(messages.Count, messages.Values.Select(message => message.Id).Distinct().Count());
         clock.Now = clock.Now.AddMinutes(10).AddSeconds(1);
         await coordinator.RunPageAsync(Token);
         await coordinator.RunPageAsync(Token);
-        foreach (var db in new[] { dbA, dbB })
+        foreach (var db in databases)
         {
             Assert.Equal("Cancelled", await db.AppointmentTimeBlocks.Where(x => x.AppointmentId == pending).Select(x => x.Status).SingleAsync(Token));
             Assert.Equal("Pending", await db.AppointmentTimeBlocks.Where(x => x.AppointmentId == future).Select(x => x.Status).SingleAsync(Token));
@@ -239,6 +251,7 @@ public sealed class TenantWorkerTests
             });
             Assert.NotNull(await dbA.OwnerRecoveryEmails.Select(x => x.VerifiedAt).SingleAsync(Token));
         }
+        var cPassword = c is null ? null : await AssertResetAsync(client, messages[c.Slug].Link, c, b);
         using (var revoke = await Send(client, TenantRoutePath.BookingHost, consentA, new { accepted = false, textVersion = WhatsAppConsentEndpoints.TextVersion }, csrfA, aSecret))
             Assert.Equal(HttpStatusCode.NoContent, revoke.StatusCode);
         Assert.Equal(HttpStatusCode.OK, await Hook(client, body, profile.SigningKey));
@@ -248,6 +261,13 @@ public sealed class TenantWorkerTests
         await coordinator.RunPageAsync(Token);
         Assert.Equal(1, await dbA.WhatsAppAttempts.CountAsync(Token));
         Assert.Equal(2, await dbB.WhatsAppAttempts.CountAsync(Token));
+        string? cSession = null;
+        if (dbC is not null && c is not null && cPassword is not null)
+        {
+            Assert.Equal(2, await dbC.WhatsAppAttempts.CountAsync(Token));
+            Assert.Null(await dbC.WhatsAppConsents.Select(x => x.RevokedAt).SingleAsync(Token));
+            cSession = await OwnerSessionAsync(app.Services, client, c, cPassword);
+        }
 
         // Pause an already started synthetic delivery, then change A's routing revision while the session holds admission.
         var aAuth = $"/isletme/{a.Slug}/api/auth";
@@ -297,6 +317,12 @@ public sealed class TenantWorkerTests
             Assert.Equal(HttpStatusCode.ServiceUnavailable, await Hook(client, statusBody, profile.SigningKey));
             using var bStillAvailable = await Send(client, TenantRoutePath.BookingHost, consentB, bearer: bSecret);
             Assert.Equal(HttpStatusCode.OK, bStillAvailable.StatusCode);
+            if (c is not null && cSession is not null)
+            {
+                using var cStillAvailable = await Send(client, TenantRoutePath.PanelHost,
+                    $"/isletme/{c.Slug}/api/auth/me", csrf: (cSession, ""));
+                Assert.Equal(HttpStatusCode.OK, cStillAvailable.StatusCode);
+            }
         }
         finally { gate.Release.TrySetResult(); await cycle; }
         Assert.False(await AdmissionHeld(dbA));
@@ -389,14 +415,15 @@ public sealed class TenantWorkerTests
         Assert.Equal(HttpStatusCode.Accepted, login.StatusCode);
         var pending = CookiePairs(login).Where(x => !x.EndsWith('=')).ToArray();
         var selector = Assert.Single(pending, x => x.StartsWith(TenantIdentitySession.SelectorCookie + "=", StringComparison.Ordinal));
-        var challenge = string.Join("; ", pending);
+        var family = Assert.Single(csrf.Cookie.Split("; "), cookie => cookie.StartsWith("FirmaRandevu.MT06C.Family.", StringComparison.Ordinal));
+        var challenge = string.Join("; ", pending.Append(family));
         using var afterLogin = await Send(client, TenantRoutePath.PanelHost, endpoint + "/csrf", csrf: (challenge, ""));
         Assert.Equal(HttpStatusCode.OK, afterLogin.StatusCode);
         var proof = (await afterLogin.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("token").GetString()!;
         using var mfa = await Send(client, TenantRoutePath.PanelHost, endpoint + "/mfa/recovery-login",
             new { code = recovery }, (string.Join("; ", CookiePairs(afterLogin).Append(challenge)), proof));
         Assert.Equal(HttpStatusCode.NoContent, mfa.StatusCode);
-        return string.Join("; ", CookiePairs(mfa).Where(x => !x.EndsWith('=')).Append(selector));
+        return string.Join("; ", CookiePairs(mfa).Where(x => !x.EndsWith('=')).Append(selector).Append(family));
     }
 
     private static IEnumerable<string> CookiePairs(HttpResponseMessage response) =>
@@ -561,7 +588,7 @@ public sealed class TenantWorkerTests
     {
         using var response = await Send(client, host, path);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return (Assert.Single(response.Headers.GetValues("Set-Cookie")).Split(';', 2)[0],
+        return (string.Join("; ", CookiePairs(response)),
             (await response.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("token").GetString()!);
     }
 

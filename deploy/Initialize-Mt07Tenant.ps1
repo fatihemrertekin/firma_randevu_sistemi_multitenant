@@ -156,10 +156,10 @@ if ($LASTEXITCODE -or $endpoint.LoopbackPort -ne 56432 -or $profile.Platform.Loo
 $package = Invoke-LocalComponent 'mt07-package' | ConvertFrom-Json
 $revision = git -C $MtRoot rev-parse HEAD
 if ($LASTEXITCODE -or $package.Revision -cne $revision) { throw 'MT07 Release derlemesi Git commit ile eşleşmiyor.' }
-$reviewedHistory = @(git -C $MtRoot ls-tree -r --name-only $revision -- src/Server/Infrastructure/Migrations |
+$reviewedHistory = @(git -C $MtRoot ls-tree --full-tree -r --name-only $revision -- src/Server/Infrastructure/Migrations |
     ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_) } | Where-Object { $_ -cmatch '^[0-9]{14}_[A-Za-z0-9_]+$' })
 if ($LASTEXITCODE -or !$reviewedHistory.Count -or ($package.Migrations -join ',') -cne ($reviewedHistory -join ',') -or
-    (git -C $MtRoot status --porcelain -- src/Server/Infrastructure/Migrations src/Server/Server.csproj deploy/app-user-grants.sql)) {
+    (git -C $MtRoot status --porcelain -- ':(top)src/Server/Infrastructure/Migrations' ':(top)src/Server/Server.csproj' ':(top)deploy/app-user-grants.sql')) {
     throw 'MT07 migration paketi Git üzerindeki tam sıralı zincirle eşleşmiyor.'
 }
 $checksum = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($package.Sql)))

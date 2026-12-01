@@ -123,9 +123,10 @@ internal static class SubscriptionData
 {
     internal static void AssertCurrentSchema(Dictionary<string, string> snapshot)
     {
-        Assert.Equal(58, snapshot.Count);
+        Assert.Equal(59, snapshot.Count);
         Assert.Contains("StaffAccountPermissions", snapshot.Keys);
         Assert.Contains("StaffPermissionAudits", snapshot.Keys);
+        Assert.Contains("TenantSessions", snapshot.Keys);
     }
 
     internal static SubscriptionPeriod Period(DateOnly start) => new()

@@ -12,7 +12,7 @@ const fixture = JSON.parse(readFileSync(0, 'utf8'))
 const repo = resolve(__dirname, '../..')
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
 assert(Number.isInteger(fixture.Port) && fixture.Port > 1024 && fixture.Port <= 65535 && ![8080,9080,9092,56432].includes(fixture.Port))
-assert(['Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger','Integrated'].includes(fixture.Scenario))
+assert(['Products','Maintenance','Accounts','Browser','Session','SessionAuthority','Booking','BookingMaintenance','BookingLedger','Integrated','Migration'].includes(fixture.Scenario))
 assert.match(fixture.Run,/^[a-f0-9]{32}$/)
 assert.match(fixture.Container,/^[a-f0-9]{64}$/)
 assert.match(fixture.User,idPattern)
@@ -221,7 +221,7 @@ async function configureMfa(page,t,email=fixture.Email) {
   return key
 }
 async function loginUi(page,t,key,common,{email=fixture.Email,destination='/yonetim/isletme',title='İşletme bilgileri'}={}) {
-  const trace = fixture.Scenario === 'Integrated' && common
+  const trace = ['Integrated','SessionAuthority','Migration'].includes(fixture.Scenario) && common
   const authResponses = []
   const loginPath = tenantPath(t)+'/giris'
   const record = response => {
@@ -349,11 +349,16 @@ async function sessionLifecycle(browser,page,tenant,key) {
   await secondDevice.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort())
   const activeRows=()=>sql(tenant.Database,`SELECT "FamilyId","SessionId","Version" FROM "TenantSessions"
     WHERE NOT "IsChallenge" AND "RevokedAt" IS NULL ORDER BY "FamilyId";`).split('\n').filter(Boolean)
+  async function signIn(targetPage) {
+    await post(targetPage,tenant,'/auth/login',{email:fixture.Email,password:tenant.Password},202)
+    await post(targetPage,tenant,'/auth/mfa/login',{code:totp(key)},204)
+  }
   const [first]=activeRows()
   assert(first)
   try {
     const independent=await secondDevice.newPage()
-    await loginUi(independent,tenant,key,true)
+    await independent.goto(origin+'/giris')
+    await signIn(independent)
     const [other]=activeRows().filter(row=>row!==first)
     assert(other)
     assert.equal(activeRows().length,2)
@@ -369,13 +374,71 @@ async function sessionLifecycle(browser,page,tenant,key) {
     assert.equal(sql(tenant.Database,`SELECT count(*) FROM "TenantSessions" WHERE "FamilyId"='${family}'
       AND "IsChallenge" AND "RevokedAt" IS NOT NULL;`),'1')
 
-    await post(page,tenant,'/auth/logout',{},204)
+    stage='kritik yazım commit sırası ve logout'
+    const original=await get(page,tenant,'/business-profile/')
+    const blocker=spawn('docker',sqlArgs(tenant.Database),{windowsHide:true})
+    blocker.stdout.resume()
+    blocker.stderr.resume()
+    const done=new Promise((resolve,reject)=>{
+      blocker.once('error',reject)
+      blocker.once('close',code=>code===0?resolve():reject(new Error('Fixture satır kilidi başarısız')))
+    })
+    blocker.stdin.write(`BEGIN;\nSET application_name='mt06c_profile_lock';\nSELECT "Id" FROM "BusinessProfiles" WHERE "Id"=1 FOR UPDATE;\n`)
+    let writer, logout
+    try {
+      await poll(()=>sql(tenant.Database,`SELECT count(*) FROM pg_stat_activity WHERE datname=current_database()
+        AND application_name='mt06c_profile_lock' AND state='idle in transaction';`),value=>value==='1','Profil satır kilidi kurulmadı')
+      writer=post(page,tenant,'/business-profile/',{...original,name:'MT06C önce tamamlanan yazım'})
+      await poll(()=>sql(tenant.Database,`SELECT count(*) FROM pg_locks WHERE database IS NOT NULL
+        AND locktype='advisory' AND classid=70809 AND granted AND mode='ShareLock'
+        AND database=(SELECT oid FROM pg_database WHERE datname=current_database());`),value=>value==='1','Yazım aile kilidi almadı',45)
+      logout=post(page,tenant,'/auth/logout',{},204)
+      await poll(()=>sql(tenant.Database,`SELECT count(*) FROM pg_locks WHERE database IS NOT NULL
+        AND locktype='advisory' AND classid=70809 AND NOT granted AND mode='ExclusiveLock'
+        AND database=(SELECT oid FROM pg_database WHERE datname=current_database());`),value=>value==='1','Logout iş yazımını beklemedi',45)
+    } finally { blocker.stdin.end('COMMIT;\n'); await done }
+    assert.equal((await writer).body.name,'MT06C önce tamamlanan yazım')
+    await logout
     await api(page,tenant,'/auth/me',{status:401})
+    await post(page,tenant,'/business-profile/',{...original,name:'MT06C yazılmamalı'},401)
+    assert.equal(sql(tenant.Database,'SELECT "Name" FROM "BusinessProfiles" WHERE "Id"=1;'),'MT06C önce tamamlanan yazım')
     assert.deepEqual(activeRows(),[other])
     assert.equal((await get(independent,tenant,'/auth/me')).ownerAccess,true)
-    await loginUi(page,tenant,key,true)
-    console.log('Kalıcı aile sürümü, MFA tüketimi, çıkış iptali ve bağımsız cihaz oturumu geçti.')
+    const independentFamily=other.split('|')[0]
+    assert.match(independentFamily,idPattern)
+    assert.equal(sql(tenant.Database,`UPDATE "TenantSessions" SET "IssuedAt"=now()-interval '2 minutes',
+      "ExpiresAt"=now()-interval '1 minute' WHERE "FamilyId"='${independentFamily}' AND NOT "IsChallenge" RETURNING 1;`),'1')
+    await api(independent,tenant,'/auth/me',{status:401})
+    await signIn(page)
+    assert.equal(sql(tenant.Database,`SELECT count(*) FROM "TenantSessions" WHERE "FamilyId"='${independentFamily}'
+      AND NOT "IsChallenge";`),'0')
+    console.log('Kalıcı aile sürümü, MFA tüketimi, çıkış iptali, bağımsız cihaz ve süre sonu temizliği geçti.')
   } finally { await secondDevice.close() }
+}
+
+async function migrationLifecycle(browser,owner,a,b) {
+  stage='43 → 44 geçişi ve izole oturum restore provası'
+  const proof=spawnSync('python',['-I','-B',join(repo,'tests/Deployment/mt06c_migration_fixture.py')],{
+    input:JSON.stringify({Run:fixture.Run,Container:fixture.Container,PgPort:fixture.PgPort,AppPort:fixture.Port,
+      Tenants:fixture.Tenants.map(({Slug,Tenant,Operation})=>({Slug,Tenant,Operation}))}),
+    encoding:'utf8',timeout:185000,windowsHide:true,
+  })
+  assert.equal(proof.status,0,proof.stderr?.trim()||'Geçici migration provası başarısız')
+  const result=JSON.parse(proof.stdout)
+  assert.equal(result.history,44)
+  assert(result.matchingData && result.matchRestoreProof && result.restoredSessionsInvalidated>=1)
+  assert.deepEqual(result.events,['Maintenance','SchemaVerified','Activated','Finalized'])
+  assert.equal((await get(owner,a,'/auth/me')).ownerAccess,true)
+  const context=await browser.newContext({serviceWorkers:'block'})
+  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort())
+  try {
+    const page=await context.newPage()
+    await page.goto(origin+'/giris')
+    await loginUi(page,b,await configureMfa(page,b),true)
+    assert.equal(sql(b.Database,'SELECT count(*) FROM "Appointments";'),'5')
+    assert.equal(sql(b.Database,'SELECT count(*) FROM "SubscriptionPeriods";'),'1')
+  } finally { await context.close() }
+  console.log('MT06C migration '+JSON.stringify(result))
 }
 async function outagesAndHistory(pa,pb,a,b) {
   assert.equal(JSON.parse(operate(a,randomUUID(),'state')).id,a.Tenant)
@@ -830,6 +893,7 @@ async function main() {
   try {
     const pages=[], keys=[]
     for(const [index,t] of fixture.Tenants.entries()) {
+      if (fixture.Scenario==='Migration' && index===1) break
       const context=await browser.newContext({viewport:{width:index?390:1280,height:900},serviceWorkers:'block',acceptDownloads:true})
       await context.route('**/*', r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
       const page=await context.newPage()
@@ -847,6 +911,10 @@ async function main() {
     const [pa,pb]=pages
     if (integrated) {
       await addTenantDuringUse(browser,pa,pb,a,b)
+      return
+    }
+    if (fixture.Scenario==='Migration') {
+      await migrationLifecycle(browser,pa,a,b)
       return
     }
     if (booking) {
@@ -878,8 +946,11 @@ async function main() {
       return
     }
     if (fixture.Scenario==='Session') {
-      await sessionLifecycle(browser,pa,a,keys[0])
       await sessionSwitch(pa,a,b,keys[1])
+      return
+    }
+    if (fixture.Scenario==='SessionAuthority') {
+      await sessionLifecycle(browser,pa,a,keys[0])
       return
     }
     if (fixture.Scenario==='Browser') {

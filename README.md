@@ -172,6 +172,8 @@ $backup = (& $tool -Action Backup -TenantId $tenantId -KeyId $key | ConvertFrom-
 
 ### MT08B yerel tenant migration
 
+MT06-C kontrollü ileri geçişi `20261201203123_TenantServerSessions` ile 43 → 44'tür. İlgili Release derlemesinden sonra yalnız geçici fixture kullanan `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Migration` çalıştırılabilir. Oturum, profil yazımı ve çıkış sıralaması `-Scenario SessionAuthority` ile sınanır. [MT06-C kabul kapsamı](docs/MT06-LOCAL-ACCEPTANCE.md#mt06-c-sunucu-oturumu-ve-44-migration)
+
 Doğrulanmış kaynak şemadaki sentetik MT07 tenant, güncel commit'ten alınmış Release derlemesi ve ayrı `SyntheticIdentity` loopback uygulaması gerekir. Her tenant için yeni bir işlem kimliği seçin. Pilot sonrası `-PilotOperationId` ile tamamlanmış pilotu belirtin.
 
 ```powershell

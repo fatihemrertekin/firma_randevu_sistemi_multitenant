@@ -6,9 +6,10 @@ import { Input } from '../../components/ui/Controls'
 import FormField from '../../components/ui/FormField'
 import { formatBusinessDateTime } from '../../app/format'
 import useNavigationGuard from '../../app/useNavigationGuard'
-import { RequestVerificationError } from '../../app/api'
+import { newRequestId, RequestVerificationError } from '../../app/api'
 import { isDay } from '../appointments/appointmentsApi'
-import { BookingError, businessDay, nextDay, formatDay, formatTime, priceLabel, errorMessage, isCatalog, isMembers, isAvailability, isResult, post, type Catalog, type Service, type Member, type Intent, type Result, type Receipt } from './publicBookingApi'
+import { BookingError, businessDay, nextDay, formatDay, formatTime, priceLabel, errorMessage, isCatalog, isMembers, isAvailability, isResult, newBookingProof, post, type Catalog, type Service, type Member, type Intent, type Result, type Receipt } from './publicBookingApi'
+import { isTenantBookingHost } from './bookingScope'
 import usePublicRead from './usePublicRead'
 import styles from './PublicBooking.module.css'
 import BookingDatePicker from './BookingDatePicker'
@@ -54,12 +55,16 @@ export default function BookingWizard({ onCreated, onBusiness }: Props) {
     catch (e) { setFailure(e); if (e instanceof BookingError && Object.keys(e.fields).some(x => ['customerName', 'customerPhone'].includes(x))) setStep(4); if (e instanceof BookingError && e.status === 429) setRetryAt(e.retryAt) }
     finally { pending.current = false; setBusy(false) }
   }
-  function currentIntent(): Intent {
+  async function currentIntent(): Promise<Intent> {
     if (!service || !member || !availability?.data || !policy || !start || availability.data.serviceVersion !== service.version || availability.data.policyVersion !== policy.version) throw new BookingError(409)
-    return { requestKey: crypto.randomUUID(), serviceId: service.id, serviceVersion: service.version, policyVersion: policy.version, staffMemberId: member.id, startsAt: start, customerName: name.trim(), customerPhone: phone, accessSecret: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '') }
+    const proof = isTenantBookingHost() ? await newBookingProof() : {
+      requestKey: newRequestId(),
+      accessSecret: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', ''),
+    }
+    return { ...proof, serviceId: service.id, serviceVersion: service.version, policyVersion: policy.version, staffMemberId: member.id, startsAt: start, customerName: name.trim(), customerPhone: phone }
   }
   const send = () => run(async () => {
-    request.current ??= currentIntent()
+    request.current ??= await currentIntent()
     // Once a create was sent, only the same receipt/content may resolve an unknown result.
     setUncertain(true)
     try {

@@ -8,6 +8,9 @@ internal static class TenantRoutingHost
 {
     internal static bool SelectSynthetic(WebApplicationBuilder builder, string[] args)
     {
+        if (builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey) &&
+            builder.Configuration["TenantRouting:Mode"] != "SyntheticManagement")
+            throw new InvalidOperationException("MT05B rezervasyon seçeneği yalnız SyntheticManagement modunda çalışır.");
         return builder.Configuration["TenantRouting:Mode"] switch
         {
             "SingleTenant" => false,
@@ -54,6 +57,9 @@ internal static class TenantRoutingHost
 
     internal static void Map(WebApplication app, bool tenantIdentity = false, bool tenantManagement = false)
     {
+        var publicBooking = app.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey);
+        if (publicBooking && (!tenantIdentity || !tenantManagement || !app.Environment.IsDevelopment()))
+            throw new InvalidOperationException("MT05B rezervasyon seçeneği doğrulanmış sentetik mod gerektirir.");
         app.UseExceptionHandler(error => error.Run(context =>
         {
             context.Response.StatusCode = 503;
@@ -109,7 +115,7 @@ internal static class TenantRoutingHost
                 app.Use(TenantManagementEndpoints.RequireMutationProof);
                 app.Use(Server.Features.Subscriptions.SubscriptionAccess.HandleAsync);
             }
-            MapTenantIdentity(app, tenantManagement);
+            MapTenantIdentity(app, tenantManagement, publicBooking);
         }
         var health = app.MapGroup("/health").WithMetadata(TenantManagementEndpoints.Common);
         health.MapGet("/live", () => Results.Ok());
@@ -130,7 +136,7 @@ internal static class TenantRoutingHost
             origins.Count == 1 && string.Equals(origins[0], $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static void MapTenantIdentity(WebApplication app, bool tenantManagement)
+    private static void MapTenantIdentity(WebApplication app, bool tenantManagement, bool publicBooking)
     {
         var web = app.Environment.WebRootFileProvider;
         var types = new FileExtensionContentTypeProvider();
@@ -147,16 +153,19 @@ internal static class TenantRoutingHost
             var file = web.GetFileInfo("index.html");
             if (!file.Exists) return Results.NotFound();
             using var reader = new StreamReader(file.CreateReadStream());
+            var marker = publicBooking ? "data-mt-management data-mt05b" : "data-mt-management";
             var html = (await reader.ReadToEndAsync(token))
-                .Replace("<div id=\"root\">", "<div id=\"root\" data-mt-management>", StringComparison.Ordinal);
+                .Replace("<div id=\"root\">", $"<div id=\"root\" {marker}>", StringComparison.Ordinal);
             return Results.Content(html, "text/html; charset=utf-8");
         }
 
         var common = app.MapGroup("").RequireHost(TenantRoutePath.PanelHost).WithMetadata(TenantManagementEndpoints.Common);
         common.MapGet("/", Document);
         common.MapGet("/giris", Document);
-        common.MapGet("/favicon-32x32.png", () => Asset("favicon-32x32.png"));
-        common.MapGet("/assets/{name}", (string name) => name.IndexOfAny(['/', '\\']) >= 0
+        var assets = app.MapGroup("").RequireHost(publicBooking ? [TenantRoutePath.PanelHost, TenantRoutePath.BookingHost] : [TenantRoutePath.PanelHost])
+            .WithMetadata(TenantManagementEndpoints.Common);
+        assets.MapGet("/favicon-32x32.png", () => Asset("favicon-32x32.png"));
+        assets.MapGet("/assets/{name}", (string name) => name.IndexOfAny(['/', '\\']) >= 0
             ? Results.NotFound() : Asset($"assets/{name}"));
         var panel = app.MapTenantSurface(TenantSurface.Panel);
         var documents = panel.MapGroup("").WithMetadata(TenantManagementEndpoints.Document);
@@ -168,9 +177,17 @@ internal static class TenantRoutingHost
             documents.MapGet("/yonetim", Document);
             documents.MapGet("/yonetim/{**page}", Document);
             var product = panel.MapGroup("").WithMetadata(TenantManagementEndpoints.Product).RequireAuthorization();
-            TenantManagementEndpoints.Map(product);
+            TenantManagementEndpoints.Map(product, publicBooking);
             product.MapAuthEndpoints(tenantMode: true);
         }
         else panel.MapAuthEndpoints(tenantMode: true);
+        if (publicBooking)
+        {
+            var booking = app.MapTenantSurface(TenantSurface.Booking);
+            var pages = booking.MapGroup("").WithMetadata(TenantManagementEndpoints.BookingDocument).AllowAnonymous();
+            pages.MapGet("", () => Asset("index.html"));
+            pages.MapGet("/sonuc/{id:guid}", () => Asset("index.html"));
+            TenantPublicBookingEndpoints.Map(booking);
+        }
     }
 }

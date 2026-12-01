@@ -10,6 +10,7 @@ let commonChannel: BroadcastChannel | null = null
 
 export const isTenantIdentityHost = () => typeof window !== 'undefined' && window.location.hostname === panelHost
 export const isTenantManagement = () => isTenantIdentityHost() && document.getElementById('root')?.hasAttribute('data-mt-management') === true
+export const isTenantSubscriptionEnabled = () => isTenantManagement() && document.getElementById('root')?.hasAttribute('data-mt05b') === true
 export const isTenantSlug = (slug: string) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(slug) && !reserved.has(slug)
 export const tenantPrefix = (slug: string) => {
   if (!isTenantSlug(slug)) throw new Error('Geçersiz işletme kodu.')
@@ -27,7 +28,8 @@ export function identityApiUrl(path: string, selectedSlug?: string) {
   if (selectedSlug !== undefined && (documentSlug || (pathname !== '/api/auth/login' && pathname !== '/api/auth/csrf')))
     throw new Error('İşletme seçimi yalnız ortak giriş isteğinde kullanılabilir.')
   const allowed = identityPath.test(pathname) || (selectedSlug === undefined && isTenantManagement() &&
-    (managementPath.test(pathname) || pathname === '/api/subscription/access'))
+    (managementPath.test(pathname) || pathname === '/api/subscription/access' ||
+      pathname === '/api/subscription' && isTenantSubscriptionEnabled()))
   if (!slug || !allowed || !isTenantSlug(slug) || path.includes('#') || !/^\/api\/[a-z0-9/-]+$/i.test(pathname) ||
       pathname.includes('//'))
     throw new Error('Kimlik isteği doğrulanmış bir işletme yolu gerektiriyor.')

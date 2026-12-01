@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Antiforgery;
 using Server.Features.Identity;
+using Server.Infrastructure;
 
 namespace Server.Features.Scheduling;
 
@@ -22,6 +23,8 @@ public static class PublicRequestSecurity
         if (origin.Count != 1 || !Uri.TryCreate(origin[0], UriKind.Absolute, out var uri) ||
             uri.GetLeftPart(UriPartial.Authority) != origin[0] ||
             !string.Equals(origin[0], $"{ctx.Request.Scheme}://{ctx.Request.Host}", StringComparison.OrdinalIgnoreCase) ||
+            TenantPublicBookingEndpoints.IsBookingApi(ctx) && ctx.Request.Headers.TryGetValue("Sec-Fetch-Site", out var site) &&
+                site != "same-origin" && site != "none" ||
             !await AuthEndpoints.HasValidCsrfAsync(csrf, ctx)) return AuthEndpoints.InvalidCsrf();
         if (!enabled) return Results.Problem(statusCode: 503, title: "Bu işlem şu anda kullanılamıyor.");
         if (!ctx.Request.HasJsonContentType()) return Results.Problem(statusCode: 415, title: "JSON istek gövdesi gerekli.");

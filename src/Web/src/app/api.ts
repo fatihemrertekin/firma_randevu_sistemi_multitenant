@@ -1,9 +1,12 @@
 import { readPermissions, type StaffPermission } from '../features/staff/staffPermissions'
 import { announceTenantSession, identityApiUrl, identitySignal, isTenantIdentityHost } from '../features/auth/tenantIdentityScope'
+import { bookingApiUrl, bookingSignal, isTenantBookingHost } from '../features/public-booking/bookingScope'
 
 export type Account = { email: string; mfaEnabled: boolean; ownerAccess: boolean; staffAccess: boolean; staffPermissions?: StaffPermission[] }
 
 export function getApi(path: string, { signal, ...options }: Pick<RequestInit, 'cache' | 'headers' | 'signal'> = {}) {
+  if (isTenantBookingHost()) return fetch(bookingApiUrl(path), { ...options, cache: 'no-store',
+    signal: bookingSignal(signal ?? AbortSignal.timeout(15000)), redirect: 'error' })
   if (!isTenantIdentityHost()) return fetch(path, { ...options, cache: 'no-store', signal })
   return fetch(identityApiUrl(path), { ...options, cache: 'no-store',
     signal: identitySignal(signal ?? AbortSignal.timeout(15000)), redirect: 'error' })
@@ -39,11 +42,16 @@ export function requestErrorMessage(problem: unknown, fallback: string) {
 }
 
 export async function postWithCsrf(path: string, body: object, signal?: AbortSignal, bearer?: string, selectedSlug?: string): Promise<Response> {
-  const requestSignal = identitySignal(signal ?? AbortSignal.timeout(15000))
-  const destination = identityApiUrl(path, selectedSlug)
+  const booking = isTenantBookingHost()
+  if (booking && selectedSlug !== undefined) throw new Error('Rezervasyon için işletme adresi değiştirilemez.')
+  const timeout = signal ?? AbortSignal.timeout(15000)
+  const requestSignal = booking ? bookingSignal(timeout) : identitySignal(timeout)
+  const destination = booking ? bookingApiUrl(path) : identityApiUrl(path, selectedSlug)
   let token: string
   try {
-    const response = await fetch(identityApiUrl('/api/auth/csrf', selectedSlug), { cache: 'no-store', signal: requestSignal })
+    const response = booking
+      ? await getApi('/api/public-booking/csrf', { signal: requestSignal })
+      : await fetch(identityApiUrl('/api/auth/csrf', selectedSlug), { cache: 'no-store', signal: requestSignal })
     if (!response.ok) throw new Error('csrf')
     const value: unknown = await response.json()
     if (typeof value !== 'object' || value === null || !('token' in value) || typeof value.token !== 'string' || !value.token) throw new Error('csrf')
@@ -56,6 +64,7 @@ export async function postWithCsrf(path: string, body: object, signal?: AbortSig
     signal: requestSignal,
     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) },
     cache: 'no-store',
+    ...(booking ? { redirect: 'error' as const } : {}),
     body: JSON.stringify(body),
   })
   if (response.ok && ['/api/auth/login', '/api/auth/logout', '/api/auth/change-password', '/api/auth/reset-password',

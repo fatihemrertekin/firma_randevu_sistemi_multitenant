@@ -1,6 +1,7 @@
 import { useEffect, useState, type Ref } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { readPage, sectionPaths } from '../../app/routes'
+import { getApi } from '../../app/api'
 import { formatTryPrice } from '../../app/money'
 import Button from '../../components/ui/Button'
 import { PageHeader } from '../../components/ui/Layout'
@@ -31,7 +32,7 @@ export default function Subscription({ onUnauthorized, headingRef }: { onUnautho
   }, [retry])
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`/api/subscription?page=${page}&pageSize=12`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    getApi(`/api/subscription?page=${page}&pageSize=12`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
       .then(readSubscription).then(value => { if (!controller.signal.aborted) setData(value) })
       .catch((problem: unknown) => {
         if (controller.signal.aborted) return

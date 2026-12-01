@@ -6,30 +6,40 @@ import { readLinkProof } from './features/auth/useLinkProof'
 import { NavigationEvents, type SubscribeNavigation } from './app/NavigationEvents'
 import PublicBooking from './features/public-booking/PublicBooking'
 import { readAccess } from './features/public-booking/publicBookingApi'
+import { isTenantBookingHost, observeBookingDocument } from './features/public-booking/bookingScope'
 import WhatsAppAppointmentView, { readReminderAccess } from './features/whatsapp/WhatsAppAppointmentView'
 
 function createApplicationRouter() {
-  let reminderAccess = readReminderAccess()
+  const booking = isTenantBookingHost()
+  const stopBooking = booking ? observeBookingDocument() : undefined
+  let reminderAccess = booking ? null : readReminderAccess()
   const consumeReminderAccess = () => { const value = reminderAccess; reminderAccess = null; return value }
   const captureReminderAccess = () => { const next = readReminderAccess(); if (next) reminderAccess = next }
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && !booking) {
     window.addEventListener('hashchange', captureReminderAccess)
     window.addEventListener('popstate', captureReminderAccess)
   }
   let access = readAccess()
   const captureAccess = () => { const next = readAccess(); if (next) access = next }
-  if (typeof window !== 'undefined') window.addEventListener('hashchange', captureAccess)
+  if (typeof window !== 'undefined') {
+    window.addEventListener('hashchange', captureAccess)
+    if (booking) window.addEventListener('popstate', captureAccess)
+  }
   const consumeAccess = () => { const value = access; access = null; return value }
   // Strip email proofs before the router can copy a URL into navigation state.
-  let proof = readLinkProof()
+  let proof = booking ? null : readLinkProof()
   const consumeProof = () => { const value = proof; proof = null; return value }
-  const routes = [{ path: '/hatirlatma/:id', element: <WhatsAppAppointmentView initialAccess={consumeReminderAccess} /> }, { path: '/randevu/*', element: <PublicBooking initialAccess={consumeAccess} /> }, { path: '*', element: <Application initialProof={consumeProof} /> }]
+  const publicScreen = <PublicBooking initialAccess={consumeAccess} />
+  const routes = booking ? [{ path: '*', element: publicScreen }]
+    : [{ path: '/hatirlatma/:id', element: <WhatsAppAppointmentView initialAccess={consumeReminderAccess} /> },
+      { path: '/randevu/*', element: publicScreen }, { path: '*', element: <Application initialProof={consumeProof} /> }]
   const router = typeof window === 'undefined' ? createMemoryRouter(routes) : createBrowserRouter(routes)
   return { router, cleanup: () => { if (typeof window !== 'undefined') {
     window.removeEventListener('hashchange', captureAccess)
+    window.removeEventListener('popstate', captureAccess)
     window.removeEventListener('hashchange', captureReminderAccess)
     window.removeEventListener('popstate', captureReminderAccess)
-  }; router.dispose() } }
+  }; stopBooking?.(); router.dispose() } }
 }
 export default function App() {
   const [{ router, cleanup }] = useState(createApplicationRouter)

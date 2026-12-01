@@ -1,5 +1,14 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
+async function chooseBooking(page, date, time) {
+ await page.getByRole('heading',{name:'Hizmet seçin'}).waitFor();
+ await page.locator('input[name=service]').first().check();await page.getByRole('button',{name:'Devam et',exact:true}).click();
+ await page.locator('input[name=member]').first().check();await page.getByRole('button',{name:'Devam et',exact:true}).click();
+ if(date) await page.getByLabel('Tarih seçin').fill(date);
+ if(time) await page.locator('label').filter({has:page.getByRole('radio',{name:time.replace(':','.'),exact:true})}).click();
+ else await page.locator('input[name=time]').first().check();
+ await page.getByRole('button',{name:'Devam et',exact:true}).click();
+}
 async function run(){
  const origin=process.env.WHATSAPP_TEST_ORIGIN;
  assert.ok(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin));
@@ -11,10 +20,7 @@ async function run(){
   await page.clock.install({time:new Date('2026-10-17T06:00:00Z')});
   page.on('request',request=>{if(request.method()==='POST')writes.push(new URL(request.url()).pathname)});
   await page.setViewportSize({width:390,height:900});await page.goto(origin+'/randevu');
-  await page.getByRole('heading',{name:'Hizmet seçin'}).waitFor();
-  await page.locator('input[name=service]').first().check();await page.getByRole('button',{name:'Devam et',exact:true}).click();
-  await page.locator('input[name=member]').first().check();await page.getByRole('button',{name:'Devam et',exact:true}).click();
-  await page.locator('input[name=time]').first().check();await page.getByRole('button',{name:'Devam et',exact:true}).click();
+  await chooseBooking(page);
   await page.getByLabel('Adınız ve soyadınız').fill('Sentetik Online Müşteri');await page.getByLabel('Cep telefonu').fill('05000000001');
   for(const width of [320,390,768,1280]){
    await page.setViewportSize({width,height:900});await page.evaluate(()=>document.fonts.ready);
@@ -48,4 +54,5 @@ async function run(){
   await fs.writeFile(path.join(out,'report.json'),JSON.stringify({pass:true,scenario:'service-staff-time-contact-create-owner-panel',smsRequired:false,whatsappRequired:false,phoneVerified:false,ownerSawBooking:true,publicStatus:result.status,widths:[320,390,768,1280],externalRequests:0,realMetaCalls:0},null,2)+'\n');
  }finally{await browser.close()}
 }
-run().catch(error=>{console.error(error.stack);process.exitCode=1});
+module.exports={chooseBooking};
+if(require.main===module) run().catch(error=>{console.error(error.stack);process.exitCode=1});

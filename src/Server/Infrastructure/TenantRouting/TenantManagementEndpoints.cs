@@ -15,13 +15,23 @@ internal sealed class TenantManagementEndpoints
     internal static readonly TenantManagementEndpoints Document = new();
     internal static readonly TenantManagementEndpoints Probe = new();
     internal static readonly TenantManagementEndpoints Product = new();
+    internal static readonly TenantManagementEndpoints BookingDocument = new();
+    internal static readonly TenantManagementEndpoints BookingApi = new();
 
     internal static async Task RequireClassifiedEndpoint(HttpContext context, RequestDelegate next)
     {
         var endpoint = context.GetEndpoint();
         var surface = endpoint?.Metadata.GetMetadata<TenantSurfaceMetadata>()?.Surface;
         var kind = endpoint?.Metadata.GetMetadata<TenantManagementEndpoints>();
-        if (kind is null || (kind == Common ? surface is not null : surface != TenantSurface.Panel))
+        var classified = surface switch
+        {
+            null => kind == Common,
+            TenantSurface.Panel => kind == Document || kind == Probe || kind == Product,
+            TenantSurface.Booking => (kind == BookingDocument || kind == BookingApi) &&
+                context.Request.Path.Value?.Any(char.IsAsciiLetterUpper) != true,
+            _ => false
+        };
+        if (!classified)
         {
             context.Response.StatusCode = 404;
             return;
@@ -29,7 +39,7 @@ internal sealed class TenantManagementEndpoints
         await next(context);
     }
 
-    internal static void Map(RouteGroupBuilder product)
+    internal static void Map(RouteGroupBuilder product, bool publicBooking)
     {
         product.MapBusinessProfileEndpoints();
         product.MapBusinessHoursEndpoints();
@@ -38,15 +48,19 @@ internal sealed class TenantManagementEndpoints
         product.MapServiceDefinitionEndpoints();
         product.MapAppointmentEndpoints(includeReminders: false);
         product.MapBookingPolicyEndpoints();
-        product.MapSubscriptionAccessEndpoint();
+        if (publicBooking) product.MapSubscriptionEndpoints();
+        else product.MapSubscriptionAccessEndpoint();
     }
 
-    internal static bool RequiresVerification(HttpContext context) =>
-        context.GetEndpoint()?.Metadata.GetMetadata<TenantManagementEndpoints>() == Product;
+    internal static bool RequiresVerification(HttpContext context)
+    {
+        var kind = context.GetEndpoint()?.Metadata.GetMetadata<TenantManagementEndpoints>();
+        return kind == Product || kind == BookingApi || kind == BookingDocument;
+    }
 
     internal static async Task RequireMutationProof(HttpContext context, RequestDelegate next)
     {
-        if (RequiresVerification(context) && !HttpMethods.IsGet(context.Request.Method) &&
+        if (context.GetEndpoint()?.Metadata.GetMetadata<TenantManagementEndpoints>() == Product && !HttpMethods.IsGet(context.Request.Method) &&
             !HttpMethods.IsHead(context.Request.Method) &&
             !await AuthEndpoints.HasValidCsrfAsync(context.RequestServices.GetRequiredService<IAntiforgery>(), context))
         {
@@ -57,7 +71,7 @@ internal sealed class TenantManagementEndpoints
     }
 
     internal static string Location(HttpContext context, string path) =>
-        RequiresVerification(context)
+        context.GetEndpoint()?.Metadata.GetMetadata<TenantManagementEndpoints>() == Product
             ? $"/isletme/{context.RequestServices.GetRequiredService<TenantRequest>().Route.Slug}{path}"
             : path;
 }

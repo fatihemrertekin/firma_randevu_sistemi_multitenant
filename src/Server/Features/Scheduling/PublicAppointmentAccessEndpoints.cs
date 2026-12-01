@@ -16,7 +16,7 @@ public static class PublicAppointmentAccessEndpoints
     public static void MapPublicAppointmentAccessEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/public-booking/appointments/{id:guid}/access", (Guid id, HttpContext ctx, IAntiforgery csrf, AppDbContext db, TimeProvider clock) =>
-            GuardAsync(ctx, () => PublicRequestSecurity.ExecuteAsync<Issue>(ctx, csrf, ctx.RequestServices.GetRequiredService<IConfiguration>().GetValue("PublicBooking:AccessEnabled", true), (body, token) => IssueAsync(id, body, db, clock, token))))
+            GuardAsync(ctx, () => PublicRequestSecurity.ExecuteAsync<Issue>(ctx, csrf, ctx.RequestServices.GetRequiredService<IConfiguration>().GetValue("PublicBooking:AccessEnabled", true), (body, token) => IssueAsync(id, body, ctx, db, clock, token))))
             .AllowAnonymous().RequireRateLimiting("booking-verification");
         app.MapGet("/api/public-booking/appointments/{id:guid}", (Guid id, HttpContext ctx, IConfiguration config,
             AppDbContext db, TimeProvider clock) => GuardAsync(ctx, () => ReadAsync(id, ctx, config, db, clock)))
@@ -42,16 +42,16 @@ public static class PublicAppointmentAccessEndpoints
         { return Results.Problem(statusCode: 503, title: "İşlem şu anda tamamlanamıyor. Aynı isteği yeniden deneyin."); }
     }
 
-    internal static string? TokenHash(HttpContext ctx)
+    internal static string? TokenHash(HttpContext ctx, Guid id)
     {
         var header = ctx.Request.Headers.Authorization;
         return header.Count == 1 && header[0] is { Length: 50 } value && value.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-            ? PublicRequestSecurity.Hash(value[7..]) : null;
+            ? TenantPublicBookingEndpoints.HashToken(ctx, id, value[7..]) : null;
     }
     internal static bool Authorized(PublicAppointmentAccess? row, string? hash, DateTimeOffset now) =>
         row is not null && hash is not null && now < row.ExpiresAt && PublicRequestSecurity.Equal(row.TokenHash, hash);
 
-    private static async Task<IResult> IssueAsync(Guid id, Issue body, AppDbContext db, TimeProvider clock, CancellationToken token)
+    private static async Task<IResult> IssueAsync(Guid id, Issue body, HttpContext ctx, AppDbContext db, TimeProvider clock, CancellationToken token)
     {
         if (!PublicRequestSecurity.Secret(body.AccessSecret)) return Forbidden();
         await using var transaction = await db.Database.BeginTransactionAsync(token);
@@ -59,10 +59,11 @@ public static class PublicAppointmentAccessEndpoints
         var access = await db.PublicAppointmentAccesses.FromSqlInterpolated($"SELECT * FROM \"PublicAppointmentAccesses\" WHERE \"AppointmentId\"={id} FOR UPDATE").SingleOrDefaultAsync(token);
         var now = clock.GetUtcNow();
         if (appointment?.Source != "Public" || access is null || appointment.RequestKey != body.RequestKey || now >= access.ExpiresAt ||
-            now >= access.FirstIssuedAt.AddHours(24) || !PublicRequestSecurity.Equal(access.CreationProofHash, PublicRequestSecurity.Hash(body.AccessSecret!))) return Forbidden();
+            now >= access.FirstIssuedAt.AddHours(24) ||
+            !PublicRequestSecurity.Equal(access.CreationProofHash, TenantPublicBookingEndpoints.HashCreationProof(ctx, id, body.AccessSecret!))) return Forbidden();
         if (!body.ReplaceExisting) return Conflict();
         var secret = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-        access.TokenHash = PublicRequestSecurity.Hash(secret); access.Version = Guid.NewGuid();
+        access.TokenHash = TenantPublicBookingEndpoints.HashToken(ctx, id, secret); access.Version = Guid.NewGuid();
         await db.SaveChangesAsync(token); await transaction.CommitAsync(token);
         return Results.Ok(new Issued(secret, access.Version, access.ExpiresAt));
     }
@@ -71,7 +72,7 @@ public static class PublicAppointmentAccessEndpoints
     {
         using var timeout = AppointmentEndpoints.Timeout(ctx);
         if (!config.GetValue("PublicBooking:AccessEnabled", true)) return Results.Problem(statusCode: 503, title: "Randevu erişimi şu anda kullanılamıyor.");
-        var hash = TokenHash(ctx);
+        var hash = TokenHash(ctx, id);
         if (hash is null) return Forbidden();
         var row = await (from access in db.PublicAppointmentAccesses.AsNoTracking()
                          where access.AppointmentId == id
@@ -82,7 +83,7 @@ public static class PublicAppointmentAccessEndpoints
 
     private static async Task<IResult> CancelAsync(Guid id, Cancel body, HttpContext ctx, AppDbContext db, TimeProvider clock, CancellationToken token)
     {
-        var hash = TokenHash(ctx);
+        var hash = TokenHash(ctx, id);
         var access = await db.PublicAppointmentAccesses.AsNoTracking().SingleOrDefaultAsync(x => x.AppointmentId == id, token);
         if (!Authorized(access, hash, clock.GetUtcNow())) return Forbidden();
         if (body.Version == Guid.Empty || body.RequestKey == Guid.Empty) return Results.Problem(statusCode: 400, title: "Güncel randevu sürümü ve işlem anahtarı gerekli.");

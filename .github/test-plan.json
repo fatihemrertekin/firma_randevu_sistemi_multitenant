@@ -33,10 +33,14 @@
     "src/Web/src/features/whatsapp/WhatsAppSettings.tsx",
     "src/Web/src/features/whatsapp/whatsappApi.ts",
     "tests/Server.Tests/Invoke-Mt05aAcceptance.ps1",
+    "tests/Server.Tests/Support/Initialize-MtRoutingTestTenants.ps1",
+    "tests/Server.Tests/Support/MtTemporaryPostgres.cs",
+    "tests/Server.Tests/TenantRoutingTests.cs",
+    "tests/Server.Tests/TenantWorkerSafetyTests.cs",
     "tests/Server.Tests/TenantWorkerTests.cs",
     "tests/Web.E2E/whatsapp-reminders.cjs"
   ],
-  "reason": "MT05C ortak tenant bağlantısını, Pending süresini, imzalı WhatsApp izin ve teslim olaylarını ve Owner e-posta teslimini etkiler. Önceki web, sunucu ve Compose kapsamı korunur. Mevcut SMTP, reset, hatırlatma ve consent regresyonları ilgili gruplara eklenir. İki gerçek sentetik tenant ve Kestrel kabulü ayrı Workers sürücüsüyle çalışır.",
+  "reason": "MT05C ortak tenant bağlantısını, Pending süresini, imzalı WhatsApp izin ve teslim olaylarını ve Owner e-posta teslimini etkiler. Önceki web, sunucu ve Compose kapsamı korunur. Mevcut SMTP, reset, hatırlatma ve consent regresyonları ilgili gruplara eklenir. İki gerçek sentetik tenant ve Kestrel kabulü ayrı Workers sürücüsüyle çalışır. Tamamlayıcı kabul legacy yönlendirme testlerini doğrulanmış üç migration fixture ile çalıştırır ve gerçek PostgreSQL/Kestrel üzerinde hosted worker, WhatsApp bakım/kesinti ve ortak slot sınırlarını sınar.",
   "web": [
     "src/App.test.tsx",
     "src/app/ManagementLayout.test.tsx",
@@ -115,6 +119,7 @@
     "Server.Tests.TenantManagementEndpointsTests",
     "Server.Tests.TenantProvisioningTests",
     "Server.Tests.TenantRoutingTests",
+    "Server.Tests.TenantWorkerSafetyTests",
     "Server.Tests.TenantWorkerTests",
     "Server.Tests.WeeklyBreakTests",
     "Server.Tests.WhatsAppBudgetTests",

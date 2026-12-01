@@ -6,7 +6,23 @@
 
 Hedefli regresyon koşusunda 162 sunucu testi geçti, sekiz opt-in çalıştırılmadı. 97 web testi geçti. Son hedefli koşuda iki yeni tenant API kapsam testi dahil 20 web testi geçti. CI planı önceki kapsamı koruyor. GitHub Actions kapalı. Gerçek Chrome'da WhatsApp ayarları, randevu hatırlatma ayrıntısı, müşteri izni, hatırlatma görüntüleme ve iptal, Owner reset ve e-posta doğrulama sınandı. 1280, 320 ve 390 px'de 18 görüntü alındı. İzin ve hatırlatma geri alma düğmeleri en az 44×44 px olduğu için TB02 kapandı. Ortak IP altında gözlenen 429 sonraki kapasite kabulüne açık. TB01 ve TB03 kapalı. Tam MT06 regresyonu, production kapasitesi ve sağlayıcı kabulü açık.
 
-**Kalıcı fixture kontrolü.** Regresyondaki eski `TenantRoutingTests` sınıfı kalıcı sentetik A fixture'ını kullandı. Rota ve profil alanlarının geri yüklendiği, 43/3 migration sayıları, tenant iş tablosu parmak izleri ve rol sınırları doğrulandı. Platform A kaydının `Version` değeri değişti ve `RoutingRevision` 93'e ilerledi. Platformun tam parmak izi korunmadı. Bu regresyon sınıfı MT05C kabulünde yeniden çalıştırılmadı. Son Workers ve Chrome koşusu geçici A/B ve geçici platformda geçti. Üretim kapasitesi, tam worker kesinti matrisi ve uçuşta gönderim kaybının tüm çeşitleri açık.
+**Kalıcı fixture kontrolü.** Regresyondaki eski `TenantRoutingTests` sınıfı kalıcı sentetik A fixture'ını kullandı. Rota ve profil alanlarının geri yüklendiği, 43/3 migration sayıları, tenant iş tablosu parmak izleri ve rol sınırları doğrulandı. Platform A kaydının `Version` değeri değişti ve `RoutingRevision` 93'e ilerledi. Platformun tam parmak izi korunmadı. Sınıf önceki teslimde yeniden çalıştırılmadı. Önceki Workers ve Chrome koşusu geçici A/B ve geçici platformda geçti. Üretim kapasitesi, tam worker kesinti matrisi ve uçuşta gönderim kaybının tüm çeşitleri açık.
+
+**MT05C tamamlayıcı kabul.** `Routing` sürücüsünde 17 test geçti. Olağan xUnit çağrısında dokuz çevrimdışı test geçti ve sekiz DB senaryosu opt-in kaldı. Kalıcı container adı, port, tenant DB adı ve yanlış sahiplik etiketi yazımdan önce reddedildi. Geçici legacy platform üç migration'da çalıştı. [Tekrar komutları](../README.md#mt04a-sentetik-yönlendirme-kabulü)
+
+`WorkerSafety` kabulünde otomatik HostedService tek `Expired` audit kaydı üretti, kapalı mod iş başlatmadı ve kapanış bağlantı ile advisory lock'u bıraktı. Claim sonrası bakım koşusunda sağlayıcı çağrısı sıfırdı, Attempt ve maliyet korundu. Uçuşta sentetik WhatsApp kabulü ve acknowledgement tamamlandı. Diğer tenant'ın HTTP erişimi sürdü. Kabul sonrası PostgreSQL bağlantısı kesilen iş `Unknown` oldu ve yeniden gönderilmedi. Aynı Kestrel sürecinde 8 genel ve tenant başına 4 slot, kuyruktaki ve çalışmakta olan isteğin iptali, slotların geri kazanılması ve DB kesintisi izolasyonu doğrulandı. [ADR-019](adr/019-multitenant-platform-database.md#mt05c-tamamlayıcı-izolasyon-ve-kesinti-kabulü)
+
+Yeni salt okunur baseline önceki olayın sonrasına aittir. Tamamlayıcı koşuların öncesi ve sonrasında ölçülen A/B ve platform değerleri birebir eşleşti. Geçici koşu kaynakları temizlendi, 9080 ve 9092 readiness 200 döndü. A ve B `Active / CentralPath`, revizyonları 93 ve 1. Slug, marker, runtime CONNECT sınırları, rota envanteri, platformun üç migration'ı ve A/B'nin 43 migration geçmişi eşleşti. Ek test rotası, alias veya uyumsuz migration kalmadı. Önceki olayın öncesine ait tam satır baseline'ı bulunmadığı için eski `Version` değeri ve tüm alanların o duruma eşitliği doğrulanamaz.
+
+| Yeni baseline | Karşılaştırılan parmak izi |
+| --- | --- |
+| Platform rota envanteri | `bfe0f355f292ef1ccedf70ced61aa82a` |
+| A önceki iş tablosu kapsamı | `e7c2eb0bb544cdf4f662d15dfbe1d676` |
+| B önceki iş tablosu kapsamı | `e7c2eb0bb544cdf4f662d15dfbe1d676` |
+| A genişletilmiş iş tablosu kapsamı | `41f765ee0ddf903e5ba9373fb7b4efde` |
+| B genişletilmiş iş tablosu kapsamı | `8dedd7c088d367f2c92e33a1228e08fa` |
+
+TB01–TB03 kapalı. TB04–TB06, tam worker kesinti matrisi, production sağlayıcıları, oturum iptali, ortak IP 429, TLS, ağ izolasyonu, pooling, kapasite, taşınabilir anahtarlar, genel migration ve production restore kabulü açık. Sıradaki adım MT05C nihai kullanıcı kabulü. [Taslak PR #11](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/11)
 
 **MT05B — sınırlı, izole ve sentetik yerel PoC kapsamında kabul edildi.** Doğrulanmış booking hostu ve slug üzerinden mevcut rezervasyon ekranı, Owner + MFA panelinde mevcut abonelik özeti açılır. `SyntheticManagement` opt-in ayarı kullanılır. 43 tenant ve dört platform migration'ı korunur. Kalıcı platform üç migration'dadır. [PR #10](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/10) · [MT05B sözleşmesi](adr/019-multitenant-platform-database.md#mt05b-sentetik-rezervasyon-ve-abonelik-sözleşmesi) · [Kabul komutları](../README.md#mt05b-sentetik-rezervasyon-ve-abonelik-kabulü)
 

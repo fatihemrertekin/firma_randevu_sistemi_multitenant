@@ -28,7 +28,7 @@ public sealed class TenantWorkerTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private const string Webhook = "/api/whatsapp-reminders/webhook";
-    private static string Key() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+    internal static string Key() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
     private static string Secret() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
 
     [Theory]
@@ -72,6 +72,7 @@ public sealed class TenantWorkerTests
         var local = TenantRoutingHost.LoadLocal(work);
         Assert.Equal(work, TenantRoutingHost.ProjectRoot(work));
         Assert.Equal(input.PgPort, local.Platform.LoopbackPort);
+        await new MtTemporaryPostgres(input.Run, input.Container, input.ImageId, input.PgPort).VerifyAsync(local.Platform, Token);
         var clock = new Clock(DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60 * 60));
         var a = Account(input.Tenants[0], "201", "301", clock.Now);
         var b = Account(input.Tenants[1], "202", "302", clock.Now);
@@ -298,7 +299,7 @@ public sealed class TenantWorkerTests
         Assert.False(transport.TryTake(out _));
     }
 
-    private static Task<bool> AdmissionHeld(AppDbContext db) => db.Database.SqlQueryRaw<bool>("""
+    internal static Task<bool> AdmissionHeld(AppDbContext db) => db.Database.SqlQueryRaw<bool>("""
         SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype='advisory' AND classid=70808 AND objid=1
             AND database = (SELECT oid FROM pg_database WHERE datname=current_database())) AS "Value"
         """).SingleAsync(Token);
@@ -400,12 +401,12 @@ public sealed class TenantWorkerTests
         finally { if (!browser.HasExited) browser.Kill(entireProcessTree: true); }
     }
 
-    private static SyntheticWhatsAppAccount Account(Target target, string waba, string phone, DateTimeOffset now) =>
+    internal static SyntheticWhatsAppAccount Account(Target target, string waba, string phone, DateTimeOffset now) =>
         new(target.Tenant, target.Slug, waba, phone, Guid.NewGuid(), Key(),
             new(target.Tenant.ToString("D"), waba, phone, "synthetic-payment", now.AddMinutes(-1), now.AddDays(5),
                 0.1m, "TRY", "https://developers.facebook.com/", "TR", "UTILITY"));
 
-    private static async Task<string> Seed(AppDbContext db, Target target, SyntheticWhatsAppAccount account, string keys,
+    internal static async Task<string> Seed(AppDbContext db, Target target, SyntheticWhatsAppAccount account, string keys,
         DateTimeOffset now, Guid expired, Guid future, Guid confirmed, Guid ownerId)
     {
         var marker = await db.Database.SqlQueryRaw<string>("""
@@ -490,7 +491,7 @@ public sealed class TenantWorkerTests
         return data.GetProperty("message").GetString()!;
     }
 
-    private static Task<HttpResponseMessage> Send(HttpClient client, string host, string path, object? value = null,
+    internal static Task<HttpResponseMessage> Send(HttpClient client, string host, string path, object? value = null,
         (string Cookie, string Token)? csrf = null, string? bearer = null) =>
         SendCore(client, host, path, value is null ? null : JsonContent.Create(value), csrf, bearer);
 
@@ -536,8 +537,8 @@ public sealed class TenantWorkerTests
             statuses = new[] { new { id = provider, status = state, timestamp = time.ToUnixTimeSeconds().ToString() } }
         } } }
     };
-    private sealed record Target(Guid Tenant, string Slug, Guid Operation);
-    private sealed record Fixture(string Run, int PgPort, string AdminPassword, Target[] Tenants, bool Browser);
+    internal sealed record Target(Guid Tenant, string Slug, Guid Operation);
+    internal sealed record Fixture(string Run, int PgPort, string AdminPassword, Target[] Tenants, bool Browser, string Container, string ImageId);
     private sealed class SwitchableEmailTransport(SyntheticIdentityEmailTransport sink) : IIdentityEmailTransport
     {
         internal bool Block { get; set; }
@@ -555,7 +556,7 @@ public sealed class TenantWorkerTests
         }
     }
 
-    private sealed class Clock(DateTimeOffset now) : TimeProvider
+    internal sealed class Clock(DateTimeOffset now) : TimeProvider
     {
         internal DateTimeOffset Now { get; set; } = now;
         public override DateTimeOffset GetUtcNow() => Now;

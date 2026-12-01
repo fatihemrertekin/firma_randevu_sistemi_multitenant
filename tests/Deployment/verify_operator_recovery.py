@@ -80,9 +80,9 @@ INSERT INTO "AspNetUserLogins" ("LoginProvider","ProviderKey","ProviderDisplayNa
         check(all(not value.startswith('0:') for value in before['tables'].values()) and bool(dp),
               'Operatör Identity kabul verisi veya Data Protection anahtarları eksik.')
         # 40. migration firma DB'sine çalışan izinleri ile bunların denetim tablosunu ekler.
-        staff_tables = {'StaffAccountPermissions', 'StaffPermissionAudits'}
-        check(all(len(snapshot['tables']) == 58 and staff_tables <= snapshot['tables'].keys() for snapshot in firms.values()),
-              'Sentetik firma şeması 58 tablo ve çalışan izinleri tablolarıyla eşleşmiyor.')
+        expected_tables = {'StaffAccountPermissions', 'StaffPermissionAudits', 'TenantSessions'}
+        check(all(len(snapshot['tables']) == 59 and expected_tables <= snapshot['tables'].keys() for snapshot in firms.values()),
+              'Sentetik firma şeması 59 tablo ve güncel izin/oturum sözleşmesiyle eşleşmiyor.')
         operator.backup(source,package,key)
         metadata,files,env=operator.read_package(package,key,operator_id)
         check(metadata['snapshot']==before,'Yedek kimlik snapshot farklı.')

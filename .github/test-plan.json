@@ -29,6 +29,8 @@
     "tests/Deployment/test_ci_retirement.py",
     "tests/Deployment/test_mt08a_backup.py",
     "tests/Deployment/test_mt08b_migration.py",
+    "tests/Deployment/verify_operator_recovery.py",
+    "tests/Deployment/verify_release_migration_chain.py",
     "tests/Server.Tests/Invoke-Mt04bIdentityTests.ps1",
     "tests/Server.Tests/Invoke-Mt05aAcceptance.ps1",
     "tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1",

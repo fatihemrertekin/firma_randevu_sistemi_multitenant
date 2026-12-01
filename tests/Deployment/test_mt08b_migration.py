@@ -159,7 +159,6 @@ class MigrationAdmissionTests(unittest.TestCase):
 
 if __name__ == '__main__':
     if len(sys.argv) == 7 and sys.argv[1] == '--cut-local':
-        with migration.management_lease():
-            cut_apply(sys.argv[2], *(UUID(value) for value in sys.argv[3:6]), sys.argv[6])
+        sys.exit('Eski MT08B kesinti kabulü için doğrulanmış geçici hedef bağdaştırıcısı gerekli.')
     else:
         unittest.main()

@@ -309,6 +309,43 @@ public sealed class TenantWorkerTests
         Assert.False(transport.TryTake(out _));
         await coordinator.RunPageAsync(Token);
         Assert.False(transport.TryTake(out _));
+
+        // A newer request can arrive while the previous grant is already at the transport.
+        var bAuth = $"/isletme/{b.Slug}/api/auth";
+        var bCsrf = await Csrf(client, TenantRoutePath.PanelHost, bAuth + "/csrf");
+        using (var request = await Send(client, TenantRoutePath.PanelHost, bAuth + "/password-reset-request",
+            new { email = "owner-mt05a@example.test" }, bCsrf))
+            Assert.Equal(HttpStatusCode.Accepted, request.StatusCode);
+        var older = await dbB.OwnerSelfServiceResets.AsNoTracking().SingleAsync(Token);
+        Assert.Equal("Pending", older.Status);
+        gate.Arm();
+        using var replacementBudget = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        replacementBudget.CancelAfter(TimeSpan.FromSeconds(12));
+        var olderDelivery = coordinator.RunPageAsync(replacementBudget.Token);
+        Guid replacementGrant;
+        try
+        {
+            await gate.Started.Task.WaitAsync(replacementBudget.Token);
+            clock.Now = clock.Now.AddMinutes(1).AddSeconds(1);
+            bCsrf = await Csrf(client, TenantRoutePath.PanelHost, bAuth + "/csrf");
+            using var request = await Send(client, TenantRoutePath.PanelHost, bAuth + "/password-reset-request",
+                new { email = "owner-mt05a@example.test" }, bCsrf);
+            Assert.Equal(HttpStatusCode.Accepted, request.StatusCode);
+            replacementGrant = await dbB.OwnerSelfServiceResets.Select(x => x.GrantId).SingleAsync(Token);
+            Assert.NotEqual(older.GrantId, replacementGrant);
+        }
+        finally { gate.Release.TrySetResult(); await olderDelivery; }
+        var pendingReplacement = await dbB.OwnerSelfServiceResets.AsNoTracking().SingleAsync(Token);
+        Assert.Equal(replacementGrant, pendingReplacement.GrantId);
+        Assert.Equal("Pending", pendingReplacement.Status);
+        Assert.Equal(0, pendingReplacement.Attempts);
+        Assert.NotNull(pendingReplacement.ProtectedPayload);
+        Assert.True(transport.TryTake(out var oldDelivery));
+        await coordinator.RunPageAsync(Token);
+        Assert.Equal("Delivered", await dbB.OwnerSelfServiceResets.Select(x => x.Status).SingleAsync(Token));
+        Assert.True(transport.TryTake(out var replacementDelivery));
+        Assert.NotEqual(oldDelivery.MessageId, replacementDelivery.MessageId);
+        Assert.False(transport.TryTake(out _));
     }
 
     internal static Task<bool> AdmissionHeld(AppDbContext db) => db.Database.SqlQueryRaw<bool>("""
@@ -590,8 +627,15 @@ public sealed class TenantWorkerTests
     private sealed class SwitchableEmailTransport(SyntheticIdentityEmailTransport sink) : IIdentityEmailTransport
     {
         internal bool Block { get; set; }
-        internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource Started { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource Release { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal void Arm()
+        {
+            Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Block = true;
+        }
 
         public async Task SendAsync(MimeMessage message, CancellationToken cancellationToken, CancellationToken deadline = default)
         {

@@ -3,7 +3,9 @@
 param(
     [ValidateSet('Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger','BookingGrant','Workers','Routing','WorkerSafety','Identity','IdentityBrowser','Integrated')]
     [string]$Scenario = 'Products',
-    [switch]$CaptureScreenshots
+    [switch]$CaptureScreenshots,
+    [switch]$CompareTraffic,
+    [switch]$WorkersDisabled
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
@@ -29,6 +31,10 @@ $legacy = $routing -or $identityTests
 $workerSafety = $Scenario -ceq 'WorkerSafety'
 $workers = $Scenario -ceq 'Workers' -or $workerSafety
 $integrated = $Scenario -ceq 'Integrated'
+if (($CompareTraffic -or $WorkersDisabled) -and !$integrated -or $WorkersDisabled -and !$CompareTraffic) {
+    throw 'Worker açık/kapalı ölçümü Integrated -CompareTraffic moduna aittir.'
+}
+$hostedWorkers = $integrated -and !$WorkersDisabled
 $booking = $Scenario.StartsWith('Booking') -or $workers -or $integrated
 $grant = $Scenario -ceq 'BookingGrant'
 if ($CaptureScreenshots -and $Scenario -notin @('Products','Booking','BookingLedger','Workers')) { throw 'Ekran görüntüleri Products, Booking, BookingLedger ve Workers gruplarındadır.' }
@@ -200,7 +206,7 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
     }
     $start.Environment['TenantRouting__Mode']='SyntheticManagement'
     $start.Environment['TenantRouting__EnablePublicBooking']=$booking.ToString().ToLowerInvariant()
-    $start.Environment['TenantRouting__EnableWorkers']=$integrated.ToString().ToLowerInvariant()
+    $start.Environment['TenantRouting__EnableWorkers']=$hostedWorkers.ToString().ToLowerInvariant()
     $start.Environment['DOTNET_ENVIRONMENT']='Development'
     $start.Environment['ASPNETCORE_ENVIRONMENT']='Development'
     $start.Environment['ConnectionStrings__AppDatabase']=''
@@ -286,6 +292,7 @@ try {
         @{
             Port=$port; Email=$email; Tenants=$tenants; Screens=$photoDir; Work=$work
             Scenario=$Scenario; Container=$container; Run=$run; User=$sharedUser
+            CompareTraffic=[bool]$CompareTraffic; HostedWorkers=$hostedWorkers; AppProcess=$app.Id
         } | ConvertTo-Json -Depth 5 -Compress | node (Join-Path $root 'tests/Web.E2E/tenant-management.cjs')
     }
     if ($LASTEXITCODE) { throw "MT05A $Scenario senaryosu başarısız." }

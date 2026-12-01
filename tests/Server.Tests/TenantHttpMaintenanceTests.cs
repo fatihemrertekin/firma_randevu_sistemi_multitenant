@@ -34,14 +34,21 @@ public sealed class TenantHttpMaintenanceTests
         var token = deadline.Token;
         var fixture = JsonSerializer.Deserialize<Fixture>(Environment.GetEnvironmentVariable("FIRMA_MT08B_HTTP_FIXTURE")
             ?? throw new InvalidOperationException("MT08B fixture runner required."))!;
+        if (!Guid.TryParseExact(fixture.Run, "N", out var run) || run == Guid.Empty || fixture.Run != run.ToString("N"))
+            throw new InvalidOperationException("MT08B HTTP acceptance requires a disposable run.");
+        var repository = OperatorTestEnvironment.RepoRoot();
+        var root = Path.Combine(repository, ".local", $"mt05a-{fixture.Run}");
+        ProvisionedTenantCredential.CheckPrivateDirectory(root);
+        var settings = TenantRoutingHost.LoadLocal(root);
+        var postgres = new MtTemporaryPostgres(fixture.Run, fixture.Container, fixture.ImageId, fixture.PgPort);
+        await postgres.VerifyAsync(settings.Platform, token);
+        Assert.Equal(fixture.Run, await postgres.ExecuteSqlAsync("postgres", "SELECT current_setting('app.mt05c_fixture', true);", token));
         var cookie = await Console.In.ReadLineAsync(token);
         Assert.True(!string.IsNullOrEmpty(cookie), "Synthetic MFA cookie required.");
-        var root = OperatorTestEnvironment.RepoRoot();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
         builder.Configuration.Sources.Clear();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["TenantRouting:Mode"] = "SyntheticIdentity" });
         builder.Logging.ClearProviders();
-        var settings = TenantRoutingHost.LoadLocal(root);
         TenantRoutingHost.Add(builder, settings);
         builder.AddTenantApplicationIdentity(settings, Path.Combine(root, ".local", "mt", "mt04b", "keys"));
         await using var app = builder.Build();
@@ -147,13 +154,13 @@ public sealed class TenantHttpMaintenanceTests
 
         var process = new ProcessStartInfo("python")
         {
-            WorkingDirectory = root,
+            WorkingDirectory = repository,
             UseShellExecute = false,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        foreach (var arg in new[] { "-B", Path.Combine(root, "tests", "Deployment", "mt08b_http_fixture.py"),
+        foreach (var arg in new[] { "-B", Path.Combine(repository, "tests", "Deployment", "mt08b_http_fixture.py"),
                                    fixture.Container, fixture.Target.ToString("D"), fixture.Slug, fixture.Operation.ToString("D") })
             process.ArgumentList.Add(arg);
         using var maintenance = Process.Start(process)!;
@@ -268,7 +275,8 @@ public sealed class TenantHttpMaintenanceTests
         }
     }
 
-    private sealed record Fixture(string Container, Guid Target, string Slug, Guid Operation, string SideSlug, string SideEmail);
+    private sealed record Fixture(string Run, string Container, string ImageId, int PgPort, Guid Target, string Slug, Guid Operation,
+        string SideSlug, string SideEmail);
     private sealed record Fresh(long Revision, string Name);
 
     private sealed class CommandAudit : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable

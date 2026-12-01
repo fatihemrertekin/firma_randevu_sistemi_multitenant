@@ -152,7 +152,7 @@ $port = Read-Host 'SyntheticIdentity loopback portu'
 
 İlk Owner parolası güvenli istemde alınır. Yarım kurulum aynı işlem kimliği ve girdilerle sürdürülür. Başarılı tekrar mevcut hesabı veya parolasını değiştirmez. Araç doğrulanmış yerel MT hedefi için ayrılmıştır. Credential ve işlem kayıtları `.local/mt/mt07` altında, tenant anahtarı `.local/mt/mt04b/keys/tenants` altındadır. Sırlar ve anahtarlar Git dışındadır.
 
-Koşuya özel gerçek PostgreSQL ve loopback HTTP kabulü için `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1` çalıştırın. [Yetki, yaşam döngüsü ve MT08 önkoşulları](docs/adr/019-multitenant-platform-database.md#mt07-yerel-provisioning-kararı)
+MT06 ürün kabulü için `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Integrated` çalıştırın. Eski `Invoke-Mt07ProvisioningTests.ps1` girişleri kalıcı platforma yazabildiği için geçici fixture uyarlanana kadar çalışmayı baştan reddeder. [Yetki, yaşam döngüsü ve MT08 önkoşulları](docs/adr/019-multitenant-platform-database.md#mt07-yerel-provisioning-kararı)
 
 ### MT08A yerel şifreli yedek ve izole restore
 
@@ -168,7 +168,7 @@ $backup = (& $tool -Action Backup -TenantId $tenantId -KeyId $key | ConvertFrom-
 & $tool -Action Report -BackupId $backup
 ```
 
-Şifreli paket `.local/mt/mt08a/packages`, yerel anahtar `keys`, sır içermeyen restore raporu `reports` altındadır. Anahtarı paketten ayrı koruyun. Paket kimlik bilgileri içerir ve erişimi yalnız yerel Windows kullanıcısına açıktır. MT07 sonrası Release derlemesiyle uçtan uca sentetik prova için `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1 -BackupRestore` kullanın. [Restore sınırları ve MT08B önkoşulları](docs/adr/019-multitenant-platform-database.md#mt08a-yerel-yedek-ve-restore)
+Şifreli paket `.local/mt/mt08a/packages`, yerel anahtar `keys`, sır içermeyen restore raporu `reports` altındadır. Anahtarı paketten ayrı koruyun. Paket kimlik bilgileri içerir ve erişimi yalnız yerel Windows kullanıcısına açıktır. Önceki sentetik restore kabulü durum belgesinde kayıtlıdır. Eski kabul sürücüsünün `-BackupRestore` modu kapalıdır. [Restore sınırları ve MT08B önkoşulları](docs/adr/019-multitenant-platform-database.md#mt08a-yerel-yedek-ve-restore)
 
 ### MT08B yerel tenant migration
 

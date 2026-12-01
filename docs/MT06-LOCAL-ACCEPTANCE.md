@@ -93,3 +93,58 @@ $env:WHATSAPP_BROWSER_ACCEPTANCE='1'
 $env:FIRMA_MT06_NO_SCREENSHOTS='1'
 & ./tests/Server.Tests/Invoke-MtBackendTests.ps1 -Configuration Release -TestArguments @('-noColor','-class','Server.Tests.SmsFreeBookingBrowserTests')
 ```
+
+## MT06-B tamamlayıcı kabul
+
+Başlangıç PR head `874ea5a1e9d62cc95542feb60484ca0016553cb2`, tree `60b8e6f38b453134250f1f4631a421231be1db6e`. Önceki tam backend ve web koşuları ile TB01–TB03, TB05 ve TB06 kapanışı kabul edildi. Hedef ve kaynak `main` başlangıç SHA'larında kaldı.
+
+### Ortak giriş ve MFA
+
+Gerçek Chrome izlemesinde C parola isteği HTTP 202 döndürdü. Selector ve C kapsamlı challenge cookie'sinin adları doğrulandı. Sonraki tenant giriş dokümanı HTTP 429 ve `Retry-After: 60` verdi. `/auth/me` ve MFA durum çağrıları bu hata sayfasında başlamadı. A ve B aynı akışta başarılıydı. Kök neden aynı IP'nin 120/dakika kotasının doğru tenant'a yönlendirmeden hemen sonra tükenmesiydi.
+
+Yalnız tenant giriş sayfasının GET yanıtı okunabilir 429 verir ve sunucunun `Retry-After` süresi sonunda bir kez aynı sayfaya döner. Parola isteği tekrar edilmez. Retry yanıtı `no-store`, aynı-origin ve statik rota kapsamındadır. Genel/IP kotaları ve tenant güvenlik kontrolleri korunur. Chrome kabulünde C gerçek 429'dan `200` sayfaya geçti. `/auth/me` 401, MFA status 200 ve MFA doğrulama 204 izlendi. A/B/C ortak girişten doğru panellere ulaştı. Mevcut A/B oturumları korundu. Yönetim endpoint testleri 12 geçti.
+
+### Oturum ve worker sınırları
+
+Kod incelemesinde selector eşleşmesi, tenant'a özgü anahtar ve `SecurityStamp` doğrulaması korundu. Logout kendi cookie'lerini siler. Aynı tarayıcı ailesi için kalıcı iptal/sürüm otoritesi yok. Kopyalanmış oturum veya gerçek gecikmiş cookie için dinamik kabul yapılmadı. Kalıcı session önerisi ve 44. migration etkileri [ADR-019](adr/019-multitenant-platform-database.md#mt06-b-sunucu-oturumu-tasarımı) içinde. Staging için iptal, paralel giriş ve yazım yarışları açık.
+
+`WorkerSafety` geçici PostgreSQL'de geçti. Kayıp acknowledgement sonrası eski host kapandı. Aynı fixture üzerindeki yeni hosted worker lease süresi dolduğunda işi `Unknown` yaptı ve ikinci gönderim olmadı. Claim sonrası consent iptali, eski `Generation` ve claim'den sonra gönderim öncesi cancellation sıfır gönderimle sonuçlandı. Claim öncesi iptalde `Pending` kayıt korundu. `Workers` koşusunda sentetik e-posta taşıyıcısında bekleyen eski işin sonucu yeni Owner reset grant'ini değiştirmedi. Yeni grant ayrı mesaj kimliğiyle teslim edildi. Restart deneyi aynı test sürecinde ASP.NET host değişimidir. İşletim sistemi süreç kesintisi ve gerçek sağlayıcı teslimi açık.
+
+Eski MT07 ve MT08 kabul komutları kalıcı ayarı okumadan durur. Geçici ortamı doğrulayan güncel `Integrated` ve `WorkerSafety` sürücüleri kullanılabilir. Başarılı eski kanıtlar korunur. Gerçek MT07/MT08 yönetim komutları değişmedi.
+
+### Ağ izolasyonu ve TB04
+
+Gerçek Linux Kestrel `SingleTenant` modunda, yalnız koşuya ait iç Docker ağına bağlı olarak başladı. Aynı iç ağdaki 43 migration'lı PostgreSQL ile readiness 200 döndü. Başka iç ağdaki aynı sentetik hedefe pozitif IPv4, IPv6 ve DNS kontrolü geçti. Ağsız container ve Kestrel'in kendi ağ ad alanı bu hedefe erişemedi. Kestrel container'ında proxy devre dışı bırakılarak aynı hedefe doğrudan TCP denendi ve kurulan bağlantı sayısı sıfırdı. İç ağın host port yayını doğrulanamadı. Bu yapıdaki host tarayıcısı, Windows Kestrel çıkışı ve production egress kabulü açık.
+
+Staging için izinli veritabanı/DNS hedeflerini, tarayıcı üzerinden ingress'i ve aynı uygulama ağ ad alanında varsayılan dış TCP/DNS reddini doğrulayan ayrı kanıt gerekiyor. Gerçek sağlayıcı rotaları bu kabulün ardından ayrı onayla açılır.
+
+### Tek Kestrel sürecinde ürün kabulü
+
+Gerçek Chrome koşusunda sonradan eklenen C'de hizmet, personel, eşleştirme ve çalışma saatleri kaydedildi. Müşteri rezervasyonu `Pending` oldu ve Owner onayıyla `Confirmed` durumuna geçti. Ayrı bir rezervasyonu hosted worker kapattı ve tek `Expired` audit kaydı yazdı. A ve B C'nin randevusuna erişemedi. C için sentetik Owner reset e-postasının DB teslim kaydı ve kota adedi doğrulandı. C bakım ve drain sırasında A/B panel HTTP 200 döndü ve ikisinin Owner reset işi de teslim edildi. C güncel revision ile açıldı. Yalnız C'nin geçmiş borç kaydı C profil yazımını `subscription_read_only` ile reddetti. A ve B'nin mali tablolarına kayıt eklenmedi.
+
+WhatsApp consent, imzalı sentetik webhook ve 24/2 saat hatırlatma kanıtı aynı branch'teki iki tenant'lı `Workers` koşusunda geçti. Üç tenant'ı ve WhatsApp'ı tek Chrome/Kestrel koşusunda birleştiren kabul açık. Sentetik WABA eşleştirmesi uygulama başlangıcında yüklenir. Geçici C'nin kimliği süreç başladıktan sonra provisioning ile oluşur. Bu kabul için mevcut çalışma zamanı eşleştirme sözleşmesi değiştirilmedi.
+
+### Ortak IP trafiği ve kaynaklar
+
+Taze kota penceresinde her modda 27 normal ve 60 yoğun istek kullanıldı. Normal dağılım `9/9/9`, yoğun dağılım `48/6/6` idi. Her iki koşuda 87 HTTP 200 ve sıfır HTTP 429 veya diğer hata elde edildi. Satırlardaki gecikmeler A, B ve C sırasındadır. Her üçlü milisaniye cinsinden p50/p95/p99 değerini verir.
+
+| Worker | Normal A, B, C | Yoğun A, B, C | Süre | Kestrel CPU ve çalışma kümesi |
+| --- | --- | --- | --- | --- |
+| Açık | 82,7/99,6/99,6 · 82,0/98,7/98,7 · 82,0/99,2/99,2 | 143,6/230,4/237,6 · 235,6/254,4/254,4 · 236,8/253,0/253,0 | 14,320 sn | 3.859 ms · 221 → 223 MiB |
+| Kapalı | 82,3/108,8/108,8 · 81,5/107,6/107,6 · 81,8/106,5/106,5 | 149,4/247,2/265,9 · 222,7/266,3/266,3 · 239,1/273,4/273,4 | 14,388 sn | 3.500 ms · 198 → 223 MiB |
+
+Örneklenen PostgreSQL tepe bağlantıları toplam/routing/runtime olarak worker açık `10/5/6`, kapalı `11/8/6` idi. Sütunlar bağımsız tepe değerleridir. Yoğun A trafiğinde B/C p95 aynı koşunun normaline göre yaklaşık 2,5 kat arttı. `Integrated` içindeki taze olmayan burst'te 132 istek 0,342 saniyede tamamlandı. 9 HTTP 200 ve 123 HTTP 429, tüm örneklerde 236,6 ms p95 ölçüldü. Bu burst kurulum ve ürün adımlarının IP kotasını taşır. Bu pencereler kapasite ve CPU sınırı kabulü vermez. Slot bekleme ve worker batch sürelerinin dağılımları ölçülmedi. Paylaşılan slot ve iptal sonrası slot temizliği `WorkerSafety` içinde doğrulandı.
+
+```powershell
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario WorkerSafety
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Workers
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Integrated -CompareTraffic
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Integrated -CompareTraffic -WorkersDisabled
+pwsh -NoProfile -File tests/Server.Tests/Support/Invoke-Mt06NetworkProbe.ps1 -Application
+```
+
+### Regresyon ve teslim
+
+Release build ve format kontrolü başarılı. Yönetim kapsamı ve yeni 429 regresyonunda 12 sunucu testi geçti. Geçici PostgreSQL'de `WorkerSafety` ve `Workers` explicit testlerinin her biri bir başarı verdi. Deployment Python kontrolleri 64 başarı ve bir atlama, CI kapsam kontrolleri 31 başarı ve dört atlama verdi. Eski PowerShell kabulünün altı giriş biçimi kalıcı hedefi çözümlemeden reddedildi. Eski slot kuyruğu sürücüsünün dinamik tekrarı yeni geçici adaptöre kadar açık. Önceki filtresiz backend ve tam web başarıları kendi commit'lerinin kabulünü korur. Yeni PR head için 55 sunucu sınıfı, 27 web dosyası ve Compose kapısı korunur. [PR #12 ve head CI](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/12/checks)
+
+Kalıcı beş PostgreSQL DB, tablolar ve sıra değerleri, migration geçmişi, rol ve ACL özetleri, routing profili ve key ring parmak izleri öncesiyle eşleşti. A/B revision 93/1, tenant migration zinciri 43 ve kalıcı platform zinciri üç kaldı. MT Docker container, imaj, ağ ve volume kimlikleri eşleşti. Koşu etiketli geçici container, ağ, volume ve çalışma dizini kalmadı. Kalıcı `9080` ve `9092` readiness HTTP 200.

@@ -108,11 +108,8 @@ public sealed class TenantWorkerSafetyTests
         await AssertDrained(dbA, a);
         Assert.Equal(bPending, await Footprint(dbB));
 
-        await using var app = CreateHost(settings, keys, clock, dispatch, enabled: true, hosted: false);
-        await app.StartAsync(Token);
-        using var http = Client(app);
-        var coordinator = app.Services.GetRequiredService<TenantWorkers>();
-        var locks = app.Services.GetRequiredService<HttpHolds>();
+        await using var beforeRestart = CreateHost(settings, keys, clock, dispatch, enabled: true, hosted: false);
+        await beforeRestart.StartAsync(Token);
 
         Console.WriteLine("WorkerSafety provider accepted and acknowledgement connection lost");
         clock.Now = start.AddMinutes(45);
@@ -133,7 +130,7 @@ public sealed class TenantWorkerSafetyTests
             Assert.True(reader.GetBoolean(0));
             Assert.False(await reader.ReadAsync(token));
         });
-        try { await coordinator.RunPageAsync(Token); }
+        try { await beforeRestart.Services.GetRequiredService<TenantWorkers>().RunPageAsync(Token); }
         finally { await AlterLimit(settings, input, Runtime(a), -1, Token); }
         Assert.True(dispatch.Accepted.Task.IsCompletedSuccessfully);
         Assert.Equal(1, dispatch.Count(uncertain));
@@ -142,7 +139,23 @@ public sealed class TenantWorkerSafetyTests
         Assert.NotNull(outstanding.LeaseId);
         Assert.Equal("Started", (await Attempt(dbA, uncertain)).Outcome);
         clock.Now = outstanding.LeaseUntil!.Value.AddSeconds(1);
-        await coordinator.RunPageAsync(Token);
+        // A fresh host has no old cursor, scopes or in-memory delivery state.
+        await beforeRestart.StopAsync(Token);
+        await using (var restarted = CreateHost(settings, keys, clock, dispatch, enabled: true, hosted: true))
+        {
+            await restarted.StartAsync(Token);
+            using var reconcile = CancellationTokenSource.CreateLinkedTokenSource(Token);
+            reconcile.CancelAfter(TimeSpan.FromSeconds(10));
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+            while ((await Job(dbA, uncertain)).Status == "Processing")
+                await timer.WaitForNextTickAsync(reconcile.Token);
+            await restarted.StopAsync(Token);
+        }
+        await using var app = CreateHost(settings, keys, clock, dispatch, enabled: true, hosted: false);
+        await app.StartAsync(Token);
+        using var http = Client(app);
+        var coordinator = app.Services.GetRequiredService<TenantWorkers>();
+        var locks = app.Services.GetRequiredService<HttpHolds>();
         await coordinator.RunPageAsync(Token);
         var reconciled = await Job(dbA, uncertain);
         Assert.Equal("Unknown", reconciled.Status);
@@ -208,7 +221,78 @@ public sealed class TenantWorkerSafetyTests
         Assert.Equal(aDrained, await Footprint(dbA));
         Assert.Equal(1, dispatch.Count(flying));
 
+        // Scope B is still admitted. Cancellation before a claim cannot change the outbox.
+        var consentRace = await AddJob(dbB, b, clock);
+        dispatch.Arm(consentRace);
+        using (var cancelledBeforeClaim = CancellationTokenSource.CreateLinkedTokenSource(Token))
+        {
+            await cancelledBeforeClaim.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => coordinator.RunPageAsync(cancelledBeforeClaim.Token));
+        }
+        Assert.Equal("Pending", (await Job(dbB, consentRace)).Status);
+        Assert.Equal(0, dispatch.Count(consentRace));
+        using (var claimBeforeRevoke = new ClaimGate(ProvisionedTenantCredential.Database(b.TenantId), consentRace))
+        {
+            var afterClaim = Task.Run(() => coordinator.RunPageAsync(Token), Token);
+            try
+            {
+                await claimBeforeRevoke.Committed.Task.WaitAsync(TimeSpan.FromSeconds(8), Token);
+                var claimedJob = await Job(dbB, consentRace);
+                Assert.Equal("Processing", claimedJob.Status);
+                Assert.Equal(1, await dbB.WhatsAppConsents.Where(entry => entry.AppointmentId == claimedJob.AppointmentId)
+                    .ExecuteUpdateAsync(update => update.SetProperty(entry => entry.RevokedAt, clock.Now), Token));
+            }
+            finally { claimBeforeRevoke.Continue.TrySetResult(); await afterClaim; }
+        }
+        Assert.Equal("Cancelled", (await Job(dbB, consentRace)).Status);
+        Assert.Equal("Cancelled", (await Attempt(dbB, consentRace)).Outcome);
+        Assert.Equal(0, dispatch.Count(consentRace));
+
+        clock.Now = clock.Now.AddMinutes(31);
+        var oldGeneration = await AddJob(dbB, b, clock);
+        dispatch.Arm(oldGeneration);
+        Assert.Equal(1, await dbB.WhatsAppSettings.ExecuteUpdateAsync(update => update
+            .SetProperty(entry => entry.Generation, Guid.NewGuid()).SetProperty(entry => entry.Version, Guid.NewGuid()), Token));
+        try
+        {
+            await coordinator.RunPageAsync(Token);
+            Assert.Equal("Cancelled", (await Job(dbB, oldGeneration)).Status);
+            Assert.Equal(0, dispatch.Count(oldGeneration));
+        }
+        finally
+        {
+            await dbB.WhatsAppSettings.ExecuteUpdateAsync(update => update
+                .SetProperty(entry => entry.Generation, b.Generation).SetProperty(entry => entry.Version, Guid.NewGuid()), Token);
+        }
+
+        Console.WriteLine("WorkerSafety cancellation after claim and before provider send");
+        clock.Now = clock.Now.AddMinutes(31);
+        var cancelledBeforeSend = await AddJob(dbB, b, clock);
+        dispatch.Arm(cancelledBeforeSend);
+        using (var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Token))
+        using (var claimBeforeCancellation = new ClaimGate(ProvisionedTenantCredential.Database(b.TenantId), cancelledBeforeSend))
+        {
+            var processing = Task.Run(() => coordinator.RunPageAsync(cancellation.Token), Token);
+            try
+            {
+                await claimBeforeCancellation.Committed.Task.WaitAsync(TimeSpan.FromSeconds(8), Token);
+                Assert.Equal("Processing", (await Job(dbB, cancelledBeforeSend)).Status);
+                await cancellation.CancelAsync();
+            }
+            finally
+            {
+                claimBeforeCancellation.Continue.TrySetResult();
+                try { await processing; }
+                catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+            }
+        }
+        Assert.Equal("Unknown", (await Job(dbB, cancelledBeforeSend)).Status);
+        Assert.Equal("Unknown", (await Attempt(dbB, cancelledBeforeSend)).Outcome);
+        Assert.Equal(0, dispatch.Count(cancelledBeforeSend));
+        await AssertDrained(dbB, b);
+
         Console.WriteLine("WorkerSafety claim committed before maintenance and no provider send");
+        clock.Now = clock.Now.AddMinutes(31);
         var stopped = await AddJob(dbB, b, clock);
         dispatch.Arm(stopped);
         using var claim = new ClaimGate(ProvisionedTenantCredential.Database(b.TenantId), stopped);

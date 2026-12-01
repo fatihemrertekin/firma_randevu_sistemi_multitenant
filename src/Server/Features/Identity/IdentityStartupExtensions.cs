@@ -290,8 +290,20 @@ public static class IdentityStartupExtensions
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (rejection, _) =>
             {
+                var seconds = 0;
                 if (rejection.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-                    rejection.HttpContext.Response.Headers.RetryAfter = Math.Max(1, Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                {
+                    seconds = (int)Math.Max(1, Math.Ceiling(retryAfter.TotalSeconds));
+                    rejection.HttpContext.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+                }
+                var context = rejection.HttpContext;
+                if (tenantMode && HttpMethods.IsGet(context.Request.Method) &&
+                    context.GetEndpoint() is RouteEndpoint { RoutePattern.RawText: "/isletme/{slug}/giris" } &&
+                    context.Request.RouteValues["slug"] is string slug && TenantSlug.IsValid(slug))
+                {
+                    await WriteTenantLoginRateLimitAsync(context, seconds);
+                    return;
+                }
                 if (!TenantPublicBookingEndpoints.IsBookingApi(rejection.HttpContext) &&
                     !rejection.HttpContext.Request.Path.StartsWithSegments("/api/public-booking")) return;
                 rejection.HttpContext.Response.Headers.CacheControl = "no-store";
@@ -329,5 +341,21 @@ public static class IdentityStartupExtensions
                     Window = TimeSpan.FromMinutes(1)
                 }));
         });
+    }
+
+    private static Task WriteTenantLoginRateLimitAsync(HttpContext context, int seconds)
+    {
+        // Only repeat the tenant login document. Credential POSTs are never retried.
+        var refresh = seconds is > 0 and <= 60 && !context.Request.QueryString.HasValue
+            ? $"<meta http-equiv=\"refresh\" content=\"{seconds.ToString(CultureInfo.InvariantCulture)};url=?giris-tekrar=1\">"
+            : "";
+        return Results.Content($"""
+            <!doctype html>
+            <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>Giriş için kısa bir ara</title>{refresh}</head><body><main>
+            <h1>Giriş için kısa bir ara</h1><p>Çok fazla istek gönderildi. Biraz sonra aynı işletmede girişe devam edebilirsiniz.</p>
+            <a href="?giris-tekrar=1">Giriş sayfasını tekrar aç</a>
+            </main></body></html>
+            """, "text/html; charset=utf-8", statusCode: StatusCodes.Status429TooManyRequests).ExecuteAsync(context);
     }
 }

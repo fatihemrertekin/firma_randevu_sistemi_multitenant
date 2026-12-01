@@ -1,5 +1,6 @@
 {
   "files": [
+    "src/Server/Features/Identity/IdentityStartupExtensions.cs",
     "src/Server/Features/Identity/SyntheticOwnerEmailDelivery.cs",
     "src/Server/Features/Identity/TenantIdentity.cs",
     "src/Server/Features/WhatsApp/WhatsAppConsentEndpoints.cs",
@@ -8,12 +9,17 @@
     "src/Server/Infrastructure/TenantRouting/LocalTenantProvisioning.cs",
     "src/Server/Infrastructure/TenantRouting/TenantRequest.cs",
     "src/Server/Infrastructure/TenantRouting/TenantRoutingSettings.cs",
+    "tests/Deployment/mt08b_http_fixture.py",
     "tests/Deployment/test_ci_retirement.py",
     "tests/Deployment/test_mt08a_backup.py",
+    "tests/Deployment/test_mt08b_migration.py",
     "tests/Server.Tests/Invoke-Mt04bIdentityTests.ps1",
     "tests/Server.Tests/Invoke-Mt05aAcceptance.ps1",
+    "tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1",
     "tests/Server.Tests/OperatorControlInventoryTests.cs",
     "tests/Server.Tests/Support/Invoke-Mt06NetworkProbe.ps1",
+    "tests/Server.Tests/Support/Invoke-Mt07InterruptedProvision.ps1",
+    "tests/Server.Tests/Support/Invoke-Mt08aRestoreTests.ps1",
     "tests/Server.Tests/Support/MtLegacyRoutingFixture.cs",
     "tests/Server.Tests/Support/MtTemporaryPostgres.cs",
     "tests/Server.Tests/TenantBookingGrantTests.cs",
@@ -29,7 +35,7 @@
     "tests/Web.E2E/tenant-booking.cjs",
     "tests/Web.E2E/tenant-management.cjs"
   ],
-  "reason": "MT06 yalıtılmış fixture, Identity, yönetim ve rezervasyon tarayıcı sürücüleri, sentetik ağ probu, yedek manifesti ve CI fixture testleri. MT05C sunucu/web/Compose kapsamı korunur. Yerel filtresiz regresyon ve Windows opt-in kabulleri ayrıca yürütülür.",
+  "reason": "MT06 yalıtılmış fixture ve ürün kabulü korunur. Ortak giriş, tenant Identity, yönetim ve rezervasyon, worker kesintisi, ağ ve eski sürücü koruması etkilenir. Önceki sunucu, web ve Compose seçimi korunur. Windows opt-in kabulü ayrıca yürütülür.",
   "web": [
     "src/App.test.tsx",
     "src/app/ManagementLayout.test.tsx",

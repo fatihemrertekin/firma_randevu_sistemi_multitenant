@@ -25,6 +25,7 @@
     "tests/Server.Tests/TenantRoutingTests.cs",
     "tests/Server.Tests/TenantWorkerSafetyTests.cs",
     "tests/Server.Tests/TenantWorkerTests.cs",
+    "tests/Web.E2E/p13-booking.cjs",
     "tests/Web.E2E/tenant-booking.cjs",
     "tests/Web.E2E/tenant-management.cjs"
   ],

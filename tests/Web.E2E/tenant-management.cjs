@@ -508,7 +508,8 @@ async function addTenantDuringUse(browser, pa, pb, a, b) {
   const sessions=await Promise.all([cookie(pa),cookie(pb)])
   const result=spawnSync('pwsh',['-NoProfile','-NonInteractive','-File',join(fixture.Work,'deploy','provision-c.ps1')],
     {input:JSON.stringify({Operation:c.Operation,Port:fixture.Port,Password:c.Password}),encoding:'utf8',timeout:90000,windowsHide:true})
-  assert.equal(result.status,0,'Disposable MT07 C setup failed')
+  const diagnostic=result.stderr?.split(/\r?\n/).find(line=>/^MT07 (?:kurulumu durdu \([a-zA-ZğüşöçıİĞÜŞÖÇ /-]+\)\.|child error: [a-zA-Z]+ at [a-zA-Z0-9.-]*:\d+)$/.test(line))
+  assert.equal(result.status,0,diagnostic??'Disposable MT07 C setup failed')
   const proof=JSON.parse(result.stdout)
   assert.equal(proof.Status,'Active')
   assert.equal(proof.MigrationCount,43)
@@ -531,7 +532,17 @@ async function addTenantDuringUse(browser, pa, pb, a, b) {
     const page=await context.newPage()
     await page.goto(origin+'/giris')
     const key=await configureMfa(page,c)
-    await loginUi(page,c,key,true)
+    stage='sonradan eklenen C işletmesinin Owner MFA girişi'
+    const authStatuses=[]
+    page.on('response',response=>{
+      const path=new URL(response.url()).pathname
+      if (path.startsWith(tenantPath(c)+'/api/auth/')) authStatuses.push([path.split('/').slice(4).join('/'),response.status()])
+    })
+    try { await loginUi(page,c,key,false) }
+    catch(error) {
+      console.error('C MFA HTTP durumları '+JSON.stringify(authStatuses))
+      throw error
+    }
     const profile=await get(page,c,'/business-profile/')
     assert.equal(profile.name,'Sentetik MT06 C')
     const service=(await post(page,c,'/services/',{id:serviceId,name:'Sentetik C hizmeti',durationMinutes:30,price:'300.00'},201)).body

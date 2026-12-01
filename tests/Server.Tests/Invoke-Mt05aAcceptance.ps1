@@ -262,11 +262,25 @@ SELECT count(*)=1 FROM "AspNetUsers" WHERE "Id"='__USER__';
         if ($integrated) {
             Save-File (Join-Path $tmpDeploy 'provision-c.ps1') @'
 $ErrorActionPreference='Stop'
+[Console]::InputEncoding=[Text.UTF8Encoding]::new($false)
+[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
+$OutputEncoding=[Console]::OutputEncoding
 $request=[Console]::In.ReadToEnd() | ConvertFrom-Json
-& (Join-Path $PSScriptRoot 'Initialize-Mt07Tenant.ps1') -OperationId ([guid]$request.Operation) `
-    -ServerId ([guid]'3d010824-71b6-4d35-9258-eb166eca4e2a') -Slug 'mt05a-c' -DisplayName 'Sentetik MT06 C' `
-    -OwnerEmail 'owner-mt05a@example.test' -OwnerPassword (ConvertTo-SecureString $request.Password -AsPlainText -Force) `
-    -ApplicationPort ([int]$request.Port)
+try {
+    & (Join-Path $PSScriptRoot 'Initialize-Mt07Tenant.ps1') -OperationId ([guid]$request.Operation) `
+        -ServerId ([guid]'3d010824-71b6-4d35-9258-eb166eca4e2a') -Slug 'mt05a-c' -DisplayName 'Sentetik MT06 C' `
+        -OwnerEmail 'owner-mt05a@example.test' -OwnerPassword (ConvertTo-SecureString $request.Password -AsPlainText -Force) `
+        -ApplicationPort ([int]$request.Port)
+} catch {
+    if ($_.Exception.Message -cmatch '^MT07 kurulumu durdu \([a-zA-ZğüşöçıİĞÜŞÖÇ /-]+\)\.') {
+        [Console]::Error.WriteLine($Matches[0])
+    } else {
+        $line=$_.InvocationInfo.ScriptLineNumber
+        $file=[IO.Path]::GetFileName($_.InvocationInfo.ScriptName)
+        [Console]::Error.WriteLine("MT07 child error: $($_.Exception.GetType().Name) at ${file}:$line")
+    }
+    exit 1
+}
 '@
         }
         @{

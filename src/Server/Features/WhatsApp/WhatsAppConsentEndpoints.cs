@@ -22,7 +22,7 @@ public static class WhatsAppConsentEndpoints
     }
     private static async Task<bool> Authorized(Guid id, HttpContext ctx, AppDbContext db, DateTimeOffset now, CancellationToken token) =>
         ctx.RequestServices.GetRequiredService<IConfiguration>().GetValue("PublicBooking:AccessEnabled", true) &&
-        PublicAppointmentAccessEndpoints.Authorized(await db.PublicAppointmentAccesses.AsNoTracking().SingleOrDefaultAsync(x => x.AppointmentId == id, token), PublicAppointmentAccessEndpoints.TokenHash(ctx), now);
+        PublicAppointmentAccessEndpoints.Authorized(await db.PublicAppointmentAccesses.AsNoTracking().SingleOrDefaultAsync(x => x.AppointmentId == id, token), PublicAppointmentAccessEndpoints.TokenHash(ctx, id), now);
     private static async Task<IResult> ReadAsync(Guid id, HttpContext ctx, AppDbContext db, WhatsAppOptions options, TimeProvider clock)
     {
         using var timeout = AppointmentEndpoints.Timeout(ctx); var token = timeout.Token;

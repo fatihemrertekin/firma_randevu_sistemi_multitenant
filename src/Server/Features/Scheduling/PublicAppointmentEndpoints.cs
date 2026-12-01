@@ -9,7 +9,7 @@ namespace Server.Features.Scheduling;
 public static class PublicAppointmentEndpoints
 {
     public sealed record Request(Guid RequestKey, string AccessSecret, Guid ServiceId, Guid ServiceVersion,
-        Guid PolicyVersion, Guid StaffMemberId, string? StartsAt, string? CustomerName, string? CustomerPhone);
+        Guid PolicyVersion, Guid StaffMemberId, string? StartsAt, string? CustomerName, string? CustomerPhone, string? AccessGrant = null);
     public sealed record Response(Guid Id, Guid Version, string ServiceName, string StaffName, DateTime StartsAt, DateTime EndsAt,
         string Price, string Currency, string Status, DateTime? PendingExpiresAt, Guid PolicyVersion,
         int CustomerCancellationLeadMinutes, bool RequiresBusinessApproval, DateTime CancellationDeadline);
@@ -65,9 +65,10 @@ public static class PublicAppointmentEndpoints
             {
                 var access = await db.PublicAppointmentAccesses.AsNoTracking().SingleOrDefaultAsync(x => x.AppointmentId == previous.Id, token);
                 return previous.Source == "Public" && PublicRequestSecurity.Equal(previous.RequestHash, hash) &&
-                    PublicAppointmentAccessEndpoints.Authorized(access, PublicRequestSecurity.Hash(body.AccessSecret), now)
+                    PublicAppointmentAccessEndpoints.Authorized(access, TenantPublicBookingEndpoints.HashToken(ctx, previous.Id, body.AccessSecret), now)
                     ? Results.Ok(await ReadAsync(db, previous.Id, token)) : Conflict();
             }
+            if (!TenantPublicBookingEndpoints.CanCreate(ctx, body.RequestKey, body.AccessSecret, body.AccessGrant)) return Forbidden();
             await Server.Features.Subscriptions.SubscriptionAccess.EnsureWritableAsync(ctx, db, token);
             if (creation.Policy.Version != body.PolicyVersion) return Conflict();
             var (block, invalid) = await creation.PrepareAsync(db, body.ServiceVersion, start, now.UtcDateTime,
@@ -110,8 +111,8 @@ public static class PublicAppointmentEndpoints
             db.PublicAppointmentAccesses.Add(new()
             {
                 AppointmentId = appointment.Id,
-                TokenHash = PublicRequestSecurity.Hash(body.AccessSecret),
-                CreationProofHash = PublicRequestSecurity.Hash(body.AccessSecret),
+                TokenHash = TenantPublicBookingEndpoints.HashToken(ctx, appointment.Id, body.AccessSecret),
+                CreationProofHash = TenantPublicBookingEndpoints.HashCreationProof(ctx, appointment.Id, body.AccessSecret),
                 FirstIssuedAt = now,
                 ExpiresAt = new DateTimeOffset(block.StartsAt).AddHours(24) < now.AddDays(31) ? new DateTimeOffset(block.StartsAt).AddHours(24) : now.AddDays(31),
                 Version = Guid.NewGuid()

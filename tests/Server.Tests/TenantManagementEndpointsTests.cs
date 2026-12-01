@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Server.Features.Identity;
 using Server.Infrastructure;
@@ -57,17 +58,43 @@ public sealed class TenantManagementEndpointsTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ManagementInventoryRequiresExplicitClassAndDoesNotPublishOtherSurfaces(bool kestrel)
+    [InlineData("Development", "SingleTenant")]
+    [InlineData("Development", "Synthetic")]
+    [InlineData("Development", "SyntheticIdentity")]
+    [InlineData("Production", "SyntheticManagement")]
+    public void BookingOptInRequiresSyntheticManagementInDevelopment(string environment, string mode)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration.Sources.Clear();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["TenantRouting:Mode"] = mode,
+            [TenantPublicBookingEndpoints.ConfigurationKey] = "true"
+        });
+        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectSynthetic(builder, []));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ManagementInventoryRequiresExplicitClassAndDoesNotPublishOtherSurfaces(bool kestrel, bool booking)
     {
         var token = TestContext.Current.CancellationToken;
         var directory = Directory.CreateTempSubdirectory("fr-mt05a-");
         try
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
+            using var files = new PhysicalFileProvider(directory.FullName);
+            builder.Environment.WebRootFileProvider = files;
+            var assets = Directory.CreateDirectory(Path.Combine(directory.FullName, "assets"));
+            await File.WriteAllTextAsync(Path.Combine(assets.FullName, "index-Ab12.js"), "export {};", token);
             builder.Configuration.Sources.Clear();
-            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["TenantRouting:Mode"] = "SyntheticManagement" });
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["TenantRouting:Mode"] = "SyntheticManagement",
+                [TenantPublicBookingEndpoints.ConfigurationKey] = booking.ToString()
+            });
             if (!kestrel) builder.WebHost.UseTestServer();
             builder.AddTrustedReverseProxy();
             var settings = new TenantRoutingSettings
@@ -109,7 +136,21 @@ public sealed class TenantManagementEndpointsTests
                         "/isletme/{slug}/api/staff-password-resets/complete" });
             });
             Assert.DoesNotContain(product, endpoint => endpoint.RoutePattern.RawText!.Contains("/reminder", StringComparison.Ordinal));
-            Assert.DoesNotContain(product, endpoint => endpoint.RoutePattern.RawText == "/isletme/{slug}/api/subscription");
+            Assert.Equal(booking, product.Any(endpoint => endpoint.RoutePattern.RawText == "/isletme/{slug}/api/subscription"));
+            var book = endpoints.Where(endpoint =>
+                endpoint.Metadata.GetMetadata<TenantManagementEndpoints>() == TenantManagementEndpoints.BookingApi).ToArray();
+            string[] bookingPaths = [
+                "/appointments", "/appointments/{id:guid}", "/appointments/{id:guid}/access", "/appointments/{id:guid}/cancel",
+                "/availability", "/catalog", "/csrf", "/staff"
+            ];
+            Assert.Equal(booking ? bookingPaths.Select(path => "/{slug}/api/public-booking" + path) : [],
+                book.Select(endpoint => endpoint.RoutePattern.RawText).Order(StringComparer.Ordinal));
+            Assert.All(book, endpoint =>
+            {
+                Assert.Equal(TenantSurface.Booking, endpoint.Metadata.GetMetadata<TenantSurfaceMetadata>()?.Surface);
+                Assert.Equal(TenantRoutePath.BookingHost, Assert.Single(endpoint.Metadata.GetMetadata<IHostMetadata>()!.Hosts));
+                Assert.NotNull(endpoint.Metadata.GetMetadata<IAllowAnonymous>());
+            });
             var probe = Assert.Single(endpoints, endpoint =>
                 endpoint.Metadata.GetMetadata<TenantManagementEndpoints>() == TenantManagementEndpoints.Probe);
             Assert.Equal("/isletme/{slug}/api/auth/csrf", probe.RoutePattern.RawText);
@@ -124,6 +165,14 @@ public sealed class TenantManagementEndpointsTests
                 using var response = await client.SendAsync(live, token);
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             }
+            using (var asset = new HttpRequestMessage(HttpMethod.Get, "/assets/index-Ab12.js"))
+            {
+                var host = booking ? TenantRoutePath.BookingHost : TenantRoutePath.PanelHost;
+                asset.Headers.Host = kestrel ? $"{host}:{client.BaseAddress!.Port}" : host;
+                using var response = await client.SendAsync(asset, token);
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                Assert.Equal("export {};", await response.Content.ReadAsStringAsync(token));
+            }
             foreach (var (host, path) in new[]
             {
                 (TenantRoutePath.PanelHost, "/api/not-classified"),
@@ -132,6 +181,10 @@ public sealed class TenantManagementEndpointsTests
                 (TenantRoutePath.PanelHost, "/api/services"),
                 (TenantRoutePath.PanelHost, "/isletme/admin/api/services"),
                 (TenantRoutePath.BookingHost, "/isletme/test-a/api/services"),
+                (TenantRoutePath.BookingHost, "/api/public-booking/catalog"),
+                (TenantRoutePath.BookingHost, "/admin/api/public-booking/catalog"),
+                (TenantRoutePath.PanelHost, "/test-a/api/public-booking/catalog"),
+                (TenantRoutePath.BookingHost, "/test-a/api/auth/csrf"),
                 ("invalid.test", "/isletme/test-a/api/services")
             })
             {

@@ -5,8 +5,9 @@ import { Input } from '../../components/ui/Controls'
 import FormField from '../../components/ui/FormField'
 import { formatBusinessDateTime } from '../../app/format'
 import useNavigationGuard from '../../app/useNavigationGuard'
-import { RequestVerificationError } from '../../app/api'
-import { BookingError, businessDay, errorMessage, formatDay, formatTime, get, isResult, post, priceLabel, type Receipt, type Result } from './publicBookingApi'
+import { newRequestId, RequestVerificationError } from '../../app/api'
+import { BookingError, businessDay, errorMessage, formatDay, formatTime, get, isResult, post, priceLabel, resultPath, type Receipt, type Result } from './publicBookingApi'
+import { isTenantBookingHost } from './bookingScope'
 import { useClock } from './BookingWizard'
 import styles from './PublicBooking.module.css'
 import WhatsAppConsent from '../whatsapp/WhatsAppConsent'
@@ -52,7 +53,7 @@ export default function BookingResult({ id, initialResult, initialToken, receipt
   async function cancel() {
     if (!token || !result || pending.current || now < retryAt) return
     pending.current = true; epoch.current++; setBusy(true); setFailure(null); setNotice('')
-    cancelCommand.current ??= { version: result.version, requestKey: crypto.randomUUID() }
+    cancelCommand.current ??= { version: result.version, requestKey: newRequestId() }
     setUnknownCancel(true)
     try {
       const value = await post(`/appointments/${id}/cancel`, cancelCommand.current, isResult, token)
@@ -69,7 +70,7 @@ export default function BookingResult({ id, initialResult, initialToken, receipt
     } finally { pending.current = false; setBusy(false) }
   }
   const canCancel = result && token && ['Pending','Confirmed'].includes(result.status) && now < Date.parse(result.startsAt) && now <= Date.parse(result.cancellationDeadline) && (result.status !== 'Pending' || !!result.pendingExpiresAt && now < Date.parse(result.pendingExpiresAt))
-  const link = token ? `${window.location.origin}/randevu/sonuc/${id}#erisim=${token}` : ''
+  const link = token ? `${window.location.origin}${resultPath(id)}#erisim=${token}` : ''
   async function copyLink() {
     try { await navigator.clipboard.writeText(link); setNotice('Sonuç bağlantısı kopyalandı. Güvenli bir yerde saklayın.'); setShowLink(false) }
     catch { setNotice('Bağlantı kopyalanamadı. Aşağıdaki bağlantıyı seçerek kendiniz kopyalayın.'); setShowLink(true) }
@@ -116,6 +117,6 @@ export default function BookingResult({ id, initialResult, initialToken, receipt
     </aside></div>}
     {!result && token && <Button disabled={reading || now < retryAt} onClick={reload}>Yeniden dene</Button>}
     {now < retryAt && <p role="status">Yaklaşık {Math.ceil((retryAt - now) / 1000)} saniye bekleyin.</p>}
-    {token && result && !noAuthority && <div className={styles.resultConsent}><WhatsAppConsent id={id} token={token} /></div>}
+    {!isTenantBookingHost() && token && result && !noAuthority && <div className={styles.resultConsent}><WhatsAppConsent id={id} token={token} /></div>}
   </section>
 }

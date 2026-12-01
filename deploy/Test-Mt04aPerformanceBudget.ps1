@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [ValidateRange(0, 5000000000)]
-    [long]$ExpectedGrowthBytes = 5000000000
+    [long]$ExpectedGrowthBytes = 5000000000,
+    [switch]$UseAvailableCapacity
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,7 +48,7 @@ $storage = @($storage) + [pscustomobject]@{
 }
 
 $storage = $storage | ForEach-Object {
-    $required = [long][math]::Ceiling($_.TotalBytes / 5.0)
+    $required = if ($UseAvailableCapacity) { 0L } else { [long][math]::Ceiling($_.TotalBytes / 5.0) }
     [pscustomobject]@{
         Scope = $_.Scope
         TotalBytes = $_.TotalBytes

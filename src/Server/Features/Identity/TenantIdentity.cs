@@ -85,7 +85,9 @@ internal sealed class TenantAntiforgery : IAntiforgeryAdditionalDataProvider
 {
     public string GetAdditionalData(HttpContext context)
     {
-        var tenant = context.RequestServices.GetRequiredService<TenantRequest>().Route.TenantId;
+        var route = context.RequestServices.GetRequiredService<TenantRequest>().Route;
+        if (route.Surface == TenantSurface.Booking) return $"{route.TenantId:D}:booking:anonymous";
+        var tenant = route.TenantId;
         var phase = context.User.Identity?.IsAuthenticated == true ? "account" : "anonymous";
         return $"{tenant:D}:{phase}:{TenantIdentitySession.Incoming(context)}";
     }
@@ -178,7 +180,7 @@ internal static class TenantIdentitySession
         private static string Scoped(TenantRoute tenant, string key) => $"{key}.{tenant.TenantId:N}";
 
         public string? GetRequestCookie(HttpContext context, string key) =>
-            context.RequestServices.GetRequiredService<TenantRequest>().BoundRoute is { } tenant
+            context.RequestServices.GetRequiredService<TenantRequest>().BoundRoute is { Surface: TenantSurface.Panel } tenant
                 ? cookies.GetRequestCookie(context, Scoped(tenant, key)) : null;
         public void AppendResponseCookie(HttpContext context, string key, string? value, CookieOptions options) =>
             cookies.AppendResponseCookie(context, Scoped(context.RequestServices.GetRequiredService<TenantRequest>().Route, key), value, options);

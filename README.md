@@ -209,6 +209,20 @@ pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Se
 
 `Products` ortak kimlikli kayıtlar, yazma, Excel/audit ve 1280/320/390 px navigasyonu kapsar. `Maintenance` güncel ürün erişim kanıtı ve gerçek profil yazımı sırasında MT08B drain'i sınar. `Accounts` Staff ve abonelik sınırlarını, `Browser` şema kesintisi, gezinme ve gecikmiş yanıtı, `Session` taslak ve eski sekmeden çıkış sınırını kapsar. Grupları sırayla çalıştırın. Sürücü her grupta iki yeni sentetik MT07 tenant'ı ve 4 migration'lı geçici platform kurar. DB tmpfs ve loopback kullanır. Kimlik bilgileri koşuda üretilir ve geçici çalışma alanı temizlenir. İsteğe bağlı sentetik ekran görüntüleri `.local/mt05a-screens-<koşu>` altında kalır. En az %20 boş disk ve 1 GB çalışma payı önkoşuldur. Kalıcı platform, Operatör ve A/B fixture'ına yeni migration veya yazım uygulanmaz.
 
+### MT05B sentetik rezervasyon ve abonelik kabulü
+
+Sürücü aynı izole Kestrel sürecinde `SyntheticManagement` ile `TenantRouting__EnablePublicBooking=true` kullanır. Yerel adresler `http://randevu.firma.test:<port>/<slug>`, `/<slug>/sonuc/<id>#erisim=…` ve `http://panel.firma.test:<port>/isletme/<slug>/yonetim/abonelik`. Host çözümlemesi yalnız test Chrome'unda loopback'e yönlendirilir. MT05B grupları kullanılabilir alanı kontrol eder ve 1 GB geçici çalışma payı hesaplar. Disk yüzdesi bilgi amaçlıdır. Kalıcı MT DB'lere dokunmadan aynı MT05A araç önkoşullarıyla çalıştırın.
+
+```powershell
+npm.cmd --prefix src/Web run build
+dotnet build src/Server/Server.csproj -c Release --no-restore -m:1
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Booking -CaptureScreenshots
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario BookingMaintenance
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario BookingLedger -CaptureScreenshots
+```
+
+`Booking` A/B Chrome, müşteri erişim kanıtı, kota ve çakışmayı kapsar. `BookingMaintenance` gerçek public yazım sırasında bakım ve drain sınırını gözler. `BookingLedger` Owner/Staff erişimini, borç ve izinli iptali, dar mali rolü ve 70703 kilidini sınar. Gruplar temiz ve ayrı sentetik fixture kullanır. Koşuda üretilen sırlar geçici çalışma alanında kalır. [MT05B sözleşmesi](docs/adr/019-multitenant-platform-database.md#mt05b-sentetik-rezervasyon-ve-abonelik-sözleşmesi)
+
 ## Owner MFA kurtarma (yerel, yetkili operatör)
 
 Bu işlem yalnız doğrulayıcı ve bütün kurtarma kodları kaybolduğunda, mevcut parola biliniyorsa kullanılır. Kurtarma isteyen kişinin işletme sahibi olduğunu ve işlem yetkisini mevcut sözleşme/kurulum kayıtları üzerinden bağımsız olarak doğrulayın; yalnız telefon veya e-posta bilgisi yeterli değildir. Onayı ayrı bir destek kaydında tutun. Script kimlik doğrulaması yapmaz; yetki işletim sistemi/Docker erişimine ve operatörün bu kontrolüne dayanır. Ortak admin hesabı veya web kurtarma ucu yoktur.

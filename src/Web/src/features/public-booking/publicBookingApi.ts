@@ -1,7 +1,8 @@
-import { postWithCsrf, RequestVerificationError } from '../../app/api'
+import { getApi, postWithCsrf, RequestVerificationError } from '../../app/api'
 import { isPageMetadata, type PageMetadata } from '../../app/pageMetadata'
 import { isId, businessDay, nextDay, formatDay, formatTime } from '../appointments/appointmentsApi'
 import { policyFields, policyLimits } from '../booking-policy/bookingPolicyApi'
+import { bookingBase, isTenantBookingHost } from './bookingScope'
 export { businessDay, nextDay, formatDay, formatTime }
 export type Service = { id: string; name: string; version: string; price: string; currency: string; durationMinutes: number }
 export type Member = { id: string; name: string }
@@ -9,7 +10,8 @@ export type Policy = { version: string; leadMinutes: number; horizonDays: number
 export type Catalog = PageMetadata & { business: { name: string; phone: string | null; address: string | null }; policy: Policy; items: Service[] }
 export type Members = PageMetadata & { items: Member[] }
 export type Availability = { startsAt: string[]; timeZone: string; serviceVersion: string; policyVersion: string }
-export type Intent = { requestKey: string; serviceId: string; serviceVersion: string; policyVersion: string; staffMemberId: string; startsAt: string; customerName: string; customerPhone: string; accessSecret: string }
+type CreationProof = { requestKey: string; accessSecret: string; accessGrant?: string }
+export type Intent = CreationProof & { serviceId: string; serviceVersion: string; policyVersion: string; staffMemberId: string; startsAt: string; customerName: string; customerPhone: string }
 export type Receipt = { token: string }
 export type Result = { id: string; version: string; serviceName: string; staffName: string; startsAt: string; endsAt: string; price: string; currency: string; status: 'Pending' | 'Confirmed' | 'Cancelled' | 'Completed' | 'NoShow'; pendingExpiresAt: string | null; policyVersion: string; customerCancellationLeadMinutes: number; requiresBusinessApproval: boolean; cancellationDeadline: string }
 export type Access = { token: string; version: string; expiresAt: string }
@@ -52,17 +54,31 @@ export async function readResponse<T>(response: Response, valid: (v: unknown) =>
   return value
 }
 export async function get<T>(path: string, valid: (v: unknown) => v is T, signal: AbortSignal, token?: string) {
-  return readResponse(await fetch(prefix + path, { cache: 'no-store', signal, headers: token ? { Authorization: `Bearer ${token}` } : {} }), valid)
+  return readResponse(await getApi(prefix + path, { signal, headers: token ? { Authorization: `Bearer ${token}` } : {} }), valid)
 }
 export async function post<T>(path: string, body: object, valid: (v: unknown) => v is T, token?: string) {
   return readResponse(await postWithCsrf(prefix + path, body, AbortSignal.timeout(15000), token), valid)
 }
-export function resultId(path: string) { const match = /^\/randevu\/sonuc\/([^/]+)\/?$/u.exec(path); return match && isId(match[1]) ? match[1] : null }
+export async function newBookingProof() {
+  const { requestKey, accessSecret, accessGrant } = await get('/csrf?intent=true', (value): value is CreationProof => record(value) && isId(value.requestKey) &&
+    secret(value.accessSecret) && text(value.accessGrant), AbortSignal.timeout(15000))
+  return { requestKey, accessSecret, accessGrant }
+}
+export function resultId(path: string) {
+  const base = bookingBase(path)
+  const match = base && path.startsWith(base + '/') ? /^\/sonuc\/([^/]+)\/?$/u.exec(path.slice(base.length)) : null
+  return match && isId(match[1]) ? match[1] : null
+}
+export function resultPath(id: string) {
+  const base = bookingBase(window.location.pathname)
+  if (!base || !isId(id)) throw new Error('Sonuç adresi geçersiz.')
+  return `${base}/sonuc/${id}`
+}
 export type LinkAccess = { id: string; token: string } | null
 export function readAccess(): LinkAccess {
   if (typeof window === 'undefined') return null
   const id = resultId(window.location.pathname), fragment = new URLSearchParams(window.location.hash.slice(1))
-  if (!window.location.pathname.startsWith('/randevu')) return null
+  if (!isTenantBookingHost() && !window.location.pathname.startsWith('/randevu')) return null
   const token = fragment.get('erisim')
   // Remove even malformed proofs before the router can retain the URL; no secret in history state.
   if (window.location.hash || window.location.search) window.history.replaceState(null, '', window.location.pathname)

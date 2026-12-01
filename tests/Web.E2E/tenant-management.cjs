@@ -11,7 +11,7 @@ const fixture = JSON.parse(readFileSync(0, 'utf8'))
 const repo = resolve(__dirname, '../..')
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
 assert(Number.isInteger(fixture.Port) && fixture.Port > 1024 && fixture.Port <= 65535 && ![8080,9080,9092,56432].includes(fixture.Port))
-assert(['Products','Maintenance','Accounts','Browser','Session'].includes(fixture.Scenario))
+assert(['Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger'].includes(fixture.Scenario))
 assert.match(fixture.Run,/^[a-f0-9]{32}$/)
 assert.match(fixture.Container,/^[a-f0-9]{64}$/)
 assert.match(fixture.User,idPattern)
@@ -501,7 +501,9 @@ async function delayedTabSwitch(pa,a,b,keyB) {
 
 async function main() {
   verifyDisposableFixture()
-  const browser=await chromium.launch({channel:'chrome', args:['--host-resolver-rules=MAP panel.firma.test 127.0.0.1','--no-proxy-server','--disable-background-networking']})
+  const booking = fixture.Scenario.startsWith('Booking')
+  const hosts = booking ? 'MAP panel.firma.test 127.0.0.1, MAP randevu.firma.test 127.0.0.1' : 'MAP panel.firma.test 127.0.0.1'
+  const browser=await chromium.launch({channel:'chrome', args:['--host-resolver-rules='+hosts,'--no-proxy-server','--disable-background-networking']})
   try {
     const pages=[], keys=[]
     for(const [index,t] of fixture.Tenants.entries()) {
@@ -520,6 +522,25 @@ async function main() {
     stage='ürün işlemleri'
     const [a,b]=fixture.Tenants
     const [pa,pb]=pages
+    if (booking) {
+      const { runBooking } = require('./tenant-booking.cjs')
+      const staffCheck=async()=>{
+        const email='staff-mt05b@example.test', staff={...a,Password:'M9!x'+randomUUID()+randomUUID()}
+        const invite=(await post(pa,a,'/staff-invitations/',{email,verifiedRecipient:true,permissions:['AppointmentRead']})).body
+        const context=await browser.newContext({serviceWorkers:'block'})
+        try {
+          await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
+          const staffPage=await context.newPage()
+          await staffPage.goto(origin+'/giris')
+          await post(staffPage,a,'/staff-invitations/accept',{email,token:invite.token,password:staff.Password,confirmPassword:staff.Password},204)
+          await post(staffPage,a,'/auth/login',{email,password:staff.Password},204)
+          await api(staffPage,a,'/subscription',{status:403})
+        } finally { await context.close() }
+      }
+      await runBooking({fixture,browser,pa,pb,a,b,origin,getPanel:get,postPanel:post,staffCheck,
+        sql,sqlArgs,operate,poll,date,serviceId,memberId:memberIds[0],setStage:name=>{stage=name}})
+      return
+    }
     if (fixture.Scenario==='Maintenance') {
       stage='gerçek ürün bakımı'
       await maintenance(pa,pb,a,b)
@@ -603,4 +624,9 @@ async function main() {
     console.log('Ürün ve veri izolasyonu ile 1280 px masaüstü, 320/390 px mobil Personel menüsü geçti.')
   } finally { await browser.close() }
 }
-main().catch(error=>{ console.error(stage+': '+(error.message ?? error.name).split('\n')[0]); process.exitCode=1 })
+main().catch(error=>{
+  const location=error.stack?.split('\n').find(line=>/tenant-(booking|management)\.cjs:\d+/.test(line))
+  const numeric=typeof error.actual==='number' && typeof error.expected==='number' ? ' ('+error.actual+' / '+error.expected+')' : ''
+  console.error(stage+': '+(error.message ?? error.name).split('\n')[0]+numeric+(location?'\n'+location.trim():''))
+  process.exitCode=1
+})

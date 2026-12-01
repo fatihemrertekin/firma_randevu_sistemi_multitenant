@@ -45,7 +45,7 @@ public static class SubscriptionAccess
         {
             context.Response.Headers.CacheControl = "no-store";
             await Results.Problem(statusCode: exception.Unavailable ? 503 : 403,
-                title: context.Request.Path.StartsWithSegments("/api/public-booking")
+                title: TenantPublicBookingEndpoints.IsBookingApi(context) || context.Request.Path.StartsWithSegments("/api/public-booking")
                     ? "İşletme şu anda yeni çevrim içi randevu alamıyor. İşletmeyle iletişime geçin."
                     : exception.Unavailable
                     ? "Abonelik durumu doğrulanamadı; işlem uygulanmadı. Bağlantıyı kontrol edip yeniden deneyin."

@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [ValidateSet('Products','Maintenance','Accounts','Browser','Session')]
+    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','Booking','BookingMaintenance','BookingLedger')]
     [string]$Scenario = 'Products',
     [switch]$CaptureScreenshots
 )
@@ -23,11 +23,12 @@ if (!$IsWindows -or (Get-Location).Path -cne $root -or $env:POSTGRES_PASSWORD -o
     ((Get-Item -LiteralPath $local -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
     throw 'MT05A kabulünü hedef MT deposu kökünde çalıştırın.'
 }
-if ($CaptureScreenshots -and $Scenario -cne 'Products') { throw 'Ekran görüntüleri Products grubundadır.' }
+$booking = $Scenario.StartsWith('Booking')
+if ($CaptureScreenshots -and $Scenario -notin @('Products','Booking','BookingLedger')) { throw 'Ekran görüntüleri Products, Booking ve BookingLedger gruplarındadır.' }
 foreach ($file in 'src/Server/bin/Release/net10.0/Server.dll','src/Server/wwwroot/index.html','tests/Web.E2E/node_modules/playwright/package.json') {
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "README içindeki MT05A hazırlığı eksik: $file" }
 }
-$budget=& ./deploy/Test-Mt04aPerformanceBudget.ps1 -ExpectedGrowthBytes 1000000000 | ConvertFrom-Json
+$budget=& ./deploy/Test-Mt04aPerformanceBudget.ps1 -ExpectedGrowthBytes 1000000000 -UseAvailableCapacity:$booking | ConvertFrom-Json
 if (!$budget.Allowed) { throw 'Disk sınırı.' }
 $imageId=docker --context desktop-linux image inspect --format '{{.Id}}' $image
 if ($LASTEXITCODE -or $imageId -cnotmatch '^sha256:[a-f0-9]{64}$') { throw 'MT imajı doğrulanamadı.' }
@@ -133,7 +134,9 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
     $source=Replace-Once $source 'firma-randevu-mt-local_default' $network
     $source=Replace-Once $source '$endpoint.LoopbackPort -ne 56432 -or $profile.Platform.LoopbackPort -ne 56432' ('$endpoint.LoopbackPort -ne '+$pgPort+' -or $profile.Platform.LoopbackPort -ne '+$pgPort)
     $budgetPath = (Join-Path $root 'deploy/Test-Mt04aPerformanceBudget.ps1').Replace("'", "''")
-    $source=Replace-Once $source '$budget = & (Join-Path $PSScriptRoot ''Test-Mt04aPerformanceBudget.ps1'') -ExpectedGrowthBytes 5000000000 | ConvertFrom-Json' ('$budget = & '''+$budgetPath+''' -ExpectedGrowthBytes 1000000000 | ConvertFrom-Json')
+    $fixtureBudget = '$budget = & '''+$budgetPath+''' -ExpectedGrowthBytes 1000000000'
+    if ($booking) { $fixtureBudget += ' -UseAvailableCapacity' }
+    $source=Replace-Once $source '$budget = & (Join-Path $PSScriptRoot ''Test-Mt04aPerformanceBudget.ps1'') -ExpectedGrowthBytes 5000000000 | ConvertFrom-Json' ($fixtureBudget+' | ConvertFrom-Json')
     $cli=Join-Path $tmpDeploy 'Initialize-Mt07Tenant.ps1'
     Save-File $cli $source
     & $cli -EnableVerifiedLocalServer
@@ -141,6 +144,7 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
     $start.WorkingDirectory=$appRoot
     $start.ArgumentList.Add((Join-Path $bin 'Server.dll'))
     $start.Environment['TenantRouting__Mode']='SyntheticManagement'
+    $start.Environment['TenantRouting__EnablePublicBooking']=$booking.ToString().ToLowerInvariant()
     $start.Environment['DOTNET_ENVIRONMENT']='Development'
     $start.Environment['ASPNETCORE_ENVIRONMENT']='Development'
     $start.Environment['ConnectionStrings__AppDatabase']=''

@@ -31,57 +31,71 @@ public sealed class OwnerResetDeliveryWorker(IServiceScopeFactory scopes, OwnerS
     {
         if (!flow.Enabled) return;
         await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var now = clock.GetUtcNow();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        await ProcessOneAsync(scope.ServiceProvider, null, timeout.Token);
+    }
+
+    internal async Task ProcessOneAsync(IServiceProvider services, TenantRequest? tenant, CancellationToken token)
+    {
+        var db = services.GetRequiredService<AppDbContext>();
+        var now = clock.GetUtcNow();
+        if (tenant is not null) await tenant.ConfirmCurrentAsync(token);
         // Expiry removes bearer material even when a worker died holding a lease.
         await db.OwnerSelfServiceResets.Where(entry => entry.ExpiresAt <= now && entry.ProtectedPayload != null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(entry => entry.ProtectedPayload, (string?)null)
                 .SetProperty(entry => entry.Status, "Expired").SetProperty(entry => entry.LeaseId, (Guid?)null)
-                .SetProperty(entry => entry.LeaseUntil, (DateTimeOffset?)null), timeout.Token);
-        await db.OwnerSelfServiceResets.Where(entry => entry.Status == "Processing" && entry.Attempts >= 4 && entry.LeaseUntil <= now)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(entry => entry.Status, "Failed")
+                .SetProperty(entry => entry.LeaseUntil, (DateTimeOffset?)null), token);
+        var hasTenant = tenant is not null;
+        var abandonedStatus = hasTenant ? OwnerSelfServiceResetFlow.UncertainDeliveryStatus : "Failed";
+        await db.OwnerSelfServiceResets.Where(entry => entry.Status == "Processing" && entry.LeaseUntil <= now &&
+                (hasTenant || entry.Attempts >= 4))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(entry => entry.Status, abandonedStatus)
                 .SetProperty(entry => entry.ProtectedPayload, (string?)null).SetProperty(entry => entry.LeaseId, (Guid?)null)
-                .SetProperty(entry => entry.LeaseUntil, (DateTimeOffset?)null), timeout.Token);
+                .SetProperty(entry => entry.LeaseUntil, (DateTimeOffset?)null), token);
         OwnerSelfServiceReset? job;
         var leaseId = Guid.NewGuid();
-        await using (var transaction = await db.Database.BeginTransactionAsync(timeout.Token))
+        await using (var transaction = await db.Database.BeginTransactionAsync(token))
         {
+            var reclaimExpiredLease = tenant is null;
             job = await db.OwnerSelfServiceResets.FromSqlInterpolated($"""
                 SELECT * FROM "OwnerSelfServiceResets"
                 WHERE "ProtectedPayload" IS NOT NULL AND "ExpiresAt" > {now} AND "Attempts" < 4
                 AND (("Status" = 'Pending' AND "NextAttemptAt" <= {now})
-                  OR ("Status" = 'Processing' AND "LeaseUntil" <= {now}))
+                  OR ({reclaimExpiredLease} AND "Status" = 'Processing' AND "LeaseUntil" <= {now}))
                 ORDER BY "NextAttemptAt" LIMIT 1 FOR UPDATE SKIP LOCKED
-                """).SingleOrDefaultAsync(timeout.Token);
+                """).SingleOrDefaultAsync(token);
             if (job is null) return;
             job.Status = "Processing";
             job.LeaseId = leaseId;
             job.LeaseUntil = now.AddSeconds(30);
             job.Attempts++;
-            await db.SaveChangesAsync(timeout.Token);
-            await transaction.CommitAsync(timeout.Token);
+            await db.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
         }
         // Sending happens outside a DB transaction. Conditional acknowledgement cannot overwrite a newer grant.
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
-        var owner = await db.Users.AsNoTracking().SingleOrDefaultAsync(entry => entry.Id == job.OwnerId, timeout.Token);
-        var email = await db.OwnerRecoveryEmails.AsNoTracking().SingleOrDefaultAsync(entry => entry.OwnerId == job.OwnerId, timeout.Token);
-        var delivery = scope.ServiceProvider.GetRequiredService<IOwnerPasswordResetDelivery>();
+        var users = services.GetRequiredService<UserManager<AppUser>>();
+        var owner = await db.Users.AsNoTracking().SingleOrDefaultAsync(entry => entry.Id == job.OwnerId, token);
+        var email = await db.OwnerRecoveryEmails.AsNoTracking().SingleOrDefaultAsync(entry => entry.OwnerId == job.OwnerId, token);
+        var delivery = services.GetRequiredService<IOwnerPasswordResetDelivery>();
         var status = "Cancelled";
+        var deliveryTime = clock.GetUtcNow();
         if (owner is not null && OwnerSelfServiceResetFlow.Matches(job, owner, email) &&
             await users.IsInRoleAsync(owner, "Owner") && delivery.CanDeliver(owner.Email ?? "") &&
             await db.OwnerSelfServiceResets.AsNoTracking().AnyAsync(entry => entry.OwnerId == job.OwnerId &&
-                entry.GrantId == job.GrantId && entry.LeaseId == leaseId, timeout.Token))
+                entry.GrantId == job.GrantId && entry.LeaseId == leaseId &&
+                entry.LeaseUntil > deliveryTime && entry.ExpiresAt > deliveryTime, token))
         {
             try
             {
-                var token = scope.ServiceProvider.GetRequiredService<IDataProtectionProvider>()
+                var envelope = services.GetRequiredService<IdentityBoundary>().Protection
                     .CreateProtector(OwnerSelfServiceResetFlow.OutboxPurpose).Unprotect(job.ProtectedPayload ?? "");
-                await delivery.DeliverAsync(owner.Email ?? "", token, job.ExpiresAt, job.GrantId, timeout.Token);
+                if (tenant is not null) await tenant.ConfirmCurrentAsync(token);
+                await delivery.DeliverAsync(owner.Email ?? "", envelope, job.ExpiresAt, job.GrantId, token);
                 status = "Delivered";
             }
             catch (CryptographicException) { status = "Failed"; }
+            catch (TenantTargetException) when (tenant is not null) { status = "Cancelled"; }
             catch (IdentityEmailDeliveryException failure)
             {
                 status = failure.DeliveryUncertain ? OwnerSelfServiceResetFlow.UncertainDeliveryStatus
@@ -89,8 +103,9 @@ public sealed class OwnerResetDeliveryWorker(IServiceScopeFactory scopes, OwnerS
             }
             catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or OperationCanceledException)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                status = job.Attempts >= 4 ? "Failed" : "Pending";
+                if (tenant is null) token.ThrowIfCancellationRequested();
+                status = tenant is not null ? OwnerSelfServiceResetFlow.UncertainDeliveryStatus :
+                    job.Attempts >= 4 ? "Failed" : "Pending";
             }
         }
         // Record the outcome even during shutdown, so a possibly accepted message is not retried.

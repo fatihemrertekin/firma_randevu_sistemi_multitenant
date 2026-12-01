@@ -68,6 +68,13 @@ internal sealed class TenantRequest : IAsyncDisposable
         }
     }
 
+    internal async Task ConfirmCurrentAsync(CancellationToken token)
+    {
+        if (!verified || route is null || connection?.State != ConnectionState.Open || confirmRouting is null)
+            throw new TenantTargetException();
+        await confirmRouting(token);
+    }
+
     private void RequireProof(DbCommand command)
     {
         if (!verified || route is null || command.Connection != connection || connection?.State != ConnectionState.Open)

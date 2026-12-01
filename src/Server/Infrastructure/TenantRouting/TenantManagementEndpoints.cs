@@ -6,6 +6,7 @@ using Server.Features.Scheduling;
 using Server.Features.Services;
 using Server.Features.Staff;
 using Server.Features.Subscriptions;
+using Server.Features.WhatsApp;
 
 namespace Server.Infrastructure;
 
@@ -39,14 +40,15 @@ internal sealed class TenantManagementEndpoints
         await next(context);
     }
 
-    internal static void Map(RouteGroupBuilder product, bool publicBooking)
+    internal static void Map(RouteGroupBuilder product, bool publicBooking, bool workers = false)
     {
         product.MapBusinessProfileEndpoints();
         product.MapBusinessHoursEndpoints();
         product.MapAuditLogEndpoints();
         product.MapStaffMemberEndpoints();
         product.MapServiceDefinitionEndpoints();
-        product.MapAppointmentEndpoints(includeReminders: false);
+        product.MapAppointmentEndpoints(includeReminders: workers);
+        if (workers) product.MapWhatsAppManagementEndpoints(synthetic: true);
         product.MapBookingPolicyEndpoints();
         if (publicBooking) product.MapSubscriptionEndpoints();
         else product.MapSubscriptionAccessEndpoint();

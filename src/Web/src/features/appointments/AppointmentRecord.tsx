@@ -1,7 +1,7 @@
 import { getApi, newRequestId, RequestVerificationError } from '../../app/api'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import type { postWithCsrf } from '../../app/api'
-import { isTenantManagement } from '../auth/tenantIdentityScope'
+import { hasSyntheticDelivery, isTenantManagement } from '../auth/tenantIdentityScope'
 import { formatTryPrice } from '../../app/money'
 import { formatBusinessDateTime } from '../../app/format'
 import ErrorMessage from '../../components/ErrorMessage'
@@ -125,7 +125,7 @@ export default function AppointmentRecord({ readOnly = false, viewOnly = false, 
             <Button ref={dismiss} disabled={busy} onClick={cancelConfirmation}>Vazgeç</Button></div></div></dialog>}
         {attempt && !busy && <div className={styles.confirmation}><p>İşlemin sonucu belirsiz. Durum değişikliği kaydedilmiş olabilir. “Aynı işlemi yeniden dene” düğmesi aynı işlemi ikinci kez uygulamaz. İsterseniz “Güncel randevuyu yükle” ile sonucu kontrol edin.</p>
           <Button disabled={!!retryUntil || busy || reminderBusy} onClick={() => { void change(attempt) }}>Aynı işlemi yeniden dene</Button></div>}
-        {!viewOnly && !isTenantManagement() && <AppointmentReminder key={`${data.version}:${revision}`} id={id} version={data.version} disabled={busy || loading || locked || !!selected || !!attempt}
+        {!viewOnly && (!isTenantManagement() || hasSyntheticDelivery()) && <AppointmentReminder key={`${data.version}:${revision}`} id={id} version={data.version} disabled={busy || loading || locked || !!selected || !!attempt}
           post={post} onBusyChange={setReminderBusy} onUnauthorized={onUnauthorized} onReload={reload} />}
       </section>}
     </div>}

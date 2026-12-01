@@ -26,12 +26,12 @@ public static class WhatsAppConsentEndpoints
     private static async Task<IResult> ReadAsync(Guid id, HttpContext ctx, AppDbContext db, WhatsAppOptions options, TimeProvider clock)
     {
         using var timeout = AppointmentEndpoints.Timeout(ctx); var token = timeout.Token;
-        if (!await Authorized(id, ctx, db, clock.GetUtcNow(), token)) return Results.Forbid();
+        if (!await Authorized(id, ctx, db, clock.GetUtcNow(), token)) return Results.StatusCode(403);
         var settings = await db.WhatsAppSettings.AsNoTracking().SingleAsync(token);
         var consent = await db.WhatsAppConsents.AsNoTracking().SingleOrDefaultAsync(x => x.AppointmentId == id, token);
         return Results.Ok(new
         {
-            available = options.Configured && settings.Status == "Connected" && settings.BusinessPhone != null,
+            available = options.Configured && options.Matches(settings) && settings.Status == "Connected" && settings.BusinessPhone != null,
             accepted = consent is { RevokedAt: null, VerifiedAt: not null } && consent.Generation == settings.Generation,
             revoked = consent?.RevokedAt != null,
             textVersion = TextVersion
@@ -42,9 +42,9 @@ public static class WhatsAppConsentEndpoints
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         var appointment = await db.Appointments.FromSqlInterpolated($"SELECT * FROM \"Appointments\" WHERE \"Id\"={id} FOR UPDATE").SingleOrDefaultAsync(token);
         var now = clock.GetUtcNow();
-        if (appointment is null || !await Authorized(id, ctx, db, now, token)) return Results.Forbid();
+        if (appointment is null || !await Authorized(id, ctx, db, now, token)) return Results.StatusCode(403);
         var settings = await WhatsAppReminders.LockAsync(db, token);
-        if (!options.Configured || settings.Status != "Connected" || settings.BusinessPhone is not { } businessPhone) return Results.Problem(statusCode: 503, title: "WhatsApp bağlantısı kullanıma açık değil; rezervasyonunuz etkilenmez.");
+        if (!options.Configured || !options.Matches(settings) || settings.Status != "Connected" || settings.BusinessPhone is not { } businessPhone) return Results.Problem(statusCode: 503, title: "WhatsApp bağlantısı kullanıma açık değil; rezervasyonunuz etkilenmez.");
         var consent = await db.WhatsAppConsents.SingleOrDefaultAsync(x => x.AppointmentId == id, token);
         var block = await db.AppointmentTimeBlocks.SingleAsync(x => x.AppointmentId == id, token);
         if (consent is not null || block.Status is not ("Pending" or "Confirmed") || block.StartsAt <= now.UtcDateTime) return Results.Conflict();
@@ -62,21 +62,22 @@ public static class WhatsAppConsentEndpoints
         }
         await db.SaveChangesAsync(token); await transaction.CommitAsync(token);
         var message = "RANDEVU IZIN " + secret;
-        return Results.Ok(new { message, url = "https://wa.me/" + businessPhone.TrimStart('+') + "?text=" + Uri.EscapeDataString(message), expiresAt = challenge?.ExpiresAt });
+        return Results.Ok(new { message, url = options.Synthetic ? null :
+            "https://wa.me/" + businessPhone.TrimStart('+') + "?text=" + Uri.EscapeDataString(message), expiresAt = challenge?.ExpiresAt });
     }
     private static async Task<IResult> RevokeAsync(Guid id, WhatsAppEndpoints.ConsentRequest body, HttpContext ctx, AppDbContext db, TimeProvider clock, CancellationToken token)
     {
         if (body.Accepted) return Results.Problem(statusCode: 409, title: "İzin yalnız müşterinin gönderdiği WhatsApp mesajının doğrulanmasıyla kaydedilir.");
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         var appointment = await db.Appointments.FromSqlInterpolated($"SELECT * FROM \"Appointments\" WHERE \"Id\"={id} FOR UPDATE").SingleOrDefaultAsync(token);
-        if (appointment is null || !await Authorized(id, ctx, db, clock.GetUtcNow(), token)) return Results.Forbid();
+        if (appointment is null || !await Authorized(id, ctx, db, clock.GetUtcNow(), token)) return Results.StatusCode(403);
         await WhatsAppReminders.LockAsync(db, token);
         await WhatsAppReminders.RevokeConsentAsync(db, appointment, clock.GetUtcNow(), token);
         await db.SaveChangesAsync(token); await transaction.CommitAsync(token); return Results.NoContent();
     }
 
     // Yalnız imzası doğrulanmış raw webhook içinden çağrılır; kilit sırası randevu → ayarlardır.
-    internal static async Task ReceiveAsync(string waba, string phoneId, JsonElement value, AppDbContext db, WhatsAppReminders reminders, TimeProvider clock, CancellationToken token)
+    internal static async Task ReceiveAsync(string waba, string phoneId, JsonElement value, AppDbContext db, WhatsAppReminders reminders, TimeProvider clock, CancellationToken token, Guid? expectedGeneration = null)
     {
         if (!value.TryGetProperty("messages", out var messages) || messages.ValueKind != JsonValueKind.Array ||
             !value.TryGetProperty("contacts", out var contacts) || contacts.ValueKind != JsonValueKind.Array) return;
@@ -97,7 +98,8 @@ public static class WhatsAppConsentEndpoints
             var appointment = await db.Appointments.FromSqlInterpolated($"SELECT * FROM \"Appointments\" WHERE \"Id\"={candidate.AppointmentId} FOR UPDATE").SingleAsync(token);
             var settings = await WhatsAppReminders.LockAsync(db, token);
             var challenge = await db.WhatsAppConsentChallenges.SingleAsync(x => x.AppointmentId == appointment.Id, token);
-            if (settings.Status != "Connected" || settings.WabaId != waba || settings.PhoneId != phoneId || challenge.Generation != settings.Generation ||
+            if (settings.Status != "Connected" || settings.WabaId != waba || settings.PhoneId != phoneId ||
+                expectedGeneration is not null && settings.Generation != expectedGeneration || challenge.Generation != settings.Generation ||
                 challenge.TokenHash != hash || challenge.ConsumedAt != null || now >= challenge.ExpiresAt || occurred.ToUnixTimeSeconds() < challenge.CreatedAt.ToUnixTimeSeconds() || occurred >= challenge.ExpiresAt || occurred > now.AddMinutes(5) ||
                 challenge.PhoneHash != WhatsAppReminders.Hash(canonical) || appointment.CustomerPhone != canonical) continue;
             var consent = await db.WhatsAppConsents.SingleOrDefaultAsync(x => x.AppointmentId == appointment.Id, token);

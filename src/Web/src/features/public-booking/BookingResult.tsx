@@ -10,6 +10,7 @@ import { BookingError, businessDay, errorMessage, formatDay, formatTime, get, is
 import { isTenantBookingHost } from './bookingScope'
 import { useClock } from './BookingWizard'
 import styles from './PublicBooking.module.css'
+import { hasSyntheticDelivery } from '../auth/tenantIdentityScope'
 import WhatsAppConsent from '../whatsapp/WhatsAppConsent'
 
 const labels = { Pending: 'İşletme onayı bekleniyor', Confirmed: 'Randevunuz onaylandı', Cancelled: 'Randevu iptal edildi', Completed: 'Tamamlandı', NoShow: 'Gelinmedi' }
@@ -117,6 +118,6 @@ export default function BookingResult({ id, initialResult, initialToken, receipt
     </aside></div>}
     {!result && token && <Button disabled={reading || now < retryAt} onClick={reload}>Yeniden dene</Button>}
     {now < retryAt && <p role="status">Yaklaşık {Math.ceil((retryAt - now) / 1000)} saniye bekleyin.</p>}
-    {!isTenantBookingHost() && token && result && !noAuthority && <div className={styles.resultConsent}><WhatsAppConsent id={id} token={token} /></div>}
+    {(!isTenantBookingHost() || hasSyntheticDelivery()) && token && result && !noAuthority && <div className={styles.resultConsent}><WhatsAppConsent id={id} token={token} /></div>}
   </section>
 }

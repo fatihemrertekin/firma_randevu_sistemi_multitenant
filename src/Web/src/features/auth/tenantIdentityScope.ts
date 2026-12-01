@@ -10,6 +10,8 @@ let commonChannel: BroadcastChannel | null = null
 
 export const isTenantIdentityHost = () => typeof window !== 'undefined' && window.location.hostname === panelHost
 export const isTenantManagement = () => isTenantIdentityHost() && document.getElementById('root')?.hasAttribute('data-mt-management') === true
+export const hasSyntheticDelivery = () => typeof document !== 'undefined' &&
+  document.getElementById('root')?.hasAttribute('data-mt05c') === true
 export const isTenantSubscriptionEnabled = () => isTenantManagement() && document.getElementById('root')?.hasAttribute('data-mt05b') === true
 export const isTenantSlug = (slug: string) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(slug) && !reserved.has(slug)
 export const tenantPrefix = (slug: string) => {
@@ -29,6 +31,7 @@ export function identityApiUrl(path: string, selectedSlug?: string) {
     throw new Error('İşletme seçimi yalnız ortak giriş isteğinde kullanılabilir.')
   const allowed = identityPath.test(pathname) || (selectedSlug === undefined && isTenantManagement() &&
     (managementPath.test(pathname) || pathname === '/api/subscription/access' ||
+      hasSyntheticDelivery() && /^\/api\/whatsapp-reminders\/(?:history|settings|disconnect)?$/.test(pathname) ||
       pathname === '/api/subscription' && isTenantSubscriptionEnabled()))
   if (!slug || !allowed || !isTenantSlug(slug) || path.includes('#') || !/^\/api\/[a-z0-9/-]+$/i.test(pathname) ||
       pathname.includes('//'))

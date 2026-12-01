@@ -26,6 +26,13 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
         try { return value is null ? null : Protector.Unprotect(value); }
         catch (CryptographicException) { return null; }
     }
+    internal static string AccessHash(TenantRoute? route, Guid job, string value) =>
+        Hash(route is null ? value : $"whatsapp:reminder-access:v1:{route.TenantId:D}:{job:D}:{value}");
+
+    private IDataProtector AccessProtector(Guid job) => options.Synthetic
+        ? protection.CreateProtector("WhatsApp.ReminderAccess.v1", options.InstanceId, job.ToString("D"))
+        : Protector;
+
     public static string Hash(string value) => Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(value)));
     public static Task<WhatsAppSettings> LockAsync(AppDbContext db, CancellationToken token) =>
         db.WhatsAppSettings.FromSqlRaw("SELECT * FROM \"WhatsAppSettings\" WHERE \"Id\"=1 FOR UPDATE").SingleAsync(token);
@@ -58,7 +65,7 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
     public static string? RateVersion(WhatsAppOptions.Review? review) => review is null ? null : Hash(JsonSerializer.Serialize(review));
     public WhatsAppOptions.Review? Review(WhatsAppSettings settings, DateTimeOffset now, bool requireAcceptance = true)
     {
-        if (!options.Configured || settings.Status != "Connected" || settings.ProtectedToken is null || !settings.Coexistence || !settings.TemplateApproved) return null;
+        if (!options.Configured || !options.Matches(settings) || settings.Status != "Connected" || settings.ProtectedToken is null || !settings.Coexistence || !settings.TemplateApproved) return null;
         var review = options.ReadReview(settings.WabaId, settings.PhoneId, now);
         return review is not null && (!settings.Enabled || !requireAcceptance ||
             settings.CostAcceptedAt >= review.VerifiedAt && settings.AcceptedRateVersion == RateVersion(review)) ? review : null;
@@ -135,8 +142,15 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(40)); var token = timeout.Token;
         await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await ProcessOneAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), null, token);
+    }
+
+    internal async Task ProcessOneAsync(AppDbContext db, TenantRequest? tenant, CancellationToken token)
+    {
+        if (!Enabled) return;
+        if (tenant is not null) await tenant.ConfirmCurrentAsync(token);
         await ReconcileOneAsync(db, token);
+        if (tenant is not null) await tenant.ConfirmCurrentAsync(token);
         db.ChangeTracker.Clear();
         WhatsAppJob? job;
         await using (var transaction = await db.Database.BeginTransactionAsync(token))
@@ -164,6 +178,7 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
         WhatsAppAccount? account = null;
         if (connection.Enabled && Ready(connection, clock.GetUtcNow()) && accessToken is not null)
         {
+            if (tenant is not null) await tenant.ConfirmCurrentAsync(token);
             try { account = await api.InspectAsync(accessToken, connection.WabaId!, connection.PhoneId!, token); }
             catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException or JsonException or InvalidOperationException)
             {
@@ -174,6 +189,7 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
                 return;
             }
         }
+        if (tenant is not null) await tenant.ConfirmCurrentAsync(token);
         WhatsAppAttempt? attempt = null;
         WhatsAppMessage? message = null;
         await using (var transaction = await db.Database.BeginTransactionAsync(token))
@@ -215,22 +231,47 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
                     job.ReservedCost += review.MaximumUnitCost; job.Currency = review.Currency; job.RateReference = review.RateSource;
                     attempt = new() { Id = lease, JobId = job.Id, Number = job.Attempts, StartedAt = now, Currency = review.Currency, ReservedCost = review.MaximumUnitCost };
                     db.WhatsAppAttempts.Add(attempt);
+                    string secret;
                     if (job.AccessHash is null)
                     {
-                        var secret = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-                        job.AccessHash = Hash(secret); job.ProtectedAccess = Protect(secret);
+                        secret = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+                        job.AccessHash = AccessHash(tenant?.Route, job.Id, secret);
+                        job.ProtectedAccess = AccessProtector(job.Id).Protect(secret);
                     }
+                    else secret = AccessProtector(job.Id).Unprotect(job.ProtectedAccess ?? "");
                     var start = TimeZoneInfo.ConvertTime(job.StartsAt, zone);
                     var business = await db.BusinessProfiles.AsNoTracking().SingleAsync(token);
                     message = new(appointment.CustomerPhone, appointment.CustomerName, business.Name, start.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
-                        start.ToString("HH:mm", CultureInfo.InvariantCulture), job.Id + "#" + Unprotect(job.ProtectedAccess), job.Id);
+                        start.ToString("HH:mm", CultureInfo.InvariantCulture),
+                        (tenant is null ? "" : $"{tenant.Route.Slug}/hatirlatma/") + job.Id + "#" + secret, job.Id);
                 }
             }
             await db.SaveChangesAsync(token); await transaction.CommitAsync(token);
         }
         if (message is null || attempt is null || accessToken is null) return;
         var result = new WhatsAppSendResult("Unknown");
-        try { result = await api.SendAsync(accessToken, connection.PhoneId!, message, token); }
+        try
+        {
+            if (tenant is not null)
+            {
+                var now = clock.GetUtcNow();
+                var leaseCurrent = await (from current in db.WhatsAppJobs
+                    join settings in db.WhatsAppSettings on current.Generation equals settings.Generation
+                    join appointment in db.Appointments on current.AppointmentId equals appointment.Id
+                    join block in db.AppointmentTimeBlocks on appointment.Id equals block.AppointmentId
+                    join consent in db.WhatsAppConsents on appointment.Id equals consent.AppointmentId
+                    where current.Id == job.Id && current.Status == "Processing" && current.LeaseId == attempt.Id &&
+                        current.LeaseUntil > now && current.DueAt.AddMinutes(15) > now && current.StartsAt > now &&
+                        settings.Enabled && settings.Status == "Connected" && settings.Version == connection.Version &&
+                        current.AppointmentVersion == appointment.Version && block.Status == "Confirmed" &&
+                        consent.Generation == current.Generation && consent.RevokedAt == null && consent.VerifiedAt != null
+                    select current.Id).AnyAsync(token);
+                await tenant.ConfirmCurrentAsync(token);
+                if (!leaseCurrent || Review(connection, clock.GetUtcNow()) is null) throw new TenantTargetException();
+            }
+            result = await api.SendAsync(accessToken, connection.PhoneId!, message, token);
+        }
+        catch (TenantTargetException) when (tenant is not null) { result = new("Cancelled"); }
         catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException or TimeoutException or JsonException) { }
         using var acknowledgement = new CancellationTokenSource(TimeSpan.FromSeconds(10)); var ack = acknowledgement.Token;
         await using (var transaction = await db.Database.BeginTransactionAsync(ack))
@@ -243,7 +284,8 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
             if (job.Status == "Processing" && job.LeaseId == attempt.Id)
             {
                 var now = clock.GetUtcNow();
-                if (job.LeaseUntil <= now) Finish(job, "Unknown");
+                if (result.Outcome == "Cancelled") Finish(job, "Cancelled");
+                else if (job.LeaseUntil <= now) Finish(job, "Unknown");
                 else if (result.Outcome == "TemporaryFailure" && job.Attempts < 3 && now.AddSeconds(30 * job.Attempts) < job.DueAt.AddMinutes(15))
                 {
                     Finish(job, "Pending"); job.NextAttemptAt = now.AddSeconds(30 * job.Attempts);

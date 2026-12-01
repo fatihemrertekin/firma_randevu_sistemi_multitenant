@@ -116,6 +116,8 @@ Docker/Compose ortam override'ları, kaynak kurulumun sırları ve harici ağlar
 
 Mevcut MT DB ve Identity konteynerleri çalışırken, depo kökünden ilgili .NET projelerini derleyin. Ardından Operatör platform migration'ını ve iki sentetik tenant'ı kurup hedefli TestServer kabulünü çalıştırın.
 
+Bu tarihsel `TenantRoutingTests` kabulü, kalıcı yerel MT04A A fixture'ında kontrollü yazımlar yapar. Rota alanları geri yüklenirken `Version` ve `RoutingRevision` ilerler. Kalıcı fixture'ları koruma koşulu olan MT05C kabulünde aşağıdaki MT04A komutu yerine [izole Workers senaryosunu](#mt05c-sentetik-worker-ve-bildirim-kabulü) kullanın.
+
 ```powershell
 ./deploy/Initialize-LocalOperator.ps1 -PlatformOnly
 ./deploy/Initialize-Mt04aTenants.ps1
@@ -222,6 +224,22 @@ pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Bo
 ```
 
 `Booking` A/B Chrome, müşteri erişim kanıtı, kota ve çakışmayı kapsar. `BookingMaintenance` gerçek public yazım sırasında bakım ve drain sınırını gözler. `BookingLedger` Owner/Staff erişimini, borç ve izinli iptali, dar mali rolü ve 70703 kilidini sınar. Gruplar temiz ve ayrı sentetik fixture kullanır. Koşuda üretilen sırlar geçici çalışma alanında kalır. [MT05B sözleşmesi](docs/adr/019-multitenant-platform-database.md#mt05b-sentetik-rezervasyon-ve-abonelik-sözleşmesi)
+
+### MT05C sentetik worker ve bildirim kabulü
+
+Windows ve yerel Docker Desktop Linux motorunda, depo kökünden Release test assembly'sini ve web paketini hazırlayın. Sürücü mevcut MT PostgreSQL imajını kullanarak yalnız koşuya ait geçici bir platform ve iki MT07 tenant kurar. Çalışan MT uygulamaları ve kalıcı veritabanları bu kurulumun dışında kalır.
+
+```powershell
+dotnet build tests/Server.Tests/Server.Tests.csproj -c Release --no-restore -m:1
+npm.cmd --prefix src/Web run build
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Workers
+pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Workers -CaptureScreenshots
+```
+
+Tarayıcı seçeneği mevcut Playwright ve Chrome kurulumunu kullanır. Sentetik ekran görüntüleri `.local/mt05c-screens-<koşu>` altında kalır. `TenantRouting:EnableWorkers` varsayılan kapalıdır ve yalnız Development, loopback Kestrel, `SyntheticManagement` ve açık public booking ile kullanılabilir. Kabul işçisi ve gönderim sağlayıcıları sürecin içindedir. Normal MT uygulaması ve operatörü mevcut adreslerinden çalışmaya devam eder.
+
+Worker etkinleştirilince yerel MT04A routing profilindeki isteğe bağlı `SyntheticWhatsApp` bölümü benzersiz `TenantId`, slug, WABA, PhoneId, Generation ve sentetik tarife kanıtını sabitler. Kabul sürücüsü sırları rastgele üretir. Webhook doğrulama ve imza sırları gerçek sağlayıcı yapılandırmasından okunmaz. Kimlik postası yalnız `.test` alıcıları için yerel belleğe teslim edilir. [MT05C kararları](docs/adr/019-multitenant-platform-database.md#mt05c-sentetik-worker-ve-bildirim-sözleşmesi)
+
 
 ## Owner MFA kurtarma (yerel, yetkili operatör)
 

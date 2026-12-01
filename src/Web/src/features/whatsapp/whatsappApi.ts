@@ -5,7 +5,7 @@ export class WhatsAppRateLimitError extends Error {
   constructor(public retryAt: number) { super('İstek sınırına ulaşıldı. Belirtilen bekleme süresinden sonra güncel durumu yükleyin.') }
 }
 export type Settings = {
-  version: string; available: boolean; configured: boolean; enabled: boolean; schedule: string; status: string; maskedPhone: string | null
+  version: string; synthetic?: boolean; available: boolean; configured: boolean; enabled: boolean; schedule: string; status: string; maskedPhone: string | null
   coexistence: boolean; templateApproved: boolean; paymentVerified: boolean; ready: boolean; dailyLimit: number; monthlyLimit: number
   monthlyCostLimit: string; timeZone: string; templateName: string; unitCost: string | null; currency: string | null
   rateSource: string | null; rateVerifiedAt: string | null; rateExpiresAt: string | null
@@ -17,7 +17,7 @@ const record = (v: unknown): v is Record<string, unknown> => typeof v === 'objec
 const nullableText = (v: unknown) => v === null || typeof v === 'string'
 export function isSettings(v: unknown): v is Settings {
   const usage = record(v) ? v.usage : undefined
-  return record(v) && isId(v.version) && ['available', 'configured', 'enabled', 'coexistence', 'templateApproved', 'paymentVerified', 'ready'].every(k => typeof v[k] === 'boolean') &&
+  return record(v) && isId(v.version) && (v.synthetic === undefined || typeof v.synthetic === 'boolean') && ['available', 'configured', 'enabled', 'coexistence', 'templateApproved', 'paymentVerified', 'ready'].every(k => typeof v[k] === 'boolean') &&
     ['schedule', 'status', 'monthlyCostLimit', 'timeZone', 'templateName'].every(k => typeof v[k] === 'string') &&
     ['maskedPhone', 'unitCost', 'currency', 'rateSource', 'rateVerifiedAt', 'rateExpiresAt'].every(k => nullableText(v[k])) &&
     ['rateVerifiedAt', 'rateExpiresAt'].every(k => v[k] === null || typeof v[k] === 'string' && Number.isFinite(Date.parse(v[k]))) &&

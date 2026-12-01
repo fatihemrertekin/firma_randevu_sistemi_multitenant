@@ -75,4 +75,93 @@ async function run(){
   console.log(JSON.stringify({pass:true,screenshots:checks.length,realApiDisableKeptConnection:true}));
  }catch(error){if(page)await fs.writeFile(path.resolve('.local/whatsapp-acceptance/browser-failure.txt'),page.url()+'\n'+await page.locator('body').innerText());throw error}finally{await browser.close()}
 }
-run().catch(e=>{console.error(e.stack);process.exitCode=1});
+async function tenantView() {
+  let raw = ''
+  for await (const chunk of process.stdin) raw += chunk
+  const fixture = JSON.parse(raw)
+  assert.ok(Number.isInteger(fixture.port) && fixture.port > 1024 && fixture.port < 65536)
+  assert.ok(![8080, 9080, 9092, 56432].includes(fixture.port))
+  assert.match(fixture.run, /^[a-f0-9]{32}$/)
+  const origin = `http://randevu.firma.test:${fixture.port}`
+  const panel = `http://panel.firma.test:${fixture.port}`
+  const out = path.resolve('.local', `mt05c-screens-${fixture.run}`)
+  await fs.mkdir(out, { recursive: false })
+  const browser = await chromium.launch({ channel: 'chrome', args: [
+    '--host-resolver-rules=MAP randevu.firma.test 127.0.0.1, MAP panel.firma.test 127.0.0.1',
+    '--no-proxy-server', '--disable-background-networking',
+  ] })
+  try {
+    const context = await browser.newContext()
+    const blocked = [], errors = [], apiResponses = []
+    await context.route('**/*', route => {
+      const url = new URL(route.request().url())
+      if (url.origin === origin || url.origin === panel) return route.continue()
+      blocked.push(url.hostname)
+      return route.abort()
+    })
+    const page = await context.newPage()
+    page.on('pageerror', () => errors.push('pageerror'))
+    page.on('response', response => {
+      const name = new URL(response.url()).pathname
+      if (name.includes('/api/appointments/')) apiResponses.push([name.endsWith('/reminder') ? 'reminder' : 'appointment', response.status()])
+    })
+    await context.addCookies(fixture.ownerCookies.map(pair => {
+      const separator = pair.indexOf('=')
+      return { name: pair.slice(0, separator), value: pair.slice(separator + 1), url: panel, httpOnly: true }
+    }))
+    const checks = [
+      [origin + fixture.consent, 'WhatsApp hatırlatma tercihi', 'WhatsApp iznimi geri al', 'izin'],
+      [origin + fixture.reminder, 'Randevu detayınız', 'WhatsApp iznimi geri al', 'hatirlatma'],
+      [panel + fixture.reset, 'İşletme sahibi parola sıfırlama', null, 'parola'],
+      [panel + fixture.settings, 'WhatsApp bağlantısı', 'Bağlantıyı kaldır', 'ayarlar'],
+      [panel + fixture.appointment, 'WhatsApp hatırlatması', null, 'randevu'],
+      [panel + fixture.verification, 'Hesap e-postasını doğrula', null, 'eposta'],
+    ]
+    for (const [link, heading, name, file] of checks) {
+      console.log('Testing synthetic browser surface ' + file)
+      await page.setViewportSize({ width: 1280, height: 950 })
+      await page.goto(link, { waitUntil: 'domcontentloaded' })
+      for (const width of [1280, 320, 390]) {
+        await page.setViewportSize({ width, height: 950 })
+        try {
+          await page.getByRole('heading', { name: heading, exact: true }).waitFor({ timeout: 8000 })
+        } catch {
+          console.error(JSON.stringify({ surface: file, width, api: apiResponses.slice(-8),
+            reminderSection: await page.locator('#appointment-reminder-title').textContent({ timeout: 1000 }).catch(() => null),
+            alerts: await page.getByRole('alert').count() }))
+          await page.screenshot({ path: path.join(out, `failed-${file}-${width}.png`), fullPage: true })
+          throw new Error('Tenant screen was not verified')
+        }
+        await page.waitForFunction(() => !location.hash)
+        if (name) {
+          const action = page.getByRole('button', { name, exact: true })
+          await action.waitFor({ timeout: 8000 })
+          const target = await action.boundingBox()
+          assert.ok(target.width >= 44 && target.height >= 44, `${file} ${width} px touch target`)
+        }
+        await page.evaluate(() => document.fonts.ready)
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${file} ${width} px overflow`)
+        await page.screenshot({ path: path.join(out, `${file}-${width}.png`), fullPage: true })
+      }
+    }
+    await page.goto(panel + fixture.verification)
+    await page.getByRole('button', { name: 'E-postamı doğrula', exact: true }).click()
+    await page.getByText('Hesap e-postanız doğrulandı. Hesabınıza dönebilirsiniz.', { exact: true }).waitFor({ timeout: 8000 })
+    await page.goto(origin + fixture.reminder)
+    await page.getByRole('button', { name: 'WhatsApp iznimi geri al' }).click()
+    await page.getByText('Bu randevu için WhatsApp izniniz geri alındı.', { exact: true }).waitFor({ timeout: 8000 })
+    await page.goto(origin + fixture.reminder.replace('/mt05a-a/', '/mt05a-b/'))
+    await page.getByRole('alert').waitFor({ timeout: 8000 })
+    assert.equal(await page.getByRole('button', { name: 'WhatsApp iznimi geri al' }).count(), 0)
+    assert.deepEqual(errors, [])
+    assert.deepEqual(blocked, [])
+  } finally {
+    await browser.close()
+  }
+}
+
+(process.argv[2] === 'tenant-view' ? tenantView() : run()).catch(error => {
+  // Tenant fixture links contain bearer fragments. Keep browser failure output free of URLs.
+  console.error(process.argv[2] === 'tenant-view' ? error.name + ': ' + (error.message.includes('touch target') ? error.message.split('\n')[0] : 'Tenant browser check failed') : error.stack)
+  process.exitCode = 1
+})

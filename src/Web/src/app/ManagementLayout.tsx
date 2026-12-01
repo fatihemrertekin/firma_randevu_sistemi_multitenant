@@ -7,7 +7,7 @@ import { CompletedNavigation } from './CompletedNavigation'
 import { useNavigationChange } from './NavigationEvents'
 import type { Account } from './api'
 import { postWithCsrf } from './api'
-import { isTenantManagement, isTenantSubscriptionEnabled } from '../features/auth/tenantIdentityScope'
+import { hasSyntheticDelivery, isTenantManagement, isTenantSubscriptionEnabled } from '../features/auth/tenantIdentityScope'
 import type useAuthentication from '../features/auth/useAuthentication'
 import AccountSecurity from '../features/auth/AccountSecurity'
 import BusinessProfile from '../features/business/BusinessProfile'
@@ -75,7 +75,7 @@ export default function ManagementLayout({ auth, account, onStaffMfaSetup }: Pro
   const tenantManagement = isTenantManagement()
   const subscriptionEnabled = !tenantManagement || isTenantSubscriptionEnabled()
   const section = route.kind === 'management' && !forbidden &&
-    (!tenantManagement || route.section !== 'whatsapp') && (subscriptionEnabled || route.section !== 'subscription') ? route.section : null
+    (!tenantManagement || hasSyntheticDelivery() || route.section !== 'whatsapp') && (subscriptionEnabled || route.section !== 'subscription') ? route.section : null
   const [pendingRequests, setPendingRequests] = useState(0)
   const [accessBusy, setAccessBusy] = useState(0)
   const onAccessBusyChange = useCallback((busy: boolean) => { setAccessBusy(current => current + (busy ? 1 : -1)) }, [])
@@ -160,7 +160,7 @@ export default function ManagementLayout({ auth, account, onStaffMfaSetup }: Pro
     guard.current.busy = false; void go(to, options)
   }, [go])
   const visibleSections = sections.filter(item => item.id !== 'audit').filter(item => canViewManagementSection(account, item.id) &&
-    (!tenantManagement || item.id !== 'whatsapp') && (subscriptionEnabled || item.id !== 'subscription'))
+    (!tenantManagement || hasSyntheticDelivery() || item.id !== 'whatsapp') && (subscriptionEnabled || item.id !== 'subscription'))
   const navigation = <>
     <div className={styles.navigationTools}>
       <span className={styles.brand}><img className={styles.brandMark} src={brandMark} width={1065} height={852} alt="FirmaRandevu" decoding="async" /><span className={styles.brandName} aria-hidden="true">FirmaRandevu</span></span>

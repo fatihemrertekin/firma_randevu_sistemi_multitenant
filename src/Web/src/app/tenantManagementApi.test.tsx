@@ -86,3 +86,43 @@ it('keeps booking reads, bearer and CSRF writes on the current document slug', a
   await expect(postWithCsrf('/api/public-booking/appointments', {}, undefined, bearer)).rejects.toThrow()
   expect(request).toHaveBeenCalledTimes(3)
 })
+
+it('keeps opted-in WhatsApp management on the original panel tenant and excludes provider routes', async () => {
+  const address = new URL('http://panel.firma.test/isletme/test-a/yonetim/isletme/whatsapp-hatirlatmalari')
+  vi.stubGlobal('window', { location: address })
+  const root = document.createElement('div')
+  root.id = 'root'
+  root.setAttribute('data-mt-management', '')
+  document.body.append(root)
+  const { identityApiUrl } = await import('../features/auth/tenantIdentityScope')
+  const endpoint = '/api/whatsapp-reminders/'
+  expect(() => identityApiUrl(endpoint)).toThrow()
+  root.setAttribute('data-mt05c', '')
+  address.pathname = '/isletme/test-b/yonetim/isletme/whatsapp-hatirlatmalari'
+  expect(identityApiUrl(endpoint + 'history?page=2')).toBe('/isletme/test-a' + endpoint + 'history?page=2')
+  expect(identityApiUrl(endpoint + 'disconnect')).toBe('/isletme/test-a' + endpoint + 'disconnect')
+  for (const path of ['webhook', 'connect/start', 'connect/complete', 'view/123'])
+    expect(() => identityApiUrl(endpoint + path)).toThrow()
+  expect(() => identityApiUrl(endpoint + 'settings', 'test-b')).toThrow()
+})
+
+it('allows only scoped consent and reminder capabilities on the opted-in booking document', async () => {
+  const id = crypto.randomUUID()
+  const address = new URL('http://randevu.firma.test/test-a/hatirlatma/' + id)
+  vi.stubGlobal('window', { location: address })
+  const root = document.createElement('div')
+  root.id = 'root'
+  document.body.append(root)
+  const { bookingApiUrl } = await import('../features/public-booking/bookingScope')
+  const consent = `/api/public-booking/appointments/${id}/whatsapp-consent/start`
+  const revoke = `/api/whatsapp-reminders/view/${id}/revoke`
+  expect(() => bookingApiUrl(consent)).toThrow()
+  expect(() => bookingApiUrl(revoke)).toThrow()
+  root.setAttribute('data-mt05c', '')
+  expect(bookingApiUrl(consent)).toBe('/test-a' + consent)
+  expect(bookingApiUrl(revoke)).toBe('/test-a' + revoke)
+  for (const path of ['/api/whatsapp-reminders/webhook', '/api/whatsapp-reminders/settings', '/api/auth/recovery-email/request'])
+    expect(() => bookingApiUrl(path)).toThrow()
+  address.pathname = '/test-b/hatirlatma/' + id
+  expect(() => bookingApiUrl(revoke)).toThrow()
+})

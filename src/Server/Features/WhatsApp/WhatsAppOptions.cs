@@ -1,23 +1,38 @@
 using System.Globalization;
 using System.Text.Json;
+using Server.Infrastructure;
 
 namespace Server.Features.WhatsApp;
 
 public sealed class WhatsAppOptions(IConfiguration config)
 {
-    public bool Enabled => config.GetValue<bool>("WhatsApp:Enabled");
-    public bool DispatchEnabled => Enabled && config.GetValue<bool>("WhatsApp:DispatchEnabled");
-    public string InstanceId => config["Auth:InstanceId"] ?? "";
+    private readonly string? tenantInstance;
+    private readonly SyntheticWhatsAppAccount? account;
+
+    internal WhatsAppOptions(IConfiguration config, TenantRequest tenant, SyntheticWhatsAppAccounts accounts) : this(config)
+    {
+        tenantInstance = tenant.Route.TenantId.ToString("D");
+        account = accounts.For(tenant.Route);
+    }
+
+    internal bool Synthetic => tenantInstance is not null;
+    internal bool Matches(WhatsAppSettings settings) => !Synthetic ||
+        account is not null && account.WabaId == settings.WabaId && account.PhoneId == settings.PhoneId &&
+        account.Generation == settings.Generation;
+
+    public bool Enabled => Synthetic ? account is not null : config.GetValue<bool>("WhatsApp:Enabled");
+    public bool DispatchEnabled => Enabled && (Synthetic || config.GetValue<bool>("WhatsApp:DispatchEnabled"));
+    public string InstanceId => tenantInstance ?? config["Auth:InstanceId"] ?? "";
     public string AppId => config["WhatsApp:AppId"] ?? "";
     public string AppSecret => config["WhatsApp:AppSecret"] ?? "";
     public string ConfigurationId => config["WhatsApp:EmbeddedSignupConfigurationId"] ?? "";
     public string BusinessId => config["WhatsApp:BusinessId"] ?? "";
     public string Version => config["WhatsApp:GraphApiVersion"] ?? "";
     public string VerifyToken => config["WhatsApp:WebhookVerifyToken"] ?? "";
-    public string Template => config["WhatsApp:TemplateName"] ?? "firma_randevu_hatirlatma";
+    public string Template => (!Synthetic ? config["WhatsApp:TemplateName"] : null) ?? "firma_randevu_hatirlatma";
     public string Origin => config["WhatsApp:PublicOrigin"] ?? "";
-    public string TimeZone => config["Business:TimeZone"] ?? "Europe/Istanbul";
-    public bool Configured => Enabled && InstanceId.Length > 0 && VerifyToken.Length >= 32 && Identifier(AppId) && Identifier(ConfigurationId) && Identifier(BusinessId) &&
+    public string TimeZone => Synthetic ? "Europe/Istanbul" : config["Business:TimeZone"] ?? "Europe/Istanbul";
+    public bool Configured => Synthetic ? Enabled : Enabled && InstanceId.Length > 0 && VerifyToken.Length >= 32 && Identifier(AppId) && Identifier(ConfigurationId) && Identifier(BusinessId) &&
         AppSecret.Length >= 16 && System.Text.RegularExpressions.Regex.IsMatch(Version, "^v[0-9]{2}\\.0$") &&
         Uri.TryCreate(Origin, UriKind.Absolute, out var origin) && origin.Scheme == "https" && origin.AbsolutePath == "/" &&
         string.IsNullOrEmpty(origin.Query) && string.IsNullOrEmpty(origin.Fragment) && string.IsNullOrEmpty(origin.UserInfo);
@@ -31,11 +46,15 @@ public sealed class WhatsAppOptions(IConfiguration config)
     public Review? ReadReview(string? wabaId, string? phoneId, DateTimeOffset now)
     {
         var path = config["WhatsApp:ReadinessReviewFile"];
-        if (string.IsNullOrWhiteSpace(path)) return null;
+        if (!Synthetic && string.IsNullOrWhiteSpace(path)) return null;
         try
         {
-            if (new FileInfo(path).Length > 8192) return null;
-            var value = JsonSerializer.Deserialize<Review>(File.ReadAllText(path), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            var value = account?.Review;
+            if (!Synthetic)
+            {
+                if (new FileInfo(path!).Length > 8192) return null;
+                value = JsonSerializer.Deserialize<Review>(File.ReadAllText(path!), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            }
             // Rezervasyon sütunları dört ondalıklıdır; aşağı yuvarlama harcama tavanını aşındırmasın.
             return value is not null && value.Market == "TR" && value.Category == "UTILITY" && value.InstanceId == InstanceId && value.WabaId == wabaId && value.PhoneId == phoneId &&
                 value.VerifiedAt <= now && value.VerifiedAt > now.AddDays(-31) && value.ExpiresAt > now &&

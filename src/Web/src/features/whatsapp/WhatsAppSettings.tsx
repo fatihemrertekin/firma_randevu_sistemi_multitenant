@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { getApi } from '../../app/api'
 import Button from '../../components/ui/Button'
 import { Input } from '../../components/ui/Controls'
 import FormField from '../../components/ui/FormField'
@@ -36,7 +37,7 @@ export default function WhatsAppSettings({ post, onDirtyChange, onBusyChange, on
   }, [dirty])
   useEffect(() => {
     const controller = new AbortController()
-    void fetch(endpoint + '/', { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) }).then(response => {
+    void getApi(endpoint + '/', { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) }).then(response => {
       if (response.status === 401) onUnauthorized?.()
       return read(response, isSettings)
     }).then(value => { if (!controller.signal.aborted) { setSettings(value); setDraft(value); setDirty(false); setCostAccepted(false); reloadRequired.current = false } })
@@ -46,7 +47,7 @@ export default function WhatsAppSettings({ post, onDirtyChange, onBusyChange, on
   }, [revision, onUnauthorized])
   useEffect(() => {
     const controller = new AbortController()
-    void fetch(`${endpoint}/history?page=${page}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    void getApi(`${endpoint}/history?page=${page}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
       .then(response => read(response, isHistory)).then(value => { if (!controller.signal.aborted) { setHistory(value); setHistoryError('') } })
       .catch((failure: unknown) => { if (!controller.signal.aborted) { if (failure instanceof WhatsAppRateLimitError) setRetryAt(failure.retryAt); setHistory(null); setHistoryError(failure instanceof Error ? failure.message : 'Geçmiş yüklenemedi.') } })
     return () => controller.abort()
@@ -78,15 +79,16 @@ export default function WhatsAppSettings({ post, onDirtyChange, onBusyChange, on
       <section className={styles.paper} aria-labelledby="whatsapp-connection-title">
         <header className={styles.heading}>
           <h2 id="whatsapp-connection-title">WhatsApp bağlantısı</h2>
-          <span className={styles.status}>{statusLabels[settings.status] ?? 'Durum doğrulanamadı'}</span>
+          <span className={styles.status}>{settings.synthetic && settings.status === 'Connected' ? 'Sentetik bağlantı hazır' : statusLabels[settings.status] ?? 'Durum doğrulanamadı'}</span>
         </header>
         {settings.maskedPhone && <p>{settings.status === 'Connected' ? 'Bağlı numara' : 'Son bağlı numara'}: <strong>{settings.maskedPhone}</strong></p>}
-        {!settings.configured && <p className={styles.notice}>Meta uygulaması henüz yapılandırılmadı. Bağlantı ve gönderim kapalıdır.</p>}
+        {settings.synthetic && <p className={styles.notice}>Sentetik bağlantı. Gönderimler yerel test sağlayıcısında işlenir.</p>}
+        {!settings.synthetic && !settings.configured && <p className={styles.notice}>Meta uygulaması henüz yapılandırılmadı. Bağlantı ve gönderim kapalıdır.</p>}
         {settings.configured && (settings.status === 'ConnectionFailed' || settings.status === 'ReauthorizationRequired') &&
           <p className={styles.notice}>Bağlantı durumunu yeniden doğrulayın. Hatırlatma gönderimi için doğrulamanın tamamlanması gerekir.</p>}
         {settings.status === 'CoexistenceUnsupported' && <p className={styles.notice}>Bu numara için birlikte kullanım doğrulanamadı. Ayrı uygun Business Platform numarası kurulabilir. Mevcut numaranız otomatik taşınmaz.</p>}
         <div className={styles.actions}>
-          {!settings.enabled && <Button disabled={locked || !settings.configured} variant="primary" onClick={() => void run('connection', async () => {
+          {!settings.synthetic && !settings.enabled && <Button disabled={locked || !settings.configured} variant="primary" onClick={() => void run('connection', async () => {
             if (!signupStart) {
               setSignupStart(await prepareSignup(await post(endpoint + '/connect/start', { version: settings.version }, AbortSignal.timeout(15000))))
               setNotice({ section: 'connection', message: 'Bağlantı aracı hazır. Devam etmek için Meta penceresini açın.' }); return
@@ -135,8 +137,8 @@ export default function WhatsAppSettings({ post, onDirtyChange, onBusyChange, on
           <p className={styles.help}>Saat bölgesi: {settings.timeZone}</p>
           <div className={styles.saveArea}>
             <p className={styles.help} id="whatsapp-cost-summary">Mesaj başına üst tahmin: <strong>{settings.unitCost && settings.currency ? `${settings.unitCost} ${settings.currency}` : 'Hesaplanamıyor'}</strong>.
-              Ücretler işletmenizin Meta hesabına aittir. Tahminler fatura tutarı değildir.</p>
-            {draft.enabled && <label className={styles.check}><input type="checkbox" aria-describedby="whatsapp-cost-summary" required checked={costAccepted} disabled={locked} onChange={e => setCostAccepted(e.target.checked)} />Mesaj ücretlerinin işletmemin Meta hesabına ait olduğunu ve gösterilen tavanları kabul ediyorum.</label>}
+              {settings.synthetic ? ' Bu tutarlar yerel test bütçesidir.' : ' Ücretler işletmenizin Meta hesabına aittir. Tahminler fatura tutarı değildir.'}</p>
+            {draft.enabled && <label className={styles.check}><input type="checkbox" aria-describedby="whatsapp-cost-summary" required checked={costAccepted} disabled={locked} onChange={e => setCostAccepted(e.target.checked)} />{settings.synthetic ? 'Sentetik gönderim bütçesini onaylıyorum.' : 'Mesaj ücretlerinin işletmemin Meta hesabına ait olduğunu ve gösterilen tavanları kabul ediyorum.'}</label>}
             <div className={styles.actions}><Button type="submit" variant="primary" disabled={locked || !dirty} loading={busy}>Ayarları kaydet</Button></div>
             {notice?.section === 'reminders' && <p role="status">{notice.message}</p>}
           </div>
@@ -144,7 +146,7 @@ export default function WhatsAppSettings({ post, onDirtyChange, onBusyChange, on
         </form></section></div>
       <aside className={styles.paper} aria-labelledby="whatsapp-usage-title">
         <h2 id="whatsapp-usage-title">Kullanım ve maliyet</h2><dl className={styles.facts}>
-        {settings.usage && <><div><dt>Bu ay deneme</dt><dd>{settings.usage.attempts}</dd></div><div><dt>Meta kabulü</dt><dd>{settings.usage.accepted}</dd></div><div><dt>Teslim edilen</dt><dd>{settings.usage.delivered}</dd></div></>}
+        {settings.usage && <><div><dt>Bu ay deneme</dt><dd>{settings.usage.attempts}</dd></div><div><dt>{settings.synthetic ? 'Test sağlayıcısı kabulü' : 'Meta kabulü'}</dt><dd>{settings.usage.accepted}</dd></div><div><dt>Teslim edilen</dt><dd>{settings.usage.delivered}</dd></div></>}
         <div><dt>Ödeme doğrulaması</dt><dd>{settings.paymentVerified ? 'Geçerli' : 'Eksik'}</dd></div></dl>
         <p className={styles.help}>Sonucu belirsiz gönderimler otomatik tekrarlanmaz.</p>
         <details className={styles.details}>
@@ -159,7 +161,7 @@ export default function WhatsAppSettings({ post, onDirtyChange, onBusyChange, on
       </aside>
     </div><section className={`${styles.paper} ${styles.history}`} aria-labelledby="whatsapp-history-title" aria-busy={historyLoading && !historyError}><h2 id="whatsapp-history-title">Gönderim geçmişi</h2><ErrorMessage message={historyError} />
       {historyLoading && !historyError && <p role="status">Geçmiş yükleniyor…</p>}
-      {history && <><p className={styles.help}>{history.total} kayıt · yalnız bu işletmenin gönderimleri</p>{history.items.length === 0 ? <p>Henüz gönderim yok. Hesap bağlamak hatırlatmaları kendiliğinden açmaz.</p> : <ul>{history.items.map(item => <li key={item.id}><div><strong>{dateTime(item.startsAt, settings.timeZone)}</strong><small>{item.leadMinutes === 1440 ? '24 saat önce' : '2 saat önce'}</small></div><div>{statusLabels[item.status] ?? 'Durum doğrulanamadı'}<small>{item.attempts} deneme</small></div><div>{item.currency ? `${item.estimatedMaximumCost} ${item.currency}` : 'Maliyet bilinmiyor'}</div></li>)}</ul>}
+      {history && <><p className={styles.help}>{history.total} kayıt · yalnız bu işletmenin gönderimleri</p>{history.items.length === 0 ? <p>Henüz gönderim yok. Hesap bağlamak hatırlatmaları kendiliğinden açmaz.</p> : <ul>{history.items.map(item => <li key={item.id}><div><strong>{dateTime(item.startsAt, settings.timeZone)}</strong><small>{item.leadMinutes === 1440 ? '24 saat önce' : '2 saat önce'}</small></div><div>{(settings.synthetic && item.status === 'Accepted' ? 'Test sağlayıcısı kabul etti' : statusLabels[item.status]) ?? 'Durum doğrulanamadı'}<small>{item.attempts} deneme</small></div><div>{item.currency ? `${item.estimatedMaximumCost} ${item.currency}` : 'Maliyet bilinmiyor'}</div></li>)}</ul>}
       <div className={styles.actions}><Button disabled={locked || historyLoading || page <= 1} onClick={() => setPage(v => v - 1)}>Önceki sayfa</Button><span>Sayfa {history.page}</span><Button disabled={locked || historyLoading || page * history.pageSize >= history.total} onClick={() => setPage(v => v + 1)}>Sonraki sayfa</Button></div></>}
       <div className={styles.actions}><Button disabled={locked} onClick={() => { if (!dirty || window.confirm('Kaydedilmemiş değişiklikler bırakılsın mı?')) reload() }}>Yeniden yükle</Button></div>
     </section></>}

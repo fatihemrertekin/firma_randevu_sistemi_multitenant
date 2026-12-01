@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
 using Server.Features.Identity;
 using Server.Features.Scheduling;
+using Server.Features.WhatsApp;
 
 namespace Server.Infrastructure;
 
@@ -11,13 +12,18 @@ internal static class TenantPublicBookingEndpoints
 {
     internal const string ConfigurationKey = "TenantRouting:EnablePublicBooking";
 
-    internal static void Map(RouteGroupBuilder booking)
+    internal static void Map(RouteGroupBuilder booking, bool workers = false)
     {
         var api = booking.MapGroup("").WithMetadata(TenantManagementEndpoints.BookingApi);
         api.MapGet("/api/public-booking/csrf", Csrf).AllowAnonymous().RequireRateLimiting("public-booking");
         api.MapPublicBookingEndpoints();
         api.MapPublicAppointmentEndpoints();
         api.MapPublicAppointmentAccessEndpoints();
+        if (workers)
+        {
+            api.MapWhatsAppConsentEndpoints();
+            api.MapWhatsAppReminderViewEndpoints();
+        }
     }
 
     internal static bool IsBookingApi(HttpContext context) =>

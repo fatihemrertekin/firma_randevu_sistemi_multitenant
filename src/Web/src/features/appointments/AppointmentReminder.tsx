@@ -1,4 +1,5 @@
 import Button from '../../components/ui/Button'
+import { getApi } from '../../app/api'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RequestVerificationError, type postWithCsrf } from '../../app/api'
 import { formatBusinessDateTime } from '../../app/format'
@@ -17,7 +18,7 @@ export default function AppointmentReminder({ id, version, disabled, post, onBus
   const confirmation = useRef<HTMLParagraphElement>(null), status = useRef<HTMLParagraphElement>(null)
   const returningFocus = useRef(false)
   const read = useCallback(async (requestSignal: AbortSignal) => {
-    const value = await readReminder(await fetch(`${appointmentEndpoint}${id}/reminder`, { cache: 'no-store', signal: requestSignal }))
+    const value = await readReminder(await getApi(`${appointmentEndpoint}${id}/reminder`, { cache: 'no-store', signal: requestSignal }))
     if (value.appointmentVersion !== version) throw new AppointmentError(409)
     return value
   }, [id, version])

@@ -172,3 +172,15 @@ Başlangıç head'i `5acf6dcbe7b7aea45fc93763a4aa322b24b30b6c`, tree `0358ca73bb
 - Replay, gerçek gecikmiş `Set-Cookie` ve restore hedefinde eski tarayıcı kanıtıyla dinamik HTTP kabulü açık. Key ring doğrulaması ve tablo temizliği karantina içinde yürütüldü. Aynı-origin XSS, gerçek TLS/proxy ve TB04'ün Windows/host tarayıcısı/production ağ sınırları açık. Slot bekleme ve worker batch süreleri MT11 kapsamına kaydedildi. TB01–TB03, TB05 ve TB06 kapanışları korunur.
 
 Tekrar için checkout ile eşleşen Release derlemesi, mevcut MT PostgreSQL ve Operatör imajları, yerel Chrome ve README hazırlığı gerekir. Depo kökünden `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario MigrationCli` çalıştırın. [Yerel hazırlık](../README.md#mt-yerel-kurulum-windows-powershell-7-ve-docker-desktop-linux)
+
+## MT06 koşullu yerel PoC kabulü
+
+Kullanıcı, `e565bbace5e0e6d5fcfa2258ce1b890c26745185` commit'ini izole ve sentetik yerel PoC kapsamında kabul etti. Kabul edilen sonuçlar arasında A/B/C ürün ve worker izolasyonu, sunucu oturumu, 44. tenant migration, üç DB şifreli yedek ve 43 → 44 CLI kesinti kabulü bulunur. Önceki 610 backend ve 616 web sonucu kendi test edilmiş commit'inin kanıtıdır. [Onaylanan commit'in CI koşusu](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/46867677260)
+
+Staging güvenlik kabulü için aşağıdaki üç dinamik test zorunludur. Her biri açık ve çalıştırılmamış durumdadır. Yetkili bir test ortamında yalnız sentetik verilerle üçünün de sonucu doğrulanana kadar gerçek kullanıcı erişimi kapalı kalır. Kaynak incelemesi ve karantinadaki oturum tablosu temizliği ayrı kanıtlardır.
+
+- Kopyalanmış eski oturum kanıtının dinamik replay kabulü.
+- Gerçek gecikmiş `Set-Cookie` tarayıcı kabulü.
+- Restore sonrası eski oturumun HTTP üzerinden reddi.
+
+TB01–TB03, TB05 ve TB06 kapalı. TB04, doğrulanmış Linux Kestrel kapsamıyla kısmi kabulde. Windows Kestrel ve production ağ izolasyonu, aynı-origin XSS sınırı, gerçek TLS/proxy, 100 tenant staging kapasitesi, worker slot bekleme ve batch süreleri, yoğun tenant etkisi, production pooling, gerçek Meta ve SMTP, MT09 merkezi Operatör ve mali erişim, çok adımlı migration, offsite yedek ve production restore, taşınabilir key ring ve credential kurtarma açık. Staging ve sonraki aşamalar ayrı onay gerektirir.

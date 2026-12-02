@@ -18,7 +18,8 @@ from production_release import guard, history_guard, transaction_sql
 
 
 AUDIT = 'MT08BMigration'
-TARGET = '20261120005532_StaffAppointmentMoveAudit'
+SOURCE = '20261120005532_StaffAppointmentMoveAudit'
+TARGET = backup.TENANT_SESSION_MIGRATION
 HISTORY = 'SELECT "MigrationId" FROM public."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C"'
 LOCK = '70808,1'
 CONTROL = 'firma_randevu_mt_platform'
@@ -57,14 +58,14 @@ def reviewed_bytes(path):
 
 def migration_package():
     git_head, tree = git('rev-parse', 'HEAD', 'HEAD^{tree}').decode().splitlines()
-    paths = ['src/Server', 'deploy/release-migrations.json', 'deploy/app-user-grants.sql']
+    paths = ['src/Server', 'deploy/release-migrations.json', 'deploy/app-user-grants.sql', 'deploy/release-schema-check.sql']
     require(not git('status', '--porcelain', '--', *paths), 'Migration üretimi temiz kaynak checkout gerektirir.')
     os.environ.update(FIRMA_MT07_LOCAL='1', DOTNET_ENVIRONMENT='Development', ASPNETCORE_ENVIRONMENT='Development')
     ef = json.loads(backup.binary(['dotnet', str(OFFLINE), 'mt08b-package'], stage='Çevrimdışı EF migration paketi'))
     target = backup.migration_contract('tenant', git_head)
     platform = backup.migration_contract('platform', git_head)
     require(ef['Revision'] == git_head and ef['Migrations'] == target
-            and ef['PlatformMigrations'] == platform and target[-1] == TARGET
+            and ef['PlatformMigrations'] == platform and target[-2:] == [SOURCE, TARGET]
             and re.fullmatch(r'10\.0\.\d+', ef['Ef']), 'EF derlemesi veya gözden geçirilen migration zinciri uyuşmuyor.')
     grants = reviewed_bytes('deploy/app-user-grants.sql')
     source = b''.join(reviewed_bytes(f'src/Server/Infrastructure/Migrations/{TARGET}{suffix}.cs')
@@ -169,10 +170,10 @@ def identity(container, tenant, state, history):
     backup.access_rights(container, 'tenant', state['db'], spec[2])
     if history[-1] != TARGET:
         require(one(container, state['db'], """
-SELECT to_regclass('public."IX_AppointmentMoveCommands_AuditId"') IS NOT NULL
- AND to_regclass('public."IX_AppointmentMoveCommands_AuditSnapshot"') IS NULL
- AND NOT EXISTS(SELECT FROM pg_attribute WHERE attrelid='public."AppointmentMoveCommands"'::regclass
-      AND NOT attisdropped AND attname IN ('PreviousStaffMemberId','PreviousStartsAt'));
+SELECT to_regclass('public."TenantSessions"') IS NULL
+ AND to_regclass('public."IX_AppointmentMoveCommands_AuditSnapshot"') IS NOT NULL
+ AND EXISTS(SELECT FROM pg_constraint WHERE conrelid='public."AppointmentMoveCommands"'::regclass
+     AND conname='CK_AppointmentMoveCommands_Previous' AND convalidated);
 """) == 't', 'Kaynak şema gözden geçirilmiş migration ile uyuşmuyor.')
     return proof
 
@@ -225,11 +226,9 @@ SELECT EXISTS (SELECT FROM control."OperationAuditLogs" WHERE "Operation"='{AUDI
 
 
 def projected_data(container, database):
-    # The reviewed step only adds two nullable audit snapshot columns.
-    query = backup.ROWS_SQL.replace('to_jsonb(t)::text',
-        "(to_jsonb(t) - ARRAY['PreviousStaffMemberId','PreviousStartsAt'])::text")
-    query = query.replace("WHERE schemaname IN ('public','control')",
-        "WHERE schemaname='public' AND tablename<>'__EFMigrationsHistory'")
+    # The reviewed step adds a new empty security table. All existing rows remain in the projection.
+    query = backup.ROWS_SQL.replace("WHERE schemaname IN ('public','control')",
+        "WHERE schemaname='public' AND tablename NOT IN ('__EFMigrationsHistory','TenantSessions')")
     return sha(packed([sql(container, database, query), sql(container, database, backup.SEQUENCES_SQL)]))
 
 
@@ -268,13 +267,16 @@ COMMIT;
 def target_proof(container, tenant, state, manifest, old_data):
     identity(container, tenant, state, manifest['target'])
     result = backup.fingerprint(container, 'tenant', state['db'])
-    require(projected_data(container, state['db']) == old_data and one(container, state['db'], """
-SELECT to_regclass('public."IX_AppointmentMoveCommands_AuditSnapshot"') IS NOT NULL
- AND to_regclass('public."IX_AppointmentMoveCommands_AuditId"') IS NULL
- AND EXISTS(SELECT FROM pg_constraint WHERE conrelid='public."AppointmentMoveCommands"'::regclass
-     AND conname='CK_AppointmentMoveCommands_Previous' AND convalidated)
- AND NOT EXISTS(SELECT FROM public."AppointmentMoveCommands"
-     WHERE "PreviousStaffMemberId" IS NOT NULL OR "PreviousStartsAt" IS NOT NULL);
+    role = runtime_role(tenant)
+    require(projected_data(container, state['db']) == old_data and one(container, state['db'], f"""
+SELECT to_regclass('public."IX_TenantSessions_SessionId"') IS NOT NULL
+ AND to_regclass('public."IX_TenantSessions_ExpiresAt"') IS NOT NULL
+ AND (SELECT count(*) FROM pg_constraint WHERE conrelid='public."TenantSessions"'::regclass AND convalidated
+     AND conname IN ('PK_TenantSessions','CK_TenantSessions_Lifetime','CK_TenantSessions_Proof','FK_TenantSessions_AspNetUsers_UserId')) = 4
+ AND NOT EXISTS (SELECT FROM public."TenantSessions")
+ AND NOT EXISTS (SELECT FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) AS permission(name)
+     WHERE NOT has_table_privilege('{role}', 'public."TenantSessions"', permission.name))
+ AND NOT has_table_privilege('{role}', 'public."TenantSessions"', 'TRUNCATE,TRIGGER,REFERENCES');
 """) == 't', 'Hedef şema veya iş/Identity/mali verileri prova sözleşmesiyle uyuşmuyor.')
     return result
 

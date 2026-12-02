@@ -7,6 +7,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+throw 'Eski MT08A restore kabul sürücüsü için doğrulanmış geçici kaynak bağdaştırıcısı gerekli.'
+
 . (Join-Path $PSScriptRoot '../../../deploy/LocalCompose.ps1')
 $tool = Join-Path $MtRoot 'deploy/Invoke-Mt08aBackup.ps1'
 $root = Join-Path $MtRoot '.local/mt/mt08a'

@@ -61,7 +61,4 @@ SELECT pg_try_advisory_xact_lock(70808,1) AND NOT EXISTS(
 
 
 if __name__ == '__main__':
-    try:
-        run(sys.argv[1], UUID(sys.argv[2]), sys.argv[3], UUID(sys.argv[4]))
-    except (RuntimeError, ValueError, OSError, KeyError):
-        sys.exit('MT08B HTTP bakım fixture güvenlik sözleşmesi başarısız.')
+    sys.exit('Eski MT08B HTTP bakım kabulü için doğrulanmış geçici hedef bağdaştırıcısı gerekli.')

@@ -53,8 +53,11 @@ public sealed class TenantWorkerSafetyTests
         var b = Account(input.Tenants[1], "252", "352", start);
         var settings = new TenantRoutingSettings
         {
-            Platform = local.Platform, PlatformPassword = local.PlatformPassword, Endpoints = local.Endpoints,
-            Credentials = local.Credentials, ProvisionedCredentialsDirectory = local.ProvisionedCredentialsDirectory,
+            Platform = local.Platform,
+            PlatformPassword = local.PlatformPassword,
+            Endpoints = local.Endpoints,
+            Credentials = local.Credentials,
+            ProvisionedCredentialsDirectory = local.ProvisionedCredentialsDirectory,
             SyntheticWhatsApp = new SyntheticWhatsAppProfile(Key(), Key(), [a, b])
         };
         var keys = Path.Combine(work, ".local", "mt", "mt04b", "worker-safety-keys");
@@ -105,11 +108,8 @@ public sealed class TenantWorkerSafetyTests
         await AssertDrained(dbA, a);
         Assert.Equal(bPending, await Footprint(dbB));
 
-        await using var app = CreateHost(settings, keys, clock, dispatch, enabled: true, hosted: false);
-        await app.StartAsync(Token);
-        using var http = Client(app);
-        var coordinator = app.Services.GetRequiredService<TenantWorkers>();
-        var locks = app.Services.GetRequiredService<HttpHolds>();
+        await using var beforeRestart = CreateHost(settings, keys, clock, dispatch, enabled: true, hosted: false);
+        await beforeRestart.StartAsync(Token);
 
         Console.WriteLine("WorkerSafety provider accepted and acknowledgement connection lost");
         clock.Now = start.AddMinutes(45);
@@ -130,7 +130,7 @@ public sealed class TenantWorkerSafetyTests
             Assert.True(reader.GetBoolean(0));
             Assert.False(await reader.ReadAsync(token));
         });
-        try { await coordinator.RunPageAsync(Token); }
+        try { await beforeRestart.Services.GetRequiredService<TenantWorkers>().RunPageAsync(Token); }
         finally { await AlterLimit(settings, input, Runtime(a), -1, Token); }
         Assert.True(dispatch.Accepted.Task.IsCompletedSuccessfully);
         Assert.Equal(1, dispatch.Count(uncertain));
@@ -139,7 +139,23 @@ public sealed class TenantWorkerSafetyTests
         Assert.NotNull(outstanding.LeaseId);
         Assert.Equal("Started", (await Attempt(dbA, uncertain)).Outcome);
         clock.Now = outstanding.LeaseUntil!.Value.AddSeconds(1);
-        await coordinator.RunPageAsync(Token);
+        // A fresh host has no old cursor, scopes or in-memory delivery state.
+        await beforeRestart.StopAsync(Token);
+        await using (var restarted = CreateHost(settings, keys, clock, dispatch, enabled: true, hosted: true))
+        {
+            await restarted.StartAsync(Token);
+            using var reconcile = CancellationTokenSource.CreateLinkedTokenSource(Token);
+            reconcile.CancelAfter(TimeSpan.FromSeconds(10));
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+            while ((await Job(dbA, uncertain)).Status == "Processing")
+                await timer.WaitForNextTickAsync(reconcile.Token);
+            await restarted.StopAsync(Token);
+        }
+        await using var app = CreateHost(settings, keys, clock, dispatch, enabled: true, hosted: false);
+        await app.StartAsync(Token);
+        using var http = Client(app);
+        var coordinator = app.Services.GetRequiredService<TenantWorkers>();
+        var locks = app.Services.GetRequiredService<HttpHolds>();
         await coordinator.RunPageAsync(Token);
         var reconciled = await Job(dbA, uncertain);
         Assert.Equal("Unknown", reconciled.Status);
@@ -205,7 +221,78 @@ public sealed class TenantWorkerSafetyTests
         Assert.Equal(aDrained, await Footprint(dbA));
         Assert.Equal(1, dispatch.Count(flying));
 
+        // Scope B is still admitted. Cancellation before a claim cannot change the outbox.
+        var consentRace = await AddJob(dbB, b, clock);
+        dispatch.Arm(consentRace);
+        using (var cancelledBeforeClaim = CancellationTokenSource.CreateLinkedTokenSource(Token))
+        {
+            await cancelledBeforeClaim.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => coordinator.RunPageAsync(cancelledBeforeClaim.Token));
+        }
+        Assert.Equal("Pending", (await Job(dbB, consentRace)).Status);
+        Assert.Equal(0, dispatch.Count(consentRace));
+        using (var claimBeforeRevoke = new ClaimGate(ProvisionedTenantCredential.Database(b.TenantId), consentRace))
+        {
+            var afterClaim = Task.Run(() => coordinator.RunPageAsync(Token), Token);
+            try
+            {
+                await claimBeforeRevoke.Committed.Task.WaitAsync(TimeSpan.FromSeconds(8), Token);
+                var claimedJob = await Job(dbB, consentRace);
+                Assert.Equal("Processing", claimedJob.Status);
+                Assert.Equal(1, await dbB.WhatsAppConsents.Where(entry => entry.AppointmentId == claimedJob.AppointmentId)
+                    .ExecuteUpdateAsync(update => update.SetProperty(entry => entry.RevokedAt, clock.Now), Token));
+            }
+            finally { claimBeforeRevoke.Continue.TrySetResult(); await afterClaim; }
+        }
+        Assert.Equal("Cancelled", (await Job(dbB, consentRace)).Status);
+        Assert.Equal("Cancelled", (await Attempt(dbB, consentRace)).Outcome);
+        Assert.Equal(0, dispatch.Count(consentRace));
+
+        clock.Now = clock.Now.AddMinutes(31);
+        var oldGeneration = await AddJob(dbB, b, clock);
+        dispatch.Arm(oldGeneration);
+        Assert.Equal(1, await dbB.WhatsAppSettings.ExecuteUpdateAsync(update => update
+            .SetProperty(entry => entry.Generation, Guid.NewGuid()).SetProperty(entry => entry.Version, Guid.NewGuid()), Token));
+        try
+        {
+            await coordinator.RunPageAsync(Token);
+            Assert.Equal("Cancelled", (await Job(dbB, oldGeneration)).Status);
+            Assert.Equal(0, dispatch.Count(oldGeneration));
+        }
+        finally
+        {
+            await dbB.WhatsAppSettings.ExecuteUpdateAsync(update => update
+                .SetProperty(entry => entry.Generation, b.Generation).SetProperty(entry => entry.Version, Guid.NewGuid()), Token);
+        }
+
+        Console.WriteLine("WorkerSafety cancellation after claim and before provider send");
+        clock.Now = clock.Now.AddMinutes(31);
+        var cancelledBeforeSend = await AddJob(dbB, b, clock);
+        dispatch.Arm(cancelledBeforeSend);
+        using (var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Token))
+        using (var claimBeforeCancellation = new ClaimGate(ProvisionedTenantCredential.Database(b.TenantId), cancelledBeforeSend))
+        {
+            var processing = Task.Run(() => coordinator.RunPageAsync(cancellation.Token), Token);
+            try
+            {
+                await claimBeforeCancellation.Committed.Task.WaitAsync(TimeSpan.FromSeconds(8), Token);
+                Assert.Equal("Processing", (await Job(dbB, cancelledBeforeSend)).Status);
+                await cancellation.CancelAsync();
+            }
+            finally
+            {
+                claimBeforeCancellation.Continue.TrySetResult();
+                try { await processing; }
+                catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+            }
+        }
+        Assert.Equal("Unknown", (await Job(dbB, cancelledBeforeSend)).Status);
+        Assert.Equal("Unknown", (await Attempt(dbB, cancelledBeforeSend)).Outcome);
+        Assert.Equal(0, dispatch.Count(cancelledBeforeSend));
+        await AssertDrained(dbB, b);
+
         Console.WriteLine("WorkerSafety claim committed before maintenance and no provider send");
+        clock.Now = clock.Now.AddMinutes(31);
         var stopped = await AddJob(dbB, b, clock);
         dispatch.Arm(stopped);
         using var claim = new ClaimGate(ProvisionedTenantCredential.Database(b.TenantId), stopped);
@@ -302,7 +389,7 @@ public sealed class TenantWorkerSafetyTests
     }
 
     private static HttpClient Client(WebApplication app) => new(new SocketsHttpHandler { UseProxy = false, UseCookies = false })
-        { BaseAddress = new Uri(Assert.Single(app.Urls)), Timeout = TimeSpan.FromSeconds(15) };
+    { BaseAddress = new Uri(Assert.Single(app.Urls)), Timeout = TimeSpan.FromSeconds(15) };
 
     private static async Task Expect(HttpClient http, string path, HttpStatusCode expected)
     {
@@ -417,9 +504,17 @@ public sealed class TenantWorkerSafetyTests
         var appointment = existing is null
             ? new Appointment
             {
-                Id = Guid.NewGuid(), Source = "Public", BookingPolicyVersion = Guid.NewGuid(), CustomerCancellationLeadMinutes = 120,
-                RequiresBusinessApproval = false, RequestKey = Guid.NewGuid(), RequestHash = WhatsAppReminders.Hash(Key()),
-                CustomerName = "Sentetik müşteri", CustomerPhone = "+905000000001", CreatedAt = clock.Now.UtcDateTime, Version = Guid.NewGuid()
+                Id = Guid.NewGuid(),
+                Source = "Public",
+                BookingPolicyVersion = Guid.NewGuid(),
+                CustomerCancellationLeadMinutes = 120,
+                RequiresBusinessApproval = false,
+                RequestKey = Guid.NewGuid(),
+                RequestHash = WhatsAppReminders.Hash(Key()),
+                CustomerName = "Sentetik müşteri",
+                CustomerPhone = "+905000000001",
+                CreatedAt = clock.Now.UtcDateTime,
+                Version = Guid.NewGuid()
             }
             : await db.Appointments.SingleAsync(x => x.Id == existing, Token);
         if (existing is null)
@@ -429,22 +524,41 @@ public sealed class TenantWorkerSafetyTests
             db.Appointments.Add(appointment);
             db.AppointmentTimeBlocks.Add(new AppointmentTimeBlock
             {
-                AppointmentId = appointment.Id, StaffMemberId = staff.Id, ServiceDefinitionId = service.Id,
-                StaffName = staff.Name, ServiceName = service.Name, Price = 100, Currency = "TRY", DurationMinutes = 30,
-                StartsAt = start.UtcDateTime, EndsAt = start.UtcDateTime.AddMinutes(30), OccupiedStartsAt = start.UtcDateTime,
-                OccupiedEndsAt = start.UtcDateTime.AddMinutes(30), Status = "Confirmed"
+                AppointmentId = appointment.Id,
+                StaffMemberId = staff.Id,
+                ServiceDefinitionId = service.Id,
+                StaffName = staff.Name,
+                ServiceName = service.Name,
+                Price = 100,
+                Currency = "TRY",
+                DurationMinutes = 30,
+                StartsAt = start.UtcDateTime,
+                EndsAt = start.UtcDateTime.AddMinutes(30),
+                OccupiedStartsAt = start.UtcDateTime,
+                OccupiedEndsAt = start.UtcDateTime.AddMinutes(30),
+                Status = "Confirmed"
             });
         }
         db.WhatsAppConsents.Add(new WhatsAppConsent
         {
-            AppointmentId = appointment.Id, Generation = account.Generation, AcceptedAt = clock.Now, VerifiedAt = clock.Now,
-            PhoneHash = WhatsAppReminders.Hash(appointment.CustomerPhone), ProviderMessageHash = WhatsAppReminders.Hash(Key()),
-            Source = "WhatsAppWebhook", TextVersion = WhatsAppConsentEndpoints.TextVersion
+            AppointmentId = appointment.Id,
+            Generation = account.Generation,
+            AcceptedAt = clock.Now,
+            VerifiedAt = clock.Now,
+            PhoneHash = WhatsAppReminders.Hash(appointment.CustomerPhone),
+            ProviderMessageHash = WhatsAppReminders.Hash(Key()),
+            Source = "WhatsAppWebhook",
+            TextVersion = WhatsAppConsentEndpoints.TextVersion
         });
         var job = new WhatsAppJob
         {
-            AppointmentId = appointment.Id, AppointmentVersion = appointment.Version, Generation = account.Generation,
-            StartsAt = start, LeadMinutes = lead, DueAt = start.AddMinutes(-lead), NextAttemptAt = start.AddMinutes(-lead)
+            AppointmentId = appointment.Id,
+            AppointmentVersion = appointment.Version,
+            Generation = account.Generation,
+            StartsAt = start,
+            LeadMinutes = lead,
+            DueAt = start.AddMinutes(-lead),
+            NextAttemptAt = start.AddMinutes(-lead)
         };
         db.WhatsAppJobs.Add(job);
         await db.SaveChangesAsync(Token);

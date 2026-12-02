@@ -125,15 +125,16 @@ pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Ro
 
 ### MT04B sentetik kimlik kabulü
 
-MT PostgreSQL ve platform çalışırken, PowerShell 7 ile depo kökünden aşağıdaki komutları çalıştırın. Tarayıcı kontrolü kurulu Chrome'u ve mevcut `src/Web` ile `tests/Web.E2E` bağımlılıklarını kullanır.
+Docker Desktop Linux ve mevcut MT PostgreSQL imajıyla PowerShell 7 üzerinden depo kökünden çalıştırın. Tarayıcı kontrolü için kurulu Chrome, Playwright ve güncel web çıktısı gerekir.
 
 ```powershell
 dotnet build tests/Server.Tests/Server.Tests.csproj -c Release --no-restore -m:1
+npm.cmd --prefix src/Web run build
 pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt04bIdentityTests.ps1
 pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt04bIdentityTests.ps1 -Browser
 ```
 
-Koşu, mevcut MT cluster'ında geçici iki tenant oluşturur. Kestrel ve Chrome yalnız koşuya ait loopback portunu kullanır. DNS/hosts ve 9080 ayarlarına dokunulmaz. Normal tamamlanmada geçici DB, rol, rota, anahtar ve tarayıcı derlemesi temizlenir. İşlem güç kesintisiyle yarıda kalırsa çıktıda yazan manifest kimliğiyle `Invoke-Mt04bIdentityTests.ps1 -RecoverManifest <kimlik>` çalıştırılabilir. [Kimlik ve oturum kararı](docs/adr/019-multitenant-platform-database.md#mt04b-kimlik-ve-oturum-kararı)
+Koşu, ayrı bir geçici PostgreSQL container'ında iki tenant oluşturur. Yazıdan önce Docker sahipliği, loopback portu, cluster işareti ve DB kimlikleri doğrulanır. Kestrel ve Chrome koşuya ait loopback portunu kullanır. Koşu sonunda geçici container, ağ ve anahtar dizini temizlenir. [Kimlik ve oturum kararı](docs/adr/019-multitenant-platform-database.md#mt04b-kimlik-ve-oturum-kararı)
 
 ### MT07 sentetik tenant kurulumu
 
@@ -151,7 +152,7 @@ $port = Read-Host 'SyntheticIdentity loopback portu'
 
 İlk Owner parolası güvenli istemde alınır. Yarım kurulum aynı işlem kimliği ve girdilerle sürdürülür. Başarılı tekrar mevcut hesabı veya parolasını değiştirmez. Araç doğrulanmış yerel MT hedefi için ayrılmıştır. Credential ve işlem kayıtları `.local/mt/mt07` altında, tenant anahtarı `.local/mt/mt04b/keys/tenants` altındadır. Sırlar ve anahtarlar Git dışındadır.
 
-Koşuya özel gerçek PostgreSQL ve loopback HTTP kabulü için `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1` çalıştırın. [Yetki, yaşam döngüsü ve MT08 önkoşulları](docs/adr/019-multitenant-platform-database.md#mt07-yerel-provisioning-kararı)
+MT06 ürün kabulü için `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Integrated` çalıştırın. Eski `Invoke-Mt07ProvisioningTests.ps1` girişleri kalıcı platforma yazabildiği için geçici fixture uyarlanana kadar çalışmayı baştan reddeder. [Yetki, yaşam döngüsü ve MT08 önkoşulları](docs/adr/019-multitenant-platform-database.md#mt07-yerel-provisioning-kararı)
 
 ### MT08A yerel şifreli yedek ve izole restore
 
@@ -167,9 +168,13 @@ $backup = (& $tool -Action Backup -TenantId $tenantId -KeyId $key | ConvertFrom-
 & $tool -Action Report -BackupId $backup
 ```
 
-Şifreli paket `.local/mt/mt08a/packages`, yerel anahtar `keys`, sır içermeyen restore raporu `reports` altındadır. Anahtarı paketten ayrı koruyun. Paket kimlik bilgileri içerir ve erişimi yalnız yerel Windows kullanıcısına açıktır. MT07 sonrası Release derlemesiyle uçtan uca sentetik prova için `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt07ProvisioningTests.ps1 -BackupRestore` kullanın. [Restore sınırları ve MT08B önkoşulları](docs/adr/019-multitenant-platform-database.md#mt08a-yerel-yedek-ve-restore)
+Şifreli paket `.local/mt/mt08a/packages`, yerel anahtar `keys`, sır içermeyen restore raporu `reports` altındadır. Anahtarı paketten ayrı koruyun. Paket kimlik bilgileri içerir ve erişimi yalnız yerel Windows kullanıcısına açıktır. Önceki sentetik restore kabulü durum belgesinde kayıtlıdır. Eski kabul sürücüsünün `-BackupRestore` modu kapalıdır. [Restore sınırları ve MT08B önkoşulları](docs/adr/019-multitenant-platform-database.md#mt08a-yerel-yedek-ve-restore)
 
 ### MT08B yerel tenant migration
+
+MT06-C kontrollü ileri geçişi `20261201203123_TenantServerSessions` ile 43 → 44'tür. İlgili Release derlemesinden sonra yalnız geçici fixture kullanan `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Migration` çalıştırılabilir. Oturum, profil yazımı ve çıkış sıralaması `-Scenario SessionAuthority` ile sınanır. [MT06-C kabul kapsamı](docs/MT06-LOCAL-ACCEPTANCE.md#mt06-c-sunucu-oturumu-ve-44-migration)
+
+Üç veritabanlı yedek/restore ve migration CLI provası için aynı hazırlıkla `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario MigrationCli` kullanın. Mevcut MT PostgreSQL ve Operatör imajlarıyla koşu etiketli, geçici kaynaklar oluşturulur. Release derlemesi checkout commit'iyle eşleşmelidir. [Kabul sınırları](docs/MT06-LOCAL-ACCEPTANCE.md#mt06-c-sunucu-oturumu-ve-44-migration)
 
 Doğrulanmış kaynak şemadaki sentetik MT07 tenant, güncel commit'ten alınmış Release derlemesi ve ayrı `SyntheticIdentity` loopback uygulaması gerekir. Her tenant için yeni bir işlem kimliği seçin. Pilot sonrası `-PilotOperationId` ile tamamlanmış pilotu belirtin.
 
@@ -206,7 +211,9 @@ pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Br
 pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Session
 ```
 
-`Products` ortak kimlikli kayıtlar, yazma, Excel/audit ve 1280/320/390 px navigasyonu kapsar. `Maintenance` güncel ürün erişim kanıtı ve gerçek profil yazımı sırasında MT08B drain'i sınar. `Accounts` Staff ve abonelik sınırlarını, `Browser` şema kesintisi, gezinme ve gecikmiş yanıtı, `Session` taslak ve eski sekmeden çıkış sınırını kapsar. Grupları sırayla çalıştırın. Sürücü her grupta iki yeni sentetik MT07 tenant'ı ve 4 migration'lı geçici platform kurar. DB tmpfs ve loopback kullanır. Kimlik bilgileri koşuda üretilir ve geçici çalışma alanı temizlenir. İsteğe bağlı sentetik ekran görüntüleri `.local/mt05a-screens-<koşu>` altında kalır. En az %20 boş disk ve 1 GB çalışma payı önkoşuldur. Kalıcı platform, Operatör ve A/B fixture'ına yeni migration veya yazım uygulanmaz.
+`Products` ortak kimlikli kayıtlar, yazma, Excel/audit ve 1280/768/390/320 px navigasyonu kapsar. `Maintenance` güncel ürün erişim kanıtı ve gerçek profil yazımı sırasında MT08B drain'i sınar. `Accounts` Staff ve abonelik sınırlarını, `Browser` şema kesintisi, gezinme ve gecikmiş yanıtı, `Session` taslak ve eski sekmeden çıkış sınırını kapsar. Grupları sırayla çalıştırın. Sürücü her grupta iki yeni sentetik MT07 tenant'ı ve 4 migration'lı geçici platform kurar. DB tmpfs ve loopback kullanır. Kimlik bilgileri koşuda üretilir ve geçici çalışma alanı temizlenir. İsteğe bağlı sentetik ekran görüntüleri `.local/mt05a-screens-<koşu>` altında kalır. Yerel kabulde güvenli `UseAvailableCapacity` denetimiyle 1 GB çalışma payı aranır. Kalıcı platform, Operatör ve A/B fixture'ına yeni migration veya yazım uygulanmaz.
+
+MT06 için `pwsh -NoProfile -File tests/Server.Tests/Invoke-Mt05aAcceptance.ps1 -Scenario Integrated` aynı süreçte A/B oturumları açıkken C kurulumunu, tenant'a özgü rezervasyonu ve ortak IP yükünü sınar. `pwsh -NoProfile -File tests/Server.Tests/Support/Invoke-Mt06NetworkProbe.ps1` koşuya ait iç ağda dinleyen hedefi ve ağsız container'ın IPv4, IPv6 ve DNS erişim engelini karşılaştırır. Bu prob Windows Kestrel'in çıkışını kapsamaz.
 
 ### MT05B sentetik rezervasyon ve abonelik kabulü
 

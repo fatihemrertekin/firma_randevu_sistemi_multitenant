@@ -65,7 +65,10 @@ public sealed class TenantIdentityTests
         var start = new ProcessStartInfo("node")
         {
             WorkingDirectory = OperatorTestEnvironment.RepoRoot(),
-            UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
         };
         start.ArgumentList.Add("tests/Web.E2E/tenant-identity.cjs");
         using var process = Process.Start(start)!;
@@ -73,7 +76,8 @@ public sealed class TenantIdentityTests
         {
             await process.StandardInput.WriteAsync(JsonSerializer.Serialize(new
             {
-                port = new Uri(fixture.App.Urls.Single()).Port, email,
+                port = new Uri(fixture.App.Urls.Single()).Port,
+                email,
                 a = new { a.Slug, password = passwordA, recovery = recoveryA },
                 b = new { b.Slug, password = passwordB, recovery = recoveryB }
             }));
@@ -336,9 +340,12 @@ public sealed class TenantIdentityTests
             var db = services.GetRequiredService<AppDbContext>();
             db.OwnerRecoveryEmails.Add(new OwnerRecoveryEmail
             {
-                OwnerId = userId, EmailHash = OwnerRecoveryEmailEndpoints.Hash(users.NormalizeEmail(email)!),
-                StampHash = "synthetic-verified", RequestedAt = DateTimeOffset.UtcNow,
-                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(30), VerifiedAt = DateTimeOffset.UtcNow
+                OwnerId = userId,
+                EmailHash = OwnerRecoveryEmailEndpoints.Hash(users.NormalizeEmail(email)!),
+                StampHash = "synthetic-verified",
+                RequestedAt = DateTimeOffset.UtcNow,
+                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(30),
+                VerifiedAt = DateTimeOffset.UtcNow
             });
             await db.SaveChangesAsync(Token);
         });
@@ -559,38 +566,42 @@ public sealed class TenantIdentityTests
     private static async Task<Fixture> StartAsync(bool browser = false, bool testDelivery = false, MfaClock? mfaClock = null)
     {
         var root = OperatorTestEnvironment.RepoRoot();
-        var manifestId = Environment.GetEnvironmentVariable("FIRMA_MT04B_FIXTURES");
-        Assert.True(Guid.TryParseExact(manifestId, "N", out _), "MT04B fixture runner is required.");
-        var dir = Path.Combine(root, ".local", "mt", "mt04a-p");
-        var ids = JsonSerializer.Deserialize<string[]>(await ReadFileAsync(Path.Combine(dir, $"{manifestId}.identity.json")));
-        Assert.NotNull(ids);
-        Assert.Equal(2, ids.Length);
-        Assert.NotEqual(ids[0], ids[1]);
-        var targets = new Target[2];
-        var accepted = TenantRoutingHost.LoadLocal(root);
-        var credentials = new Dictionary<string, TenantCredential>();
-        for (var index = 0; index < ids.Length; index++)
+        var fixture = MtLegacyRoutingFixture.Load();
+        await fixture.VerifyRunAsync(Token);
+        var settings = fixture.Settings;
+        var endpoint = settings.Endpoints["mt-local"];
+        await using (var platform = endpoint.Openable(TenantRoutingSettings.PlatformDatabase,
+            TenantRoutingSettings.RouterRole, settings.PlatformPassword))
         {
-            var id = ids[index];
-            Assert.True(id.Length == 12 && id.All(char.IsAsciiHexDigitLower));
-            var credential = JsonSerializer.Deserialize<TenantCredential>(await ReadFileAsync(Path.Combine(dir, $"{id}.credential.json")))!;
-            Assert.Equal($"firma_randevu_mt_tenant_p{id}", credential.Database);
-            Assert.Equal($"mt04_runtime_p{id}", credential.Role);
-            Assert.Equal($"9f74af90-b599-4a93-ad29-{id}", credential.TenantId.ToString("D"));
-            Assert.Equal("mt-local", credential.EndpointReference);
-            credentials.Add($"mt04a-p-{id}", credential);
-            targets[index] = new Target($"mtp-{id}", credential.TenantId, credential);
+            await platform.OpenAsync(Token);
+            await TenantDatabaseVerification.VerifyAsync(platform, endpoint, TenantRoutingSettings.PlatformDatabase,
+                TenantRoutingSettings.RouterRole, null, Token);
         }
-        var settings = new TenantRoutingSettings
+        var targets = new[]
         {
-            Platform = accepted.Platform, PlatformPassword = accepted.PlatformPassword,
-            Endpoints = accepted.Endpoints, Credentials = credentials
+            TargetFor("ahmet-kuafor", "mt04a-tenant-a"),
+            TargetFor("mehmet-berber", "mt04a-tenant-b")
         };
-        var runDirectory = Path.Combine(root, ".local", "mt", "mt04b", "runs", manifestId!);
+        foreach (var target in targets)
+        {
+            var access = target.Credential;
+            await using var connection = endpoint.Openable(access.Database, access.Role, access.Password);
+            await connection.OpenAsync(Token);
+            await TenantDatabaseVerification.VerifyAsync(connection, endpoint, access.Database, access.Role, target.Id, Token);
+        }
+        var runDirectory = Path.Combine(root, ".local", $"mt05a-{fixture.Run}", "identity");
+
+        Target TargetFor(string slug, string reference)
+        {
+            var credential = settings.Credentials[reference];
+            return new(slug, credential.TenantId, credential);
+        }
+
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
-            EnvironmentName = Environments.Development, ContentRootPath = Path.Combine(root, "src", "Server"),
-            WebRootPath = browser ? Path.Combine(runDirectory, "web") : null
+            EnvironmentName = Environments.Development,
+            ContentRootPath = Path.Combine(root, "src", "Server"),
+            WebRootPath = browser ? Path.Combine(root, "src", "Server", "wwwroot") : null
         });
         builder.Configuration.Sources.Clear();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["TenantRouting:Mode"] = "SyntheticIdentity" });
@@ -606,7 +617,7 @@ public sealed class TenantIdentityTests
         TenantRoutingHost.Map(app, tenantIdentity: true);
         try { await app.StartAsync(Token); }
         catch { await app.DisposeAsync(); throw; }
-        return new Fixture(app, targets, accepted.Endpoints["mt-local"], runDirectory);
+        return new Fixture(app, targets, endpoint, runDirectory);
     }
 
     private sealed class SyntheticDelivery : IOwnerPasswordResetDelivery
@@ -621,12 +632,6 @@ public sealed class TenantIdentityTests
         private DateTimeOffset now = DateTimeOffset.UtcNow;
         public override DateTimeOffset GetUtcNow() => now;
         public void Advance() => now = now.AddMinutes(6);
-    }
-
-    private static async Task<string> ReadFileAsync(string path)
-    {
-        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new InvalidOperationException("MT04B fixture path redirected.");
-        return await File.ReadAllTextAsync(path, Token);
     }
 
     private sealed record Target(string Slug, Guid Id, TenantCredential Credential)

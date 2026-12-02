@@ -82,7 +82,7 @@ class MigrationAdmissionTests(unittest.TestCase):
     def test_modified_generated_sql_cannot_enter_a_reviewed_package(self):
         revision, tree = 'a' * 40, 'b' * 40
         source, grants = b'migration-partial', b'reviewed grants'
-        chain = ['20261119234422_StaffAppointmentStatusAudit', migration.TARGET]
+        chain = [migration.SOURCE, migration.TARGET]
         platform = ['20261127161141_CentralTenantRoutes']
         decision = {migration.TARGET: {'mode': 'maintenance', 'source': migration.sha(source * 2),
                                         'sql': migration.sha(b'reviewed'), 'grants': migration.sha(grants)}}
@@ -159,7 +159,6 @@ class MigrationAdmissionTests(unittest.TestCase):
 
 if __name__ == '__main__':
     if len(sys.argv) == 7 and sys.argv[1] == '--cut-local':
-        with migration.management_lease():
-            cut_apply(sys.argv[2], *(UUID(value) for value in sys.argv[3:6]), sys.argv[6])
+        sys.exit('Eski MT08B kesinti kabulü için doğrulanmış geçici hedef bağdaştırıcısı gerekli.')
     else:
         unittest.main()

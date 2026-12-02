@@ -10,7 +10,7 @@ import retire_ci_fixtures as cleanup
 
 class RetirementTests(unittest.TestCase):
     def test_local_invocation_is_rejected(self):
-        with patch.dict(os.environ,{'GITHUB_ACTIONS':'false'}),patch.object(cleanup.fixture,'run') as run:
+        with patch.object(os, 'environ', dict(os.environ, GITHUB_ACTIONS='false')),patch.object(cleanup.fixture,'run') as run:
             with self.assertRaises(RuntimeError):cleanup.retire()
             run.assert_not_called()
 
@@ -29,7 +29,7 @@ class RetirementTests(unittest.TestCase):
                     labels={cleanup.fixture.LABEL:'foreign' if foreign else owner}
                     return json.dumps([dict(Config=dict(Labels=labels),Labels=labels,State=dict(Running=running))])
                 return ''
-            with patch.dict(os.environ,{'GITHUB_ACTIONS':'true'}),patch.object(Path,'cwd',return_value=root),patch.object(cleanup.fixture,'ROOT',root),patch.object(cleanup.fixture,'inventory',return_value={k:set(v) for k,v in names.items()}),patch.object(cleanup.fixture,'run',side_effect=run):
+            with patch.object(os, 'environ', dict(os.environ, GITHUB_ACTIONS='true')),patch.object(Path,'cwd',return_value=root),patch.object(cleanup.fixture,'ROOT',root),patch.object(cleanup.fixture,'inventory',return_value={k:set(v) for k,v in names.items()}),patch.object(cleanup.fixture,'run',side_effect=run):
                 if running or foreign:
                     with self.assertRaises(RuntimeError):cleanup.retire()
                 else:cleanup.retire()

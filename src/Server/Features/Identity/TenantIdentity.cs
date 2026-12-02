@@ -60,7 +60,7 @@ internal sealed class TenantIdentityKeys(string root, IEnumerable<Guid> tenants,
 
     internal static DirectoryInfo PrivateDirectory(string root, params string[] segments)
     {
-        var target = new DirectoryInfo(Path.Combine([root, ..segments]));
+        var target = new DirectoryInfo(Path.Combine([root, .. segments]));
         for (var current = target; current is not null; current = current.Parent)
             if (current.LinkTarget is not null || current.Exists && (current.Attributes & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidOperationException("MT04B anahtar dizini yönlendirilemez.");
@@ -89,7 +89,8 @@ internal sealed class TenantAntiforgery : IAntiforgeryAdditionalDataProvider
         if (route.Surface == TenantSurface.Booking) return $"{route.TenantId:D}:booking:anonymous";
         var tenant = route.TenantId;
         var phase = context.User.Identity?.IsAuthenticated == true ? "account" : "anonymous";
-        return $"{tenant:D}:{phase}:{TenantIdentitySession.Incoming(context)}";
+        var family = context.RequestServices.GetRequiredService<TenantSessions>().AntiforgeryFamily(context);
+        return $"{tenant:D}:{phase}:{family:D}:{TenantIdentitySession.Incoming(context)}";
     }
 
     public bool ValidateAdditionalData(HttpContext context, string additionalData) =>
@@ -137,7 +138,10 @@ internal static class TenantIdentitySession
                     if (http.Response.StatusCode is >= 200 and < 300)
                         http.Response.Cookies.Append(SelectorCookie, selector, new CookieOptions
                         {
-                            HttpOnly = true, Secure = http.Request.IsHttps, SameSite = SameSiteMode.Strict, Path = "/",
+                            HttpOnly = true,
+                            Secure = http.Request.IsHttps,
+                            SameSite = SameSiteMode.Strict,
+                            Path = "/",
                             MaxAge = TimeSpan.FromHours(12)
                         });
                     return Task.CompletedTask;
@@ -161,11 +165,11 @@ internal static class TenantIdentitySession
 
     internal static void CopyClaims(ClaimsPrincipal source, ClaimsPrincipal target)
     {
-        foreach (var type in new[] { TenantClaim, SessionClaim })
+        foreach (var type in new[] { TenantClaim, SessionClaim, TenantSessions.FamilyClaim, TenantSessions.IdClaim, TenantSessions.VersionClaim })
             if (source.FindFirstValue(type) is { } value) Replace(target, type, value);
     }
 
-    private static void Replace(ClaimsPrincipal principal, string type, string value)
+    internal static void Replace(ClaimsPrincipal principal, string type, string value)
     {
         foreach (var current in principal.Identities)
             foreach (var claim in current.FindAll(type).ToArray())

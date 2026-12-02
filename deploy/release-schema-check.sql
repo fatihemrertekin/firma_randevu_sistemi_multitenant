@@ -79,5 +79,17 @@ BEGIN
             RAISE EXCEPTION 'Staff appointment move schema or grants mismatch';
         END IF;
     END IF;
+
+    IF EXISTS (SELECT FROM public."__EFMigrationsHistory"
+               WHERE "MigrationId" = '20261201203123_TenantServerSessions') THEN
+        PERFORM "TenantId", "FamilyId", "SessionId", "Version" FROM public."TenantSessions" WHERE FALSE;
+        IF has_table_privilege('app_user', 'public."TenantSessions"', 'TRUNCATE,TRIGGER,REFERENCES') OR
+            (CASE WHEN 'app_user' ~ '^mt07_runtime_[0-9a-f]{32}$' THEN EXISTS (
+                SELECT FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) AS permission(name)
+                WHERE NOT has_table_privilege('app_user', 'public."TenantSessions"', permission.name))
+            ELSE has_table_privilege('app_user', 'public."TenantSessions"', 'SELECT,INSERT,UPDATE,DELETE') END) THEN
+            RAISE EXCEPTION 'Tenant session grants mismatch';
+        END IF;
+    END IF;
 END
 $verify$;

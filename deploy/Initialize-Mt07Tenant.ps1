@@ -141,7 +141,7 @@ if ((git -C $MtRoot remote get-url origin) -cne 'https://github.com/fatihemrerte
 if ($env:ConnectionStrings__AppDatabase -or $env:ASPNETCORE_FORWARDEDHEADERS_ENABLED -eq 'true') {
     throw 'MT07 tek işletme bağlantısı veya devralınan proxy ayarıyla çalışamaz.'
 }
-$budget = & (Join-Path $PSScriptRoot 'Test-Mt04aPerformanceBudget.ps1') -ExpectedGrowthBytes 5000000000 | ConvertFrom-Json
+$budget = & (Join-Path $PSScriptRoot 'Test-Mt04aPerformanceBudget.ps1') -ExpectedGrowthBytes 5000000000 -UseAvailableCapacity | ConvertFrom-Json
 if (!$budget.Allowed) { throw 'MT07 disk bütçesi aşılır.' }
 $dbContainer = @(docker @compose ps -q db)
 if ($LASTEXITCODE -or $dbContainer.Count -ne 1 -or $dbContainer[0] -cnotmatch '^[0-9a-f]{64}$') { throw 'MT DB container kimliği doğrulanamadı.' }
@@ -155,10 +155,12 @@ if ($LASTEXITCODE -or $endpoint.LoopbackPort -ne 56432 -or $profile.Platform.Loo
     $endpoint.ServerAddress -cnotmatch '^172\.\d+\.\d+\.\d+$') { throw 'İzinli yerel PostgreSQL adresi uyuşmuyor.' }
 $package = Invoke-LocalComponent 'mt07-package' | ConvertFrom-Json
 $revision = git -C $MtRoot rev-parse HEAD
-if ($LASTEXITCODE -or $package.Revision -cne $revision -or $package.Migrations.Count -ne 43 -or
-    @($package.Migrations | Where-Object { $_ -cnotmatch '^[0-9]{14}_[A-Za-z0-9_]+$' }).Count -or
-    (git -C $MtRoot status --porcelain -- src/Server/Infrastructure/Migrations src/Server/Server.csproj deploy/app-user-grants.sql)) {
-    throw 'MT07 için mevcut Git commit ile eşleşen Release derlemesi ve 43 migration gerekli.'
+if ($LASTEXITCODE -or $package.Revision -cne $revision) { throw 'MT07 Release derlemesi Git commit ile eşleşmiyor.' }
+$reviewedHistory = @(git -C $MtRoot ls-tree --full-tree -r --name-only $revision -- src/Server/Infrastructure/Migrations |
+    ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_) } | Where-Object { $_ -cmatch '^[0-9]{14}_[A-Za-z0-9_]+$' })
+if ($LASTEXITCODE -or !$reviewedHistory.Count -or ($package.Migrations -join ',') -cne ($reviewedHistory -join ',') -or
+    (git -C $MtRoot status --porcelain -- ':(top)src/Server/Infrastructure/Migrations' ':(top)src/Server/Server.csproj' ':(top)deploy/app-user-grants.sql')) {
+    throw 'MT07 migration paketi Git üzerindeki tam sıralı zincirle eşleşmiyor.'
 }
 $checksum = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($package.Sql)))
 if ($checksum -cne $package.Sha256) { throw 'Migration paketi bütünlük doğrulaması başarısız.' }
@@ -495,7 +497,7 @@ WITH audited AS (
     }
     if (Test-Path -LiteralPath $pending) { Assert-Private $pending; Remove-Item -LiteralPath $pending }
     [pscustomobject]@{TenantId=$id;OperationId=$operation;Slug=$Slug;Status='Active';ElapsedMs=$started.ElapsedMilliseconds
-        MigrationCount=43;PackageCommit=$revision;PackageSha256=$checksum} | ConvertTo-Json -Compress
+        MigrationCount=$reviewedHistory.Count;PackageCommit=$revision;PackageSha256=$checksum} | ConvertTo-Json -Compress
 } catch {
     $deactivated = $false
     try {

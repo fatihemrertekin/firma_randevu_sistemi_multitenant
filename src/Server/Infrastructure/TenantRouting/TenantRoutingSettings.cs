@@ -64,8 +64,16 @@ internal sealed class TenantEndpoint
         TenantRoutingSettings.RejectInheritedPostgresSettings();
         var settings = new NpgsqlConnectionStringBuilder
         {
-            Host = "127.0.0.1", Port = LoopbackPort, Database = database, Username = role, Password = password,
-            SslMode = SslMode.Disable, Pooling = false, Timeout = 3, CommandTimeout = 5, IncludeErrorDetail = false,
+            Host = "127.0.0.1",
+            Port = LoopbackPort,
+            Database = database,
+            Username = role,
+            Password = password,
+            SslMode = SslMode.Disable,
+            Pooling = false,
+            Timeout = 3,
+            CommandTimeout = 5,
+            IncludeErrorDetail = false,
             ApplicationName = "firma-randevu-mt04a"
         };
         // Only the in-process benchmark can opt in. The local routing profile cannot set these values.

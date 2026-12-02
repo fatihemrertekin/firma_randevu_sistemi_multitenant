@@ -12,7 +12,9 @@ from verify_production_release import CLEANUP, STAFF_PERMISSIONS, failed, releas
 CREATION = "20261119224344_StaffAppointmentCreationAudit"
 STATUS = "20261119234422_StaffAppointmentStatusAudit"
 MOVE = "20261120005532_StaffAppointmentMoveAudit"
+SESSIONS = "20261201203123_TenantServerSessions"
 STAFF_AUDIT_MIGRATIONS = [CREATION, STATUS, MOVE]
+CURRENT_MIGRATIONS = [*STAFF_AUDIT_MIGRATIONS, SESSIONS]
 STAFF_KINDS = ("StaffCreated", "StaffConfirmed", "StaffCancelled", "StaffCompleted", "StaffNoShow", "StaffMoved")
 
 
@@ -46,8 +48,8 @@ def current_chain(package, baseline, context, manifest, grants):
         release.transition(db, package, grants, base, [CLEANUP, STAFF_PERMISSIONS])
         before = base + [CLEANUP, STAFF_PERMISSIONS]
         assert db.run(release.HISTORY, "40 geçmişi") == before
-        assert release.pending(manifest, before, "maintenance", None) == STAFF_AUDIT_MIGRATIONS
-        assert release.pending(manifest, base + [CLEANUP], "maintenance", None) == [STAFF_PERMISSIONS, *STAFF_AUDIT_MIGRATIONS]
+        assert release.pending(manifest, before, "maintenance", None) == CURRENT_MIGRATIONS
+        assert release.pending(manifest, base + [CLEANUP], "maintenance", None) == [STAFF_PERMISSIONS, *CURRENT_MIGRATIONS]
         failed(lambda: release.pending(manifest, before + [CREATION, STATUS], "automatic", None), "bakım/onay")
         failed(lambda: release.pending(manifest, before, "automatic", None), "bakım/onay")
 
@@ -78,7 +80,7 @@ def current_chain(package, baseline, context, manifest, grants):
         failed(lambda: write_audit("StaffCreated", 2), "23514")
         fingerprint = """SELECT to_jsonb(a) FROM "AppointmentAudits" a WHERE "Kind"='Created';"""
         old_record = runtime.run(fingerprint, "Denetim özeti")
-        missing = STAFF_AUDIT_MIGRATIONS
+        missing = CURRENT_MIGRATIONS
         for statement in (b'GRANT UPDATE ("Kind") ON "AppointmentAudits" TO app_user;',
                           b'GRANT UPDATE ("PreviousStartsAt") ON "AppointmentMoveCommands" TO app_user;'):
             failed(lambda: release.transition(db, package, grants + b'\n' + statement, before, missing), "P0001")
@@ -103,10 +105,12 @@ def current_chain(package, baseline, context, manifest, grants):
                 "exec", "-u", "postgres", cid, "python3", "-B", "-c",
                 "import sys; from pathlib import Path; sys.path.insert(0, '/release');"
                 f"from release_restore import rehearse; rehearse(Path('{root}'), Path('/scratch'))",
-            ], stage="Gerçek ağsız restore ve 40–43 provası", timeout=120)
+            ], stage="Gerçek ağsız restore ve 40–44 provası", timeout=120)
             assert release.command(inside + ["cat", f"{root}/result/proof"], stage="Restore kanıtı").strip() == release.sha(request).encode()
         release.transition(db, package, grants, before, missing)
-        assert runtime.run(release.HISTORY, "43 geçmişi") == manifest["history"]
+        assert runtime.run(release.HISTORY, "44 geçmişi") == manifest["history"]
+        assert db.run('SELECT count(*) FROM public."TenantSessions";', "Tek firma oturum tablosu boş") == ["0"]
+        failed(lambda: runtime.run('SELECT * FROM public."TenantSessions";', "Tek firma runtime oturum ACL"), "42501")
         assert runtime.run(fingerprint, "Korunan denetim kaydı") == old_record
         for number, kind in enumerate(STAFF_KINDS, 2):
             write_audit(kind, number)
@@ -130,7 +134,7 @@ def current_chain(package, baseline, context, manifest, grants):
         failed(lambda: write_move(10, "'2030-01-01 08:00+00'"), "23505")
         failed(lambda: runtime.run('UPDATE "AppointmentMoveCommands" SET "PreviousStartsAt"=NULL;',
                                    "Yetkisiz snapshot güncelleme"), "42501")
-        print("PASS: 40 → 43 yedek/restore, eski kayıtlar, denetim türleri, taşıma constraint/index, grants ve transaction geri alma", flush=True)
+        print("PASS: 40 → 44 yedek/restore, eski kayıtlar, denetim türleri, taşıma ve oturum ACL, transaction geri alma", flush=True)
     finally:
         release.command(docker + ["rm", "-fv", cid], stage="İzole fixture temizliği")
 
@@ -144,11 +148,11 @@ if __name__ == "__main__":
     package = args.package.resolve()
     raw = json.loads((package / "manifest.json").read_bytes())
     manifest, grants, _ = release.load_package(package, raw["revision"])
-    assert manifest["history"][40:] == STAFF_AUDIT_MIGRATIONS
+    assert manifest["history"][40:] == CURRENT_MIGRATIONS
     # The unchanged acceptance checks their original 40-migration release.
     with tempfile.TemporaryDirectory() as temp:
         previous = Path(temp)
-        kept = {key: entry for key, entry in manifest["migrations"].items() if key not in STAFF_AUDIT_MIGRATIONS}
+        kept = {key: entry for key, entry in manifest["migrations"].items() if key not in CURRENT_MIGRATIONS}
         for filename in ("grants.sql", *(f"{key}.sql" for key in kept)):
             shutil.copyfile(package / filename, previous / filename)
         (previous / "manifest.json").write_text(json.dumps(

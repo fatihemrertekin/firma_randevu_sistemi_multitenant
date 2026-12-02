@@ -13,6 +13,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Server.Features.Identity;
 using Server.Infrastructure;
 using Server.Tests.Support;
@@ -72,6 +73,58 @@ public sealed class TenantManagementEndpointsTests
             [TenantPublicBookingEndpoints.ConfigurationKey] = "true"
         });
         Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectSynthetic(builder, []));
+    }
+
+    [Fact]
+    public async Task RateLimitedTenantLoginDocumentCanRetryWithoutRepeatingThePasswordPost()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var directory = Directory.CreateTempSubdirectory("fr-mt06-login-");
+        try
+        {
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
+            builder.WebHost.UseTestServer();
+            builder.Logging.ClearProviders();
+            builder.Configuration.Sources.Clear();
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["TenantRouting:Mode"] = "SyntheticManagement" });
+            builder.AddTrustedReverseProxy();
+            var settings = new TenantRoutingSettings
+            {
+                Platform = new TenantEndpoint { LoopbackPort = 1, ServerAddress = "127.0.0.1" },
+                PlatformPassword = Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+                Credentials = [],
+                Endpoints = []
+            };
+            TenantRoutingHost.Add(builder, settings);
+            builder.AddTenantApplicationIdentity(settings, directory.FullName);
+            await using var app = builder.Build();
+            TenantRoutingHost.Map(app, tenantIdentity: true, tenantManagement: true);
+            await app.StartAsync(token);
+            using var client = app.GetTestClient();
+            client.DefaultRequestHeaders.Host = TenantRoutePath.PanelHost;
+            for (var index = 0; index < 120; index++)
+            {
+                using var permitted = await client.GetAsync("/health/live", token);
+                Assert.Equal(HttpStatusCode.OK, permitted.StatusCode);
+            }
+
+            using var document = await client.GetAsync("/isletme/test-a/giris", token);
+            Assert.Equal(HttpStatusCode.TooManyRequests, document.StatusCode);
+            Assert.Equal("text/html", document.Content.Headers.ContentType?.MediaType);
+            Assert.True(document.Headers.CacheControl?.NoStore);
+            Assert.InRange(document.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, 60);
+            Assert.Contains(";url=?giris-tekrar=1", await document.Content.ReadAsStringAsync(token), StringComparison.Ordinal);
+            Assert.False(document.Headers.Contains("Set-Cookie"));
+
+            using var repeat = await client.GetAsync("/isletme/test-a/giris?giris-tekrar=1", token);
+            Assert.Equal(HttpStatusCode.TooManyRequests, repeat.StatusCode);
+            Assert.DoesNotContain("http-equiv", await repeat.Content.ReadAsStringAsync(token), StringComparison.Ordinal);
+
+            using var post = await client.PostAsync("/isletme/test-a/api/auth/login", null, token);
+            Assert.Equal(HttpStatusCode.TooManyRequests, post.StatusCode);
+            Assert.Equal("", await post.Content.ReadAsStringAsync(token));
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
     [Theory]
@@ -157,7 +210,7 @@ public sealed class TenantManagementEndpointsTests
 
             using var client = kestrel
                 ? new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
-                    { BaseAddress = new Uri(Assert.Single(app.Urls)) }
+                { BaseAddress = new Uri(Assert.Single(app.Urls)) }
                 : app.GetTestClient();
             using (var live = new HttpRequestMessage(HttpMethod.Get, "/health/live"))
             {

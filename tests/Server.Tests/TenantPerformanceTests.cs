@@ -67,8 +67,11 @@ public sealed class TenantPerformanceTests(ITestOutputHelper output)
             Assert.Equal("mt-local", entry.EndpointReference);
             credentials.Add(entry.Reference, new TenantCredential
             {
-                TenantId = entry.TenantId, Database = entry.Database, Role = entry.Role,
-                Password = entry.Password, EndpointReference = entry.EndpointReference
+                TenantId = entry.TenantId,
+                Database = entry.Database,
+                Role = entry.Role,
+                Password = entry.Password,
+                EndpointReference = entry.EndpointReference
             });
             targets.Add(new Target(entry.Slug, entry.TenantId, entry.Label));
         }
@@ -121,8 +124,11 @@ public sealed class TenantPerformanceTests(ITestOutputHelper output)
         await using var scope = new TenantRequest();
         var wrongTarget = new TenantCredential
         {
-            TenantId = a.TenantId, Database = b.Database, Role = b.Role,
-            Password = b.Password, EndpointReference = b.EndpointReference
+            TenantId = a.TenantId,
+            Database = b.Database,
+            Role = b.Role,
+            Password = b.Password,
+            EndpointReference = b.EndpointReference
         };
         await Assert.ThrowsAsync<TenantTargetException>(() => scope.BindAsync(
             new TenantRoute(TenantSurface.Panel, "fixture-proof", a.TenantId, 1), endpoint, wrongTarget, token));
@@ -170,7 +176,8 @@ public sealed class TenantPerformanceTests(ITestOutputHelper output)
         builder.Configuration.Sources.Clear();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["AllowedHosts"] = "*", ["TenantRouting:Mode"] = "Synthetic"
+            ["AllowedHosts"] = "*",
+            ["TenantRouting:Mode"] = "Synthetic"
         });
         builder.Logging.ClearProviders();
         builder.WebHost.UseTestServer();

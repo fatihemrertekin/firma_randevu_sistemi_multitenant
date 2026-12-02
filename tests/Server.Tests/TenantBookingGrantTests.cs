@@ -58,7 +58,9 @@ public sealed class TenantBookingGrantTests
 
         using var client = new HttpClient(new SocketsHttpHandler
         {
-            UseCookies = false, UseProxy = false, AllowAutoRedirect = false
+            UseCookies = false,
+            UseProxy = false,
+            AllowAutoRedirect = false
         })
         {
             BaseAddress = new($"http://127.0.0.1:{input.Port}"),
@@ -120,7 +122,9 @@ public sealed class TenantBookingGrantTests
         var shortGrant = protector.Protect($"{shortKey:D}:{shortSecret}", expiresAt);
         var second = command with
         {
-            RequestKey = shortKey, AccessSecret = shortSecret, AccessGrant = shortGrant,
+            RequestKey = shortKey,
+            AccessSecret = shortSecret,
+            AccessGrant = shortGrant,
             StartsAt = DateTimeOffset.Parse(command.StartsAt!, CultureInfo.InvariantCulture).AddHours(1).ToString("O"),
             CustomerPhone = "05000000002"
         };
@@ -179,15 +183,19 @@ public sealed class TenantBookingGrantTests
                 current_setting('app.mt07_operation_id', true) AS "Value"
             """).SingleAsync(Token);
         Assert.Equal($"{ProvisionedTenantCredential.Database(target.Tenant)}/{target.Tenant:D}/{target.Operation:D}", marker);
-        Assert.Equal(43, (await db.Database.GetAppliedMigrationsAsync(Token)).Count());
+        Assert.Equal(44, (await db.Database.GetAppliedMigrationsAsync(Token)).Count());
     }
 
     private static async Task<PublicAppointmentEndpoints.Request> PrepareAsync(AppDbContext db, Intent intent)
     {
         var service = new ServiceDefinition
         {
-            Id = Guid.NewGuid(), Name = "Sentetik hizmet", DurationMinutes = 30, Price = 100,
-            Currency = "TRY", Version = Guid.NewGuid()
+            Id = Guid.NewGuid(),
+            Name = "Sentetik hizmet",
+            DurationMinutes = 30,
+            Price = 100,
+            Currency = "TRY",
+            Version = Guid.NewGuid()
         };
         var member = new StaffMember { Id = Guid.NewGuid(), Name = "Sentetik çalışan", Version = Guid.NewGuid() };
         db.ServiceDefinitions.Add(service);

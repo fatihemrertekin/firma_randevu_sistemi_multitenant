@@ -30,8 +30,8 @@ public sealed class TenantRoutingTests
     private const string BPath = "/isletme/mehmet-berber/api/probe";
     private const string Platform = TenantRoutingSettings.PlatformDatabase;
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-    private LegacyFixture? fixture;
-    private LegacyFixture Fixture => fixture ??= LoadFixture();
+    private MtLegacyRoutingFixture? fixture;
+    private MtLegacyRoutingFixture Fixture => fixture ??= MtLegacyRoutingFixture.Load();
     private TenantRoutingSettings settings => Fixture.Settings;
     private bool verified;
 
@@ -355,7 +355,8 @@ public sealed class TenantRoutingTests
         builder.Configuration.Sources.Clear();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["AllowedHosts"] = "*", ["TenantRouting:Mode"] = mode
+            ["AllowedHosts"] = "*",
+            ["TenantRouting:Mode"] = mode
         });
         builder.Logging.ClearProviders();
         builder.WebHost.UseTestServer();
@@ -445,10 +446,12 @@ public sealed class TenantRoutingTests
 
     private TenantRoutingSettings Copy(TenantEndpoint? platform = null, Dictionary<string, TenantEndpoint>? endpoints = null,
         Dictionary<string, TenantCredential>? credentials = null) => new()
-    {
-        Platform = platform ?? settings.Platform, PlatformPassword = settings.PlatformPassword,
-        Endpoints = endpoints ?? settings.Endpoints, Credentials = credentials ?? settings.Credentials
-    };
+        {
+            Platform = platform ?? settings.Platform,
+            PlatformPassword = settings.PlatformPassword,
+            Endpoints = endpoints ?? settings.Endpoints,
+            Credentials = credentials ?? settings.Credentials
+        };
 
     private static TenantCredential Credential(Guid tenantId, string db, string role, string password, string endpoint) =>
         new() { TenantId = tenantId, Database = db, Role = role, Password = password, EndpointReference = endpoint };
@@ -485,51 +488,15 @@ public sealed class TenantRoutingTests
         if (mismatch == "permanent-database")
         {
             docker.VerifyDockerTarget(inspected, $"127.0.0.1:{port}");
-            Assert.Throws<InvalidOperationException>(() => RequireTarget(run, "a", "firma_randevu_mt_tenant_a", $"mt04_runtime_r{run[..28]}_a"));
+            Assert.Throws<InvalidOperationException>(() => MtLegacyRoutingFixture.RequireTarget(run, "a", "firma_randevu_mt_tenant_a", $"mt04_runtime_r{run[..28]}_a"));
         }
         else Assert.Throws<InvalidOperationException>(() => docker.VerifyDockerTarget(inspected, $"127.0.0.1:{port}"));
-    }
-
-    private static void RequireTarget(string run, string key, string database, string role)
-    {
-        var suffix = $"r{run[..28]}_{key}";
-        if (database != $"firma_randevu_mt_tenant_{suffix}" || role != $"mt04_runtime_{suffix}")
-            throw new InvalidOperationException("Legacy routing tests require per-run tenant databases and roles.");
-    }
-
-    private static LegacyFixture LoadFixture()
-    {
-        var id = Environment.GetEnvironmentVariable("FIRMA_MT05C_ROUTING_RUN");
-        if (!Guid.TryParseExact(id, "N", out var run) || run == Guid.Empty || id != run.ToString("N"))
-            throw new InvalidOperationException("Run the disposable Routing acceptance scenario.");
-        var path = Path.Combine(OperatorTestEnvironment.RepoRoot(), ".local", $"mt05a-{id}");
-        ProvisionedTenantCredential.CheckPrivateDirectory(path);
-        var manifest = Path.Combine(path, "legacy-routing.json");
-        if (File.GetAttributes(manifest).HasFlag(FileAttributes.ReparsePoint) || new FileInfo(manifest).Length > 8192)
-            throw new InvalidOperationException("Invalid routing fixture manifest.");
-        var input = JsonSerializer.Deserialize<LegacyFixture>(File.ReadAllText(manifest))
-            ?? throw new InvalidOperationException("Missing routing fixture manifest.");
-        if (input.Run != id || input.Settings.Endpoints.Count != 1 || input.Settings.Credentials.Count != 2 ||
-            !input.Settings.Endpoints.TryGetValue("mt-local", out var endpoint) ||
-            endpoint.LoopbackPort != input.Settings.Platform.LoopbackPort || endpoint.ServerAddress != input.Settings.Platform.ServerAddress)
-            throw new InvalidOperationException("Invalid routing fixture settings.");
-        foreach (var key in new[] { "a", "b" })
-        {
-            var access = input.Settings.Credentials[$"mt04a-tenant-{key}"];
-            RequireTarget(id, key, access.Database, access.Role);
-            if (access.EndpointReference != "mt-local" || access.TenantId == Guid.Empty)
-                throw new InvalidOperationException("Invalid routing fixture tenant.");
-        }
-        if (input.Settings.Credentials.Values.Select(x => x.TenantId).Distinct().Count() != 2)
-            throw new InvalidOperationException("Routing fixture tenant identities must differ.");
-        return input;
     }
 
     private async Task VerifyFixtureAsync()
     {
         if (verified) return;
-        await Fixture.Postgres.VerifyAsync(settings.Platform, Token);
-        await VerifyRunMarkerAsync();
+        await Fixture.VerifyRunAsync(Token);
         await using var platform = settings.Platform.Openable(Platform, TenantRoutingSettings.RouterRole, settings.PlatformPassword);
         await platform.OpenAsync(Token);
         await TenantDatabaseVerification.VerifyAsync(platform, settings.Platform, Platform, TenantRoutingSettings.RouterRole, null, Token);
@@ -542,24 +509,13 @@ public sealed class TenantRoutingTests
         verified = true;
     }
 
-    private async Task VerifyRunMarkerAsync()
-    {
-        if (await Fixture.Postgres.ExecuteSqlAsync("postgres", "SELECT current_setting('app.mt05c_fixture', true);", Token) != Fixture.Run)
-            throw new InvalidOperationException("Routing fixture cluster marker does not match its run.");
-    }
-
     private async Task AdminAsync(string database, string sql)
     {
         await VerifyFixtureAsync();
         if (database != A.Database && (database is not (Platform or "postgres")))
             throw new InvalidOperationException("Unexpected MT04A test database.");
-        await VerifyRunMarkerAsync();
+        await Fixture.VerifyRunMarkerAsync(Token);
         await Fixture.Postgres.ExecuteSqlAsync(database, sql, Token);
-    }
-
-    private sealed record LegacyFixture(string Run, string Container, string ImageId, TenantRoutingSettings Settings)
-    {
-        internal MtTemporaryPostgres Postgres => new(Run, Container, ImageId, Settings.Platform.LoopbackPort);
     }
 
     private sealed record Proof(Guid TenantId, string Surface, long Revision, string Name, Guid ContextId);

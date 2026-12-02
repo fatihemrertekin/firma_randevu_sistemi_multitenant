@@ -40,7 +40,7 @@ try {
     if ($proc.ExitCode) { throw 'Çevrimdışı migration paketi başarısız.' }
     $package=$json.GetAwaiter().GetResult() | ConvertFrom-Json
 } finally { $proc.Dispose() }
-if ($package.Migrations.Count -ne 43 -or $package.PlatformMigrations.Count -ne 3) { throw 'Legacy test migration zinciri değişti.' }
+if ($package.Migrations.Count -ne 44 -or $package.PlatformMigrations.Count -ne 3) { throw 'Legacy test migration zinciri değişti.' }
 $grants=[IO.File]::ReadAllText((Join-Path $root 'deploy/app-user-grants.sql'))
 $credentials=@{}
 foreach ($key in 'a','b') {
@@ -65,7 +65,7 @@ REVOKE ALL ON DATABASE $database FROM PUBLIC;
 ALTER DATABASE $database SET app.tenant_id='$id';
 GRANT CONNECT ON DATABASE $database TO $role,$migrator;
 "@ | Out-Null
-    $runtimeGrants=$grants -creplace '\bapp_user\b',$role
+    $runtimeGrants=($grants -creplace '\bapp_user\b',$role) + "`nGRANT SELECT, INSERT, UPDATE, DELETE ON public.`"TenantSessions`" TO $role;"
     Invoke-FixtureSql $database $migrator @"
 SET ROLE $owner;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;

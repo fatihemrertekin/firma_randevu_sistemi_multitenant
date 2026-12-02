@@ -62,8 +62,13 @@ public static class WhatsAppConsentEndpoints
         }
         await db.SaveChangesAsync(token); await transaction.CommitAsync(token);
         var message = "RANDEVU IZIN " + secret;
-        return Results.Ok(new { message, url = options.Synthetic ? null :
-            "https://wa.me/" + businessPhone.TrimStart('+') + "?text=" + Uri.EscapeDataString(message), expiresAt = challenge?.ExpiresAt });
+        return Results.Ok(new
+        {
+            message,
+            url = options.Synthetic ? null :
+            "https://wa.me/" + businessPhone.TrimStart('+') + "?text=" + Uri.EscapeDataString(message),
+            expiresAt = challenge?.ExpiresAt
+        });
     }
     private static async Task<IResult> RevokeAsync(Guid id, WhatsAppEndpoints.ConsentRequest body, HttpContext ctx, AppDbContext db, TimeProvider clock, CancellationToken token)
     {

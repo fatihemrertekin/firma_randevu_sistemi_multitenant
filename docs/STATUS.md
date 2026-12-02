@@ -1,5 +1,9 @@
 # STATUS — Güncel durum ve sıradaki iş
 
+**MT06 — koşullu yerel PoC kabulü.** Kullanıcı izole ve sentetik yerel sonuçları kabul etti. Üç dinamik oturum testi, gerçek kullanıcı erişiminden önce tamamlanması gereken staging güvenlik koşullarıdır. TB01–TB03, TB05 ve TB06 kapalı, TB04 kısmi kabulde. Kalıcı A/B 43, platform üç migration'da. Staging ve MT09 için ayrı onay beklenir. [Kabul kararı ve açık koşullar](MT06-LOCAL-ACCEPTANCE.md#mt06-koşullu-yerel-poc-kabulü) · [ADR-019](adr/019-multitenant-platform-database.md#mt06-c-oturum-otoritesi-ve-şema-geçişi)
+
+**MT06 ve MT06-B — yerel regresyon ve izole ürün kabulü.** Önceki tek filtresiz backend koşusunda 609 başarı ve sıfır hata, tam web koşusunda 616 başarı. TB01–TB03, TB05 ve TB06 kapanışları korundu. A/B oturumları açıkken eklenen C, ortak IP kotası sonrası giriş dokümanının güvenli yeniden yüklenmesiyle MFA'yı tamamladı. Hedefli WorkerSafety ve Owner reset grant yarışları geçti. TB04 için Linux iç ağında gerçek Kestrel doğrulandı. Windows Kestrel, aynı izole ağdaki host tarayıcısı, staging egress ve sunucu tarafı oturum iptali açık. [MT06 kabul kaydı](MT06-LOCAL-ACCEPTANCE.md) · [PR #12 ve güncel CI](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/12/checks)
+
 **MT05C — sınırlı, izole ve sentetik yerel PoC kapsamında kabul edildi.** Pending sona erme, WhatsApp izni ve hatırlatma ile Owner reset teslimi açık sentetik çalışma seçeneği altındadır. Production sağlayıcıları kapalıdır. 43 tenant ve dört platform migration'ı korunur. Kalıcı platform üç migration'da kalır. TB04–TB06, production ve MT09 kabul kapıları açık. [MT05C sözleşmesi](adr/019-multitenant-platform-database.md#mt05c-sentetik-worker-ve-bildirim-sözleşmesi) · [Kabul komutları](../README.md#mt05c-sentetik-worker-ve-bildirim-kabulü)
 
 İki MT07 tenant aynı loopback Kestrel ve PostgreSQL 18.6 üzerinde sınandı. Aynı AppointmentId, JobId, ProviderId ve OwnerId ile Pending audit, imzalı WhatsApp consent, 24/2 saat gönderim, replay, ret, tenant'a özel Owner reset ve MFA koruması doğrulandı. Bakım sırasında A'nın başlamış sentetik e-posta çağrısı açıkken admission kilidi tutuldu. Yeni webhook 503 döndü, B hazır kaldı. A'nın koşullu acknowledgement işlemi tamamlandı ve kilit bırakıldı. B'de kayıp lease `Uncertain` oldu ve otomatik yeniden gönderim engellendi.
@@ -91,7 +95,7 @@ Yerel doğrulamada 7 MT04B backend testi, 84 farklı mevcut backend regresyonu, 
 - **MT05A ve MT06:** Ortak origin izolasyonu, logout ve eski oturumun yeniden kullanımı, cookie birikimi ve aynı tenant'a tekrar girişte gecikmiş yanıtlar sınanır. Trafik sınırlarının etkisi ölçülür. MT06 ve ayrı onaylı production öncesi kabul, MT04B opt-in testlerini içerir.
 - **MT05C:** Gerçek SMTP, WhatsApp ve tenant-aware olmayan worker'lar bu aşamaya kadar kapalı kalır.
 - **MT07 ve MT08:** Güvenli endpoint, credential, slot ve key ring tanıma ile ilk Owner kurulumu MT07 kapsamındadır. MT08 öncesi asgari yedek ve restore doğrulaması gerekir. Windows DPAPI ve üretim anahtarlarının kabul sınırları ADR-019'da kayıtlıdır.
-- **MT11:** Bağlantı havuzu, genel ve tenant başına slotlar, yoğun tenant'ın diğer tenant'lara etkisi ve kaynak dağılımının adilliği ölçülür.
+- **MT11:** Bağlantı havuzu, genel ve tenant başına slot bekleme süreleri, worker batch süreleri, yoğun tenant'ın diğer tenant'lara etkisi ve kaynak dağılımının adilliği ölçülür.
 
 **MT03 — yerel PoC kabulü.** Ayrı platform DB ve Operatör Identity sınırı korundu. [MT03 birleştirmesi](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/2) · [MT00 başlangıcı](MULTITENANT-BASELINE.md)
 
@@ -100,11 +104,11 @@ Yerel doğrulamada 7 MT04B backend testi, 84 farklı mevcut backend regresyonu, 
 ### MT01 teknik borçları
 
 - **TB01 — kapandı.** MT00 ve MT01'de tekrarlanan iki odak hatası, taklit bileşenlerin `onListSettled` bildirimine bağlandı. MT05A'da yalnız test doubles düzeltildi. Üç hedefli test geçti.
-- **TB02** — `WhatsAppReminderTests` tarayıcı senaryosunda 1280 px görünümde “WhatsApp iznimi geri al” düğmesi 44 px yükseklik beklentisini karşılamıyor.
+- **TB02 — kapandı.** MT05C gerçek Chrome kabulünde izin ve hatırlatma geri alma düğmeleri 1280 px görünümde en az 44×44 px ölçüldü.
 - **TB03 — kapandı.** Ekran görüntüsü taraması 1280 px'e dönünce mobil menüyü kapatıyordu. Gezinme regresyonu 320 px'te menüyü yeniden açar. Gerçek tenant kabulü ayrıca 390 px mobil Personel navigasyonunu kapsar.
-- **TB04** — Proxy atlandığında ağ düzeyinde mutlak dış bağlantı engeli doğrulanamadı. Bu risk yalnız izole, sentetik yerel PoC kapsamında kabul edildi. Gerçek sağlayıcıların etkinleştirilmesi ve canlıya geçiş öncesinde ayrı düzeltme ve doğrulama gerekiyor.
-- **TB05** — Tam backend koşusu 556 başarılı, 22 başarısız ve 0 atlanan test verdi. Hedefli tekrarlarla birleşik sonuç 577 başarılı, 1 başarısız ve 0 atlanan test. Tek koşuda tamamen başarılı kabul açık.
-- **TB06** — GitHub Actions kapalı ve çalışma sayısı sıfır. GitHub Actions üzerinden CI kabulü açık.
+- **TB04 — kısmi kanıt, açık.** İzole Linux Kestrel ağında izinli PostgreSQL erişimi ve proxy olmadan kontrollü dış IPv4/IPv6/DNS reddi doğrulandı. Windows host Kestrel, bu iç ağdan tarayıcı erişimi ve production egress açık. Gerçek sağlayıcılar ilgili ağ kabulüne kadar kapalı.
+- **TB05 — kapandı.** MT06 kapsamında tek filtresiz backend koşusunda 609 test geçti. 22 explicit test olağan koşu dışında kaldı.
+- **TB06 — kapandı.** GitHub Actions açık ve MT06 `CI / verify` kabulü başarılı. Her sonraki PR değişikliği için güncel head sonucu PR Checks üzerinden doğrulanır. [Kapanış koşusu](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/46706079677)
 
 MT02 kapatma planı **TB01/TB03** için MT05A, **TB02** için MT05C, **TB04** için MT06 sentetik ve MT12 gerçek ağ kanıtı, **TB05** için MT06 tek tam koşu ve MT12 regresyon, **TB06** için ayrı onaylı MT12 CI. Gerçek sağlayıcılar TB04 için ilgili gerçek ağ kabulüne kadar kapalı kalır.
 

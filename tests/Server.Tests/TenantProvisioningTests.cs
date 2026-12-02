@@ -50,7 +50,8 @@ public sealed class TenantProvisioningTests
             Assert.EndsWith(first.ToString("N"), name);
         }
         Assert.NotEqual(ProvisionedTenantCredential.Database(first), ProvisionedTenantCredential.Database(second));
-        Assert.Equal(43, TenantDatabaseVerification.TenantMigrations.Length);
+        Assert.Equal(44, TenantDatabaseVerification.TenantMigrations.Length);
+        Assert.Equal("20261201203123_TenantServerSessions", TenantDatabaseVerification.TenantMigrations[^1]);
     }
 
     [Fact]
@@ -79,8 +80,11 @@ public sealed class TenantProvisioningTests
 
     private static TenantCredential Credential(Guid id, string endpoint) => new()
     {
-        TenantId = id, Database = ProvisionedTenantCredential.Database(id), Role = ProvisionedTenantCredential.Runtime(id),
-        EndpointReference = endpoint, Password = Password()
+        TenantId = id,
+        Database = ProvisionedTenantCredential.Database(id),
+        Role = ProvisionedTenantCredential.Runtime(id),
+        EndpointReference = endpoint,
+        Password = Password()
     };
 
     private static string Password() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();

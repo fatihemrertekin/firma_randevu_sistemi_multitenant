@@ -3,6 +3,9 @@
 param([switch]$CleanStart, [switch]$Interruptions, [switch]$BackupRestore, [switch]$Migration, [switch]$HttpMaintenance)
 
 $ErrorActionPreference = 'Stop'
+throw 'Eski MT07/MT08 kabul sürücüsü kalıcı Compose hedefini kullanıyor. Geçici fixture uyarlanana kadar bu giriş kapalıdır. MT06 ürün kabulü için Invoke-Mt05aAcceptance.ps1 -Scenario Integrated kullanın.'
+
+# Historical acceptance implementation kept for the future disposable target adapter.
 . (Join-Path $PSScriptRoot '../../deploy/LocalCompose.ps1')
 $compose = Get-MtComposeArgs Local
 Assert-MtLocalDatabase $compose

@@ -25,6 +25,7 @@ PRIVATE = ROOT / '.local/mt/mt08a'
 IMAGE = 'firma-randevu-mt-postgres:18.6-trixie'
 VERSION = '180006'
 PRODUCT_PLATFORM_MIGRATION = '20261129204000_TenantProductReadiness'
+TENANT_SESSION_MIGRATION = '20261201203123_TenantServerSessions'
 SERVER = '3d010824-71b6-4d35-9258-eb166eca4e2a'
 ZERO = UUID(int=0).hex
 LABEL = 'tr.firmarandevu.mt08a-run'
@@ -638,6 +639,19 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS true;
     mismatches = sorted(name for name in proof if proof[name] != source['proof'][name])
     require(not mismatches, f'{kind}: restore parmak izi uyuşmuyor ({",".join(mismatches)}).')
     access_rights(container, kind, db, roles)
+    sessions_invalidated = None
+    if kind == 'tenant' and TENANT_SESSION_MIGRATION in restored['migrations']:
+        session_table = 'public.TenantSessions'
+        other_rows = ROWS_SQL.replace('ORDER BY schemaname,tablename',
+                                      "AND NOT (schemaname='public' AND tablename='TenantSessions') ORDER BY schemaname,tablename")
+        before = sql(container, db, other_rows)
+        sessions_invalidated = proof['counts'][session_table]
+        sql(container, db, 'DELETE FROM public."TenantSessions";', write=True)
+        after = fingerprint(container, kind, db)
+        require(after['counts'] == {**proof['counts'], session_table: 0}
+                and after['ddl'] == proof['ddl'] and after['sequences'] == proof['sequences']
+                and sql(container, db, other_rows) == before,
+                'Restore oturum iptali diğer tenant verilerini değiştirdi.')
     replay_proof = replay(container, db) if replay is not None and kind == 'tenant' else None
     sql(container, 'postgres', f"""
 ALTER DATABASE {quoted} SET app.mt08a_restore_run={lit(run)};
@@ -646,7 +660,8 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS false;""", write=True)
     return {'restoreSeconds': elapsed, 'verificationSeconds': round(time.monotonic() - started, 3),
             'tables': proof['tables'], 'databaseBytes': restored['bytes'], 'sourceDataAndSchemaMatch': True,
             'rows': sum(proof['counts'].values()), 'migrations': len(restored['migrations']), 'closed': True,
-            **({'migration': replay_proof} if replay_proof is not None else {})}
+            **({'migration': replay_proof} if replay_proof is not None else {}),
+            **({'restoredSessionsInvalidated': sessions_invalidated} if sessions_invalidated is not None else {})}
 
 
 def restore_bundle(tenant, manifest, files, *, replay=None):

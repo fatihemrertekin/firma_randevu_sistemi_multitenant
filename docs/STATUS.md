@@ -1,6 +1,6 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**MT06-C — sunucu oturumu ve 43 → 44 kontrollü geçiş.** Tenant modeli `TenantSessions` tablosuna bağlanır. Kalıcı yerel A/B 43, platform üç migration'da kalır. Güncel kabul ve açık kapılar [MT06 kabul kaydında](MT06-LOCAL-ACCEPTANCE.md). [ADR-019](adr/019-multitenant-platform-database.md#mt06-c-oturum-otoritesi-ve-şema-geçişi)
+**MT06-C — sunucu oturumu ve 43 → 44 CLI kabulü.** Kalıcı A/B 43, platform üç migration'da. İzole üç DB yedeği, CLI kesinti sonuçları ve açık oturum kabulü [MT06 kabul kaydında](MT06-LOCAL-ACCEPTANCE.md#mt06-c-son-cli-kabulü). [ADR-019](adr/019-multitenant-platform-database.md#mt06-c-oturum-otoritesi-ve-şema-geçişi)
 
 **MT06 ve MT06-B — yerel regresyon ve izole ürün kabulü.** Önceki tek filtresiz backend koşusunda 609 başarı ve sıfır hata, tam web koşusunda 616 başarı. TB01–TB03, TB05 ve TB06 kapanışları korundu. A/B oturumları açıkken eklenen C, ortak IP kotası sonrası giriş dokümanının güvenli yeniden yüklenmesiyle MFA'yı tamamladı. Hedefli WorkerSafety ve Owner reset grant yarışları geçti. TB04 için Linux iç ağında gerçek Kestrel doğrulandı. Windows Kestrel, aynı izole ağdaki host tarayıcısı, staging egress ve sunucu tarafı oturum iptali açık. [MT06 kabul kaydı](MT06-LOCAL-ACCEPTANCE.md) · [PR #12 ve güncel CI](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/12/checks)
 
@@ -95,7 +95,7 @@ Yerel doğrulamada 7 MT04B backend testi, 84 farklı mevcut backend regresyonu, 
 - **MT05A ve MT06:** Ortak origin izolasyonu, logout ve eski oturumun yeniden kullanımı, cookie birikimi ve aynı tenant'a tekrar girişte gecikmiş yanıtlar sınanır. Trafik sınırlarının etkisi ölçülür. MT06 ve ayrı onaylı production öncesi kabul, MT04B opt-in testlerini içerir.
 - **MT05C:** Gerçek SMTP, WhatsApp ve tenant-aware olmayan worker'lar bu aşamaya kadar kapalı kalır.
 - **MT07 ve MT08:** Güvenli endpoint, credential, slot ve key ring tanıma ile ilk Owner kurulumu MT07 kapsamındadır. MT08 öncesi asgari yedek ve restore doğrulaması gerekir. Windows DPAPI ve üretim anahtarlarının kabul sınırları ADR-019'da kayıtlıdır.
-- **MT11:** Bağlantı havuzu, genel ve tenant başına slotlar, yoğun tenant'ın diğer tenant'lara etkisi ve kaynak dağılımının adilliği ölçülür.
+- **MT11:** Bağlantı havuzu, genel ve tenant başına slot bekleme süreleri, worker batch süreleri, yoğun tenant'ın diğer tenant'lara etkisi ve kaynak dağılımının adilliği ölçülür.
 
 **MT03 — yerel PoC kabulü.** Ayrı platform DB ve Operatör Identity sınırı korundu. [MT03 birleştirmesi](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/2) · [MT00 başlangıcı](MULTITENANT-BASELINE.md)
 

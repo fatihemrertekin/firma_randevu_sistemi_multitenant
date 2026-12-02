@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','SessionAuthority','Booking','BookingMaintenance','BookingLedger','BookingGrant','Workers','WorkersThree','Routing','WorkerSafety','Identity','IdentityBrowser','Integrated','Migration')]
+    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','SessionAuthority','Booking','BookingMaintenance','BookingLedger','BookingGrant','Workers','WorkersThree','Routing','WorkerSafety','Identity','IdentityBrowser','Integrated','Migration','MigrationCli')]
     [string]$Scenario = 'Products',
     [switch]$CaptureScreenshots,
     [switch]$CompareTraffic,
@@ -295,6 +295,7 @@ try {
             Port=$port; Email=$email; Tenants=$tenants; Screens=$photoDir; Work=$work
             Scenario=$Scenario; Container=$container; Run=$run; User=$sharedUser; PgPort=$pgPort
             CompareTraffic=[bool]$CompareTraffic; HostedWorkers=$hostedWorkers; AppProcess=$app.Id
+            CapacityVerified=$budget.Allowed
         } | ConvertTo-Json -Depth 5 -Compress | node (Join-Path $root 'tests/Web.E2E/tenant-management.cjs')
     }
     if ($LASTEXITCODE) { throw "MT05A $Scenario senaryosu başarısız." }

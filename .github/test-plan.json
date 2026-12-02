@@ -24,6 +24,7 @@
     "src/Server/Infrastructure/TenantRouting/TenantRequest.cs",
     "src/Server/Infrastructure/TenantRouting/TenantRoutingSettings.cs",
     "src/Server/Infrastructure/TenantRouting/TenantWorkers.cs",
+    "tests/Deployment/mt06c_cli_fixture.py",
     "tests/Deployment/mt06c_migration_fixture.py",
     "tests/Deployment/mt08b_http_fixture.py",
     "tests/Deployment/test_ci_retirement.py",
@@ -56,7 +57,7 @@
     "tests/Web.E2E/tenant-booking.cjs",
     "tests/Web.E2E/tenant-management.cjs"
   ],
-  "reason": "MT06 önceki kapsamı korunur. Tenant oturum, Identity, MFA, personel yetkileri, şema doğrulaması, recovery ve Compose kapıları kalıcı oturum ve 44. migration değişiklikleri için çalışır. Tam yerel paketler ve Windows opt-in doğrulamaları ayrı yürütülür.",
+  "reason": "MT06 önceki kapsamı korunur. Tenant oturum, Identity, MFA, personel yetkileri, şema doğrulaması, recovery ve Compose kapıları kalıcı oturum ve 44. migration değişiklikleri için çalışır. Windows opt-in MigrationCli sürücüsü aynı release kontrolü, bakım ve restore sözleşmelerini geçici hedeflerde sınar.",
   "web": [
     "src/App.test.tsx",
     "src/app/ManagementLayout.test.tsx",

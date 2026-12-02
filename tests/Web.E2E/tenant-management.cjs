@@ -12,7 +12,7 @@ const fixture = JSON.parse(readFileSync(0, 'utf8'))
 const repo = resolve(__dirname, '../..')
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
 assert(Number.isInteger(fixture.Port) && fixture.Port > 1024 && fixture.Port <= 65535 && ![8080,9080,9092,56432].includes(fixture.Port))
-assert(['Products','Maintenance','Accounts','Browser','Session','SessionAuthority','Booking','BookingMaintenance','BookingLedger','Integrated','Migration'].includes(fixture.Scenario))
+assert(['Products','Maintenance','Accounts','Browser','Session','SessionAuthority','Booking','BookingMaintenance','BookingLedger','Integrated','Migration','MigrationCli'].includes(fixture.Scenario))
 assert.match(fixture.Run,/^[a-f0-9]{32}$/)
 assert.match(fixture.Container,/^[a-f0-9]{64}$/)
 assert.match(fixture.User,idPattern)
@@ -418,15 +418,32 @@ async function sessionLifecycle(browser,page,tenant,key) {
 
 async function migrationLifecycle(browser,owner,a,b) {
   stage='43 → 44 geçişi ve izole oturum restore provası'
-  const proof=spawnSync('python',['-I','-B',join(repo,'tests/Deployment/mt06c_migration_fixture.py')],{
+  const cli=fixture.Scenario==='MigrationCli'
+  if (cli) {
+    const setup=await browser.newContext({serviceWorkers:'block'})
+    try {
+      await setup.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort())
+      const page=await setup.newPage()
+      await page.goto(origin+'/giris')
+      await get(page,b,'/auth/csrf')
+    } finally { await setup.close() }
+  }
+  const runner=cli ? 'mt06c_cli_fixture.py' : 'mt06c_migration_fixture.py'
+  const proof=spawnSync('python',['-I','-B',join(repo,'tests/Deployment',runner)],{
     input:JSON.stringify({Run:fixture.Run,Container:fixture.Container,PgPort:fixture.PgPort,AppPort:fixture.Port,
+      CapacityVerified:fixture.CapacityVerified,
       Tenants:fixture.Tenants.map(({Slug,Tenant,Operation})=>({Slug,Tenant,Operation}))}),
-    encoding:'utf8',timeout:185000,windowsHide:true,
+    encoding:'utf8',timeout:cli?720000:185000,windowsHide:true,
   })
   assert.equal(proof.status,0,proof.stderr?.trim()||'Geçici migration provası başarısız')
   const result=JSON.parse(proof.stdout)
   assert.equal(result.history,44)
   assert(result.matchingData && result.matchRestoreProof && result.restoredSessionsInvalidated>=1)
+  if (cli) {
+    assert.deepEqual(result.interruptions,['rollback','reconciled'])
+    assert.deepEqual(result.backupDatabases,['operator','platform','tenant'])
+    assert(result.finalizedGate && result.normalApply && result.rejectedWrongOperation && result.rejectedWrongKey)
+  }
   assert.deepEqual(result.events,['Maintenance','SchemaVerified','Activated','Finalized'])
   assert.equal((await get(owner,a,'/auth/me')).ownerAccess,true)
   const context=await browser.newContext({serviceWorkers:'block'})
@@ -893,7 +910,7 @@ async function main() {
   try {
     const pages=[], keys=[]
     for(const [index,t] of fixture.Tenants.entries()) {
-      if (fixture.Scenario==='Migration' && index===1) break
+      if (fixture.Scenario.startsWith('Migration') && index===1) break
       const context=await browser.newContext({viewport:{width:index?390:1280,height:900},serviceWorkers:'block',acceptDownloads:true})
       await context.route('**/*', r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
       const page=await context.newPage()
@@ -913,7 +930,7 @@ async function main() {
       await addTenantDuringUse(browser,pa,pb,a,b)
       return
     }
-    if (fixture.Scenario==='Migration') {
+    if (fixture.Scenario.startsWith('Migration')) {
       await migrationLifecycle(browser,pa,a,b)
       return
     }

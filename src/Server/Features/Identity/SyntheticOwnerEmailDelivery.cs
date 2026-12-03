@@ -7,7 +7,7 @@ using Server.Infrastructure;
 namespace Server.Features.Identity;
 
 internal sealed class SyntheticOwnerEmailDelivery(AppDbContext db, TenantRequest tenant, IServer server,
-    IIdentityEmailTransport transport, TimeProvider clock) : IOwnerEmailVerificationDelivery, IOwnerPasswordResetDelivery
+    IIdentityEmailTransport transport, TimeProvider clock, TenantStaging? staging = null) : IOwnerEmailVerificationDelivery, IOwnerPasswordResetDelivery
 {
     public bool Available => true;
 
@@ -25,10 +25,9 @@ internal sealed class SyntheticOwnerEmailDelivery(AppDbContext db, TenantRequest
         CancellationToken cancellationToken)
     {
         var route = tenant.Route;
-        var binding = server.Features.Get<IServerAddressesFeature>()?.Addresses.SingleOrDefault();
-        if (!CanDeliver(email) || expiresAt <= clock.GetUtcNow() ||
-            !Uri.TryCreate(binding, UriKind.Absolute, out var listen) || listen.Scheme != "http" || listen.Host != "127.0.0.1")
+        if (!CanDeliver(email) || expiresAt <= clock.GetUtcNow())
             throw new IdentityEmailDeliveryException(false);
+        var origin = staging is null ? LocalOrigin() : new UriBuilder(Uri.UriSchemeHttps, staging.PanelHost).Uri;
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10), clock);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         await tenant.ConfirmCurrentAsync(timeout.Token);
@@ -36,10 +35,17 @@ internal sealed class SyntheticOwnerEmailDelivery(AppDbContext db, TenantRequest
         await SmtpOwnerEmailDelivery.ReserveAsync(db, 50, clock, timeout.Token);
         if (purpose == "reset-owner-password") await ConfirmResetAsync(deliveryId, email, timeout.Token);
         await tenant.ConfirmCurrentAsync(timeout.Token);
-        var origin = new UriBuilder(Uri.UriSchemeHttp, TenantRoutePath.PanelHost, listen.Port).Uri;
         using var message = SmtpOwnerEmailDelivery.Compose("no-reply@firma.test", route.TenantId.ToString("D"), origin,
             $"/isletme/{route.Slug}{page}", email, token, expiresAt, purpose, deliveryId);
         await transport.SendAsync(message, cancellationToken, deadline.Token);
+    }
+
+    private Uri LocalOrigin()
+    {
+        var binding = server.Features.Get<IServerAddressesFeature>()?.Addresses.SingleOrDefault();
+        if (!Uri.TryCreate(binding, UriKind.Absolute, out var listen) || listen.Scheme != "http" || listen.Host != "127.0.0.1")
+            throw new IdentityEmailDeliveryException(false);
+        return new UriBuilder(Uri.UriSchemeHttp, TenantRoutePath.PanelHost, listen.Port).Uri;
     }
 
     private async Task ConfirmResetAsync(Guid grant, string recipient, CancellationToken token)

@@ -21,12 +21,15 @@ internal static class LocalTenantProvisioning
     {
         try
         {
-            if (!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("FIRMA_MT07_LOCAL") != "1" ||
-                Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") != Environments.Development ||
-                Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") != Environments.Development)
+            var staging = command is "stg01-package" or "stg01-owner";
+            var environment = staging ? Environments.Staging : Environments.Development;
+            if ((staging ? !OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("FIRMA_STG01_OPERATIONS") != "1"
+                    : !OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("FIRMA_MT07_LOCAL") != "1") ||
+                Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") != environment ||
+                Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") != environment)
                 throw new TenantTargetException();
             TenantRoutingSettings.RejectInheritedPostgresSettings();
-            if (command is "mt07-package" or "mt08b-package")
+            if (command is "mt07-package" or "mt08b-package" or "stg01-package")
             {
                 using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
                     .UseNpgsql("Host=127.0.0.1;Port=1;Database=ef_offline;Username=ef_offline").Options);
@@ -67,7 +70,7 @@ internal static class LocalTenantProvisioning
                 || input.Password is { Length: > 1024 })
                 throw new TenantTargetException();
 
-            await PrepareAsync(input, deadline.Token);
+            await PrepareAsync(input, deadline.Token, staging);
             return 0;
         }
         catch (Exception ex)
@@ -78,31 +81,44 @@ internal static class LocalTenantProvisioning
         }
     }
 
-    private static async Task PrepareAsync(Preparation input, CancellationToken token)
+    private static async Task PrepareAsync(Preparation input, CancellationToken token, bool staging)
     {
-        var root = TenantRoutingHost.ProjectRoot(Directory.GetCurrentDirectory());
-        var settings = TenantRoutingHost.LoadLocal(root);
+        var root = staging ? Directory.GetCurrentDirectory() : TenantRoutingHost.ProjectRoot(Directory.GetCurrentDirectory());
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = staging ? Environments.Staging : Environments.Development,
+            ContentRootPath = root
+        });
+        if (staging && (builder.Configuration["TenantRouting:Mode"] != TenantStaging.Mode ||
+            !string.IsNullOrEmpty(builder.Configuration.GetConnectionString("AppDatabase"))))
+            throw new TenantTargetException();
+        var stage = staging ? TenantStaging.Load(builder) : null;
+        var settings = stage?.Routing ?? TenantRoutingHost.LoadLocal(root);
         if (!settings.Endpoints.TryGetValue(ProvisionedTenantCredential.LocalEndpoint, out var endpoint) ||
             settings.ProvisionedCredentialsDirectory is not { } directory)
             throw new TenantTargetException();
         var access = ProvisionedTenantCredential.Read(Path.Combine(Path.GetDirectoryName(directory)!, "pending"), input.Id);
-        var keysRoot = Path.Combine(root, ".local", "mt", "mt04b", "keys");
+        var keysRoot = stage?.KeysRoot ?? Path.Combine(root, ".local", "mt", "mt04b", "keys");
         ProvisionedTenantCredential.CheckPrivateDirectory(Path.Combine(keysRoot, "tenants", input.Id.ToString("N")));
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
-        {
-            EnvironmentName = Environments.Development,
-            ContentRootPath = root
-        });
         builder.Configuration.Sources.Clear();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["TenantRouting:Mode"] = "SyntheticIdentity" });
         builder.Logging.ClearProviders();
-        TenantRoutingHost.Add(builder, settings);
+        TenantRoutingHost.Add(builder, settings, stage);
         // Bootstrap needs the existing Identity stores only. The CLI never starts HTTP or workers.
         builder.AddTenantIdentityStores();
         await using var app = builder.Build();
         await using var scope = app.Services.CreateAsyncScope();
         var tenant = scope.ServiceProvider.GetRequiredService<TenantRequest>();
-        await tenant.BindAsync(new TenantRoute(TenantSurface.Panel, input.Slug, input.Id, 1), endpoint, access, token);
+        if (stage is not null)
+        {
+            await using var platform = settings.Platform.Openable(TenantRoutingSettings.PlatformDatabase,
+                TenantRoutingSettings.RouterRole, settings.PlatformPassword);
+            await platform.OpenAsync(token);
+            await TenantDatabaseVerification.VerifyAsync(platform, settings.Platform, TenantRoutingSettings.PlatformDatabase,
+                TenantRoutingSettings.RouterRole, null, token, productPlatform: true);
+        }
+        await tenant.BindAsync(new TenantRoute(TenantSurface.Panel, input.Slug, input.Id, 1), endpoint, access, token,
+            provisioningOperation: input.OperationId);
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var proof = await db.Database.SqlQuery<bool>($"""
             SELECT EXISTS (SELECT 1 FROM pg_db_role_setting s
@@ -114,10 +130,10 @@ internal static class LocalTenantProvisioning
             throw new TenantTargetException();
 
         const string purpose = "FirmaRandevu.MT07.LocalContinuity.v1";
-        var first = TenantIdentityKeys.CreateTenantRing(keysRoot, input.Id).CreateProtector(purpose);
+        var first = TenantIdentityKeys.CreateTenantRing(keysRoot, input.Id, stage?.Certificate).CreateProtector(purpose);
         var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         var protectedValue = first.Protect(nonce);
-        var reopened = TenantIdentityKeys.CreateTenantRing(keysRoot, input.Id).CreateProtector(purpose);
+        var reopened = TenantIdentityKeys.CreateTenantRing(keysRoot, input.Id, stage?.Certificate).CreateProtector(purpose);
         if (reopened.Unprotect(protectedValue) != nonce) throw new TenantTargetException();
     }
 

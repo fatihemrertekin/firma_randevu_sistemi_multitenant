@@ -1,0 +1,88 @@
+# STG01 — Linux ve staging dağıtım hazırlığı
+
+Başlangıç `f4b8fa20b28bdc7f68368ec4c05cb3717452313d`. Bu plan yalnız yerel ve sentetik doğrulama içindir. Gerçek sunucu erişimi, deployment, DNS, yayın ve mevcut kaynakların temizliği ayrı onay gerektirir.
+
+## Uyumluluk envanteri
+
+| Yüzey | Önceki sınır | STG01 yaklaşımı |
+| --- | --- | --- |
+| Ürün başlangıcı ve routing | Development, dinamik IPv4 loopback ve sabit `.firma.test` hostları | Linux ve açık `Staging` modu, ayrı sabit host çiftleri, doğrudan erişim reddi |
+| Platform ve tenant PostgreSQL | Loopback, plaintext ve yerel platform marker'ı | Staging'e özel kalıcı platform marker'ı, özel Docker alias'ı, tam TLS ve beklenen server IP'si. 44 tenant ve dört platform migration'ı, rol ve admission kontrolleri korunur |
+| Kimlik | Windows DPAPI veya Linux Unix izinleri, sentetik hostlar | Linux'ta ayrı tenant ring'leri ve sertifikayla şifrelenen panel ile tenant anahtarları. Operatör için bağımsız ring ve sertifika |
+| Operatör | Ayrı Identity DB ve legacy abonelik hedefi | Ayrı TLS Identity ve platform bağlantısı. STG01'de legacy mali uçlar ve Coolify API ayarları kapalı |
+| Windows MT07 | Docker Desktop, PowerShell, Windows ACL ve yerel profil | Linux'ta çevrimdışı 44 migration paketi ve doğrulanmış pending credential ile ayrı Owner bootstrap. Runtime DDL çalıştırmaz |
+| Windows MT08A/B | Desktop Docker context, 56432, Windows kilidi ve DPAPI prova aracı | Mevcut araçlar kendi sınırlarında kalır. Linux yetkili hedef, kilit, şifreli paket ve ağsız restore sözleşmesi aşağıda |
+| Dağıtım | SingleTenant production Compose ve yerel MT Compose | Ayrı dört servisli staging Compose. Var olan production ve tanıtım tanımları korunur |
+
+## Yerel çalışma sözleşmesi
+
+Ürün için `TenantRouting__Mode=Staging` ve ASP.NET Core ortamı `Staging`, Operatör için `Operator__StagingEnabled=true` ve aynı ortam gerekli. Yerel kabulde `Staging__UseTestHosts=true` ile `panel-staging.firma.test`, `randevu-staging.firma.test` ve `operator-staging.firma.test` kullanılır. Gelecekteki staging adları sırasıyla `panel-staging.firmarandevu.com`, `randevu-staging.firmarandevu.com` ve `operator-staging.firmarandevu.com`. Panel ve rezervasyon path sözleşmeleri aynı kalır.
+
+Staging proxy'si ayrı ingress ağındaki tek güvenilir özel IPv4 peer'dir. Gerçek kullanıcı erişimi kapalıdır. STG02'de proxy önünde yönetici IP allowlist'i veya özel VPN doğrulanır. Proxy, doğrulanmış HTTPS şemasını ve tam hostu taşır. Staging uygulamaları yalnız 8080 container portunu dinler. DB ve backend için host portu yayınlanmaz. Uygulamalar doğrudan ağ erişimini reddeder, loopback sağlık uçları Compose içindir. Secure, host-only ve SameSite cookie sınırı, tenant CSRF, HSTS ve CSP korunur.
+
+PostgreSQL `VerifyFull` sırasında ayrı CA ile `stg01-tenant-db` ve `stg01-identity-db` adları sertifika SAN'ıyla eşleşmelidir. Ürün bağlantısı ayrıca sabit özel sunucu IP'sini, tenant/operation marker'ını, rolü ve migration zincirini denetler. Stage cluster'ı için `app.platform_instance=firma-randevu-staging-platform`, Operatör Identity için `app.operator_identity=firma-randevu-staging-operator` kullanılır. Platform ve tenant veritabanları aynı instance, Operatör Identity farklı instance üzerindedir. Kayıt envanteri bağlantı dizeleri veya host üretemez. Pooling kapalıdır. [Npgsql TLS sözleşmesi](https://www.npgsql.org/doc/security.html)
+
+`compose.staging.yaml` sahibince hazırlanmış bind mount'ları ister. Runtime UID/GID 1654, capability yok, root filesystem salt okunur. Ürün ve Operatör için farklı çalışma dizinleri, anahtar dizinleri ve koruma sertifikaları kullanılır. Config mount salt okunur, anahtar mount yazılabilir ve `0700`. Dosyalar en fazla `0600`, üst dizinler güvenilir yönetim hesabının kontrolünde olmalıdır. DB TLS mount'larında `server.crt`, `server.key`, `pg_hba.conf` ve `admin-password` bulunur. HBA yalnız DB servis ağından TLS ve SCRAM’a izin vermeli, TLS'siz bağlantıyı reddetmelidir. Uygulama mount'larına DB özel anahtarı veya yönetici parolası verilmez. Ürün config'i `postgres-ca.crt`, `protection.crt`, `protection.key`, `platform-password` ve özel `credentials/` dizinini kullanır. Operatör ayrıca kendi `identity-password` dosyasını kullanır. Runtime dizinlerine secret veya yedek commit edilmez. Koruma sertifikasının özel anahtarı, şifreli key ring arşivinden ayrı kurtarılabilir olmalıdır. [ASP.NET Core anahtar şifreleme seçenekleri](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/implementation/key-encryption-at-rest)
+
+Staging outbound kabulü için DB ağları ve proxy ingress ağı iç ağ olmalıdır. Compose'daki dışarıdan tanımlı ingress ağı için uygulanmış `Internal=true` konfigürasyonunu ve runtime'dan kontrollü dış hedefe erişim reddini ayrıca doğrulayın. Coolify proje adı tek başına ağ sınırı sağlamaz. Varsayılan ortak `coolify` destination ağının ve site ağlarının staging'e bağlanması bu sözleşmeye dahil değildir. Gerçek Meta, SMTP, dış Coolify API ve legacy mali Operatör çağrıları kapalı kalır. [Coolify Compose](https://coolify.io/docs/applications/builds/docker-compose) · [Coolify ağ modeli](https://coolify.io/docs/core/networking-in-coolify)
+
+## Linux operasyon kapıları
+
+`stg01-package` yalnız çevrimdışı gözden geçirilmiş EF paketi üretir. `stg01-owner` yalnız Linux'ta açık `FIRMA_STG01_OPERATIONS=1` ve iki ortam değeri `Staging` iken çalışır. Bu adım TLS platform ve operasyon marker'ı, ayrı pending credential, 44 şema, profil ve sentetik Owner doğrulamasından geçer. DB/rol oluşturma ve aktivasyon ayrıca kontrollü yönetim işlemidir. Üretim runtime'ı veya proxy yönetim bilgisi operasyon container'ına aktarılmaz.
+
+STG02 öncesinde tamamlanacak Linux provisioning sınırı, kimliği sabit ve envantere alınmış cluster, ayrı operatör kilidi, 44 migration uygulanmadan önce PUBLIC kapatma, ayrı owner/migrator/runtime rolleri, yeniden denemede değişmez `OperationId`, atomik credential yayını ve Verified kaydıdır. Windows MT07'yi Linux'ta korumaları atlayarak çalıştırmayın.
+
+Linux MT08A/B’nin açık kapıları, yönetim aracı için ayrı kimlik ve kilit, platform/tenant/Identity manifestleri ve şifreli yedek, şifreli ring ve sertifikaların ayrı kurtarılması, ağsız ve kapalı restore, restore sonrası oturum kaydı iptali ile 43 → 44 Maintenance, drain, Prove, Apply, Resume ve Finalize işlemleridir. Önceki Windows sonuçları korunur. Yeni kurulum, yedek veya migration UI erişiminden otomatik tetiklenmez.
+
+## Yerel prova ve kapsamı
+
+Mevcut MT imajları, Docker Desktop Linux, Python 3.12+, PowerShell 7 ve yerel OpenSSL gerekir. İmaj indirmeyen koşu, yalnız kendi etiketli container ve iç ağında çalışır. Uygulama ve Operatör mevcut Linux ASP.NET imajlarında checkout'un Release assembly'leriyle başlar. `deploy/compose.staging.yaml` değişkenleri temsili değerlerle `docker compose config --quiet` üzerinden doğrulanır. Gerçek Coolify kurulumu ayrı kabul gerektirir.
+
+```powershell
+dotnet build FirmaRandevu.slnx -c Release --no-restore -m:1
+npm.cmd --prefix src/Web run build
+python -B tests/Deployment/verify_stg01_linux.py 'C:/Program Files/Git/usr/bin/openssl.exe'
+```
+
+`506f7d91a571478b942388debc3d3005` koşusunda kontrollü HTTPS proxy üzerinden platform readiness, bilinmeyen host ve slug, doğrudan Kestrel erişiminin reddi, doğrulanmış PostgreSQL TLS ve yanlış ad/TLS’siz bağlantı reddi geçti. Üç sentetik tenant'ta ayrı runtime yetkileri, mevcut 44 migration, Owner bootstrap, şifreli tenant ring ve `Verified` kaydından sonra ayrı katalog verisi gözlendi. A/B katalogları eşzamanlı okundu. Üçüncü tenant, Kestrel durdurulmadan keşfedildi. Operatör readiness, ayrı Identity PostgreSQL instance'ı ve ayrı runtime kimliğiyle geçti.
+
+Bakım başlatıldığında C'nin yeni katalog isteği 404 döndü ve açık DB bağlantıları sıfıra indi. A/B katalogları kullanılabilir kaldı. Tenant, platform ve Operatör Identity için Linux PostgreSQL dump'ı bellekte alındı, yerel PowerShell 7 üzerinden mevcut FRBK01 yöntemiyle şifrelendi ve ağsız üçüncü PostgreSQL instance'ında ayrı hedef adlarına geri yüklendi. Örnek veri kontrolleri geçti ve restore veritabanları bağlantıya kapatıldı. Bu prova DB taşıma ile şifreleme ve karantinanın temelini sınar. Tam MT08A manifest/rol/anahtar kurtarma ve MT08B bakım çevrimi ayrı kabuldür.
+
+Yerel kontrol sonuçları, Release derlemesi ve biçim kontrolü başarılı, web tip/lint ve derleme başarılı, 620 web testi, 15 hedefli staging/proxy sunucu testi, 35 kapsam testi (4 koşullu atlama) ve beş mevcut production Compose sözleşme testi. Web derlemesi paket boyutu uyarısı verdi.
+
+Kalıcı beş MT veritabanının, routing, key ring ve mevcut MT Docker kaynaklarının başlangıç ve bitiş parmak izleri eşleşti. 9080 ve 9092 readiness HTTP 200 döndü. Koşuya ait container, ağ, volume veya geçici çalışma dizini kalmadı.
+
+Gerçek tarayıcı MFA, yetkili yönetim akışları, rezervasyon yazımı, sentetik worker teslimi, Linux'ta tam MT07 kesinti/yeniden deneme, Linux MT08B çevrimi ve depolama/anahtar kurtarma kabulü ayrıca gerekir. Önceki MT06-C Windows kanıtı kendi kapsamındadır. [MT06-C sonuçları](../MT06-LOCAL-ACCEPTANCE.md#mt06-c-son-cli-kabulü)
+
+## STG02 — mevcut VPS'te tanıtımı koruyan kurulum planı
+
+1. Ayrı açık onaydan sonra salt okunur envanter alın. Coolify kaynak UUID'leri, imaj digest'leri, bağımlı DB ve volume'lar, ağ üyelikleri, ters proxy rotaları, SSH/firewall ve DNS/TLS sahipliği ile CPU, RAM, disk, swap ve I/O başlangıç ölçümünü kaydedin. Ayar değerleri ve sırlar rapora taşınmaz.
+2. `firmarandevu.com` ve bağlı servisleri koruma listesine işaretleyin. Uygulama ve bildirim ayarları, SMTP, veri, ağ ve volume'lar, DNS, TLS, GitHub bağlantıları ve deployment ayarları yerinde kalır. Coolify, Ubuntu, Docker, SSH ve firewall yeniden kurulmaz veya sıfırlanmaz. Tanıtım sitesi için dışarıdan erişilebilirlik, TLS ve p95 referansı alın.
+3. Eski single-tenant ve demo kaynaklarını ancak bağımlılık grafiği, şifreli yedek, izole geri yükleme kanıtı ve tek tek ayrı silme onayı sonrasında ele alın. Bir kaynak tanıtım sitesi veya Coolify ile ortaksa temizleme listesinden çıkarın. Genel prune uygulanmaz. Önce geri alınabilir izolasyon ve durdurma seçeneğini değerlendirin.
+4. Ayrı Coolify staging projesi, ayrı servisler, ağlar ve volume'larla temiz kurulum hazırlayın. İnceleme için Git digest, gerçek deployable Compose, proxy peer IP, yalnız test hostları, erişim allowlist'i, TLS ve egress sınırlarını karşılaştırın. İlk kurulumda otomatik deploy ve preview kapalı. Canlı ana hostlar bu işlemden etkilenmemeli.
+5. Önce şifreli yedek ve izole restore, sonra ayrı onaylı kurulum provası. Rollback yalnız staging kaynaklarını etkiler. Sağlık ve kaynak tüketimi tanıtım referansıyla karşılaştırılır. İlerideki ürün hostları `panel.firmarandevu.com`, `randevu.firmarandevu.com` ve `operator.firmarandevu.com` için geçiş ayrı onaydır.
+
+## STG03 güvenlik durakları
+
+MT06'nın üç dinamik oturum koşulu açık ve zorunlu kalır. Restore karantinası korunur. Ayrıca staging TLS ve proxy yetkisi, doğrudan bağlantı reddi, gerçek egress, aynı-origin XSS, Operatör ayrı MFA ve anahtar/credential geri yüklemesi kabul edilmelidir. Gerçek kullanıcı açılışı bu kapılardan sonra değerlendirilir.
+
+## STG04 kapasite planı
+
+Önceki kanıt 50 tenant ile sınırlıdır. Güncel 44 migration, kalıcı oturum, müşteri rezervasyonu ve worker içeren gerçek Kestrel ile önce 2, sonra 10, 50 ve 100 tenant ölçülür. Bütçe ve kaynak paylaşımı her kademede yeniden ölçülür. Yük üretici ayrı izole istemcilerden, bilinen sentetik IP dağılımından çalışır. HTTP global 600/dk ve IP 120/dk kotası ile backend kapasitesi ayrı kaydedilir. Global kota tek süreçte sürekli 10 istek/sn kabul ettiğinden tablodaki 20 ve 50 istek/sn, mevcut kota altında uçtan uca başarılı trafik hedefi olarak geçemez. Limitler korunur. 429 oranı ve kaynağı, kabul edilen HTTP yükü ve kontrollü servis kapasitesi ayrı ölçülür.
+
+| Ölçüm | Başlangıç hedefi |
+| --- | --- |
+| Normal | 20 istek/sn, 10 dk, p95 ≤ 250 ms, p99 ≤ 500 ms, beklenmeyen hata ≤ %0,1 |
+| Yoğun | 50 istek/sn, 2 dk, p95 ≤ 750 ms, beklenmeyen hata ≤ %1 |
+| Sağlıklı tenant p95 | Yoğun tenant yokken ölçülen referansın en fazla iki katı |
+| Sürekli kaynak | CPU %70, RAM %75 hedefi. WAL, disk alanı ve I/O rezervi ayrıca |
+| Operasyon | Tek tenant kurulum ≤ 60 sn, 100 DB temsili küçük migration ≤ 15 dk |
+
+Worker açık/kapalı, slot kuyruğu, batch, fiziksel DB bağlantıları, CPU/RAM, WAL ve disk ayrı serilerde alınır. Tanıtım sitesinin erişim hatası, referansa göre kalıcı gecikme artışı, kaynak hedefinin aşılması veya yedek için disk rezervinin kaybında deney durdurulur. Paylaşılan VPS'te 100 tenant koşusundan önce daha düşük aşamaların ölçülmüş başlığı ve tanıtım için ayrılmış kaynak payı aranır.
+
+| Profil | Varsayımsal pay |
+| --- | --- |
+| 4 vCPU / 8 GB | Linux, Coolify, proxy ve site için 2,5 GB, iki PostgreSQL instance ve iki uygulama için 2,5 GB, bir bakım işi için 0,5 GB, yaklaşık 2,5 GB marj |
+| 8 vCPU / 16 GB | Ana sistem ve site için 4 GB, iki DB ve iki uygulama için 4,5 GB, bakım için 1,5 GB, yaklaşık 6 GB marj |
+
+Bu tahminler mevcut VPS boyutunu veya 100 tenant kapasitesini doğrulamaz. İlk kurulum limitleri temkinli başlanır. İçeride yük üretici, yedek ve migration eşzamanlı çalıştırılmaz. 4/8 ve 8/16 profillerinin gerçek CPU marjı, PostgreSQL bağlantı/WAL/disk tüketimi ve tanıtım p95'i STG02 envanteri ve STG04 ile doğrulanır. Güvenli başlık yoksa ayrı staging seçeneği yalnız öneri olarak raporlanır. [Önceki kapasite verisi](../MT04A-P-PERFORMANCE.md)

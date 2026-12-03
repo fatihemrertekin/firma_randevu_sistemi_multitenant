@@ -1,5 +1,7 @@
 # STATUS — Güncel durum ve sıradaki iş
 
+**STG01 — Linux staging hazırlığı.** Yerel TLS ve sentetik tenant kabulü ilerledi. Linux bakım aracı ve gerçek Coolify ingress kabulü açık. Sonraki sunucu işi, ayrı açık onayla mevcut VPS'te tanıtım sitesini koruyan salt okunur envanterdir. [Kapsam, kanıt ve STG02 planı](plans/STG01.md)
+
 **MT06 — koşullu yerel PoC kabulü.** Kullanıcı izole ve sentetik yerel sonuçları kabul etti. Üç dinamik oturum testi, gerçek kullanıcı erişiminden önce tamamlanması gereken staging güvenlik koşullarıdır. TB01–TB03, TB05 ve TB06 kapalı, TB04 kısmi kabulde. Kalıcı A/B 43, platform üç migration'da. Staging ve MT09 için ayrı onay beklenir. [Kabul kararı ve açık koşullar](MT06-LOCAL-ACCEPTANCE.md#mt06-koşullu-yerel-poc-kabulü) · [ADR-019](adr/019-multitenant-platform-database.md#mt06-c-oturum-otoritesi-ve-şema-geçişi)
 
 **MT06 ve MT06-B — yerel regresyon ve izole ürün kabulü.** Önceki tek filtresiz backend koşusunda 609 başarı ve sıfır hata, tam web koşusunda 616 başarı. TB01–TB03, TB05 ve TB06 kapanışları korundu. A/B oturumları açıkken eklenen C, ortak IP kotası sonrası giriş dokümanının güvenli yeniden yüklenmesiyle MFA'yı tamamladı. Hedefli WorkerSafety ve Owner reset grant yarışları geçti. TB04 için Linux iç ağında gerçek Kestrel doğrulandı. Windows Kestrel, aynı izole ağdaki host tarayıcısı, staging egress ve sunucu tarafı oturum iptali açık. [MT06 kabul kaydı](MT06-LOCAL-ACCEPTANCE.md) · [PR #12 ve güncel CI](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/12/checks)

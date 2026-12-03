@@ -1,0 +1,155 @@
+name: firma-randevu-stg01
+
+x-runtime: &runtime
+  user: '1654:1654'
+  read_only: true
+  tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777']
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  cpus: 1.0
+  mem_limit: 512m
+  pids_limit: 128
+  logging: &bounded-logs
+    driver: json-file
+    options: {max-size: 10m, max-file: '3'}
+
+x-postgres: &postgres
+  image: ${STG_POSTGRES_IMAGE:?staging PostgreSQL 18.6 image required}
+  platform: linux/amd64
+  command: [postgres, -c, ssl=on, -c, ssl_cert_file=/run/staging-db/server.crt, -c, ssl_key_file=/run/staging-db/server.key, -c, hba_file=/run/staging-db/pg_hba.conf, -c, password_encryption=scram-sha-256]
+  cpus: 1.0
+  mem_limit: 768m
+  pids_limit: 128
+  shm_size: 128m
+  security_opt: [no-new-privileges:true]
+  logging: *bounded-logs
+  healthcheck:
+    test: [CMD, pg_isready, -h, /var/run/postgresql, -U, postgres, -d, postgres]
+    interval: 10s
+    timeout: 3s
+    retries: 6
+
+services:
+  stg01-tenant-db:
+    <<: *postgres
+    environment:
+      POSTGRES_INITDB_ARGS: --locale=en_US.utf8
+      POSTGRES_PASSWORD_FILE: /run/staging-db/admin-password
+    volumes:
+      - tenant_data:/var/lib/postgresql
+      - type: bind
+        source: ${STG_TENANT_DB_DIRECTORY:?isolated tenant TLS and initialization directory required}
+        target: /run/staging-db
+        read_only: true
+        bind: {create_host_path: false}
+    networks:
+      tenant-db:
+        ipv4_address: ${STG_TENANT_DB_ADDRESS:?isolated tenant DB address required}
+
+  stg01-identity-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: firma_randevu_mt_operator
+      POSTGRES_INITDB_ARGS: --locale=en_US.utf8
+      POSTGRES_PASSWORD_FILE: /run/staging-db/admin-password
+    volumes:
+      - identity_data:/var/lib/postgresql
+      - type: bind
+        source: ${STG_IDENTITY_DB_DIRECTORY:?isolated Identity TLS and initialization directory required}
+        target: /run/staging-db
+        read_only: true
+        bind: {create_host_path: false}
+    networks: [identity-db]
+
+  app:
+    <<: *runtime
+    image: ${STG_APP_IMAGE:?reviewed staging app image required}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+      DOTNET_ENVIRONMENT: Staging
+      TenantRouting__Mode: Staging
+      TenantRouting__EnablePublicBooking: 'true'
+      TenantRouting__EnableWorkers: ${STG_SYNTHETIC_WORKERS:-false}
+      ReverseProxy__Enabled: 'true'
+      ReverseProxy__KnownProxyIp: ${STG_PROXY_ADDRESS:?dedicated ingress peer required}
+      Staging__UseTestHosts: ${STG_USE_TEST_HOSTS:-false}
+      Staging__ConfigurationDirectory: /run/staging-config
+      Staging__KeysDirectory: /app/keys
+      Staging__DatabaseAddress: ${STG_TENANT_DB_ADDRESS:?isolated tenant DB address required}
+      IdentityEmail__Mode: Disabled
+      WhatsApp__Enabled: 'false'
+      WhatsApp__DispatchEnabled: 'false'
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+    volumes:
+      - type: bind
+        source: ${STG_APP_CONFIGURATION:?app-only credentials and certificate directory required}
+        target: /run/staging-config
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${STG_APP_KEYS:?isolated app key directory required}
+        target: /app/keys
+        bind: {create_host_path: false}
+    expose: ['8080']
+    networks: [tenant-db, ingress]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --header, 'Host: ${STG_PANEL_HEALTH_HOST:-panel-staging.firmarandevu.com}', 'http://127.0.0.1:8080/health/ready']
+      interval: 15s
+      timeout: 6s
+      retries: 4
+      start_period: 20s
+
+  operator:
+    <<: *runtime
+    image: ${STG_OPERATOR_IMAGE:?reviewed staging operator image required}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+      DOTNET_ENVIRONMENT: Staging
+      Operator__StagingEnabled: 'true'
+      Operator__KeysDirectory: /app/keys
+      Staging__ConfigurationDirectory: /run/staging-config
+      Staging__UseTestHosts: ${STG_USE_TEST_HOSTS:-false}
+      ReverseProxy__Enabled: 'true'
+      ReverseProxy__KnownProxyIp: ${STG_PROXY_ADDRESS:?dedicated ingress peer required}
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+    volumes:
+      - type: bind
+        source: ${STG_OPERATOR_CONFIGURATION:?operator-only credentials and certificate directory required}
+        target: /run/staging-config
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${STG_OPERATOR_KEYS:?isolated operator key directory required}
+        target: /app/keys
+        bind: {create_host_path: false}
+    expose: ['8080']
+    networks: [tenant-db, identity-db, ingress]
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080;
+          printf 'GET /health/ready HTTP/1.1\r\nHost: ${STG_OPERATOR_HEALTH_HOST:-operator-staging.firmarandevu.com}\r\nConnection: close\r\n\r\n' >&3;
+          head -n 1 <&3 | grep -q ' 200 '
+      interval: 15s
+      timeout: 6s
+      retries: 4
+      start_period: 20s
+
+volumes:
+  tenant_data:
+  identity_data:
+
+networks:
+  tenant-db:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${STG_TENANT_DB_SUBNET:?isolated non-overlapping tenant subnet required}
+  identity-db:
+    internal: true
+  ingress:
+    external: true
+    name: ${STG_INGRESS_NETWORK:?dedicated internal staging ingress network required}

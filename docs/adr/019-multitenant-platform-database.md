@@ -204,3 +204,7 @@ Oturumun sunucu kaydı her doğrulanmış tenant isteğinde mevcut TenantRequest
 Yerel CLI kabulü için çalışma kopyaları yalnız etiketli koşu kaynaklarına bağlanır. Kalıcı operasyon girişlerinin Compose, marker ve dosya korumaları yürürlüktedir. Oturum kanıtlarının dinamik replay kabulü, gecikmiş gerçek `Set-Cookie` ve aynı-origin XSS sınırı açık. Slot bekleme ve worker batch süreleri MT11 kabulünde ölçülecek. [MT06-C kabul kaydı](../MT06-LOCAL-ACCEPTANCE.md#mt06-c-sunucu-oturumu-ve-44-migration)
 
 MT06 kabulü izole ve sentetik yerel PoC ile sınırlıdır. Staging güvenlik kabulünde kopyalanmış eski oturum replay'i, gecikmiş gerçek Set-Cookie ve restore sonrası eski oturumun HTTP reddi zorunludur. Bu üç açık dinamik test yetkili sentetik ortamda doğrulanana kadar gerçek kullanıcı erişimi kapalı kalır. [Kabul kararı](../MT06-LOCAL-ACCEPTANCE.md#mt06-koşullu-yerel-poc-kabulü)
+
+## STG01 Linux staging sınırı
+
+Staging ayrı ve açıkça seçilen bir Linux çalışma modudur. Tam PostgreSQL TLS, sabit ve doğrulanmış ingress peer, tenant başına sertifikayla şifrelenen key ring ve ayrı Operatör Identity korunur. Windows yönetim araçlarının kapsamı değişmez. Mevcut VPS ve Coolify korunur. Tanıtım uygulaması ve bağlı kaynaklar ayrı kalır. Kurulum, temizlik ve gerçek kullanıcı erişimi ayrı kabul kapılarına bağlıdır. [STG01 hazırlık ve STG02 planı](../plans/STG01.md)

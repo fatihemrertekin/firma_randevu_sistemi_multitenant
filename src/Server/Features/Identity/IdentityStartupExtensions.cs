@@ -24,20 +24,22 @@ public static class IdentityStartupExtensions
         ConfigureAccessProtection(builder, secureCookie, tenantMode: false);
     }
 
-    internal static void AddTenantApplicationIdentity(this WebApplicationBuilder builder, TenantRoutingSettings settings, string keysRoot)
+    internal static void AddTenantApplicationIdentity(this WebApplicationBuilder builder, TenantRoutingSettings settings,
+        string keysRoot, TenantStaging? staging = null)
     {
-        if (!builder.Environment.IsDevelopment() ||
-            builder.Configuration["TenantRouting:Mode"] is not ("SyntheticIdentity" or "SyntheticManagement"))
+        if (staging is null && (!builder.Environment.IsDevelopment() ||
+            builder.Configuration["TenantRouting:Mode"] is not ("SyntheticIdentity" or "SyntheticManagement")))
             throw new InvalidOperationException("MT04B yalnız açık Development sentetik modunda çalışır.");
         var protection = builder.Services.AddDataProtection()
             .PersistKeysToFileSystem(TenantIdentityKeys.PrivateDirectory(keysRoot, "panel"));
-        TenantIdentityKeys.ConfigureRing(protection, "FirmaRandevu.MT04B.Panel.Csrf");
+        TenantIdentityKeys.ConfigureRing(protection, "FirmaRandevu.MT04B.Panel.Csrf", staging?.Certificate);
         builder.Services.AddSingleton(new TenantIdentityKeys(keysRoot, settings.Credentials.Values.Select(c => c.TenantId),
-            provisioned: settings.ProvisionedCredentialsDirectory is not null));
+            provisioned: settings.ProvisionedCredentialsDirectory is not null, certificate: staging?.Certificate));
         AddIdentityServices(builder, tenantMode: true);
         builder.Services.AddScoped<TenantSessions>();
         if (builder.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey))
         {
+            if (staging is not null) builder.Services.AddSingleton(staging);
             builder.Services.AddSingleton<SyntheticIdentityEmailTransport>();
             builder.Services.AddSingleton<IIdentityEmailTransport>(sp => sp.GetRequiredService<SyntheticIdentityEmailTransport>());
             builder.Services.AddScoped<SyntheticOwnerEmailDelivery>();
@@ -52,8 +54,9 @@ public static class IdentityStartupExtensions
         }
         builder.Services.AddSingleton<Microsoft.AspNetCore.Antiforgery.IAntiforgeryAdditionalDataProvider, TenantAntiforgery>();
         AddResetFlow(builder, tenantMode: true);
-        ConfigureCookies(builder, CookieSecurePolicy.SameAsRequest, tenantMode: true);
-        ConfigureAccessProtection(builder, CookieSecurePolicy.SameAsRequest, tenantMode: true);
+        var secureCookie = staging is null ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+        ConfigureCookies(builder, secureCookie, tenantMode: true);
+        ConfigureAccessProtection(builder, secureCookie, tenantMode: true);
     }
 
     private static void ConfigureDataProtection(WebApplicationBuilder builder)

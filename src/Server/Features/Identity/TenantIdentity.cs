@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -32,19 +33,22 @@ public sealed class IdentityBoundary(IConfiguration configuration, IDataProtecti
             : services.GetRequiredService<PartitionedRateLimiter<Guid>>().AcquireAsync(account, cancellationToken: token);
 }
 
-internal sealed class TenantIdentityKeys(string root, IEnumerable<Guid> tenants, bool provisioned = false)
+internal sealed class TenantIdentityKeys(string root, IEnumerable<Guid> tenants, bool provisioned = false,
+    X509Certificate2? certificate = null)
 {
     private readonly FrozenSet<Guid> initial = tenants.ToFrozenSet();
-    private readonly TenantResources<Lazy<IDataProtectionProvider>> rings = new(id => new(() => CreateTenantRing(root, id)));
+    private readonly TenantResources<Lazy<IDataProtectionProvider>> rings = new(id => new(() => CreateTenantRing(root, id, certificate)));
 
-    internal static IDataProtectionProvider CreateTenantRing(string root, Guid id) =>
+    internal static IDataProtectionProvider CreateTenantRing(string root, Guid id, X509Certificate2? certificate = null) =>
         DataProtectionProvider.Create(PrivateDirectory(root, "tenants", id.ToString("N")), builder =>
-            ConfigureRing(builder, $"FirmaRandevu.MT04B.Tenant.{id:D}"));
+            ConfigureRing(builder, $"FirmaRandevu.MT04B.Tenant.{id:D}", certificate));
 
-    internal static void ConfigureRing(IDataProtectionBuilder builder, string application)
+    internal static void ConfigureRing(IDataProtectionBuilder builder, string application, X509Certificate2? certificate = null)
     {
         builder.SetApplicationName(application);
-        if (OperatingSystem.IsWindows()) builder.ProtectKeysWithDpapi();
+        if (certificate is not null)
+            builder.ProtectKeysWithCertificate(certificate).UnprotectKeysWithAnyCertificate(certificate);
+        else if (OperatingSystem.IsWindows()) builder.ProtectKeysWithDpapi();
     }
 
     internal IDataProtectionProvider ForTenant(Guid id)

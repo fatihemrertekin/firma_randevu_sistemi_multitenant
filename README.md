@@ -1,6 +1,10 @@
 # Firma Randevu Multi-Tenant
 
-Bu depo bağımsız yerel MT geliştirme ortamıdır. Kaynak kurulumun geçmiş yayın belgeleri referans olarak korunur. MT ortamında Actions, GHCR yayını, production release ve gerçek dış sağlayıcılar kapalıdır. [MT00 başlangıç referansı](docs/MULTITENANT-BASELINE.md).
+Bu depo bağımsız MT geliştirme ortamıdır. GitHub Actions, MT06 kararıyla CI doğrulaması için açıktır. GHCR yayını, gerçek dış sağlayıcılar ve production dağıtımı ayrı onaya bağlıdır. [MT00 başlangıç referansı](docs/MULTITENANT-BASELINE.md)
+
+## Linux staging hazırlığı
+
+STG01, Windows MT ortamından ayrı Linux Staging modunu, TLS ve proxy sınırını ve izole yerel provayı kapsar. Kurulum önkoşulları, prova komutu ve mevcut VPS'te tanıtım sitesini koruyan STG02 planı [STG01 belgesindedir](docs/plans/STG01.md). Sunucu erişimi ve uzak kurulum ayrı açık onay gerektirir.
 
 ## İlk uzak production pilot hazırlığı
 

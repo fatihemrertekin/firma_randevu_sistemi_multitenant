@@ -17,7 +17,7 @@ public sealed class OperatorIdentityDb(DbContextOptions<OperatorIdentityDb> opti
 
 internal static class OperatorIdentity
 {
-    internal static void AddOperatorIdentity(this WebApplicationBuilder builder)
+    internal static void AddOperatorIdentity(this WebApplicationBuilder builder, OperatorStaging? staging = null)
     {
         builder.Services.AddDbContext<OperatorIdentityDb>((services, o) =>
         {
@@ -25,7 +25,9 @@ internal static class OperatorIdentity
             { Timeout = 5, CommandTimeout = 15, MaxPoolSize = 8, IncludeErrorDetail = false };
             o.UseNpgsql(connection.ConnectionString);
         });
-        builder.Services.AddDataProtection();
+        var protection = builder.Services.AddDataProtection();
+        if (staging is not null)
+            protection.ProtectKeysWithCertificate(staging.Certificate).UnprotectKeysWithAnyCertificate(staging.Certificate);
         builder.Services.AddOptions<DataProtectionOptions>().Configure<IConfiguration>((o, c) =>
             o.ApplicationDiscriminator = "subscription-operator:" + Required(c, "Operator:InstanceId"));
         builder.Services.AddOptions<KeyManagementOptions>().Configure<IConfiguration, ILoggerFactory>((o, c, log) =>

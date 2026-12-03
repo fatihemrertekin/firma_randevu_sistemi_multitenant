@@ -5,6 +5,29 @@ namespace Server.Infrastructure;
 
 public static class ReverseProxyExtensions
 {
+    public static bool IsStagingPrivateAddress(IPAddress address)
+    {
+        var bytes = address.GetAddressBytes();
+        return bytes.Length == 4 && (bytes[0] == 10 || bytes[0] == 172 && bytes[1] is >= 16 and <= 31 ||
+            bytes[0] == 192 && bytes[1] == 168);
+    }
+
+    public static void UseStagingProxyPeer(this WebApplication app, IPAddress proxy) => app.Use(async (context, next) =>
+    {
+        var peer = context.Connection.RemoteIpAddress;
+        if (peer?.IsIPv4MappedToIPv6 == true) peer = peer.MapToIPv4();
+        var localProbe = peer is not null && IPAddress.IsLoopback(peer) &&
+            (context.Request.Path == "/health/ready" || context.Request.Path == "/health/live");
+        var forwardedHost = context.Request.Headers["X-Forwarded-Host"];
+        if (!localProbe && (!proxy.Equals(peer) || forwardedHost.Count > 1 ||
+            forwardedHost.Count == 1 && !string.Equals(forwardedHost[0], context.Request.Host.Value, StringComparison.OrdinalIgnoreCase)))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+        await next(context);
+    });
+
     public static void AddTrustedReverseProxy(this WebApplicationBuilder builder)
     {
         if (!builder.Configuration.GetValue<bool>("ReverseProxy:Enabled")) return;

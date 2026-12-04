@@ -1,6 +1,6 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**STG01-B — Linux operasyon hazırlığı.** Yerel dört servisli Compose ve TLS provası tamamlandı. Provisioning, şifreli restore ve ileri migration Linux yönetim girişinde mevcut MT07/MT08 sözleşmelerine bağlı. Güncel kabul taslak PR #13 üzerinden izlenir. Sonraki sunucu işi, ayrı açık onayla mevcut VPS'te tanıtım sitesini koruyan salt okunur envanterdir. [Kapsam, kanıt ve STG02 planı](plans/STG01.md)
+**STG01 — yerel ve sentetik kabul tamamlandı.** Kullanıcı Linux operasyonlarını, dört servisli Compose, HTTPS ve Chrome kanıtlarını kabul etti. STG02-A onayı mevcut VPS'te tanıtım sitesini koruyan salt okunur envanteri kapsar. STG02-B temizliği ve staging kurulumu ayrı onaya bağlıdır. [Kabul ve STG02 planı](plans/STG01.md) · [PR #13](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/13)
 
 **MT06 — koşullu yerel PoC kabulü.** Kullanıcı izole ve sentetik yerel sonuçları kabul etti. Üç dinamik oturum testi, gerçek kullanıcı erişiminden önce tamamlanması gereken staging güvenlik koşullarıdır. TB01–TB03, TB05 ve TB06 kapalı, TB04 kısmi kabulde. Kalıcı A/B 43, platform üç migration'da. Staging ve MT09 için ayrı onay beklenir. [Kabul kararı ve açık koşullar](MT06-LOCAL-ACCEPTANCE.md#mt06-koşullu-yerel-poc-kabulü) · [ADR-019](adr/019-multitenant-platform-database.md#mt06-c-oturum-otoritesi-ve-şema-geçişi)
 

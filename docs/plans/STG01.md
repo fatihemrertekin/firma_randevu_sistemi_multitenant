@@ -88,6 +88,12 @@ Linux Compose koşusu, eksik sentetik Owner girdisiyle duran provisioning işlem
 
 HTTPS ürün adımları Owner MFA, personel yetkileri, yönetim yazımı, rezervasyon ve doğru panelde okuma, sentetik e-posta ve worker ile restart boyunca geçerli oturumu kapsadı. Linux MT08B provasında bakım, drain, işleme bağlı yedek ve restore, 43 → 44 geçişi, commit sonrasında süreç kesilmesi, `Resume` ve `Finalize` doğrulandı. Tarayıcı gözlemleri, kalıcı MT kaynaklarının parmak izleri ve 9080/9092 sonuçları [STG01-B PR kabul kaydında](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/13) yer alır.
 
+### STG01 kapanış kararı
+
+Yerel ve sentetik Linux hazırlığı, Chrome ortak giriş ve Owner MFA dahil kabul edildi. İlk STG01 kapsamındaki 615 backend ve 620 web testi başlangıç commit'inin kanıtıdır. Onaylanan `ab92bc06c7291262b5ce7f4302e89e20ca0cba6b` commit'inde seçilmiş CI kapsamındaki 576 sunucu ve 488 web testi geçti. Sunucu koşusunda 22 opt-in test kapsam dışında kaldı. Kalıcı `9080` HTTP 200 döndü. Kalıcı `9092` STG01-B başında ve sonunda kapalıydı. Geçici staging Operatörü readiness HTTP 200 döndü. [Onaylanan CI](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/47358827847)
+
+STG02-A için yalnız mevcut VPS ve Coolify envanteri onaylandı. Kaynak temizliği, staging kurulumu ve kullanıcı erişimi ayrı kararlar olarak açık.
+
 ## STG02 — mevcut VPS'te tanıtımı koruyan kurulum planı
 
 1. Ayrı açık onaydan sonra salt okunur envanter alın. Coolify kaynak UUID'leri, imaj digest'leri, bağımlı DB ve volume'lar, ağ üyelikleri, ters proxy rotaları, SSH/firewall ve DNS/TLS sahipliği ile CPU, RAM, disk, swap ve I/O başlangıç ölçümünü kaydedin. Ayar değerleri ve sırlar rapora taşınmaz.

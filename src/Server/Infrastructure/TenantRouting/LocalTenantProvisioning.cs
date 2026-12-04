@@ -21,7 +21,7 @@ internal static class LocalTenantProvisioning
     {
         try
         {
-            var staging = command is "stg01-package" or "stg01-owner";
+            var staging = command is "stg01-package" or "stg01-upgrade-package" or "stg01-owner";
             var environment = staging ? Environments.Staging : Environments.Development;
             if ((staging ? !OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("FIRMA_STG01_OPERATIONS") != "1"
                     : !OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("FIRMA_MT07_LOCAL") != "1") ||
@@ -29,13 +29,13 @@ internal static class LocalTenantProvisioning
                 Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") != environment)
                 throw new TenantTargetException();
             TenantRoutingSettings.RejectInheritedPostgresSettings();
-            if (command is "mt07-package" or "mt08b-package" or "stg01-package")
+            if (command is "mt07-package" or "mt08b-package" or "stg01-package" or "stg01-upgrade-package")
             {
                 using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
                     .UseNpgsql("Host=127.0.0.1;Port=1;Database=ef_offline;Username=ef_offline").Options);
                 var migrator = db.GetService<IMigrator>();
                 var history = TenantDatabaseVerification.TenantMigrations;
-                if (command == "mt08b-package")
+                if (command is "mt08b-package" or "stg01-upgrade-package")
                 {
                     Console.WriteLine(JsonSerializer.Serialize(new
                     {

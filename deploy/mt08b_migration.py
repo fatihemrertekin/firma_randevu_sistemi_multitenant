@@ -60,8 +60,11 @@ def migration_package():
     git_head, tree = git('rev-parse', 'HEAD', 'HEAD^{tree}').decode().splitlines()
     paths = ['src/Server', 'deploy/release-migrations.json', 'deploy/app-user-grants.sql', 'deploy/release-schema-check.sql']
     require(not git('status', '--porcelain', '--', *paths), 'Migration üretimi temiz kaynak checkout gerektirir.')
-    os.environ.update(FIRMA_MT07_LOCAL='1', DOTNET_ENVIRONMENT='Development', ASPNETCORE_ENVIRONMENT='Development')
-    ef = json.loads(backup.binary(['dotnet', str(OFFLINE), 'mt08b-package'], stage='Çevrimdışı EF migration paketi'))
+    if backup.STAGING:
+        ef = backup.STAGING.package('stg01-upgrade-package')
+    else:
+        os.environ.update(FIRMA_MT07_LOCAL='1', DOTNET_ENVIRONMENT='Development', ASPNETCORE_ENVIRONMENT='Development')
+        ef = json.loads(backup.binary(['dotnet', str(OFFLINE), 'mt08b-package'], stage='Çevrimdışı EF migration paketi'))
     target = backup.migration_contract('tenant', git_head)
     platform = backup.migration_contract('platform', git_head)
     require(ef['Revision'] == git_head and ef['Migrations'] == target
@@ -179,7 +182,7 @@ SELECT to_regclass('public."TenantSessions"') IS NULL
 
 
 def credential_file(tenant, database):
-    raw = backup.secret_bytes(ROOT / f'.local/mt/mt07/credentials/{tenant.hex}.json', 8192)
+    raw = backup.secret_bytes(backup.tenant_credential_path(tenant), 8192)
     return backup.credential(raw, tenant, database), sha(raw)
 
 
@@ -282,6 +285,8 @@ SELECT to_regclass('public."IX_TenantSessions_SessionId"') IS NOT NULL
 
 
 def running_release(port, path, *, revision=None):
+    if backup.STAGING:
+        return backup.STAGING.ready(path, revision=revision)
     require(1024 <= port <= 65535 and port not in (9080, 9092, 56432), 'Ayrı sentetik uygulama loopback portu gerekli.')
     connection = http.client.HTTPConnection('127.0.0.1', port, timeout=6)
     try:

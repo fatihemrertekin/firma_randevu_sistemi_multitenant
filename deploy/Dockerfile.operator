@@ -15,7 +15,8 @@ RUN dotnet restore src/Operator/Operator.csproj --locked-mode
 COPY src/Server/ src/Server/
 COPY src/Operator/ src/Operator/
 COPY --from=web-build /workspace/src/Operator/wwwroot/ src/Operator/wwwroot/
-RUN dotnet publish src/Operator/Operator.csproj --no-restore -c Release -o /out
+ARG SOURCE_COMMIT
+RUN dotnet publish src/Operator/Operator.csproj --no-restore -c Release -o /out -p:SourceRevisionId="$SOURCE_COMMIT"
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.12 AS runtime
 WORKDIR /app
@@ -25,6 +26,8 @@ COPY --from=web-build /workspace/src/Web/node_modules/react/LICENSE /app/react-L
 COPY --from=web-build /workspace/src/Web/node_modules/react-dom/LICENSE /app/react-dom-LICENSE.txt
 COPY src/Web/src/assets/fonts/Unna-OFL.txt /app/Unna-OFL.txt
 RUN mkdir /app/keys && chown $APP_UID:$APP_UID /app/keys
+ARG SOURCE_COMMIT
+LABEL org.opencontainers.image.revision=${SOURCE_COMMIT}
 ENV ASPNETCORE_HTTP_PORTS=8080
 USER $APP_UID
 EXPOSE 8080

@@ -30,11 +30,31 @@ Staging outbound kabulü için DB ağları ve proxy ingress ağı iç ağ olmal�
 
 `stg01-package` yalnız çevrimdışı gözden geçirilmiş EF paketi üretir. `stg01-owner` yalnız Linux'ta açık `FIRMA_STG01_OPERATIONS=1` ve iki ortam değeri `Staging` iken çalışır. Bu adım TLS platform ve operasyon marker'ı, ayrı pending credential, 44 şema, profil ve sentetik Owner doğrulamasından geçer. DB/rol oluşturma ve aktivasyon ayrıca kontrollü yönetim işlemidir. Üretim runtime'ı veya proxy yönetim bilgisi operasyon container'ına aktarılmaz.
 
-STG02 öncesinde tamamlanacak Linux provisioning sınırı, kimliği sabit ve envantere alınmış cluster, ayrı operatör kilidi, 44 migration uygulanmadan önce PUBLIC kapatma, ayrı owner/migrator/runtime rolleri, yeniden denemede değişmez `OperationId`, atomik credential yayını ve Verified kaydıdır. Windows MT07'yi Linux'ta korumaları atlayarak çalıştırmayın.
+STG01-B Linux yönetim girişi `deploy/staging_operations.py` dosyasıdır. Yetkili Linux yönetim bağlamından, kayıtlı Compose projesi ve Unix Docker socket ile çalışır. Ürün ve Operatör container'larına Docker socket veya yönetici yetkisi verilmez. Python 3.12+, PowerShell 7, .NET 10 ve gözden geçirilmiş staging imajları gerekir. Windows MT07/MT08 girişleri kendi kapsamlarında kalır.
 
-Linux MT08A/B’nin açık kapıları, yönetim aracı için ayrı kimlik ve kilit, platform/tenant/Identity manifestleri ve şifreli yedek, şifreli ring ve sertifikaların ayrı kurtarılması, ağsız ve kapalı restore, restore sonrası oturum kaydı iptali ile 43 → 44 Maintenance, drain, Prove, Apply, Resume ve Finalize işlemleridir. Önceki Windows sonuçları korunur. Yeni kurulum, yedek veya migration UI erişiminden otomatik tetiklenmez.
+`operations.json` profilini staging çalışma dizininde, root sahipliğinde `0600` oluşturun. Alanlar `project`, `revision`, `containers` (`tenant`, `identity`, `app`, `operator` tam kimlikleri), `clusters` (`tenant`, `identity` PostgreSQL system identifier değerleri), `tenantAddress`, `proxyAddress`, `ingressNetwork` (tam ağ kimliği) ve `testHosts` değerleridir. Profil sır taşımaz. Uygulama ve Operatör imajlarının OCI revision değeri profile ve checkout'a bağlanır. PostgreSQL TLS dizininde ayrıca salt okunur `ca.crt`, yönetim dizininde `ingress-ca.crt` gerekir. Yerleşim platform envanterinde açıkça etkinleştirilir. Operatör Identity veritabanı ayrı cluster'da yerel PostgreSQL sahibi ve ayrı runtime rolüyle hazırlanır.
+
+Yönetim dizini root sahibi `0700`, `operations`, `owner-passwords`, `backup/{keys,packages,reports,migrations}` dizinleri özel olmalıdır. Compose'a bağlanan `app-config`, `operator-config`, `app-keys`, `operator-keys`, `app-config/{credentials,pending}` ve `app-keys/tenants` runtime UID 1654 ve `0700` ile hazırlanır. Provisioning için `.test` Owner parolası, ayrı yönetim alanında `owner-passwords/<OperationId>.txt` altında `0600` saklanır. Çalıştırma dizininde root sahipli özel `operations.lock`, provisioning, backup ve migration araçlarını birbirinden dışlar.
+
+```sh
+python3 -B deploy/staging_operations.py --profile "$STG_PROFILE" provision \
+  --tenant "$TENANT_ID" --operation "$OPERATION_ID" --slug stg-sentetik --name 'Sentetik işletme' --email owner@stg.test
+python3 -B deploy/staging_operations.py --profile "$STG_PROFILE" backup newkey --key "$KEY_ID"
+python3 -B deploy/staging_operations.py --profile "$STG_PROFILE" backup backup \
+  --tenant "$TENANT_ID" --backup "$BACKUP_ID" --key "$KEY_ID"
+python3 -B deploy/staging_operations.py --profile "$STG_PROFILE" backup restore \
+  --tenant "$TENANT_ID" --backup "$BACKUP_ID" --key "$KEY_ID"
+python3 -B deploy/staging_operations.py --profile "$STG_PROFILE" migrate status \
+  --tenant "$TENANT_ID" --operation "$MIGRATION_ID" --key "$KEY_ID"
+```
+
+İleri migration sırası `plan`, `prepare`, `prove`, `apply`, `finalize`. Kesintiden sonra aynı TenantId, OperationId ve KeyId ile `status` ve `resume` kullanılır. Komut her çağrıda mevcut işleme bağlı bir adımı ilerletir. Yeni kaynak açmadan önce çalışma profili, tam SQL ve Git kontrolü, DB marker ve roller doğrulanır. Paket, üç DB manifesti ve parmak izleri, runtime credential'ları ve şifrelenmiş ring'leri içerir. Koruma sertifikaları ve özel anahtarları yedek paketinin dışında tutulur. Restore provası ayrı güvenli materyali `recovery-certificates/{app,operator}` altında `protection.crt` ve `protection.key` adlarıyla bekler. Restore edilen cluster ağsızdır, DB bağlantıları kapatılır ve 44 sürümlü tenant veritabanında kalıcı oturum satırları temizlenir. Uzak saklama ve felaket ortamında canlıya dönme ayrı kabul gerektirir.
 
 ## Yerel prova ve kapsamı
+
+### İlk STG01 tesliminin kanıtları
+
+`verify_stg01_linux.py` içindeki ilk proxy yalnız GET ile çalıştı. Önceki [PR açıklaması](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/13), aynı checkout'ta ayrıca geçici Python HTTPS istemcisi ve GET/POST yönlendiren ayrı bir test proxy'si ile yürütülen Owner MFA, yönetim ve rezervasyon yazımı kanıtlarını da içerir. Bu geçici komutlar checkout'a kaydedilmedi. Yukarıdaki tek komutla tekrar üretilen kanıt, GET sürücüsünün kapsamıdır. Ayrı HTTP koşularında sentetik tenant ve süre koşulları SQL ile hazırlanmıştı. Normal login, MFA ve ürün yazımları HTTPS API üzerinden gerçekleşti. Tarayıcı kanıtı üretilmedi. Worker durumu ve e-posta kotası PostgreSQL'den salt okunur doğrulandı, e-posta taşıyıcısı bellek içindeydi.
 
 Mevcut MT imajları, Docker Desktop Linux, Python 3.12+, PowerShell 7 ve yerel OpenSSL gerekir. İmaj indirmeyen koşu, yalnız kendi etiketli container ve iç ağında çalışır. Uygulama ve Operatör mevcut Linux ASP.NET imajlarında checkout'un Release assembly'leriyle başlar. `deploy/compose.staging.yaml` değişkenleri temsili değerlerle `docker compose config --quiet` üzerinden doğrulanır. Gerçek Coolify kurulumu ayrı kabul gerektirir.
 
@@ -50,6 +70,16 @@ Bakım başlatıldığında C'nin yeni katalog isteği 404 döndü ve açık DB 
 
 Yerel kontrol sonuçları, Release derlemesi ve biçim kontrolü başarılı, web tip/lint ve derleme başarılı, 620 web testi, 15 hedefli staging/proxy sunucu testi, 35 kapsam testi (4 koşullu atlama) ve beş mevcut production Compose sözleşme testi. Web derlemesi paket boyutu uyarısı verdi.
 
+STG01-B yerel Compose provasında `deploy/compose.staging.yaml` dört servisi gerçek Dockerfile imajlarıyla başlattı. `verify_stg01_compose.py` ayrı ağları, iki readiness sonucunu, non-root ve salt okunur runtime'ı, capability, log ve kaynak limitlerini ve imaj/assembly revision bilgisini denetler. `--operations` Linux yönetim ortamında tekrar edilebilir işlem zincirini açar. Aktif PR sonucunuzu [PR kontrollerinde](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/13/checks) doğrulayın. Bu sürücü HTTP ürün kabulünü kullanır. Gerçek Chrome ve Coolify kabulü ayrıdır.
+
+```sh
+revision=$(git rev-parse HEAD)
+docker build --build-arg SOURCE_COMMIT="$revision" -f deploy/Dockerfile -t "fr-stg01-app:$revision" .
+docker build --build-arg SOURCE_COMMIT="$revision" -f deploy/Dockerfile.operator -t "fr-stg01-operator:$revision" .
+python3 -B tests/Deployment/verify_stg01_compose.py --operations --revision "$revision" \
+  --app "fr-stg01-app:$revision" --operator "fr-stg01-operator:$revision"
+```
+
 Kalıcı beş MT veritabanının, routing, key ring ve mevcut MT Docker kaynaklarının başlangıç ve bitiş parmak izleri eşleşti. 9080 ve 9092 readiness HTTP 200 döndü. Koşuya ait container, ağ, volume veya geçici çalışma dizini kalmadı.
 
 Gerçek tarayıcı MFA, yetkili yönetim akışları, rezervasyon yazımı, sentetik worker teslimi, Linux'ta tam MT07 kesinti/yeniden deneme, Linux MT08B çevrimi ve depolama/anahtar kurtarma kabulü ayrıca gerekir. Önceki MT06-C Windows kanıtı kendi kapsamındadır. [MT06-C sonuçları](../MT06-LOCAL-ACCEPTANCE.md#mt06-c-son-cli-kabulü)
@@ -61,6 +91,38 @@ Gerçek tarayıcı MFA, yetkili yönetim akışları, rezervasyon yazımı, sent
 3. Eski single-tenant ve demo kaynaklarını ancak bağımlılık grafiği, şifreli yedek, izole geri yükleme kanıtı ve tek tek ayrı silme onayı sonrasında ele alın. Bir kaynak tanıtım sitesi veya Coolify ile ortaksa temizleme listesinden çıkarın. Genel prune uygulanmaz. Önce geri alınabilir izolasyon ve durdurma seçeneğini değerlendirin.
 4. Ayrı Coolify staging projesi, ayrı servisler, ağlar ve volume'larla temiz kurulum hazırlayın. İnceleme için Git digest, gerçek deployable Compose, proxy peer IP, yalnız test hostları, erişim allowlist'i, TLS ve egress sınırlarını karşılaştırın. İlk kurulumda otomatik deploy ve preview kapalı. Canlı ana hostlar bu işlemden etkilenmemeli.
 5. Önce şifreli yedek ve izole restore, sonra ayrı onaylı kurulum provası. Rollback yalnız staging kaynaklarını etkiler. Sağlık ve kaynak tüketimi tanıtım referansıyla karşılaştırılır. İlerideki ürün hostları `panel.firmarandevu.com`, `randevu.firmarandevu.com` ve `operator.firmarandevu.com` için geçiş ayrı onaydır.
+
+### Ayrı onaydan sonra salt okunur envanter
+
+Komutları yalnız onaylanan SSH hedefinde çalıştırın. Coolify proje ve kaynak kimlikleri, rotalar ve sertifika sahipliği Coolify arayüzünde salt okunur görünümden kaydedilir. Gizli değer pencerelerini açmayın. Tam `docker inspect`, `docker compose config`, ortam listesi ve veritabanı dump'ı bu envantere dahil edilmez.
+
+```sh
+nproc
+free -m
+swapon --show=NAME,SIZE,USED
+df -hT
+uptime
+lsb_release -ds
+docker version --format '{{.Server.Version}}'
+docker compose version --short
+docker ps -a --format '{{.ID}} {{.Names}} {{.Image}} {{.Status}} {{.Ports}}'
+docker image ls --digests --format '{{.Repository}} {{.Tag}} {{.Digest}} {{.ID}}'
+docker volume ls --format '{{.Name}} {{.Driver}}'
+docker network ls --format '{{.ID}} {{.Name}} {{.Driver}}'
+docker network inspect --format '{{.Name}} {{.Internal}} {{range .Containers}}{{.Name}} {{end}}' VERIFIED_NETWORK_ID
+docker inspect --type container --format '{{.Name}} {{range .Mounts}}{{.Type}} {{.Name}} {{.Destination}} {{end}}' VERIFIED_CONTAINER_ID
+docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}} {{.BlockIO}}'
+docker exec VERIFIED_POSTGRES_CONTAINER psql -XqAt -w -U postgres -d postgres -c \
+  'BEGIN READ ONLY; SELECT datname FROM pg_database WHERE NOT datistemplate ORDER BY datname; COMMIT;'
+```
+
+Son sorgu yalnız envanterde PostgreSQL olarak eşleştirilmiş container ve mevcut yerel Unix socket yetkisiyle çalıştırılır. İzin yoksa erişim açmadan DB adlarını yetkili yönetim görünümünden kaydedin. `dig +short firmarandevu.com A` ve `dig +short firmarandevu.com AAAA` DNS referansını verir. `curl --head --max-time 10 --silent --show-error -o /dev/null -w '%{http_code} %{time_total}\n' https://firmarandevu.com/` dış erişim ve gecikme örneğidir. Sertifika sahibi, SAN ve süre için `openssl s_client -connect firmarandevu.com:443 -servername firmarandevu.com -verify_hostname firmarandevu.com -verify_return_error </dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName` kullanılır. IP ve süreleri raporlayın. Özel anahtarlar ve bağlantı ayarları rapora girmez.
+
+| Sınıf | Kaynak ve sahiplik | Bağımlılık kanıtı | Sonraki karar |
+| --- | --- | --- | --- |
+| Kesinlikle korunacak | Coolify UUID, container ve volume/ağ kimlikleri, tanıtım rotası | Tanıtım isteği, SMTP ayar adları ve bağlantılı servisler | Koruma listesine ekle |
+| İnceleme ve yedekten sonra kaldırılabilecek | Eski uygulama ve ilişkili DB/volume | Ortak bağımlılık bulunmadığının kanıtı, şifreli yedek ve izole restore | Kaynak başına açık onay |
+| Bağımlılığı belirsiz | Eksik kimlik, paylaşım veya sahiplik | Eksik kanıt | Yerinde beklet |
 
 ## STG03 güvenlik durakları
 

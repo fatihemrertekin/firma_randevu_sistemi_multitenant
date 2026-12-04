@@ -145,6 +145,11 @@ class Fixture:
         protection, protection_key = self.cert("fixture-protection")
         proxy_cert, proxy_key = self.cert("fixture-proxy", "fixture-ca", (PANEL, BOOKING, OPERATOR))
         self.postgres("pg", 4, "stg01-tenant-db")
+        self.install_platform()
+
+        self.setup_app(ca, protection, protection_key, proxy_cert, proxy_key)
+
+    def install_platform(self):
         self.router = secrets.token_hex(32)
         self.control = secrets.token_hex(32)
         self.sql("postgres", f"""REVOKE ALL ON DATABASE postgres,template0,template1 FROM PUBLIC;
@@ -169,6 +174,7 @@ ALTER DATABASE {PLATFORM} ALLOW_CONNECTIONS true;
             self.sql(PLATFORM, script.replace(r"\ir check-target.sql", guard).replace(r"\ir migrations.sql", migrations),
                      "operator_control_migrator", variables, name=name)
 
+    def setup_app(self, ca, protection, protection_key, proxy_cert, proxy_key):
         options = {
             "ASPNETCORE_ENVIRONMENT": "Staging", "DOTNET_ENVIRONMENT": "Staging", "TenantRouting__Mode": "Staging",
             "ReverseProxy__Enabled": "true", "ReverseProxy__KnownProxyIp": self.address + ".6",
@@ -386,17 +392,32 @@ import ssl
 
 class Proxy(BaseHTTPRequestHandler):
     def do_GET(self):
+        self.forward()
+    def do_POST(self):
+        self.forward()
+    def forward(self):
         host = self.headers["Host"]
         target = "stg01-operator" if host == "operator-staging.firma.test" else "stg01-app"
         upstream = http.client.HTTPConnection(target, 8080, timeout=7)
         try:
-            upstream.request("GET", self.path, headers={
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 <= size <= 16384:
+                self.send_error(400)
+                return
+            headers = {name: self.headers[name] for name in ("Content-Type", "Cookie", "Origin", "X-CSRF-TOKEN")
+                       if name in self.headers}
+            headers.update({
                 "Host": host, "X-Forwarded-Host": host, "X-Forwarded-Proto": "https",
                 "X-Forwarded-For": self.client_address[0]})
+            upstream.request(self.command, self.path, body=self.rfile.read(size) if size else None, headers=headers)
             response = upstream.getresponse()
             body = response.read()
             self.send_response(response.status)
             self.send_header("Content-Length", str(len(body)))
+            for name, value in response.getheaders():
+                if name.lower() in ("set-cookie", "content-type", "cache-control", "strict-transport-security",
+                                    "content-security-policy"):
+                    self.send_header(name, value)
             self.end_headers()
             self.wfile.write(body)
         finally:

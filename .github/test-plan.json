@@ -1,6 +1,13 @@
 {
   "files": [
+    "deploy/Dockerfile",
+    "deploy/Dockerfile.operator",
+    "deploy/Mt08aKeyProof.cs",
     "deploy/compose.staging.yaml",
+    "deploy/mt08a_backup.py",
+    "deploy/mt08b_migration.py",
+    "deploy/staging_operations.py",
+    "deploy/staging_provision.py",
     "src/Operator/OperatorIdentity.cs",
     "src/Operator/OperatorProgram.cs",
     "src/Operator/OperatorStaging.cs",
@@ -20,10 +27,12 @@
     "src/Web/src/app/tenantManagementApi.test.tsx",
     "src/Web/src/features/auth/tenantIdentityScope.ts",
     "src/Web/src/features/public-booking/bookingScope.ts",
+    "tests/Deployment/stg01_product_http.py",
+    "tests/Deployment/verify_stg01_compose.py",
     "tests/Deployment/verify_stg01_linux.py",
     "tests/Server.Tests/StagingRoutingTests.cs"
   ],
-  "reason": "STG01 Linux opt-in başlangıcı, güvenilir proxy, PostgreSQL TLS, tenant ve operatör Identity, şema doğrulaması ve Compose etkilenir. Mevcut MT06 sunucu ve web regresyon kapsamı korunur, staging yönlendirme testleri eklenir.",
+  "reason": "STG01 ve STG01-B Linux staging başlangıcı, proxy/TLS, tenant ve Operatör Identity, operasyon paketleri ve Compose sınırlarını etkiler. Mevcut web, sunucu ve Compose regresyonları korunur. Ayrı Linux işi gerçek Compose ve MT07/MT08 operasyon kabulünü koşar.",
   "web": [
     "src/App.test.tsx",
     "src/app/ManagementLayout.test.tsx",

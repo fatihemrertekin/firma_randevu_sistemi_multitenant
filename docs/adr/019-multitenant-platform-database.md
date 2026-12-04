@@ -208,3 +208,5 @@ MT06 kabulü izole ve sentetik yerel PoC ile sınırlıdır. Staging güvenlik k
 ## STG01 Linux staging sınırı
 
 Staging ayrı ve açıkça seçilen bir Linux çalışma modudur. Tam PostgreSQL TLS, sabit ve doğrulanmış ingress peer, tenant başına sertifikayla şifrelenen key ring ve ayrı Operatör Identity korunur. Windows yönetim araçlarının kapsamı değişmez. Mevcut VPS ve Coolify korunur. Tanıtım uygulaması ve bağlı kaynaklar ayrı kalır. Kurulum, temizlik ve gerçek kullanıcı erişimi ayrı kabul kapılarına bağlıdır. [STG01 hazırlık ve STG02 planı](../plans/STG01.md)
+
+STG01-B, Linux işlemlerini ayrı yönetim hesabı, çalışma dizini kilidi ve Compose/cluster/profile doğrulamasıyla sınırlar. MT08 parmak izi, restore karantinası ve bakım uzlaştırması aynı işlem sözleşmelerini kullanır. Anahtar kurtarma materyali şifreli arşivden ayrı tutulur. [Linux operasyon sözleşmesi](../plans/STG01.md#linux-operasyon-kapıları)

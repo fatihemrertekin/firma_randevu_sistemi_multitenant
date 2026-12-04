@@ -22,6 +22,7 @@ from synthetic_recovery import crypt, LIMIT
 
 ROOT = Path(__file__).resolve().parent.parent
 PRIVATE = ROOT / '.local/mt/mt08a'
+STAGING = None
 IMAGE = 'firma-randevu-mt-postgres:18.6-trixie'
 VERSION = '180006'
 PRODUCT_PLATFORM_MIGRATION = '20261129204000_TenantProductReadiness'
@@ -124,10 +125,10 @@ TABLES = dict(
 )
 
 
-def binary(args, data=None, *, stage, timeout=120):
+def binary(args, data=None, *, stage, timeout=120, env=None, output_limit=LIMIT):
     try:
         result = subprocess.run(args, input=data, stdin=subprocess.DEVNULL if data is None else None,
-                                capture_output=True, cwd=ROOT, timeout=timeout)
+                                capture_output=True, cwd=ROOT, timeout=timeout, env=env)
     except (OSError, subprocess.TimeoutExpired):
         raise RuntimeError(f'{stage}: işlem başlatılamadı veya zaman aşımı.') from None
     if result.returncode:
@@ -135,11 +136,13 @@ def binary(args, data=None, *, stage, timeout=120):
         states = re.findall(rb'(?:ERROR|FATAL):\s+([0-9A-Z]{5})\b', result.stderr)
         state = f', SQLSTATE {states[0].decode()}' if states else ''
         raise RuntimeError(f'{stage}: işlem başarısız (çıkış {result.returncode}{state}).')
-    require(len(result.stdout) <= LIMIT, f'{stage}: çıktı boyutu sınırı.')
+    require(len(result.stdout) <= output_limit, f'{stage}: çıktı boyutu sınırı.')
     return result.stdout
 
 
 def docker(*args, data=None, stage, timeout=120):
+    if STAGING is not None:
+        return STAGING.docker(*args, data=data, stage=stage, timeout=timeout)
     return binary(['docker', '--context', 'desktop-linux', *args], data, stage=stage, timeout=timeout)
 
 
@@ -169,6 +172,8 @@ def packed(value):
 
 
 def secret_bytes(path, limit):
+    if STAGING is not None:
+        return STAGING.read(path, limit)
     no_links(path)
     for item in (path, *path.parents):
         attrs = getattr(item.lstat(), 'st_file_attributes', 0)
@@ -210,8 +215,10 @@ def specs(tenant):
         'platform': ('firma_randevu_mt_platform', 'operator_control_owner',
                      {'operator_control_migrator': True, 'operator_control_owner': False,
                       'operator_control_user': True, 'operator_control_router': True},
+                     'app.platform_instance=firma-randevu-staging-platform' if STAGING else
                      'app.platform_instance=firma-randevu-mt-platform', 'control', 'mt-local'),
         'operator': ('firma_randevu_mt_operator', 'postgres', {'operator_identity_user': True},
+                     'app.operator_identity=firma-randevu-staging-operator' if STAGING else
                      'app.operator_identity=firma-randevu-mt-operator', 'public', 'mt-operator-identity'),
     }
 
@@ -229,7 +236,7 @@ def migration_contract(kind, revision='HEAD'):
 
 def matches_migration_contract(kind, history, expected):
     # Existing local platform backups and tools keep their exact pre-MT05A contract.
-    return history == expected or (kind == 'platform' and expected[-1:] == [PRODUCT_PLATFORM_MIGRATION]
+    return history == expected or (STAGING is None and kind == 'platform' and expected[-1:] == [PRODUCT_PLATFORM_MIGRATION]
                                    and history == expected[:-1])
 
 
@@ -388,6 +395,8 @@ FROM control."RoutingTargets" r WHERE r."TenantId"='{tenant}'::uuid;
 
 
 def endpoint_address(container):
+    if STAGING is not None:
+        return STAGING.endpoint(container)
     address = docker('inspect', '--format',
                      '{{(index .NetworkSettings.Networks "firma-randevu-mt-local_default").IPAddress}}',
                      container, stage='Tenant endpoint kimliği').decode().strip()
@@ -399,6 +408,8 @@ def endpoint_address(container):
 
 
 def runtime_proof(container, tenant, db, current):
+    if STAGING is not None:
+        return STAGING.runtime_proof(container, tenant, db, current)
     address = endpoint_address(container)
     # Password travels over stdin only. No environment override reaches the host or Docker configuration.
     script = ('IFS= read -r PGPASSWORD; export PGPASSWORD; export PGCONNECT_TIMEOUT=5; '
@@ -414,6 +425,8 @@ def key_proof(private, tenant, files, samples=None):
     # File-based .NET 10 app uses the shared framework only and receives keys through stdin.
     message = {'tenant': str(tenant), 'root': str(private), 'samples': samples,
                'rings': {kind: json.loads(files[f'{kind}-keys.json']) for kind in ('tenant', 'panel', 'operator')}}
+    if STAGING is not None:
+        return STAGING.prove_keys(message)
     return json.loads(binary(['dotnet', 'run', '--file', str(ROOT / 'deploy/Mt08aKeyProof.cs')],
                              packed(message), stage='Data Protection anahtar provası'))
 
@@ -434,21 +447,24 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
     operations = [item.split('=', 1)[1] for item in marker if item.startswith('app.mt07_operation_id=')]
     require(len(operations) == 1 and str(UUID(operations[0])) == operations[0], 'MT07 kalıcı işlem marker eksik.')
     operation = operations[0]
-    tenant_run = ROOT / f'.local/mt/mt07/operations/{operation}.json'
+    tenant_run = ((STAGING.root / 'operations') if STAGING else ROOT / '.local/mt/mt07/operations') / f'{operation}.json'
     # The catalog marker plus verified active route are mandatory. A local operation file also binds this checkout.
     intent = json.loads(secret_bytes(tenant_run, 8192))
     require(intent['TenantId'] == str(tenant) and intent['OperationId'] == operation,
             'MT07 yerel kurulum kaydı uyuşmuyor.')
-    files = {'tenant-credential.json': secret_bytes(ROOT / f'.local/mt/mt07/credentials/{tenant.hex}.json', 8192)}
+    files = {'tenant-credential.json': secret_bytes(tenant_credential_path(tenant), 8192)}
     current = credential(files['tenant-credential.json'], tenant, spec['tenant'][0])
     if maintenance is None:
         runtime_proof(containers['tenant'], tenant, spec['tenant'][0], current)
     else:
         require(maintenance['credentialSha'] == sha(files['tenant-credential.json']),
                 'Bakım öncesi doğrulanan runtime credential değişmiş.')
-    files['tenant-keys.json'] = file_keys(ROOT / f'.local/mt/mt04b/keys/tenants/{tenant.hex}')
-    files['panel-keys.json'] = file_keys(ROOT / '.local/mt/mt04b/keys/panel')
-    files['operator-keys.json'] = operator_keys(containers['operator_app'])
+    keys = STAGING.app_keys if STAGING else ROOT / '.local/mt/mt04b/keys'
+    files['tenant-keys.json'] = file_keys(keys / 'tenants' / tenant.hex)
+    files['panel-keys.json'] = file_keys(keys / 'panel')
+    files['operator-keys.json'] = (file_keys(STAGING.operator_keys) if STAGING else operator_keys(containers['operator_app']))
+    if STAGING:
+        files['staging-credentials.json'] = STAGING.recovery_credentials()
     sources = {kind: metadata(containers[kind], kind, entry, operation, history if kind == 'tenant' else None)
                for kind, entry in spec.items()}
     for kind in ('tenant', 'platform'):
@@ -486,7 +502,7 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
         for name, value in {**files, 'manifest.json': packed(manifest)}.items():
             output.writestr(name, value)
     require(len(archive.getvalue()) <= LIMIT and sum(map(len, files.values())) <= LIMIT, 'Paket boyut sınırı aşıldı.')
-    encrypted = crypt(archive.getvalue(), key, 'Encrypt')
+    encrypted = (STAGING.crypt if STAGING else crypt)(archive.getvalue(), key, 'Encrypt')
     atomic(PRIVATE / 'packages' / f'{backup_id}.frbk', encrypted)
     return {'result': 'complete', 'backupId': backup_id, 'encryptedBytes': len(encrypted),
             'backupSeconds': manifest['backupSeconds'], 'databases': {
@@ -494,13 +510,19 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
                 for name, value in sources.items()}}
 
 
+def tenant_credential_path(tenant):
+    directory = STAGING.credentials if STAGING else ROOT / '.local/mt/mt07/credentials'
+    return directory / f'{tenant.hex}.json'
+
+
 def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
     if encrypted is None:
         encrypted = secret_bytes(PRIVATE / 'packages' / f'{backup_id}.frbk', LIMIT + 34)
-    raw = crypt(encrypted, key, 'Decrypt')
+    raw = (STAGING.crypt if STAGING else crypt)(encrypted, key, 'Decrypt')
+    members = (*MEMBERS, 'staging-credentials.json') if STAGING else MEMBERS
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         entries = archive.infolist()
-        require(sorted(entry.filename for entry in entries) == sorted((*MEMBERS, 'manifest.json'))
+        require(sorted(entry.filename for entry in entries) == sorted((*members, 'manifest.json'))
                 and sum(entry.file_size for entry in entries) <= LIMIT, 'Eksik veya geçersiz paket üyeleri.')
         manifest = json.loads(archive.read('manifest.json'))
         expected_format = 'mt08b-1' if maintenance is not None else 'mt08a-1'
@@ -508,7 +530,7 @@ def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
                 and manifest['backupId'] == backup_id and manifest['tenant'] == str(tenant)
                 and manifest['postgres'] == VERSION and manifest.get('maintenance') == maintenance,
                 'Manifest yedek/tenant/sürüm kimliği uyuşmuyor.')
-        files = {name: archive.read(name) for name in MEMBERS}
+        files = {name: archive.read(name) for name in members}
     require(manifest['files'] == {name: {'bytes': len(value), 'sha256': sha(value)} for name, value in files.items()},
             'Paket üyesi SHA-256 veya boyut uyuşmazlığı.')
     expected = specs(tenant)
@@ -526,6 +548,8 @@ def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
                 and matches_migration_contract(kind, source['migrations'], history), 'Manifest DB veya migration sözleşmesi uyuşmuyor.')
         require(files[f'{kind}.dump'].startswith(b'PGDMP'), 'PostgreSQL custom arşivi gerekli.')
     credential(files['tenant-credential.json'], tenant, expected['tenant'][0])
+    if STAGING:
+        STAGING.validate_recovery_credentials(files['staging-credentials.json'])
     for kind in ('tenant', 'panel', 'operator'):
         entries = json.loads(files[f'{kind}-keys.json'])
         key_ring({name: base64.b64decode(raw, validate=True) for name, raw in entries.items()})
@@ -670,7 +694,8 @@ def restore_bundle(tenant, manifest, files, *, replay=None):
     no_links(report_path)
     require(replay is not None or not report_path.exists(), 'Bu yedek için sonuç raporu var.')
     started = time.monotonic()
-    image = docker('image', 'inspect', IMAGE, '--format', '{{.Id}}', stage='Yerel PostgreSQL imajı').decode().strip()
+    image_ref = STAGING.postgres_image if STAGING else IMAGE
+    image = docker('image', 'inspect', image_ref, '--format', '{{.Id}}', stage='Yerel PostgreSQL imajı').decode().strip()
     require(re.fullmatch(r'sha256:[a-f0-9]{64}', image), 'Yerel PostgreSQL imaj kimliği doğrulanamadı.')
     run = uuid4().hex
     name = f'fr-mt08a-{run}'

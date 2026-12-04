@@ -5,11 +5,13 @@
 #:property RestorePackagesWithLockFile=false
 
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 
 // This file-based local tool has no HTTP host or product startup.
-if (!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("FIRMA_MT08A_LOCAL") != "1")
+var staging = OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("FIRMA_STG01_OPERATIONS") == "1";
+if (!staging && (!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("FIRMA_MT08A_LOCAL") != "1"))
     return 2;
 
 var input = JsonSerializer.Deserialize<ProofInput>(
@@ -19,11 +21,12 @@ var applications = new Dictionary<string, string>
 {
     ["tenant"] = $"FirmaRandevu.MT04B.Tenant.{input.Tenant:D}",
     ["panel"] = "FirmaRandevu.MT04B.Panel.Csrf",
-    ["operator"] = "subscription-operator:firma-randevu-mt-operator",
+    ["operator"] = staging ? "subscription-operator:firma-randevu-staging-operator" : "subscription-operator:firma-randevu-mt-operator",
 };
 var expectedRoot = new DirectoryInfo(Path.GetFullPath(input.Root));
 var repository = expectedRoot.Parent?.Parent?.Parent;
-if (repository?.Name != "firma_randevu_sistemi_multitenant" ||
+if (staging ? expectedRoot.Name != "backup" || input.Certificates is null :
+    repository?.Name != "firma_randevu_sistemi_multitenant" ||
     Path.Combine(repository.FullName, ".local", "mt", "mt08a") != expectedRoot.FullName)
     return 2;
 for (var current = expectedRoot; current is not null; current = current.Parent)
@@ -33,11 +36,31 @@ for (var current = expectedRoot; current is not null; current = current.Parent)
 var proofDirectory = expectedRoot.CreateSubdirectory("keys-proof-" + Guid.NewGuid().ToString("N"));
 var created = new List<FileInfo>();
 var directories = new List<DirectoryInfo>();
+static X509Certificate2 ReadCertificate(string path)
+{
+    var signed = Path.Combine(path, "protection.crt");
+    var key = Path.Combine(path, "protection.key");
+    foreach (var name in new[] { signed, key })
+    {
+        var file = new FileInfo(name);
+        if (!file.Exists || file.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
+            OperatingSystem.IsLinux() && (File.GetUnixFileMode(name) & ~(UnixFileMode.UserRead | UnixFileMode.UserWrite)) != 0)
+            throw new CryptographicException();
+    }
+    return X509Certificate2.CreateFromPemFile(signed, key);
+}
 try
 {
+    using var appCertificate = staging ? ReadCertificate(input.Certificates!["app"]) : null;
+    using var operatorCertificate = staging ? ReadCertificate(input.Certificates!["operator"]) : null;
+    if (staging && appCertificate!.Thumbprint == operatorCertificate!.Thumbprint) return 2;
     IDataProtector Protector(DirectoryInfo location, string application) =>
-        DataProtectionProvider.Create(location, builder => builder.SetApplicationName(application)
-            .DisableAutomaticKeyGeneration()).CreateProtector(purpose);
+        DataProtectionProvider.Create(location, builder =>
+        {
+            builder.SetApplicationName(application).DisableAutomaticKeyGeneration();
+            var certificate = application == applications["operator"] ? operatorCertificate : appCertificate;
+            if (certificate is not null) builder.UnprotectKeysWithAnyCertificate(certificate);
+        }).CreateProtector(purpose);
 
     var loaded = new Dictionary<string, IDataProtector>();
     DirectoryInfo? tenantDirectory = null;
@@ -84,6 +107,7 @@ try
             {
                 builder.SetApplicationName(otherApplication);
                 if (OperatingSystem.IsWindows()) builder.ProtectKeysWithDpapi();
+                if (appCertificate is not null) builder.ProtectKeysWithCertificate(appCertificate);
             });
             _ = otherProvider.CreateProtector(purpose).Protect("other synthetic tenant");
         }
@@ -108,4 +132,4 @@ finally
 }
 
 internal sealed record ProofInput(Guid Tenant, string Root, Dictionary<string, string>? Samples,
-    Dictionary<string, Dictionary<string, string>> Rings);
+    Dictionary<string, Dictionary<string, string>> Rings, Dictionary<string, string>? Certificates);

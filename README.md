@@ -4,7 +4,7 @@ Bu depo bağımsız MT geliştirme ortamıdır. GitHub Actions, MT06 kararıyla 
 
 ## Linux staging hazırlığı
 
-STG01, Windows MT ortamından ayrı Linux Staging modunu, TLS ve proxy sınırını ve izole yerel provayı kapsar. Kurulum önkoşulları, prova komutu ve mevcut VPS'te tanıtım sitesini koruyan STG02 planı [STG01 belgesindedir](docs/plans/STG01.md). Sunucu erişimi ve uzak kurulum ayrı açık onay gerektirir.
+STG01, Windows MT ortamından ayrı Linux Staging modunu, TLS ve proxy sınırını ve izole yerel provayı kapsar. Ayrı Linux yönetim girişinin provisioning, backup/restore ve migration komutları [STG01 operasyon bölümünde](docs/plans/STG01.md#linux-operasyon-kapıları) yer alır. Mevcut VPS'te tanıtım sitesini koruyan plan, ayrı açık onaydan sonra [salt okunur envanterle](docs/plans/STG01.md#ayrı-onaydan-sonra-salt-okunur-envanter) başlar.
 
 ## İlk uzak production pilot hazırlığı
 

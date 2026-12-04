@@ -70,6 +70,10 @@ Bakım başlatıldığında C'nin yeni katalog isteği 404 döndü ve açık DB 
 
 Yerel kontrol sonuçları, Release derlemesi ve biçim kontrolü başarılı, web tip/lint ve derleme başarılı, 620 web testi, 15 hedefli staging/proxy sunucu testi, 35 kapsam testi (4 koşullu atlama) ve beş mevcut production Compose sözleşme testi. Web derlemesi paket boyutu uyarısı verdi.
 
+İlk STG01 koşusunda kalıcı beş MT veritabanı, routing, anahtar halkaları ve Docker kaynaklarının parmak izleri eşleşti. 9080 ve 9092 HTTP 200 döndü. [MT06-C Windows kanıtı](../MT06-LOCAL-ACCEPTANCE.md#mt06-c-son-cli-kabulü) kendi ortamı için geçerlidir.
+
+### STG01-B kabulü
+
 STG01-B yerel Compose provasında `deploy/compose.staging.yaml` dört servisi gerçek Dockerfile imajlarıyla başlattı. `verify_stg01_compose.py` ayrı ağları, iki readiness sonucunu, non-root ve salt okunur runtime'ı, capability, log ve kaynak limitlerini ve imaj/assembly revision bilgisini denetler. `--operations` Linux yönetim ortamında tekrar edilebilir işlem zincirini açar. Aktif PR sonucunuzu [PR kontrollerinde](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/13/checks) doğrulayın. Bu sürücü HTTP ürün kabulünü kullanır. Gerçek Chrome ve Coolify kabulü ayrıdır.
 
 ```sh
@@ -80,9 +84,9 @@ python3 -B tests/Deployment/verify_stg01_compose.py --operations --revision "$re
   --app "fr-stg01-app:$revision" --operator "fr-stg01-operator:$revision"
 ```
 
-Kalıcı beş MT veritabanının, routing, key ring ve mevcut MT Docker kaynaklarının başlangıç ve bitiş parmak izleri eşleşti. 9080 ve 9092 readiness HTTP 200 döndü. Koşuya ait container, ağ, volume veya geçici çalışma dizini kalmadı.
+Linux Compose koşusu, eksik sentetik Owner girdisiyle duran provisioning işleminin aynı OperationId ile tamamlanmasını, yayımlanmadan önce erişim reddini ve çalışan uygulamanın yeni tenant'ı keşfetmesini doğruladı. Üç DB için şifreli MT08A paketi ağsız hedefe açıldı. Manifest, şema ve veri parmak izleri, roller, tenant oturum temizliği ve yanlış kurtarma anahtarının reddi doğrulandı. Koruma sertifikaları ayrı kurtarma malzemesiydi.
 
-Gerçek tarayıcı MFA, yetkili yönetim akışları, rezervasyon yazımı, sentetik worker teslimi, Linux'ta tam MT07 kesinti/yeniden deneme, Linux MT08B çevrimi ve depolama/anahtar kurtarma kabulü ayrıca gerekir. Önceki MT06-C Windows kanıtı kendi kapsamındadır. [MT06-C sonuçları](../MT06-LOCAL-ACCEPTANCE.md#mt06-c-son-cli-kabulü)
+HTTPS ürün adımları Owner MFA, personel yetkileri, yönetim yazımı, rezervasyon ve doğru panelde okuma, sentetik e-posta ve worker ile restart boyunca geçerli oturumu kapsadı. Linux MT08B provasında bakım, drain, işleme bağlı yedek ve restore, 43 → 44 geçişi, commit sonrasında süreç kesilmesi, `Resume` ve `Finalize` doğrulandı. Tarayıcı gözlemleri, kalıcı MT kaynaklarının parmak izleri ve 9080/9092 sonuçları [STG01-B PR kabul kaydında](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/13) yer alır.
 
 ## STG02 — mevcut VPS'te tanıtımı koruyan kurulum planı
 

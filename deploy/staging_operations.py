@@ -227,8 +227,10 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
                 connection.request('GET', path, headers={'Host': host})
                 result = connection.getresponse()
                 try:
-                    require(result.status == status and (revision is None or result.getheader('X-Mt-Application-Revision') == revision),
-                            'Staging HTTP erişim durumu veya imaj revision uyuşmuyor.')
+                    require(result.status == status,
+                            f'Staging HTTPS durumu uyuşmuyor ({result.status}, beklenen {status}).')
+                    require(revision is None or result.getheader('X-Mt-Application-Revision') == revision,
+                            'Staging HTTPS yanıtının imaj revision başlığı uyuşmuyor.')
                 finally:
                     connection.close()
 

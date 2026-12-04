@@ -416,7 +416,7 @@ class Proxy(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             for name, value in response.getheaders():
                 if name.lower() in ("set-cookie", "content-type", "cache-control", "strict-transport-security",
-                                    "content-security-policy"):
+                                    "content-security-policy", "x-mt-application-revision"):
                     self.send_header(name, value)
             self.end_headers()
             self.wfile.write(body)

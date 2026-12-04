@@ -173,10 +173,13 @@ with socket.create_connection(('127.0.0.1',443),timeout=8) as connection:
     client.sock=ctx.wrap_socket(connection,server_hostname=host)
     client.request('GET',path,headers={'Host':host}); response=client.getresponse()
     print(response.status)
+    if len(sys.argv)>3:
+        print(response.getheader('X-Mt-Application-Revision',''))
     client.close()
 """
-        value=self.exec('proxy','python','-c',script,host,path).strip()
-        require(value==str(code).encode(), f'{host}{path} staging HTTP kodu uyuşmuyor.')
+        value=self.exec('proxy','python','-c',script,host,path,*([self.revision] if revision else [])).decode().splitlines()
+        require(value==([str(code),self.revision] if revision else [str(code)]),
+                f'{host}{path} staging HTTP kodu veya proxy revision başlığı uyuşmuyor.')
         if revision:
             check = self.exec('app','curl','--fail','--silent','-D','-','-o','/dev/null','-H',f'Host: {PANEL}',
                               'http://127.0.0.1:8080/health/ready').lower()

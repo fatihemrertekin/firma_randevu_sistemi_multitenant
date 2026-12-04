@@ -6,6 +6,7 @@ import hmac
 import http.client
 from http.cookies import SimpleCookie
 import json
+from pathlib import Path
 import secrets
 import socket
 import ssl
@@ -102,9 +103,10 @@ def probe(tenant):
     seal=booking.call(public+'/csrf?intent=true',200)
     token=seal.pop('token')
     starts=str(date.today()+timedelta(days=2))+'T10:00:00+03:00'
-    booking.call(public+'/appointments',201,{**seal,'serviceId':service['id'],'staffMemberId':member['id'],
+    appointment=booking.call(public+'/appointments',201,{**seal,'serviceId':service['id'],'staffMemberId':member['id'],
                  'serviceVersion':service['version'],'policyVersion':policy['version'],'startsAt':starts,
                  'customerName':'STG01 Synthetic','customerPhone':'05000000001'},token)
+    assert panel.call(base+'/appointments/'+appointment['id'],200)['status']=='Pending'
     staff_email='compose-staff@fixture.test'
     invitation=post('/staff-invitations/',{'email':staff_email,'verifiedRecipient':True})
     staff=BrowserSession(PANEL)
@@ -117,10 +119,18 @@ def probe(tenant):
     staff_account=staff.call(base+'/auth/me',200)
     assert staff_account['staffAccess'] and not staff_account['ownerAccess']
     staff.call(base+'/business-hours/',403)
+    return panel, base
 
 
 if __name__ == '__main__':
     try:
-        probe(json.loads(sys.stdin.read()))
+        panel, base = probe(json.loads(sys.stdin.read()))
+        Path('/tmp/stg01-active-session').touch()
+        limit=time.monotonic()+110
+        while not Path('/tmp/stg01-app-restarted').is_file():
+            if time.monotonic()>=limit:
+                raise RuntimeError('Sentetik Compose restart süresi doldu.')
+            time.sleep(.25)
+        assert panel.call(base+'/auth/me',200)['ownerAccess']
     except (RuntimeError, AssertionError, OSError, KeyError) as error:
         sys.exit(str(error) if isinstance(error,RuntimeError) else f'Synthetic product probe: {type(error).__name__}')

@@ -253,12 +253,12 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
 
         def admin(*args, expected=True):
             result=shell(command(*args),timeout=480)
+            message=result.stderr.decode(errors='replace').strip().splitlines()[-1:]
             if expected and result.returncode:
                 # The entry emits only its own sanitized error messages.
-                message=result.stderr.decode(errors='replace').strip().splitlines()[-1:]
                 raise RuntimeError(f'Staging {args[:2]} başarısız ' + (message[0] if message else ''))
             require((result.returncode==0)==expected, 'Linux operasyon sonucu beklenen durum değil.')
-            return json.loads(result.stdout) if expected else None
+            return json.loads(result.stdout) if expected else (message[0] if message else 'Sessiz hata')
 
         tenant, operation, key, archive, other_key = (uuid4() for _ in range(5))
         slug='stg01-compose-a'
@@ -266,13 +266,14 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
                  '--name','STG01 Compose Synthetic','--email','compose-a@fixture.test')
         target=f'/{slug}/api/public-booking/catalog'
         save_profile({**data,'clusters':{**data['clusters'],'tenant':'1000000001'}})
-        admin(*install,expected=False)
+        wrong=admin(*install,expected=False)
+        require('cluster kimliği uyuşmuyor' in wrong, 'Yanlış cluster denetimi beklenen aşamaya ulaşmadı. '+wrong)
         self.https(BOOKING,target,404)
         save_profile(data)
         # Missing private input interrupts after creation and before activation.
-        admin(*install,expected=False)
+        partial=admin(*install,expected=False)
         status=self.sql(PLATFORM,f'''SELECT "Status" FROM control."Installations" WHERE "Id"='{tenant}';''')
-        require(status=='Provisioning','Yarım kurulum durumu kayda geçmedi.')
+        require(status=='Provisioning','Yarım kurulum durumu kayda geçmedi. '+partial)
         self.https(BOOKING,target,404)
         password=profile.parent/'owner-passwords'/f'{operation}.txt'
         owner_password='A!9a'+secrets.token_hex(20)
@@ -284,9 +285,27 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
         self.https(BOOKING,target,200)
         self.https(OPERATOR,'/api/auth/csrf',200)
         self.copy('proxy',ROOT/'tests/Deployment/stg01_product_http.py','/tmp/stg01_product_http.py')
-        result=shell([*self.engine,'exec','-i',self.proof('proxy'),'python','/tmp/stg01_product_http.py'],
-                     data=json.dumps({'slug':slug,'email':'compose-a@fixture.test','password':owner_password}).encode(),timeout=100)
-        require(result.returncode==0, 'Sentetik HTTPS ürün provası başarısız. '+result.stderr.decode(errors='replace').strip())
+        proxy=self.proof('proxy')
+        with subprocess.Popen([*self.engine,'exec','-i',proxy,'python','/tmp/stg01_product_http.py'],cwd=ROOT,
+                              stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE) as client:
+            try:
+                client.stdin.write(json.dumps({'slug':slug,'email':'compose-a@fixture.test','password':owner_password}).encode())
+                client.stdin.close()
+
+                def client_ready():
+                    if client.poll() is not None:
+                        raise RuntimeError('Sentetik HTTPS ürün provası başarısız. '+client.stderr.read().decode(errors='replace').strip())
+                    return shell([*self.engine,'exec',proxy,'test','-f','/tmp/stg01-active-session']).returncode==0
+
+                wait(client_ready,'HTTPS ürün probu restart öncesi hazır duruma ulaşmadı.',seconds=95)
+                self.compose('restart','app','operator')
+                self.healthy('app'); self.healthy('operator')
+                self.exec('proxy','touch','/tmp/stg01-app-restarted')
+                require(client.wait(timeout=15)==0,'Mevcut sentetik oturum restart sonrasında doğrulanamadı. '+
+                        client.stderr.read().decode(errors='replace').strip())
+            finally:
+                if client.poll() is None:
+                    client.kill()
         database=f'firma_randevu_mt_tenant_{tenant.hex}'
         require(self.sql(database,'SELECT "Status" FROM "AppointmentTimeBlocks";')=='Pending' and
                 self.sql(database,'SELECT count(*) FROM "TenantSessions";')!='0' and
@@ -310,9 +329,43 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
         require(result['result']=='verified-quarantined-removed' and len(result['databases'])==3 and
                 all(row['closed'] and row['sourceDataAndSchemaMatch'] for row in result['databases'].values()),
                 'Linux şifreli üç DB kurtarma kabulü uyuşmuyor.')
+        self.recovery_certificate_negatives(profile, tenant, archive, key)
         self.migration_admin(profile, admin, command, key)
         require(result['databases']['tenant']['restoredSessionsInvalidated']>0,'Restore kalıcı oturum temizliğini kanıtlamadı.')
-        return {'linuxProvisioning': True,'operationResume':True,'linuxEncryptedRestore':True,'linuxMigrationResume':True,'httpsProduct':True}
+        return {'linuxProvisioning': True,'operationResume':True,'linuxEncryptedRestore':True,'linuxMigrationResume':True,
+                'httpsProduct':True,'sessionSurvivedRestart':True,'wrongRecoveryCertificateRejected':True}
+
+    @staticmethod
+    def recovery_certificate_negatives(profile, tenant, archive, key):
+        sys.path.insert(0,str(ROOT/'deploy'))
+        from staging_operations import Staging
+        import mt08a_backup as backup
+
+        stage=Staging(profile)
+        backup.STAGING=stage
+        backup.PRIVATE=stage.backup_root
+        key_file=stage.backup_root/'keys'/f'{key.hex}.key'
+        manifest,files=backup.read_bundle(tenant,archive.hex,key_file)
+        first=profile.parent/'recovery-certificates'/'app'
+        second=profile.parent/'recovery-certificates'/'operator'
+        with stage.lease():
+            for names in (('protection.key',),('protection.crt','protection.key')):
+                originals={name:(first/name).read_bytes() for name in names}
+                try:
+                    for name in names:
+                        if len(names)==1:
+                            (first/name).unlink()
+                        else:
+                            (first/name).write_bytes((second/name).read_bytes())
+                    try:
+                        backup.key_proof(stage.backup_root,tenant,files,manifest['keyProof'])
+                    except (OSError,RuntimeError):
+                        continue
+                    raise RuntimeError('Eksik veya yanlış ayrı kurtarma sertifikası kabul edildi.')
+                finally:
+                    for name,raw in originals.items():
+                        (first/name).write_bytes(raw)
+                        (first/name).chmod(0o600)
 
     def migration_admin(self, profile, admin, command, key):
         # Build a separate 43-prefix source. The production provisioning entry always installs 44.

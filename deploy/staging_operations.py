@@ -332,5 +332,5 @@ if __name__ == '__main__':
         main()
     except RuntimeError as error:
         sys.exit(str(error))
-    except (OSError, ValueError, TypeError, KeyError, tarfile.TarError, zipfile.BadZipFile, http.client.HTTPException):
-        sys.exit('Linux staging dosya, katalog, TLS veya paket sözleşmesi doğrulanamadı.')
+    except (OSError, ValueError, TypeError, KeyError, tarfile.TarError, zipfile.BadZipFile, http.client.HTTPException) as error:
+        sys.exit(f'Linux staging dosya, katalog, TLS veya paket sözleşmesi doğrulanamadı ({type(error).__name__}).')

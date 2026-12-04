@@ -434,7 +434,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          changes="$(git diff --name-only "$BASE_SHA" HEAD -- deploy/compose.staging.yaml deploy/staging_operations.py deploy/staging_provision.py deploy/mt08a_backup.py deploy/mt08b_migration.py deploy/Mt08aKeyProof.cs deploy/Dockerfile deploy/Dockerfile.operator src/Server/Infrastructure/TenantRouting src/Server/Infrastructure/StagingFiles.cs src/Server/Infrastructure/ReverseProxyExtensions.cs src/Operator/OperatorStaging.cs tests/Deployment/verify_stg01_compose.py tests/Deployment/verify_stg01_linux.py)"
+          changes="$(git diff --name-only "$BASE_SHA" HEAD -- .github/workflows/ci.yml +            deploy/compose.staging.yaml deploy/staging_operations.py deploy/staging_provision.py +            deploy/mt08a_backup.py deploy/mt08b_migration.py deploy/Mt08aKeyProof.cs +            deploy/Dockerfile deploy/Dockerfile.operator deploy/app-user-grants.sql +            src/Server/Program.cs src/Server/Infrastructure/TenantRouting +            src/Server/Infrastructure/StagingFiles.cs src/Server/Infrastructure/ReverseProxyExtensions.cs +            src/Operator/OperatorStaging.cs tests/Deployment/verify_stg01_compose.py +            tests/Deployment/verify_stg01_linux.py tests/Deployment/stg01_product_http.py)"
           if [[ -n "$changes" ]]; then echo 'needed=true' >> "$GITHUB_OUTPUT"; fi
 
       - uses: actions/setup-dotnet@v4

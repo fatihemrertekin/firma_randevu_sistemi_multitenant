@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Server.Infrastructure;
 using SubscriptionOperator.Control;
 
 namespace SubscriptionOperator;
@@ -31,6 +32,7 @@ public sealed class OperatorProgram
     public static WebApplication Build(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+        var staging = OperatorStaging.Configure(builder, args);
         builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 16 * 1024);
         var allowedHosts = builder.Configuration["AllowedHosts"];
         if (!builder.Environment.IsDevelopment() && (string.IsNullOrWhiteSpace(allowedHosts) || allowedHosts.Contains('*')))
@@ -45,12 +47,13 @@ public sealed class OperatorProgram
                 o.KnownIPNetworks.Clear(); o.KnownProxies.Clear(); o.KnownProxies.Add(address); o.ForwardLimit = 1;
             });
         }
-        builder.AddOperatorIdentity();
+        builder.AddOperatorIdentity(staging);
         builder.AddOperatorControl();
         builder.Services.AddProblemDetails();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<SubscriptionTargets>();
-        builder.Services.AddSingleton(s => s.GetRequiredService<SubscriptionTargets>().Single ?? throw new InvalidOperationException("Açık firma seçimi gerekli."));
+        if (staging is null)
+            builder.Services.AddSingleton(s => s.GetRequiredService<SubscriptionTargets>().Single ?? throw new InvalidOperationException("Açık firma seçimi gerekli."));
         builder.Services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = 429;
@@ -63,8 +66,14 @@ public sealed class OperatorProgram
                 c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = policy == "auth" ? 30 : 60, Window = TimeSpan.FromMinutes(1) }));
         });
         var app = builder.Build();
+        if (args is ["initialize-operator"]) return app;
         var controlEnabled = !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("OperatorControl"));
         var targets = app.Services.GetRequiredService<SubscriptionTargets>();
+        if (staging is not null)
+        {
+            app.UseStagingProxyPeer(staging.Proxy);
+            app.UseTrustedReverseProxy();
+        }
         if (!string.IsNullOrWhiteSpace(proxy)) app.UseForwardedHeaders();
         app.UseExceptionHandler();
         app.Use(async (c, next) =>
@@ -95,8 +104,12 @@ public sealed class OperatorProgram
         app.UseRouting();
         if (controlEnabled) app.UseRequestTimeouts();
         app.UseRateLimiter(); app.UseAuthentication(); app.UseAuthorization();
-        app.MapOperatorIdentity(); app.MapSubscriptionLedger();
-        targets.MapEndpoints(app);
+        app.MapOperatorIdentity();
+        if (staging is null)
+        {
+            app.MapSubscriptionLedger();
+            targets.MapEndpoints(app);
+        }
         if (controlEnabled) app.MapOperatorControl();
         app.MapGet("/health/live", () => Results.Ok());
         app.MapGet("/health/ready", async (HttpContext http, OperatorIdentityDb identity, CancellationToken token) =>

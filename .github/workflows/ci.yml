@@ -420,6 +420,49 @@ jobs:
             docker compose --env-file deploy/.env -f deploy/compose.local.yaml down
           fi
 
+  staging-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Linux staging kapsamı
+        id: staging
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          changes="$(git diff --name-only "$BASE_SHA" HEAD -- .github/workflows/ci.yml \
+            deploy/compose.staging.yaml deploy/staging_operations.py deploy/staging_provision.py \
+            deploy/mt08a_backup.py deploy/mt08b_migration.py deploy/Mt08aKeyProof.cs \
+            deploy/Dockerfile deploy/Dockerfile.operator deploy/app-user-grants.sql \
+            src/Server/Program.cs src/Server/Infrastructure/TenantRouting \
+            src/Server/Infrastructure/StagingFiles.cs src/Server/Infrastructure/ReverseProxyExtensions.cs \
+            src/Operator/OperatorStaging.cs tests/Deployment/verify_stg01_compose.py \
+            tests/Deployment/verify_stg01_linux.py tests/Deployment/stg01_product_http.py)"
+          if [[ -n "$changes" ]]; then echo 'needed=true' >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-dotnet@v4
+        if: steps.staging.outputs.needed == 'true'
+        with:
+          dotnet-version: 10.0.401
+
+      - name: Gerçek Linux staging Compose ve operasyon kabulü
+        if: steps.staging.outputs.needed == 'true'
+        run: |
+          set -euo pipefail
+          revision="$(git rev-parse HEAD)"
+          docker pull postgres:18.6-trixie
+          docker tag postgres:18.6-trixie firma-randevu-mt-postgres:18.6-trixie
+          docker pull python:3.12.14-slim-bookworm
+          docker build --build-arg SOURCE_COMMIT="$revision" -f deploy/Dockerfile -t "fr-stg01-app:$revision" .
+          docker build --build-arg SOURCE_COMMIT="$revision" -f deploy/Dockerfile.operator -t "fr-stg01-operator:$revision" .
+          sudo -n env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory "GIT_CONFIG_VALUE_0=$PWD" \
+            python3 -B tests/Deployment/verify_stg01_compose.py --operations --revision "$revision" \
+            --app "fr-stg01-app:$revision" --operator "fr-stg01-operator:$revision"
+
   prepare-release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: verify

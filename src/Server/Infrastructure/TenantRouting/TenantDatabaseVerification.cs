@@ -42,7 +42,7 @@ internal static class TenantDatabaseVerification
         await using (var command = new NpgsqlCommand(sql, connection))
         await using (var reader = await command.ExecuteReaderAsync(token))
         {
-            var marker = tenant is null ? "app.platform_instance=firma-randevu-mt-platform" : $"app.tenant_id={tenant:D}";
+            var marker = tenant is null ? $"app.platform_instance={endpoint.PlatformMarker}" : $"app.tenant_id={tenant:D}";
             if (!await reader.ReadAsync(token) || reader.GetString(0) != database || reader.GetString(1) != role ||
                 reader.GetString(2) != role || reader.IsDBNull(3) || reader.GetString(3) != endpoint.ServerAddress ||
                 reader.GetInt32(4) != 5432 || !reader.GetBoolean(5))

@@ -45,6 +45,9 @@ internal sealed class TenantEndpoint
 {
     public required int LoopbackPort { get; init; }
     public required string ServerAddress { get; init; }
+    internal string? TlsHost { get; init; }
+    internal string? RootCertificate { get; init; }
+    internal string PlatformMarker { get; init; } = "firma-randevu-mt-platform";
     private (int Maximum, int IdleSeconds)? BenchmarkPool { get; init; }
 
     internal TenantEndpoint WithBenchmarkPool(bool variantB) => new()
@@ -64,12 +67,13 @@ internal sealed class TenantEndpoint
         TenantRoutingSettings.RejectInheritedPostgresSettings();
         var settings = new NpgsqlConnectionStringBuilder
         {
-            Host = "127.0.0.1",
+            Host = TlsHost ?? "127.0.0.1",
             Port = LoopbackPort,
             Database = database,
             Username = role,
             Password = password,
-            SslMode = SslMode.Disable,
+            SslMode = TlsHost is null ? SslMode.Disable : SslMode.VerifyFull,
+            RootCertificate = RootCertificate,
             Pooling = false,
             Timeout = 3,
             CommandTimeout = 5,

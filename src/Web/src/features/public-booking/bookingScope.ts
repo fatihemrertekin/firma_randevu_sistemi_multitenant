@@ -1,10 +1,10 @@
 import { hasSyntheticDelivery, isTenantSlug } from '../auth/tenantIdentityScope'
 
-const bookingHost = 'randevu.firma.test'
+const bookingHosts = new Set(['randevu.firma.test', 'randevu-staging.firma.test', 'randevu-staging.firmarandevu.com'])
 const bookingApi = /^\/api\/public-booking\/(?:catalog|staff|availability|csrf|appointments(?:\/[0-9a-f-]{36}(?:\/(?:access|cancel))?)?)$/u
 const requests = new AbortController()
 
-export const isTenantBookingHost = () => typeof window !== 'undefined' && window.location.hostname === bookingHost
+export const isTenantBookingHost = () => typeof window !== 'undefined' && bookingHosts.has(window.location.hostname)
 const documentSlug = isTenantBookingHost() ? window.location.pathname.split('/')[1] : undefined
 
 export function bookingBase(path: string): string | null {

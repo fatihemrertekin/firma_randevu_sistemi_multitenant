@@ -45,6 +45,19 @@ it('allows an explicitly selected tenant for common login and denies unscoped pr
   expect(() => identityApiUrl('/api/appointments/')).toThrow()
 })
 
+it.each(['panel-staging.firma.test', 'panel-staging.firmarandevu.com'])('uses scoped login on %s', async host => {
+  vi.stubGlobal('window', { location: new URL('https://' + host + '/giris') })
+  const { identityApiUrl } = await import('../features/auth/tenantIdentityScope')
+  expect(identityApiUrl('/api/auth/login', 'test-a')).toBe('/isletme/test-a/api/auth/login')
+  expect(() => identityApiUrl('/api/services/', 'test-a')).toThrow()
+})
+
+it.each(['randevu-staging.firma.test', 'randevu-staging.firmarandevu.com'])('uses the tenant booking path on %s', async host => {
+  vi.stubGlobal('window', { location: new URL('https://' + host + '/test-a') })
+  const { bookingApiUrl } = await import('../features/public-booking/bookingScope')
+  expect(bookingApiUrl('/api/public-booking/catalog')).toBe('/test-a/api/public-booking/catalog')
+})
+
 it('allows the subscription path only from the opted-in panel document', async () => {
   vi.stubGlobal('window', { location: new URL('http://panel.firma.test/isletme/test-a/yonetim/abonelik') })
   const root = document.createElement('div')

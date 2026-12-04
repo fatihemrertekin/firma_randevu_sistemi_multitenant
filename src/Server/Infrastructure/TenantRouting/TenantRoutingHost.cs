@@ -10,6 +10,17 @@ internal static class TenantRoutingHost
 {
     internal static bool SelectSynthetic(WebApplicationBuilder builder, string[] args)
     {
+        var mode = builder.Configuration["TenantRouting:Mode"];
+        if (mode == TenantStaging.Mode || builder.Environment.IsStaging())
+        {
+            if (mode != TenantStaging.Mode || !builder.Environment.IsStaging() || args.Length != 0 ||
+                !string.IsNullOrEmpty(builder.Configuration.GetConnectionString("AppDatabase")) ||
+                builder.Configuration.GetSection("Kestrel:Endpoints").Exists() ||
+                builder.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey) &&
+                !builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey))
+                throw new InvalidOperationException("STG01 açık ve çelişkisiz Staging modu gerektirir.");
+            return true;
+        }
         if (builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey) &&
             builder.Configuration["TenantRouting:Mode"] != "SyntheticManagement")
             throw new InvalidOperationException("MT05B rezervasyon seçeneği yalnız SyntheticManagement modunda çalışır.");
@@ -50,12 +61,17 @@ internal static class TenantRoutingHost
         return settings;
     }
 
-    internal static void Add(WebApplicationBuilder builder, TenantRoutingSettings settings)
+    internal static void Add(WebApplicationBuilder builder, TenantRoutingSettings settings, TenantStaging? staging = null)
     {
-        if (!builder.Environment.IsDevelopment()) throw new InvalidOperationException("MT04A yalnız Development ortamında çalışır.");
+        if (staging is null && !builder.Environment.IsDevelopment())
+            throw new InvalidOperationException("MT04A yalnız Development ortamında çalışır.");
         TenantRoutingSettings.RejectInheritedPostgresSettings();
-        settings.ManagementMode = builder.Configuration["TenantRouting:Mode"] == "SyntheticManagement";
-        builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 0));
+        settings.ManagementMode = staging is not null || builder.Configuration["TenantRouting:Mode"] == "SyntheticManagement";
+        builder.WebHost.ConfigureKestrel(options =>
+        {
+            if (staging is null) options.Listen(IPAddress.Loopback, 0);
+            else options.ListenAnyIP(8080);
+        });
         builder.Services.AddSingleton(settings);
         builder.Services.AddSingleton<TenantResolver>();
         builder.Services.AddScoped<TenantRequest>();
@@ -78,19 +94,21 @@ internal static class TenantRoutingHost
         }
     }
 
-    internal static void Map(WebApplication app, bool tenantIdentity = false, bool tenantManagement = false)
+    internal static void Map(WebApplication app, bool tenantIdentity = false, bool tenantManagement = false, TenantStaging? staging = null)
     {
         var publicBooking = app.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey);
-        if (publicBooking && (!tenantIdentity || !tenantManagement || !app.Environment.IsDevelopment()))
+        if (publicBooking && (!tenantIdentity || !tenantManagement || staging is null && !app.Environment.IsDevelopment()))
             throw new InvalidOperationException("MT05B rezervasyon seçeneği doğrulanmış sentetik mod gerektirir.");
         app.UseExceptionHandler(error => error.Run(context =>
         {
             context.Response.StatusCode = 503;
             return Task.CompletedTask;
         }));
+        if (staging is not null) app.UseStagingProxyPeer(staging.Proxy);
         app.UseTrustedReverseProxy();
         app.Use(async (context, next) =>
         {
+            if (staging is not null) context.Items[typeof(TenantStaging)] = staging;
             if (tenantIdentity)
             {
                 context.Items[TenantRoutePath.IdentitySurface] = true;
@@ -138,7 +156,7 @@ internal static class TenantRoutingHost
                 app.Use(TenantManagementEndpoints.RequireMutationProof);
                 app.Use(Server.Features.Subscriptions.SubscriptionAccess.HandleAsync);
             }
-            MapTenantIdentity(app, tenantManagement, publicBooking);
+            MapTenantIdentity(app, tenantManagement, publicBooking, staging);
         }
         var health = app.MapGroup("/health").WithMetadata(TenantManagementEndpoints.Common);
         health.MapGet("/live", () => Results.Ok());
@@ -159,7 +177,7 @@ internal static class TenantRoutingHost
             origins.Count == 1 && string.Equals(origins[0], $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static void MapTenantIdentity(WebApplication app, bool tenantManagement, bool publicBooking)
+    private static void MapTenantIdentity(WebApplication app, bool tenantManagement, bool publicBooking, TenantStaging? staging)
     {
         var web = app.Environment.WebRootFileProvider;
         var workers = app.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey);
@@ -184,15 +202,17 @@ internal static class TenantRoutingHost
             return Results.Content(html, "text/html; charset=utf-8");
         }
 
-        var common = app.MapGroup("").RequireHost(TenantRoutePath.PanelHost).WithMetadata(TenantManagementEndpoints.Common);
+        var panelHost = staging?.PanelHost ?? TenantRoutePath.PanelHost;
+        var bookingHost = staging?.BookingHost ?? TenantRoutePath.BookingHost;
+        var common = app.MapGroup("").RequireHost(panelHost).WithMetadata(TenantManagementEndpoints.Common);
         common.MapGet("/", Document);
         common.MapGet("/giris", Document);
-        var assets = app.MapGroup("").RequireHost(publicBooking ? [TenantRoutePath.PanelHost, TenantRoutePath.BookingHost] : [TenantRoutePath.PanelHost])
+        var assets = app.MapGroup("").RequireHost(publicBooking ? [panelHost, bookingHost] : [panelHost])
             .WithMetadata(TenantManagementEndpoints.Common);
         assets.MapGet("/favicon-32x32.png", () => Asset("favicon-32x32.png"));
         assets.MapGet("/assets/{name}", (string name) => name.IndexOfAny(['/', '\\']) >= 0
             ? Results.NotFound() : Asset($"assets/{name}"));
-        var panel = app.MapTenantSurface(TenantSurface.Panel);
+        var panel = app.MapTenantSurface(TenantSurface.Panel, staging);
         var documents = panel.MapGroup("").WithMetadata(TenantManagementEndpoints.Document);
         foreach (var path in new[] { "", "/giris", "/parola-yenile", "/parola-yenile/kod", "/calisan/parola-yenile",
             "/calisan/davet-kabul", "/eposta-dogrula" })
@@ -208,14 +228,14 @@ internal static class TenantRoutingHost
         else panel.MapAuthEndpoints(tenantMode: true);
         if (publicBooking)
         {
-            var booking = app.MapTenantSurface(TenantSurface.Booking);
+            var booking = app.MapTenantSurface(TenantSurface.Booking, staging);
             var pages = booking.MapGroup("").WithMetadata(TenantManagementEndpoints.BookingDocument).AllowAnonymous();
             pages.MapGet("", Document);
             pages.MapGet("/sonuc/{id:guid}", Document);
             if (workers)
             {
                 pages.MapGet("/hatirlatma/{id:guid}", Document);
-                app.MapGroup("").RequireHost(TenantRoutePath.BookingHost).WithMetadata(TenantManagementEndpoints.Common)
+                app.MapGroup("").RequireHost(bookingHost).WithMetadata(TenantManagementEndpoints.Common)
                     .MapSyntheticWhatsAppWebhook();
             }
             TenantPublicBookingEndpoints.Map(booking, workers);

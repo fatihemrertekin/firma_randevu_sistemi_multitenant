@@ -1,4 +1,4 @@
-const panelHost = 'panel.firma.test'
+const panelHosts = new Set(['panel.firma.test', 'panel-staging.firma.test', 'panel-staging.firmarandevu.com'])
 const route = /^\/isletme\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?=\/|$)/
 const reserved = new Set(['admin', 'api', 'assets', 'giris', 'health', 'isletme', 'localhost', 'operator',
   'panel', 'randevu', 'www', 'favicon', 'robots', 'sitemap', 'hatirlatma', 'yonetim'])
@@ -8,7 +8,7 @@ const documentRequests = new AbortController()
 const sessionChannel = 'firma-randevu-mt04b-session'
 let commonChannel: BroadcastChannel | null = null
 
-export const isTenantIdentityHost = () => typeof window !== 'undefined' && window.location.hostname === panelHost
+export const isTenantIdentityHost = () => typeof window !== 'undefined' && panelHosts.has(window.location.hostname)
 export const isTenantManagement = () => isTenantIdentityHost() && document.getElementById('root')?.hasAttribute('data-mt-management') === true
 export const hasSyntheticDelivery = () => typeof document !== 'undefined' &&
   document.getElementById('root')?.hasAttribute('data-mt05c') === true

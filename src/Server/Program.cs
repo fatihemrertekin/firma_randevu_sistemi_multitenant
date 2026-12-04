@@ -10,28 +10,29 @@ using Server.Features.Subscriptions;
 using Server.Infrastructure;
 using Server.Features.WhatsApp;
 
-if (args is ["mt07-package"] or ["mt07-prepare"] or ["mt08b-package"])
+if (args is ["mt07-package"] or ["mt07-prepare"] or ["mt08b-package"] or ["stg01-package"] or ["stg01-upgrade-package"] or ["stg01-owner"])
 {
     Environment.ExitCode = await LocalTenantProvisioning.RunAsync(args[0]);
     return;
 }
 
 var builder = WebApplication.CreateBuilder(args);
+var staging = builder.Configuration["TenantRouting:Mode"] == TenantStaging.Mode ? TenantStaging.Load(builder) : null;
 builder.AddTrustedReverseProxy();
 if (TenantRoutingHost.SelectSynthetic(builder, args))
 {
-    var settings = TenantRoutingHost.LoadLocal(builder.Environment.ContentRootPath);
-    var tenantManagement = builder.Configuration["TenantRouting:Mode"] == "SyntheticManagement";
+    var settings = staging?.Routing ?? TenantRoutingHost.LoadLocal(builder.Environment.ContentRootPath);
+    var tenantManagement = staging is not null || builder.Configuration["TenantRouting:Mode"] == "SyntheticManagement";
     var tenantIdentity = tenantManagement || builder.Configuration["TenantRouting:Mode"] == "SyntheticIdentity";
-    TenantRoutingHost.Add(builder, settings);
+    TenantRoutingHost.Add(builder, settings, staging);
     if (tenantIdentity)
     {
-        builder.Configuration["AllowedHosts"] = $"{TenantRoutePath.PanelHost};{TenantRoutePath.BookingHost}";
-        builder.AddTenantApplicationIdentity(settings, Path.Combine(TenantRoutingHost.ProjectRoot(builder.Environment.ContentRootPath),
-            ".local", "mt", "mt04b", "keys"));
+        if (staging is null) builder.Configuration["AllowedHosts"] = $"{TenantRoutePath.PanelHost};{TenantRoutePath.BookingHost}";
+        builder.AddTenantApplicationIdentity(settings, staging?.KeysRoot ?? Path.Combine(
+            TenantRoutingHost.ProjectRoot(builder.Environment.ContentRootPath), ".local", "mt", "mt04b", "keys"), staging);
     }
     var synthetic = builder.Build();
-    TenantRoutingHost.Map(synthetic, tenantIdentity, tenantManagement);
+    TenantRoutingHost.Map(synthetic, tenantIdentity, tenantManagement, staging);
     await synthetic.RunAsync();
     return;
 }

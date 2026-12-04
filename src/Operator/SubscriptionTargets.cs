@@ -13,6 +13,7 @@ public sealed class SubscriptionTargets
 
     public SubscriptionTargets(IConfiguration config, IHostEnvironment environment)
     {
+        if (environment.IsStaging() && config.GetValue<bool>("Operator:StagingEnabled")) return;
         var section = config.GetSection("SubscriptionTargets");
         if (!section.Exists())
         {

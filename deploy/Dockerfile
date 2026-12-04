@@ -14,7 +14,8 @@ COPY src/Server/Server.csproj src/Server/packages.lock.json src/Server/
 RUN dotnet restore src/Server/Server.csproj --locked-mode
 COPY src/Server/ src/Server/
 COPY --from=web-build /workspace/src/Server/wwwroot/ src/Server/wwwroot/
-RUN dotnet publish src/Server/Server.csproj --no-restore -c Release -o /out
+ARG SOURCE_COMMIT
+RUN dotnet publish src/Server/Server.csproj --no-restore -c Release -o /out -p:SourceRevisionId="$SOURCE_COMMIT"
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.12 AS runtime
 WORKDIR /app

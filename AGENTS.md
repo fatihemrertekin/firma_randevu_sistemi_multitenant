@@ -19,7 +19,7 @@ Belge haritası:
 - Kalıcı yerel MT veritabanları kabul testlerinde salt okunur. Yazma, yetki ve kesinti testlerinde koşu kimliği, Docker sahipliği, loopback endpoint ve DB marker'ı doğrulanmış geçici fixture kullan.
 - Gereksiz build veya kaynak oluşturma. İş sonu yalnız bu çalışmanın geçici MT kaynaklarını temizle. Genel prune çalıştırma ve kalıcı volume'u izinsiz silme.
 - Yerel MT geliştirme ve kabulünde disk yüzdesini bilgi amaçlı ölç. İşlem için gereken boş alanı doğrula. Geçmiş benchmark eşikleri kendi koşularına aittir.
-- Gerçek SMTP, WhatsApp, Meta veya production API çağrısı yapma. Canlı erişim, Actions, GHCR ve production deploy için ayrı açık onay gerekir.
+- Gerçek SMTP, WhatsApp, Meta veya üretim ürün API çağrılarını geliştirme ve kabul testlerine dahil etme. Canlı Coolify ve Hetzner yönetiminde aşağıdaki kapsam uygulanır. Actions ve GHCR yayını ayrı açık onaya bağlıdır.
 - Onaylanan MT aşamasında kal. Gereksiz refactoring ve altyapı ekleme. Ürün mimarisinin mevcut durumu kaynak başlangıç tabanıdır. Sonraki MT aşamalarında onaylanan mimariyi [başlangıç referansından](docs/MULTITENANT-BASELINE.md) izle.
 - MT teslim sınırları kaynak projeden taşınan komut, CI ve ana yerel uygulamayı güncelleme kurallarına göre önceliklidir. Yerel komutlar [README](README.md#mt-yerel-kurulum-windows-powershell-7-ve-docker-desktop-linux) içinde.
 
@@ -158,6 +158,12 @@ Akış: endpoint/controller → gerektiğinde iş servisi → EF DbContext. Basi
 - Kullanıcı onayı olmadan genel prune işlemleri yapma.
 - Temizlik işlemlerini yalnızca yerel Docker ortamında gerçekleştir. Canlı sunucuya dokunma.
 - Görev sonunda oluşturulan, temizlenen ve korunan Docker kaynaklarını kısaca raporla.
+
+### Coolify ve Hetzner yönetimi
+
+- Doğrulanmış mevcut SSH ve SSH tünelindeki resmi Coolify API'yi kullan. Gerektiğinde mevcut Coolify arayüzünden ilerle. Rutin salt okunur kontroller ve onaylı dağıtım planındaki rutin işlemler için yeniden onay isteme.
+- `firmarandevu.com` ve bağlı servis, veri, sır, volume, network ve rotaları koru. API erişimini gereken en dar kaynak ve işlem kapsamıyla sınırla. Sırları depo dışındaki güvenli yerel alanda sakla. Secret değerlerini terminal, sohbet, log veya Git'e yazma.
+- Uygulama, veritabanı, volume veya network silme, sunucu restart'ı, OS/Docker/Coolify güncellemesi, production migration, canlıda kesinti riski, DNS/SSH/firewall değişikliği, ücretli kaynak, secret rotasyonu ve gerçek kullanıcı erişimi için ayrı açık onay al. Genel Docker prune, sunucu reseti ve kontrolsüz temizlik yasaktır.
 
 ## 9. Test ve bitirme
 

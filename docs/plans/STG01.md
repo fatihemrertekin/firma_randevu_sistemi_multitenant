@@ -166,3 +166,25 @@ Worker açık/kapalı, slot kuyruğu, batch, fiziksel DB bağlantıları, CPU/RA
 | 8 vCPU / 16 GB | Ana sistem ve site için 4 GB, iki DB ve iki uygulama için 4,5 GB, bakım için 1,5 GB, yaklaşık 6 GB marj |
 
 Bu tahminler mevcut VPS boyutunu veya 100 tenant kapasitesini doğrulamaz. İlk kurulum limitleri temkinli başlanır. İçeride yük üretici, yedek ve migration eşzamanlı çalıştırılmaz. 4/8 ve 8/16 profillerinin gerçek CPU marjı, PostgreSQL bağlantı/WAL/disk tüketimi ve tanıtım p95'i STG02 envanteri ve STG04 ile doğrulanır. Güvenli başlık yoksa ayrı staging seçeneği yalnız öneri olarak raporlanır. [Önceki kapasite verisi](../MT04A-P-PERFORMANCE.md)
+
+### STG04-B benchmark tenant yaşam döngüsü
+
+Linux staging operasyon hesabı, yalnız bu araçla başlatılmış sentetik koşu için benchmark tenant yönetir. Önce UUIDv4 RunId seçilir ve root sahibi, özel `benchmarks/<run>/run.json` oluşturulur. Her slotun TenantId, provisioning OperationId ve slug değeri koşudan türetilir. Üç STG03 tenant kimliği açık koruma listesindedir. Bir mevcut kayıt, DB, rol, credential veya key ring yeni koşuya alınamaz. `STG04Benchmark / Registered` olayı platform taslak işlemiyle aynı transaction’da yazılır. Tamamlanınca DB/rol OID’leri, platform kaydı ve ilk routing revision, credential ile key ring yolları ve dosya kimlikleri manifestte tutulur. Sahiplik ve drain belgelerinin parmak izi ayrıca platform audit’ine bağlanır.
+
+```sh
+python3 -B deploy/staging_operations.py --profile "$STG_PROFILE" benchmark init --run "$RUN_ID"
+python3 -B deploy/staging_operations.py --profile "$STG_PROFILE" benchmark provision --run "$RUN_ID" --slot 1
+python3 -B deploy/staging_operations.py --profile "$STG_PROFILE" benchmark plan --run "$RUN_ID" --tenant "$TENANT_ID"
+python3 -B deploy/staging_operations.py --profile "$STG_PROFILE" benchmark apply --run "$RUN_ID" --tenant "$TENANT_ID"
+python3 -B deploy/staging_operations.py --profile "$STG_PROFILE" benchmark status --run "$RUN_ID" --tenant "$TENANT_ID"
+```
+
+`plan` ve `status` veri değiştirmez. `apply` bakım revision’ını ve runtime bağlantı sınırını aynı platform transaction’ında uygular. Yeni ürün ve worker yönlendirmesi kapanır. Açık bağlantılar, advisory lock’lar ve prepared transaction’lar doğal yoldan boşalır. İki login rolü ve veritabanı yeni bağlantılara kapatılır. Platform kaydı `Archived` durumunda audit FK’si ile durur. DB, özel roller ve dosyalar bu aşamadan sonra kesin kimlikle silinir. Komut açık oturumları zorla sonlandırmaz ve rol bağımlılıklarını zincirleme silmez. Kesintiden sonra `status` ile durumu okuyup aynı `apply` komutunu tekrarlayın. DB silinmiş ve roller duruyorsa mevcut OID ve penceredeki audit kanıtı ile devam edilir. Yarım provisioning aynı slotla doğrulanmış duruma tamamlanır. Planlı Drive görevi `Registered` benchmark tenant’larını dışarıda bırakır.
+
+Gerçek Linux Compose kabulü yanlış RunId, TenantId, cluster, marker, DB/rol OID’leri ve manifest yollarını reddeder. Farklı DB’ye yetki bulunan rolü reddeder. Gerçek bir HTTPS isteği DB kilidinde beklerken bakımda yeni erişim reddini, bekleyen isteğin tamamlanmasını, DB silindikten sonraki kesintiyi ve tekrar uygulamayı sınar. Korunan sentetik DB ile oturum kayıtlarının sürekliliğini ve benchmark’ın planlı yedeğe dahil olmadığını kontrol eder.
+
+VPS uygulamasından önce PR merge ve birleşen commit CI onayı gerekir. Linux yönetim checkout’u, ürün/Operatör imaj revision’ları ve `operations.json` aynı commit’e bağlanır. Değişen checkout ve takvim betiğini mevcut Coolify onay süreciyle eşleyin. Önceki sürümü geri dönüş için koruyun, ayrı Traefik file provider yapılandırmasını yerinde bırakın. Yeni kod kabul edilene kadar canlı yönetim aracı çalıştırılmaz.
+
+STG04 kapasitesinde kabul edilmiş üç tenant referansını yeniden kullanın. Tek RunId ile 7 slotla 10, sonra 47 slotla 50 ve sonunda 97 slotla 100 hedeflenir. Her kapıda iş yükü ve kaynak payı doğrulanır. Sonra yalnız o koşunun hedefleri kaldırılır. Mevcut 128 kimlikli süreç içi kayıtlar silinen tenant’ı bellekte tutar. Aynı slotları bu koşu boyunca koruyun. Yeni bir dalga başlatmadan önce aynı süreçte daha önce tüketilmiş kimlikleri değerlendirin. Uzun ömürlü kayıt yaşam döngüsü MT11 kapsamındadır.
+
+Önceki 0,655 ve 0,892 RPS sonuçları Windows sürücüsünün tanımladığı gönderim hızlarından geldi. İstemci üst sınırı üç istek, gözlenen eşzamanlılık bir ve ikiydi. HTTPS bağlantısı ölçüm pencerelerinde tekrar kullanıldı. Gecikme SSH tüneli ve gerçek HTTPS/Kestrel toplamını içerir. Kota veya sekiz/dört admission slotu doymadı. Tek IP 120/dk, rezervasyon API’si 60/dk ve global 600/dk sınırları aynen kalır. İzinli bir servis ölçüm yüzeyi yoksa 20/50 başarılı RPS açık kabul olarak kalır.

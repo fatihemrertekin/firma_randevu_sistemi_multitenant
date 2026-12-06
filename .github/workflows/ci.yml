@@ -436,7 +436,7 @@ jobs:
         run: |
           changes="$(git diff --name-only "$BASE_SHA" HEAD -- .github/workflows/ci.yml \
             deploy/compose.staging.yaml deploy/compose.coolify-staging.yaml deploy/staging_operations.py deploy/staging_provision.py \
-            deploy/staging_backup_schedule.py deploy/firma-randevu-stg03-backup.service deploy/firma-randevu-stg03-backup.timer \
+            deploy/staging_backup_schedule.py deploy/staging_benchmark.py deploy/firma-randevu-stg03-backup.service deploy/firma-randevu-stg03-backup.timer \
             deploy/mt08a_backup.py deploy/mt08b_migration.py deploy/Mt08aKeyProof.cs \
             deploy/Dockerfile deploy/Dockerfile.operator deploy/app-user-grants.sql \
             src/Server/Program.cs src/Server/Infrastructure/TenantRouting \

@@ -52,7 +52,10 @@ def active_targets(backup, stage):
     rows = backup.sql(stage.containers['tenant'], 'firma_randevu_mt_platform', '''
 SELECT json_build_array(i."Id", i."RoutingRevision", ARRAY(
     SELECT p."ProvisioningOperation" FROM control."ProductRoutingTargets" p WHERE p."TenantId"=i."Id"))
-FROM control."Installations" i WHERE i."Status"='Active' ORDER BY i."Id";
+FROM control."Installations" i WHERE i."Status"='Active'
+AND NOT EXISTS (SELECT FROM control."OperationAuditLogs" a WHERE a."InstallationId"=i."Id"
+  AND a."Operation"='STG04Benchmark' AND a."Outcome"='Registered')
+ORDER BY i."Id";
 ''')
     targets = []
     for row in rows:

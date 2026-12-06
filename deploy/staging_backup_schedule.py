@@ -51,12 +51,19 @@ def save(path, value):
 def active_targets(backup, stage):
     rows = backup.sql(stage.containers['tenant'], 'firma_randevu_mt_platform', '''
 SELECT json_build_array(i."Id", i."RoutingRevision", ARRAY(
-    SELECT p."ProvisioningOperation" FROM control."ProductRoutingTargets" p WHERE p."TenantId"=i."Id"))
-FROM control."Installations" i WHERE i."Status"='Active' ORDER BY i."Id";
+    SELECT p."ProvisioningOperation" FROM control."ProductRoutingTargets" p WHERE p."TenantId"=i."Id"),
+    i."Code", ARRAY(SELECT a."CorrelationId" FROM control."OperationAuditLogs" a WHERE a."InstallationId"=i."Id"
+      AND a."Operation"='STG04Benchmark' AND a."Outcome"='Registered'))
+FROM control."Installations" i WHERE i."Status"='Active'
+ORDER BY i."Id";
 ''')
     targets = []
     for row in rows:
-        tenant, revision, proofs = json.loads(row)
+        tenant, revision, proofs, slug, runs = json.loads(row)
+        if runs:
+            from staging_benchmark import owns_backup_target
+            if owns_backup_target(stage, tenant, slug, proofs, runs):
+                continue
         require(len(proofs) == 1 and UUID(proofs[0]).int and UUID(tenant).int
                 and type(revision) is int and revision > 0, 'Aktif tenant için tek doğrulanmış yönlendirme gerekli.')
         targets.append(dict(tenant=tenant, revision=revision, operation=proofs[0]))

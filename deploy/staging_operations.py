@@ -309,6 +309,12 @@ def main():
     for field in ('operation', 'tenant', 'key'):
         upgrade.add_argument(f'--{field}', type=UUID, required=True)
     upgrade.add_argument('--pilot', type=UUID, default=UUID(int=0))
+    benchmark = operations.add_parser('benchmark')
+    benchmark.add_argument('action', choices=('init', 'provision', 'plan', 'apply', 'status'))
+    benchmark.add_argument('--run', type=UUID, required=True)
+    target = benchmark.add_mutually_exclusive_group()
+    target.add_argument('--slot', type=int)
+    target.add_argument('--tenant', type=UUID)
     args = parser.parse_args()
     os.umask(0o077)
     stage = Staging(args.profile)
@@ -323,6 +329,9 @@ def main():
         elif args.operation_type == 'backup':
             require(args.key.int, 'Geçerli KeyId gerekli.')
             result = run_backup(stage, args)
+        elif args.operation_type == 'benchmark':
+            from staging_benchmark import execute
+            result = execute(stage, args)
         else:
             args.port = 443
             result = migration.execute(args)

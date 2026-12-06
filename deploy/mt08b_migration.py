@@ -98,7 +98,7 @@ def load(operation, stage):
     return json.loads(backup.secret_bytes(path, 256 * 1024)) if path.exists() else None
 
 
-def control_state(container, tenant, operation):
+def control_state(container, tenant, operation, *, audit=AUDIT):
     spec = backup.specs(tenant)
     platform = backup.metadata(container, 'platform', spec['platform'], None)
     state = json.loads(one(container, CONTROL, f"""
@@ -108,7 +108,7 @@ SELECT json_build_object('id',i."Id",'slug',i."Code",'db',i."DatabaseName",
  'provision', (SELECT a."CorrelationId" FROM control."OperationAuditLogs" a
     WHERE a."InstallationId"=i."Id" AND a."Operation"='MT07Provision' AND a."Outcome"='Verified'),
  'events', ARRAY(SELECT a."Outcome" FROM control."OperationAuditLogs" a WHERE a."InstallationId"=i."Id"
-    AND a."Operation"='{AUDIT}' AND a."CorrelationId"='{operation}' ORDER BY a."OccurredAt",a."Id"))
+    AND a."Operation"={lit(audit)} AND a."CorrelationId"='{operation}' ORDER BY a."OccurredAt",a."Id"))
 FROM control."Installations" i JOIN control."Servers" s ON s."Id"=i."ServerId"
 WHERE i."Id"='{tenant}' AND i."RoutingMode"='CentralPath';
 """))
@@ -121,7 +121,7 @@ WHERE i."Id"='{tenant}' AND i."RoutingMode"='CentralPath';
     return state
 
 
-def transition(container, current, operation, next_status, schema, event):
+def transition(container, current, operation, next_status, schema, event, *, audit=AUDIT):
     # PostgreSQL roles are cluster-wide. The platform CAS, audit and login gate can commit together.
     limits = {'Maintenance': BLOCKED, 'Activated': ADMITTED, 'HttpBlocked': BLOCKED}
     admission = limits.get(event)
@@ -131,9 +131,10 @@ def transition(container, current, operation, next_status, schema, event):
                   if admission is not None else '')
     alter = '' if admission is None else (
         f'RESET ROLE;\nALTER ROLE {role} CONNECTION LIMIT {admission};')
-    proof_column = ',"ProofRevision"' if current['productProof'] else ''
+    product_proof = current['productProof'] and audit == AUDIT
+    proof_column = ',"ProofRevision"' if product_proof else ''
     proof_revision = (f', CASE WHEN {lit(event)} <> \'HttpBlocked\' THEN "RoutingRevision" END'
-                      if current['productProof'] else '')
+                      if product_proof else '')
     result = sql(container, CONTROL, rf"""
 BEGIN;
 SET LOCAL ROLE operator_control_owner;
@@ -147,11 +148,11 @@ WITH changed AS (
    AND "RuntimeSecretReference"={lit(current['secret'])} AND "Code"={lit(current['slug'])}
    {prior_gate}
    AND ({lit(event)} IN ('Activated','HttpBlocked') OR NOT EXISTS(SELECT FROM control."OperationAuditLogs"
-      WHERE "Operation"='{AUDIT}' AND "CorrelationId"='{operation}' AND "Outcome"={lit(event)}))
+      WHERE "Operation"={lit(audit)} AND "CorrelationId"='{operation}' AND "Outcome"={lit(event)}))
  RETURNING "Id","RoutingRevision"
 ), audited AS (
  INSERT INTO control."OperationAuditLogs" ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId"{proof_column})
- SELECT gen_random_uuid(),'00000000-0000-0000-0000-000000000000',"Id",'{AUDIT}',{lit(event)},now(),'{operation}'{proof_revision}
+ SELECT gen_random_uuid(),'00000000-0000-0000-0000-000000000000',"Id",{lit(audit)},{lit(event)},now(),'{operation}'{proof_revision}
  FROM changed
 )
 SELECT count(*)=1 AS mt08b_moved FROM changed \gset

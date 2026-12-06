@@ -510,8 +510,9 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
                 for name, value in sources.items()}}
 
 
-def tenant_credential_path(tenant):
-    directory = STAGING.credentials if STAGING else ROOT / '.local/mt/mt07/credentials'
+def tenant_credential_path(tenant, *, directory=None):
+    if directory is None:
+        directory = STAGING.credentials if STAGING else ROOT / '.local/mt/mt07/credentials'
     return directory / f'{tenant.hex}.json'
 
 

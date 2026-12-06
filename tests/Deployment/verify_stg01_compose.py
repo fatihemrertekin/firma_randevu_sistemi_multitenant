@@ -1,5 +1,6 @@
 """Exercise the unmodified staging Compose file with owned resources and synthetic keys."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,7 @@ import tempfile
 
 from verify_stg01_linux import (Fixture, ROOT, LABEL, PLATFORM, IDENTITY, PANEL, BOOKING, OPERATOR, SERVER,
                                 PROXY, require, required, shell, wait)
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 
 class ComposeRun(Fixture):
@@ -334,9 +335,175 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
                 'Linux şifreli üç DB kurtarma kabulü uyuşmuyor.')
         self.recovery_certificate_negatives(profile, tenant, archive, key)
         self.migration_admin(profile, admin, command, key)
+        self.benchmark_admin(profile, admin, command, database)
         require(result['databases']['tenant']['restoredSessionsInvalidated']>0,'Restore kalıcı oturum temizliğini kanıtlamadı.')
         return {'linuxProvisioning': True,'operationResume':True,'linuxEncryptedRestore':True,'linuxMigrationResume':True,
-                'httpsProduct':True,'sessionSurvivedRestart':True,'wrongRecoveryCertificateRejected':True}
+                'benchmarkCleanup':True,'httpsProduct':True,'sessionSurvivedRestart':True,'wrongRecoveryCertificateRejected':True}
+
+
+    def benchmark_admin(self, profile, admin, command, preserved_db):
+        from contextlib import contextmanager
+        import mt08a_backup as backup
+        from staging_backup_schedule import active_targets
+        from staging_operations import Staging
+
+        run, other = uuid4(), uuid4()
+        options = ('--run', str(run))
+        admin('benchmark', 'init', *options)
+        admin('benchmark', 'init', '--run', str(other))
+        owned = admin('benchmark', 'provision', *options, '--slot', '1')
+        require(owned == admin('benchmark', 'provision', *options, '--slot', '1'),
+                'Benchmark provisioning tekrarında kimlik değişti.')
+        tenant = owned['tenant']
+        slug = owned['slug']
+        suffix = tenant.replace('-', '')
+        db = f'firma_randevu_mt_tenant_{suffix}'
+        runtime = 'mt07_runtime_' + suffix
+        selection = (*options, '--tenant', tenant)
+        root = profile.parent
+        journal = root / 'benchmarks' / run.hex / suffix
+        path = f'/{slug}/api/public-booking/catalog'
+        protected = 'd3256591-c011-584b-9215-e75d87cf3508'
+        before = self.sql(preserved_db, '''SELECT "Name" || '|' || (SELECT count(*) FROM "TenantSessions")
+FROM "BusinessProfiles";''')
+        admin('benchmark', 'apply', *options, '--tenant', protected, expected=False)
+        admin('benchmark', 'apply', *options, '--tenant', str(uuid4()), expected=False)
+        admin('benchmark', 'apply', '--run', str(other), '--tenant', tenant, expected=False)
+        require(admin('benchmark','plan',*selection)['state']=='Active','Benchmark planı yazma yaptı.')
+        stage = Staging(profile)
+        backup.STAGING = stage
+        backup_marker = uuid4()
+        preserved_id = str(UUID(hex=preserved_db.removeprefix('firma_randevu_mt_tenant_')))
+        self.sql(PLATFORM, f"""INSERT INTO control."OperationAuditLogs"
+ ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId")
+VALUES ('{backup_marker}','00000000-0000-0000-0000-000000000000','{preserved_id}',
+ 'STG04Benchmark','Registered',now(),'{run}');""")
+        scheduled = {entry['tenant'] for entry in active_targets(backup, stage)}
+        self.sql(PLATFORM, f"""DELETE FROM control."OperationAuditLogs" WHERE "Id"='{backup_marker}';""")
+        require(tenant not in scheduled and preserved_id in scheduled,
+                'Benchmark yedek dışlaması veya korunan tenant yedek seçimi uyuşmuyor.')
+
+        @contextmanager
+        def replaced(file, edit):
+            original = file.read_bytes()
+            try:
+                value = json.loads(original)
+                edit(value)
+                file.write_text(json.dumps(value), encoding='utf-8')
+                yield
+            finally:
+                file.write_bytes(original)
+
+        negatives = (
+            (profile, lambda d: d['clusters'].update(tenant='1000000001')),
+            (journal/'intent.json', lambda d: d['paths'].update(credential=str(root/'app-config/credentials/other.json'))),
+            (journal/'intent.json', lambda d: d['paths'].update(ring=str(root/'app-keys/tenants/other'))),
+            (journal/'owned.json', lambda d: d['objects'].update(oid=d['objects']['oid']+1)),
+            (journal/'owned.json', lambda d: d['objects']['roles'].__setitem__(runtime,d['objects']['roles'][runtime]+1)),
+        )
+        for file, edit in negatives:
+            with replaced(file, edit):
+                admin('benchmark', 'apply', *selection, expected=False)
+        self.sql('postgres',f"ALTER DATABASE {db} SET app.tenant_id='{protected}';")
+        try:
+            admin('benchmark','apply',*selection,expected=False)
+        finally:
+            self.sql('postgres',f"ALTER DATABASE {db} SET app.tenant_id='{tenant}';")
+        self.sql('postgres', f'GRANT CONNECT ON DATABASE {PLATFORM} TO {runtime};')
+        try:
+            admin('benchmark','apply',*selection,expected=False)
+        finally:
+            self.sql('postgres', f'REVOKE CONNECT ON DATABASE {PLATFORM} FROM {runtime};')
+        self.https(BOOKING,path,200)
+        require(admin('benchmark','status',*selection)['events']==[], 'Negatif işlemler audit durumunu değiştirdi.')
+
+        owner = root/'owner-passwords'/f'{owned["operation"]}.txt'
+        login = f'/isletme/{slug}/api/auth'
+        self.exec('proxy', 'python', '-c', """import json, sys
+sys.path.insert(0,'/tmp')
+from stg01_product_http import BrowserSession, PANEL
+b=BrowserSession(PANEL)
+path=sys.argv[1]
+csrf=b.call(path+'/csrf',200)['token']
+b.call(path+'/login',204,json.load(sys.stdin),csrf)
+b.call(path+'/me',200)
+""", login, data=json.dumps({'email':f'owner@{slug}.test','password':owner.read_text(),
+                               'rememberMe':False}).encode())
+        ring=root/'app-keys'/'tenants'/suffix
+        require(any(ring.glob('key-*.xml')), 'Benchmark şifreli key ring kullanılmadı.')
+        require(admin('benchmark','plan',*selection)['state']=='Active','Oturum sonrası benchmark planı doğrulanamadı.')
+
+        disconnect = """import os, sys
+sys.path.insert(0, sys.argv.pop(1))
+import staging_benchmark as benchmark
+import staging_operations
+perform=benchmark.sql
+def stop_after_drop(container, database, query, **kwargs):
+    result=perform(container, database, query, **kwargs)
+    if database=='postgres' and query.startswith('DROP DATABASE '):
+        os._exit(73)
+    return result
+benchmark.sql=stop_after_drop
+staging_operations.main()
+"""
+        cutoff = [sys.executable,'-B','-c',disconnect,str(ROOT/'deploy'),*command('benchmark','apply',*selection)[3:]]
+        # Hold one real catalog GET in its database query after request admission.
+        with subprocess.Popen([*self.engine,'exec','-i',self.proof('pg'),'psql','-XqAt',
+                               '-U','postgres','-d',db],cwd=ROOT,stdin=subprocess.PIPE,
+                              stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL) as blocker:
+            try:
+                blocker.stdin.write(b'BEGIN; LOCK TABLE public."BusinessProfiles" IN ACCESS EXCLUSIVE MODE;\n')
+                blocker.stdin.flush()
+                wait(lambda:self.sql(db,'''SELECT EXISTS(SELECT FROM pg_locks
+ WHERE relation='public."BusinessProfiles"'::regclass AND mode='AccessExclusiveLock' AND granted);''')=='t',
+                     'Benchmark fixture tablosu kilitlenemedi.', seconds=8)
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    http=pool.submit(self.https,BOOKING,path,200)
+                    try:
+                        wait(lambda:self.sql('postgres',f"""SELECT EXISTS(SELECT FROM pg_stat_activity
+ WHERE datname='{db}' AND usename='{runtime}' AND wait_event_type='Lock');""")=='t',
+                             'Gerçek HTTPS isteği DB kilidini beklemedi.', seconds=8)
+                        clearing=pool.submit(shell, cutoff, timeout=70)
+                        def in_maintenance():
+                            if clearing.done():
+                                stopped = clearing.result()
+                                detail = stopped.stderr.decode(errors='replace').strip().splitlines()[-1:]
+                                raise RuntimeError('Bakım öncesi işlem durdu. '+
+                                    (detail[0] if detail else f'Çıkış {stopped.returncode}'))
+                            return self.sql(PLATFORM,f"""SELECT "Status" FROM control."Installations"
+ WHERE "Id"='{tenant}';""")=='Maintenance'
+
+                        wait(in_maintenance,'Bakım geçişi görülmedi.',seconds=9)
+                        require(not http.done() and not clearing.done(), 'Drain açık HTTPS isteğini beklemedi.')
+                        self.https(BOOKING,path,404)
+                        require(self.sql(PLATFORM,f"""SELECT NOT EXISTS(SELECT FROM control."ProductRoutingTargets"
+ WHERE "TenantId"='{tenant}') AND (SELECT rolconnlimit=0 FROM pg_roles WHERE rolname='{runtime}');""")=='t',
+                                'Worker keşfi veya runtime admission kapısı açık.')
+                    finally:
+                        blocker.stdin.write(b'ROLLBACK;\\q\n')
+                        blocker.stdin.flush()
+                    http.result(timeout=12)
+                    interrupted=clearing.result(timeout=60)
+                    require(interrupted.returncode==73, 'Gerçek DB silme sonrası kesinti gerçekleşmedi. '+
+                            interrupted.stderr.decode(errors='replace').strip())
+            finally:
+                if blocker.poll() is None:
+                    blocker.terminate()
+        require(self.sql('postgres',f"SELECT NOT EXISTS(SELECT 1 FROM pg_database WHERE datname='{db}') "
+                         f"AND EXISTS(SELECT 1 FROM pg_roles WHERE rolname='{runtime}');")=='t',
+                'Kesinti DB ve roller arasındaki gerçek durumu bırakmadı.')
+        require(admin('benchmark','status',*selection)['state']=='Archived','Kesinti sonrası durum uyuşmuyor.')
+        closed=admin('benchmark','apply',*selection)
+        require(closed['events']==['Maintenance','Archived','Completed']
+                and closed==admin('benchmark','apply',*selection)
+                and closed==admin('benchmark','status',*selection),
+                'Benchmark cleanup Resume veya idempotency uyuşmuyor.')
+        require(not owner.exists() and not ring.exists() and
+                self.sql(preserved_db,'''SELECT "Name" || '|' || (SELECT count(*) FROM "TenantSessions")
+FROM "BusinessProfiles";''')==before, 'Benchmark dosya temizliği veya diğer tenant sürekliliği uyuşmuyor.')
+        self.https(BOOKING,path,404)
+        self.https(BOOKING,'/stg01-compose-a/api/public-booking/catalog',200)
+
 
     @staticmethod
     def recovery_certificate_negatives(profile, tenant, archive, key):

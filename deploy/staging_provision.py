@@ -52,6 +52,13 @@ def audit(operation, outcome, tenant, revision='NULL'):
 
 
 def draft(container, args, db, reference):
+    run = getattr(args, 'benchmark_run', None)
+    registered = ''
+    if run is not None:
+        registered = f"""INSERT INTO control."OperationAuditLogs"
+ ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId")
+ VALUES (gen_random_uuid(),'00000000-0000-0000-0000-000000000000','{args.tenant}',
+ 'STG04Benchmark','Registered',clock_timestamp(),'{run}');"""
     backup.sql(container, CONTROL, f"""
 BEGIN;
 SET LOCAL ROLE operator_control_owner;
@@ -67,6 +74,7 @@ INSERT INTO control."Installations" ("Id","Code","DisplayName","ServerId","Statu
 VALUES ('{args.tenant}',{lit(args.slug)},{lit(args.name)},'{backup.SERVER}','Draft','CentralPath',
     '{db}','{reference}',0,now(),now(),gen_random_uuid());
 {audit(args.operation, 'Draft', args.tenant)}
+{registered}
 COMMIT;
 """, write=True)
 
@@ -150,6 +158,7 @@ def provision(stage, args):
 
     require(args.tenant.int and args.operation.int and 1 <= len(args.slug) <= 63 and
             re.fullmatch(SAFE_SLUG, args.slug) and args.slug not in RESERVED and
+            (args.slug.startswith('stg04-') == (getattr(args, 'benchmark_run', None) is not None)) and
             args.name == args.name.strip() and 1 <= len(args.name) <= 160 and args.name.isprintable() and
             re.fullmatch(r'[A-Za-z0-9_.+\-]+@[A-Za-z0-9.\-]+\.test', args.email) and len(args.email) <= 254,
             'Açık staging tenant, slug, işletme adı ve .test Owner gerekli.')

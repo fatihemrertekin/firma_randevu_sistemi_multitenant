@@ -12,7 +12,7 @@ import tempfile
 
 from verify_stg01_linux import (Fixture, ROOT, LABEL, PLATFORM, IDENTITY, PANEL, BOOKING, OPERATOR, SERVER,
                                 PROXY, require, required, shell, wait)
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 
 class ComposeRun(Fixture):
@@ -372,9 +372,16 @@ FROM "BusinessProfiles";''')
         require(admin('benchmark','plan',*selection)['state']=='Active','Benchmark planı yazma yaptı.')
         stage = Staging(profile)
         backup.STAGING = stage
+        backup_marker = uuid4()
+        preserved_id = str(UUID(hex=preserved_db.removeprefix('firma_randevu_mt_tenant_')))
+        self.sql(PLATFORM, f"""INSERT INTO control."OperationAuditLogs"
+ ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId")
+VALUES ('{backup_marker}','00000000-0000-0000-0000-000000000000','{preserved_id}',
+ 'STG04Benchmark','Registered',now(),'{run}');""")
         scheduled = {entry['tenant'] for entry in active_targets(backup, stage)}
-        require(tenant not in scheduled and preserved_db.removeprefix('firma_randevu_mt_tenant_') in
-                {entry.replace('-', '') for entry in scheduled}, 'Benchmark planlı yedeğe dahil oldu.')
+        self.sql(PLATFORM, f"""DELETE FROM control."OperationAuditLogs" WHERE "Id"='{backup_marker}';""")
+        require(tenant not in scheduled and preserved_id in scheduled,
+                'Benchmark yedek dışlaması veya korunan tenant yedek seçimi uyuşmuyor.')
 
         @contextmanager
         def replaced(file, edit):

@@ -67,6 +67,28 @@ FROM control."OperationAuditLogs" WHERE "InstallationId"='{tenant}'
     return state
 
 
+def owns_backup_target(stage, tenant, slug, proofs, runs):
+    match = re.fullmatch(r'stg04-([a-f0-9]{32})-([1-9][0-9]?)', slug)
+    if not match:
+        return False
+    run, slot = UUID(hex=match[1]), int(match[2])
+    if run.version != 4 or slot > 97 or runs != [str(run)]:
+        return False
+    target = identity(stage, run, slot)
+    if target['tenant'] != tenant or proofs != [target['operation']]:
+        return False
+    directory = stage.root / 'benchmarks' / run.hex
+    intent = directory / UUID(tenant).hex / 'intent.json'
+    if not os.path.lexists(intent):
+        return False
+    binding = record(stage, directory / 'run.json')
+    require(binding['run'] == str(run) and binding['cluster'] == stage.clusters['tenant'] and
+            binding['project'] == stage.project and re.fullmatch(r'[a-f0-9]{40}', binding['revision']),
+            'Yedek benchmark çalışma kaydı uyuşmuyor.')
+    record(stage, intent, {**target, 'revision': binding['revision']})
+    return True
+
+
 def attest(container, manifest, kind, content, *, create=False):
     tenant = UUID(manifest['tenant'])
     proof_id = UUID(hex=sha(packed(content))[:32])
@@ -152,7 +174,9 @@ def file_mark(stage, path):
 def key_files(stage, ring):
     stage.directory(ring, APP_UID)
     keys = {}
-    for path in sorted(ring.iterdir()):
+    paths = sorted(ring.iterdir())
+    require(len(paths) <= 64, 'Benchmark key ring boyutu uyuşmuyor.')
+    for path in paths:
         require(re.fullmatch(r'(key|revocation)-[0-9a-f-]{36}\.xml', path.name),
                 'Benchmark key ring içinde beklenmeyen dosya var.')
         mark = file_mark(stage, path)

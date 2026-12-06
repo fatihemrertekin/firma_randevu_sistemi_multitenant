@@ -12,6 +12,22 @@ namespace Server.Tests;
 public sealed class StagingRoutingTests
 {
     [Theory]
+    [InlineData(false, "Batch", false)]
+    [InlineData(false, "PlatformPool", false)]
+    [InlineData(false, "Combined", true)]
+    [InlineData(true, "PlatformPool", true)]
+    [InlineData(true, null, true)]
+    public void StagingPoolOptInDoesNotChangeTheSyntheticExperimentGate(bool local, string? experiment, bool pool)
+        => Assert.Throws<InvalidOperationException>(() => TenantStaging.ValidatePerformanceMode(local, experiment, pool));
+
+    [Theory]
+    [InlineData(false, null, false)]
+    [InlineData(false, null, true)]
+    [InlineData(true, "PlatformPool", false)]
+    public void SupportedModesUseSeparateOptInPaths(bool local, string? experiment, bool pool)
+        => TenantStaging.ValidatePerformanceMode(local, experiment, pool);
+
+    [Theory]
     [InlineData("Staging", "SingleTenant")]
     [InlineData("Development", "Staging")]
     [InlineData("Production", "Staging")]

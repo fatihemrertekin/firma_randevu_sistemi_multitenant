@@ -290,18 +290,10 @@ ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 {re.sub(r'\bapp_user\b', runtime, grants)}
 UPDATE "BusinessProfiles" SET "Name"='{profile}' WHERE "Id"=1 AND "Name"='';
 """, migrator, name="Tenant migration ve izinleri")
-        pending, live = (f"/tmp/fr-config/{location}/{tenant.hex}.json" for location in ("pending", "credentials"))
-        keys = f"/tmp/fr-keys/tenants/{tenant.hex}"
-        self.exec("app", "install", "-d", "-o", "1654", "-g", "1654", "-m", "700", keys)
-        self.write("app", pending, json.dumps(dict(TenantId=str(tenant), Database=database, Role=runtime,
-                                                   EndpointReference="mt-local", Password=secret)))
-        self.exec("app", "chmod", "600", pending)
-        self.exec("app", "chown", "1654:1654", pending)
+        self.prepare_tenant_files(tenant, database, runtime, secret)
         self.operation("stg01-owner", json.dumps(dict(Id=str(tenant), OperationId=str(op), Slug=slug, Name=profile,
             Email=f"{slug}@fixture.test", Password="A!9a" + secrets.token_hex(20))).encode() + b"\n")
-        self.exec("app", "sh", "-ec", 'grep -q "<encryptedSecret" "$1"/*.xml', "key ring", keys,
-                  name="Sertifikayla şifreli tenant ring")
-        self.exec("app", "mv", pending, live)
+        self.publish_tenant_files(tenant)
         self.sql(PLATFORM, f"""
 BEGIN;
 SET LOCAL ROLE operator_control_owner;
@@ -314,6 +306,21 @@ VALUES (gen_random_uuid(),'00000000-0000-0000-0000-000000000000','{tenant}','MT0
 COMMIT;
 """, "operator_control_migrator", name="Doğrulanmış sentetik routing")
         return slug, profile
+
+    def prepare_tenant_files(self, tenant, database, runtime, secret):
+        pending = f"/tmp/fr-config/pending/{tenant.hex}.json"
+        keys = f"/tmp/fr-keys/tenants/{tenant.hex}"
+        self.exec("app", "install", "-d", "-o", "1654", "-g", "1654", "-m", "700", keys)
+        self.write("app", pending, json.dumps(dict(TenantId=str(tenant), Database=database, Role=runtime,
+                                                   EndpointReference="mt-local", Password=secret)))
+        self.exec("app", "chmod", "600", pending)
+        self.exec("app", "chown", "1654:1654", pending)
+
+    def publish_tenant_files(self, tenant):
+        keys = f"/tmp/fr-keys/tenants/{tenant.hex}"
+        self.exec("app", "sh", "-ec", 'grep -q "<encryptedSecret" "$1"/*.xml', "key ring", keys,
+                  name="Sertifikayla şifreli tenant ring")
+        self.exec("app", "mv", f"/tmp/fr-config/pending/{tenant.hex}.json", f"/tmp/fr-config/credentials/{tenant.hex}.json")
 
     def maintenance_and_restore(self, tenant):
         slug, profile = tenant

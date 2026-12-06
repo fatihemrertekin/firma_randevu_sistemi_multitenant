@@ -443,7 +443,8 @@ jobs:
             src/Server/Infrastructure/StagingFiles.cs src/Server/Infrastructure/ReverseProxyExtensions.cs \
             src/Operator/OperatorStaging.cs tests/Deployment/verify_stg01_compose.py \
             tests/Deployment/verify_stg01_linux.py tests/Deployment/stg01_product_http.py \
-            tests/Deployment/verify_stg03_compose.py tests/Deployment/test_stg03_backup_schedule.py)"
+            tests/Deployment/verify_stg03_compose.py tests/Deployment/test_stg03_backup_schedule.py \
+            tests/Deployment/mt11a_performance.py tests/Deployment/mt11a_perf_hook.cs)"
           if [[ -n "$changes" ]]; then echo 'needed=true' >> "$GITHUB_OUTPUT"; fi
 
       - uses: actions/setup-dotnet@v4
@@ -464,7 +465,7 @@ jobs:
           docker build --build-arg SOURCE_COMMIT="$revision" -f deploy/Dockerfile -t "fr-stg01-app:$revision" .
           docker build --build-arg SOURCE_COMMIT="$revision" -f deploy/Dockerfile.operator -t "fr-stg01-operator:$revision" .
           sudo -n env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory "GIT_CONFIG_VALUE_0=$PWD" \
-            python3 -B tests/Deployment/verify_stg01_compose.py --operations --revision "$revision" \
+            python3 -B tests/Deployment/verify_stg01_compose.py --operations --performance-security --revision "$revision" \
             --app "fr-stg01-app:$revision" --operator "fr-stg01-operator:$revision"
 
   prepare-release:

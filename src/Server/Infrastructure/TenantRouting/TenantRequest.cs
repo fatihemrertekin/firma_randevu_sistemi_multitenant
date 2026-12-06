@@ -6,7 +6,7 @@ using Npgsql;
 
 namespace Server.Infrastructure;
 
-internal sealed class TenantRequest : IAsyncDisposable
+internal sealed class TenantRequest(TenantRoutingSettings? settings = null) : IAsyncDisposable
 {
     private TenantRoute? route;
     private NpgsqlConnection? connection;
@@ -16,6 +16,7 @@ internal sealed class TenantRequest : IAsyncDisposable
     private Guid? provisioning;
     private bool verified;
     private bool identityPinned;
+    internal TenantPerformance Performance { get; } = settings?.Performance ?? TenantPerformance.Disabled;
 
     internal TenantRoute Route => route ?? throw new TenantTargetException();
     internal TenantRoute? BoundRoute => route;
@@ -30,7 +31,8 @@ internal sealed class TenantRequest : IAsyncDisposable
         provisioning = provisioningOperation;
         connection = destination.Openable(access.Database, access.Role, access.Password);
         connection.StateChange += (_, _) => verified = false;
-        await connection.OpenAsync(token);
+        using (Performance.Measure("tenant.open"))
+            await connection.OpenAsync(token);
         await ValidateOpenConnectionAsync(connection, token);
         route = target;
     }
@@ -53,19 +55,22 @@ internal sealed class TenantRequest : IAsyncDisposable
         try
         {
             if (identityPinned) throw new TenantTargetException();
-            await TenantDatabaseVerification.VerifyAsync(connection, endpoint, credential.Database, credential.Role, credential.TenantId, token, provisioning);
+            await TenantDatabaseVerification.VerifyAsync(connection, endpoint, credential.Database, credential.Role,
+                credential.TenantId, token, provisioning, performance: Performance);
             if (confirmRouting is not null)
             {
                 // Database-local, session-scoped. Pooling=false makes close and cancellation release it.
                 await using var admission = new NpgsqlCommand("SELECT pg_try_advisory_lock_shared(70808, 1)", connection);
-                if (await admission.ExecuteScalarAsync(token) is not true) throw new TenantTargetException();
+                using (Performance.Measure("tenant.advisory_lock"))
+                    if (await admission.ExecuteScalarAsync(token) is not true) throw new TenantTargetException();
                 await confirmRouting(token);
             }
             verified = true;
         }
         catch
         {
-            await connection.CloseAsync();
+            using (Performance.Measure("tenant.close"))
+                await connection.CloseAsync();
             throw;
         }
     }
@@ -95,7 +100,11 @@ internal sealed class TenantRequest : IAsyncDisposable
         var active = connection;
         connection = null;
         verified = false;
-        if (active is not null) await active.DisposeAsync();
+        if (active is not null)
+        {
+            using var timing = Performance.Measure("tenant.close");
+            await active.DisposeAsync();
+        }
     }
 
     private sealed class VerifyReopenedConnection(TenantRequest scope) : DbConnectionInterceptor
@@ -126,5 +135,23 @@ internal sealed class TenantRequest : IAsyncDisposable
         { scope.RequireProof(command); return result; }
         public override ValueTask<InterceptionResult<object>> ScalarExecutingAsync(DbCommand command, CommandEventData eventData,
             InterceptionResult<object> result, CancellationToken cancellationToken = default) => ValueTask.FromResult(ScalarExecuting(command, eventData, result));
+
+        public override DbDataReader ReaderExecuted(DbCommand command, CommandExecutedEventData eventData, DbDataReader result)
+        { Record(eventData); return result; }
+        public override ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData,
+            DbDataReader result, CancellationToken cancellationToken = default) => ValueTask.FromResult(ReaderExecuted(command, eventData, result));
+
+        public override int NonQueryExecuted(DbCommand command, CommandExecutedEventData eventData, int result)
+        { Record(eventData); return result; }
+        public override ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData,
+            int result, CancellationToken cancellationToken = default) => ValueTask.FromResult(NonQueryExecuted(command, eventData, result));
+
+        public override object? ScalarExecuted(DbCommand command, CommandExecutedEventData eventData, object? result)
+        { Record(eventData); return result; }
+        public override ValueTask<object?> ScalarExecutedAsync(DbCommand command, CommandExecutedEventData eventData,
+            object? result, CancellationToken cancellationToken = default) => ValueTask.FromResult(ScalarExecuted(command, eventData, result));
+
+        private void Record(CommandExecutedEventData eventData) =>
+            scope.Performance.Record("ef.command", eventData.Duration.TotalMilliseconds);
     }
 }

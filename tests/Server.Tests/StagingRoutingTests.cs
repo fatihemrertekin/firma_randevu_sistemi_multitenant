@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Hosting;
@@ -52,5 +53,55 @@ public sealed class StagingRoutingTests
         Assert.False(settings.Pooling);
         Assert.True(ReverseProxyExtensions.IsStagingPrivateAddress(IPAddress.Parse("172.30.50.4")));
         Assert.False(ReverseProxyExtensions.IsStagingPrivateAddress(IPAddress.Loopback));
+    }
+
+    [Fact]
+    public void PerformanceHistogramIsOptInAndOnlyEmitsTheStageTag()
+    {
+        var observations = new List<KeyValuePair<string, object?>[]>();
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, active) =>
+        {
+            if (instrument.Meter.Name == TenantPerformance.MeterName) active.EnableMeasurementEvents(instrument);
+        };
+        listener.SetMeasurementEventCallback<double>((_, _, tags, _) =>
+        {
+            if (tags.Length == 1 && Equals(tags[0].Value, "test.stage")) observations.Add(tags.ToArray());
+        });
+        listener.Start();
+        using (TenantPerformance.Disabled.Measure("test.stage")) { }
+        Assert.Empty(observations);
+        using (new TenantPerformance(true).Measure("test.stage")) { }
+        var tag = Assert.Single(Assert.Single(observations));
+        Assert.Equal("stage", tag.Key);
+        Assert.Equal("test.stage", tag.Value);
+    }
+
+    [Fact]
+    public void InvalidatedPlatformPoolStaysRetiredUntilProcessRestart()
+    {
+        var current = true;
+        var endpoint = new TenantEndpoint
+        {
+            LoopbackPort = 5432, ServerAddress = "172.30.50.4", TlsHost = "stg01-tenant-db",
+            RootCertificate = "/run/staging-config/postgres-ca.crt"
+        };
+        var settings = new TenantRoutingSettings
+        {
+            Platform = endpoint, PlatformPassword = new string('a', 64), Endpoints = [], Credentials = [],
+            PlatformPoolInputsCurrent = () => current
+        };
+        using var platform = new TenantPlatformConnections(settings);
+        using var connection = platform.CreateConnection();
+        var actual = new NpgsqlConnectionStringBuilder(connection.ConnectionString);
+        Assert.True(actual.Pooling);
+        Assert.False(actual.NoResetOnClose);
+        Assert.Equal(2, actual.MaxPoolSize);
+        Assert.Equal(TenantRoutingSettings.PlatformDatabase, actual.Database);
+        Assert.Equal(TenantRoutingSettings.RouterRole, actual.Username);
+        current = false;
+        Assert.Throws<TenantTargetException>(() => platform.EnsureCurrent());
+        current = true;
+        Assert.Throws<TenantTargetException>(() => platform.CreateConnection());
     }
 }

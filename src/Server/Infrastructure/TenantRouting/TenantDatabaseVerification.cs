@@ -16,7 +16,8 @@ internal static class TenantDatabaseVerification
         .Select(type => type.GetCustomAttribute<MigrationAttribute>()?.Id).OfType<string>().Order(StringComparer.Ordinal).ToArray();
 
     internal static async Task VerifyAsync(NpgsqlConnection connection, TenantEndpoint endpoint, string database,
-        string role, Guid? tenant, CancellationToken token, Guid? provisioning = null, bool productPlatform = false)
+        string role, Guid? tenant, CancellationToken token, Guid? provisioning = null, bool productPlatform = false,
+        TenantPerformance? performance = null, NpgsqlTransaction? batchTransaction = null)
     {
         const string sql = """
             SELECT current_database(), current_user::text, session_user::text, host(inet_server_addr()), inet_server_port(),
@@ -39,8 +40,39 @@ internal static class TenantDatabaseVerification
             FROM pg_roles r, pg_database d JOIN pg_roles owner ON owner.oid = d.datdba
             WHERE r.rolname = current_user AND d.datname = current_database()
             """;
-        await using (var command = new NpgsqlCommand(sql, connection))
-        await using (var reader = await command.ExecuteReaderAsync(token))
+        performance ??= TenantPerformance.Disabled;
+        var historySql = tenant is null
+            ? """SELECT "MigrationId" FROM control."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C" """
+            : """SELECT "MigrationId" FROM public."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C" """;
+        if (batchTransaction is not null)
+        {
+            if (tenant is not null || batchTransaction.IsolationLevel != System.Data.IsolationLevel.RepeatableRead)
+                throw new TenantTargetException();
+            await using var batch = new NpgsqlBatch(connection, batchTransaction);
+            batch.BatchCommands.Add(new(sql));
+            batch.BatchCommands.Add(new(historySql));
+            using var elapsed = performance.Measure("platform.batch_proof");
+            await using var results = await batch.ExecuteReaderAsync(token);
+            await VerifyMarkerAsync(results);
+            if (!await results.NextResultAsync(token)) throw new TenantTargetException();
+            await VerifyHistoryAsync(results);
+            return;
+        }
+
+        using (performance.Measure(tenant is null ? "platform.marker_role" : "tenant.marker_role"))
+        {
+            await using var command = new NpgsqlCommand(sql, connection);
+            await using var reader = await command.ExecuteReaderAsync(token);
+            await VerifyMarkerAsync(reader);
+        }
+        using (performance.Measure(tenant is null ? "platform.history" : "tenant.history"))
+        {
+            await using var history = new NpgsqlCommand(historySql, connection);
+            await using var results = await history.ExecuteReaderAsync(token);
+            await VerifyHistoryAsync(results);
+        }
+
+        async Task VerifyMarkerAsync(NpgsqlDataReader reader)
         {
             var marker = tenant is null ? $"app.platform_instance={endpoint.PlatformMarker}" : $"app.tenant_id={tenant:D}";
             if (!await reader.ReadAsync(token) || reader.GetString(0) != database || reader.GetString(1) != role ||
@@ -55,20 +87,18 @@ internal static class TenantDatabaseVerification
                 throw new TenantTargetException();
         }
 
-        var historySql = tenant is null
-            ? """SELECT "MigrationId" FROM control."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C" """
-            : """SELECT "MigrationId" FROM public."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C" """;
-        var expected = tenant is null ? PlatformMigrations : TenantMigrations;
-        await using var history = new NpgsqlCommand(historySql, connection);
-        await using var results = await history.ExecuteReaderAsync(token);
-        foreach (var id in expected)
-            if (!await results.ReadAsync(token) || results.GetString(0) != id) throw new TenantTargetException();
-        if (expected.Length == 0) throw new TenantTargetException();
-        var extra = await results.ReadAsync(token);
-        if (tenant is null && extra && results.GetString(0) == ProductPlatformMigration)
+        async Task VerifyHistoryAsync(NpgsqlDataReader results)
         {
-            if (await results.ReadAsync(token)) throw new TenantTargetException();
+            var expected = tenant is null ? PlatformMigrations : TenantMigrations;
+            foreach (var id in expected)
+                if (!await results.ReadAsync(token) || results.GetString(0) != id) throw new TenantTargetException();
+            if (expected.Length == 0) throw new TenantTargetException();
+            var extra = await results.ReadAsync(token);
+            if (tenant is null && extra && results.GetString(0) == ProductPlatformMigration)
+            {
+                if (await results.ReadAsync(token)) throw new TenantTargetException();
+            }
+            else if (extra || productPlatform) throw new TenantTargetException();
         }
-        else if (extra || productPlatform) throw new TenantTargetException();
     }
 }

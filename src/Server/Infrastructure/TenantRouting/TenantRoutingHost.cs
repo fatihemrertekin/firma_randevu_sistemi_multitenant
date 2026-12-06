@@ -66,6 +66,7 @@ internal static class TenantRoutingHost
         if (staging is null && !builder.Environment.IsDevelopment())
             throw new InvalidOperationException("MT04A yalnız Development ortamında çalışır.");
         TenantRoutingSettings.RejectInheritedPostgresSettings();
+        if (builder.Configuration.GetValue<bool>(TenantPerformance.ConfigurationKey)) settings.Performance = new(true);
         settings.ManagementMode = staging is not null || builder.Configuration["TenantRouting:Mode"] == "SyntheticManagement";
         builder.WebHost.ConfigureKestrel(options =>
         {
@@ -73,6 +74,7 @@ internal static class TenantRoutingHost
             else options.ListenAnyIP(8080);
         });
         builder.Services.AddSingleton(settings);
+        builder.Services.AddSingleton<TenantPlatformConnections>();
         builder.Services.AddSingleton<TenantResolver>();
         builder.Services.AddScoped<TenantRequest>();
         builder.Services.AddScoped(services => services.GetRequiredService<TenantRequest>().CreateDbContext());
@@ -99,6 +101,13 @@ internal static class TenantRoutingHost
         var publicBooking = app.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey);
         if (publicBooking && (!tenantIdentity || !tenantManagement || staging is null && !app.Environment.IsDevelopment()))
             throw new InvalidOperationException("MT05B rezervasyon seçeneği doğrulanmış sentetik mod gerektirir.");
+        var performance = app.Services.GetRequiredService<TenantRoutingSettings>().Performance;
+        if (performance != TenantPerformance.Disabled)
+            app.Use(async (context, next) =>
+            {
+                using var timing = performance.Measure("http.total");
+                await next(context);
+            });
         app.UseExceptionHandler(error => error.Run(context =>
         {
             context.Response.StatusCode = 503;

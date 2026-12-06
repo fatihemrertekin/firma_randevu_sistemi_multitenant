@@ -4,7 +4,7 @@ using Npgsql;
 
 namespace Server.Infrastructure;
 
-internal sealed class TenantResolver(TenantRoutingSettings settings)
+internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatformConnections platform)
 {
     private static readonly Regex DatabaseFormat = new("^firma_randevu_mt_tenant_[a-z0-9_]{1,32}$", RegexOptions.NonBacktracking);
     private static readonly Regex RoleFormat = new("^mt04_runtime_[a-z0-9_]{1,32}$", RegexOptions.NonBacktracking);
@@ -54,7 +54,8 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
         var scope = services.GetRequiredService<TenantRequest>();
         try
         {
-            await requests.WaitAsync(token);
+            using (settings.Performance.Measure("admission.global"))
+                await requests.WaitAsync(token);
             entered = true;
             var target = await ReadAsync(slug, token, product);
             if (target is null) return false;
@@ -71,11 +72,13 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
                 target.Revision < 1 || target.Schema != TenantDatabaseVerification.TenantMigrations.LastOrDefault())
                 throw new TenantTargetException();
             var tenantSlot = tenantSlots.For(target.Id);
-            await tenantSlot.WaitAsync(token);
+            using (settings.Performance.Measure("admission.tenant"))
+                await tenantSlot.WaitAsync(token);
             acquiredTenantSlot = tenantSlot;
             await scope.BindAsync(new TenantRoute(surface, slug, target.Id, target.Revision), destination, access, token,
                 async cancellation =>
                 {
+                    using var timing = settings.Performance.Measure("routing.revalidate");
                     if (await ReadAsync(slug, cancellation, product) != target ||
                         settings.ResolveCredential(target.Id, target.SecretReference)?.Password != access.Password)
                         throw new TenantTargetException();
@@ -96,15 +99,17 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
 
     internal async Task<(Guid Id, string Slug)[]> DiscoverAsync(Guid after, CancellationToken token)
     {
-        await requests.WaitAsync(token);
+        using (settings.Performance.Measure("admission.global"))
+            await requests.WaitAsync(token);
         try
         {
-            await using var connection = settings.Platform.Openable(TenantRoutingSettings.PlatformDatabase,
-                TenantRoutingSettings.RouterRole, settings.PlatformPassword);
-            await connection.OpenAsync(token);
+            await using var lease = await OpenPlatformAsync(token);
+            var connection = lease.Connection;
             await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
             await TenantDatabaseVerification.VerifyAsync(connection, settings.Platform, TenantRoutingSettings.PlatformDatabase,
-                TenantRoutingSettings.RouterRole, null, token, productPlatform: true);
+                TenantRoutingSettings.RouterRole, null, token, productPlatform: true, performance: settings.Performance,
+                batchTransaction: settings.BatchPlatformProof ? transaction : null);
+            using var routing = settings.Performance.Measure("platform.routing");
             await using var command = new NpgsqlCommand("""
                 SELECT r."TenantId", r."Slug"
                 FROM control."RoutingTargets" r
@@ -117,6 +122,7 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
             await using var reader = await command.ExecuteReaderAsync(token);
             var page = new List<(Guid, string)>();
             while (await reader.ReadAsync(token)) page.Add((reader.GetGuid(0), reader.GetString(1)));
+            platform.EnsureCurrent();
             return page.ToArray();
         }
         finally { requests.Release(); }
@@ -128,13 +134,13 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
 
     private async Task<Target?> ReadAsync(string? slug, CancellationToken token, bool product = false)
     {
-        await using var connection = settings.Platform.Openable(TenantRoutingSettings.PlatformDatabase,
-            TenantRoutingSettings.RouterRole, settings.PlatformPassword);
-        await connection.OpenAsync(token);
+        await using var lease = await OpenPlatformAsync(token);
+        var connection = lease.Connection;
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
         await TenantDatabaseVerification.VerifyAsync(connection, settings.Platform, TenantRoutingSettings.PlatformDatabase,
-            TenantRoutingSettings.RouterRole, null, token, productPlatform: settings.ManagementMode);
-        const string routing = """
+            TenantRoutingSettings.RouterRole, null, token, productPlatform: settings.ManagementMode,
+            performance: settings.Performance, batchTransaction: settings.BatchPlatformProof ? transaction : null);
+        const string routingSql = """
             SELECT r."TenantId", r."ServerId", r."PostgresEndpointReference", r."DatabaseName", r."RuntimeSecretReference",
                 r."ObservedSchemaVersion", r."RoutingRevision",
             """;
@@ -144,15 +150,57 @@ internal sealed class TenantResolver(TenantRoutingSettings settings)
                LEFT JOIN control."ProductRoutingTargets" p ON p."TenantId" = r."TenantId"
                """
             : """NULL::uuid FROM control."RoutingTargets" r""";
-        await using var command = new NpgsqlCommand(routing + "\n" + readiness +
+        using var timing = settings.Performance.Measure("platform.routing");
+        await using var command = new NpgsqlCommand(routingSql + "\n" + readiness +
             """ WHERE $1 IS NULL OR r."Slug" = $1 LIMIT 2""", connection, transaction);
         command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text, Value = (object?)slug ?? DBNull.Value });
         await using var reader = await command.ExecuteReaderAsync(token);
-        if (!await reader.ReadAsync(token) || slug is null) return null;
+        if (!await reader.ReadAsync(token) || slug is null)
+        {
+            platform.EnsureCurrent();
+            return null;
+        }
         var target = new Target(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), reader.GetString(3),
             reader.GetString(4), reader.GetString(5), reader.GetInt64(6), reader.IsDBNull(7) ? null : reader.GetGuid(7));
         if (await reader.ReadAsync(token)) throw new TenantTargetException();
+        platform.EnsureCurrent();
         return target;
+    }
+
+    private async Task<PlatformLease> OpenPlatformAsync(CancellationToken token)
+    {
+        using var acquisition = settings.Performance.Measure("platform.acquire");
+        var connection = platform.CreateConnection();
+        try
+        {
+            if (settings.PlatformPoolInputsCurrent is null && !settings.Platform.UsesBenchmarkPool)
+            {
+                using var physical = settings.Performance.Measure("platform.physical_open");
+                await connection.OpenAsync(token);
+            }
+            else await connection.OpenAsync(token);
+            platform.EnsureCurrent();
+            return new(connection, settings.Performance);
+        }
+        catch (ObjectDisposedException) when (settings.PlatformPoolInputsCurrent is not null)
+        {
+            await connection.DisposeAsync();
+            throw new TenantTargetException();
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
+    }
+
+    private readonly record struct PlatformLease(NpgsqlConnection Connection, TenantPerformance Performance) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            using var timing = Performance.Measure("platform.close");
+            await Connection.DisposeAsync();
+        }
     }
 
     internal async Task<IResult> ReadinessAsync(HttpContext http)

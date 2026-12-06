@@ -78,6 +78,7 @@ internal sealed class TenantSessions(AppDbContext db, TenantRequest tenant, Tena
 
     internal async Task<bool> ValidateAsync(HttpContext context, ClaimsPrincipal? principal, bool challenge)
     {
+        using var timing = tenant.Performance.Measure("session.validate");
         if (Read(context, principal, challenge) is not { } proof) return false;
         if (!challenge && IsProtectedWrite(context))
         {

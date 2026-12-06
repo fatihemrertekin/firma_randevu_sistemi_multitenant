@@ -23,6 +23,8 @@ class ComposeRun(Fixture):
         self.services = {'pg': 'stg01-tenant-db', 'identity': 'stg01-identity-db', 'app': 'app', 'operator': 'operator'}
         self.compose_ids = {}
         self.envfile = scratch / 'compose.env'
+        self.overlay = scratch / 'perf.compose.json'
+        self.overlay_enabled = False
         self.revision, self.app_image, self.op_image = options.revision, options.app, options.operator
         self.engine = ['docker', '--context', 'desktop-linux'] if os.name == 'nt' else ['docker', '--host', 'unix:///var/run/docker.sock']
         self.volume_path = None
@@ -33,9 +35,25 @@ class ComposeRun(Fixture):
         return required([*self.engine, *args], name=name, data=data, timeout=timeout)
 
     def compose(self, *args, data=None, timeout=150):
+        override = ('-f', str(self.overlay)) if self.overlay_enabled else ()
         return self.docker('compose','--project-name',self.project,'--env-file',str(self.envfile),
-                           '-f',str(ROOT/'deploy/compose.staging.yaml'),*args, data=data,
+                           '-f',str(ROOT/'deploy/compose.staging.yaml'),*override,*args, data=data,
                            name='STG01 gerçek Compose', timeout=timeout)
+
+    def prepare_tenant_files(self, tenant, database, runtime, secret):
+        pending = f'/proof/app-config/pending/{tenant.hex}.json'
+        self.exec('inputs','install','-d','-o','1654','-g','1654','-m','700',f'/proof/app-keys/tenants/{tenant.hex}')
+        self.write('inputs', pending, json.dumps(dict(TenantId=str(tenant), Database=database, Role=runtime,
+                                                     EndpointReference='mt-local', Password=secret)))
+        self.exec('inputs','sh','-ec','chmod 600 "$1"; chown 1654:1654 "$1"','permissions',pending)
+
+    def publish_tenant_files(self, tenant):
+        self.exec('inputs','sh','-ec','grep -q "<encryptedSecret" "$1"/*.xml', 'key ring', f'/proof/app-keys/tenants/{tenant.hex}')
+        self.exec('inputs','mv',f'/proof/app-config/pending/{tenant.hex}.json',f'/proof/app-config/credentials/{tenant.hex}.json')
+
+    def operation(self, command, data=None):
+        return self.docker('exec','-i','-e','FIRMA_STG01_OPERATIONS=1',self.proof('app'),
+                           'dotnet','Server.dll',command,data=data,name=command,timeout=75)
 
     def proof(self, key):
         if key not in self.services:
@@ -178,7 +196,8 @@ with socket.create_connection(('127.0.0.1',443),timeout=8) as connection:
         print(response.getheader('X-Mt-Application-Revision',''))
     client.close()
 """
-        value=self.exec('proxy','python','-c',script,host,path,*([self.revision] if revision else [])).decode().splitlines()
+        value=self.exec('proxy','python','-c',script,host,path,*([self.revision] if revision else []),
+                        name=f'Sentetik HTTPS {host}{path}').decode().splitlines()
         require(value==([str(code),self.revision] if revision else [str(code)]),
                 f'{host}{path} staging HTTP kodu veya proxy revision başlığı uyuşmuyor.')
         if revision:
@@ -647,9 +666,15 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--openssl',default='openssl')
     parser.add_argument('--operations',action='store_true')
+    parser.add_argument('--performance-security',action='store_true')
+    parser.add_argument('--performance-tenants',type=int,choices=(3,10))
+    parser.add_argument('--performance-controls-only',action='store_true')
+    parser.add_argument('--performance-window',type=int,choices=(60,120,600),default=60)
     for name in ('revision','app','operator'):
         parser.add_argument(f'--{name}',required=True)
     options=parser.parse_args()
+    require(not options.performance_controls_only or options.performance_tenants==3,
+            'Sentetik worker kontrolü üç tenant fixture gerektirir.')
     head=required(['git','rev-parse','HEAD'],name='Git head').decode().strip()
     require(options.revision==head and re.fullmatch(r'[a-f0-9]{40}',head),'Checkout revision gerekli.')
     require(not any(name.startswith(('DOCKER_','COMPOSE_','STG_')) for name in os.environ),'Docker/Compose ortamı devralınamaz.')
@@ -667,6 +692,14 @@ def main():
             run.setup()
             run.verify_runtime()
             operations = run.administration() if options.operations else {}
+            if options.performance_security or options.performance_tenants:
+                from mt11a_performance import benchmark, security
+                if options.performance_tenants:
+                    require(not options.operations,'Benchmark ve Linux operasyon fixture koşuları ayrı olmalıdır.')
+                    operations['performance'] = benchmark(run, options.performance_tenants, options.performance_window,
+                                                          options.performance_controls_only)
+                if options.performance_security:
+                    operations['platformPoolSecurity'] = security(run)
             print(json.dumps({'run':run.run,'revision':head,'compose':True,'appReadiness':True,'operatorReadiness':True,
                               'https':True,'isolation':True,'runtimeRestrictions':True,**operations}))
         finally:

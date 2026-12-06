@@ -15,6 +15,9 @@ internal sealed class TenantRoutingSettings
     public required Dictionary<string, TenantCredential> Credentials { get; init; }
     internal string? ProvisionedCredentialsDirectory { get; set; }
     internal bool ManagementMode { get; set; }
+    internal TenantPerformance Performance { get; set; } = TenantPerformance.Disabled;
+    internal bool BatchPlatformProof { get; init; }
+    internal Func<bool>? PlatformPoolInputsCurrent { get; init; }
     [System.Text.Json.Serialization.JsonInclude]
     internal SyntheticWhatsAppProfile? SyntheticWhatsApp { get; init; }
 
@@ -49,6 +52,7 @@ internal sealed class TenantEndpoint
     internal string? RootCertificate { get; init; }
     internal string PlatformMarker { get; init; } = "firma-randevu-mt-platform";
     private (int Maximum, int IdleSeconds)? BenchmarkPool { get; init; }
+    internal bool UsesBenchmarkPool => BenchmarkPool is not null;
 
     internal TenantEndpoint WithBenchmarkPool(bool variantB) => new()
     {
@@ -58,6 +62,9 @@ internal sealed class TenantEndpoint
     };
 
     internal NpgsqlConnection Openable(string database, string role, string password)
+        => new(ConnectionSettings(database, role, password).ConnectionString);
+
+    internal NpgsqlConnectionStringBuilder ConnectionSettings(string database, string role, string password)
     {
         if (LoopbackPort is < 1 or > 65535 || !IPAddress.TryParse(ServerAddress, out var address)
             || address.IsIPv4MappedToIPv6 || address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork
@@ -91,7 +98,7 @@ internal sealed class TenantEndpoint
             settings.NoResetOnClose = false;
         }
         settings["GSS Encryption Mode"] = "Disable";
-        return new NpgsqlConnection(settings.ConnectionString);
+        return settings;
     }
 }
 

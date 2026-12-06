@@ -1,4 +1,6 @@
 using System.Net;
+using System.Runtime.Versioning;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using Server.Features.WhatsApp;
@@ -11,6 +13,7 @@ internal sealed record TenantStaging(string PanelHost, string BookingHost, IPAdd
 {
     internal const string Mode = "Staging";
     internal const string PlatformMarker = "firma-randevu-staging-platform";
+    internal const string ExperimentKey = "Staging:PerformanceExperiment";
 
     internal static TenantStaging Load(WebApplicationBuilder builder)
     {
@@ -18,6 +21,9 @@ internal sealed record TenantStaging(string PanelHost, string BookingHost, IPAdd
             throw new InvalidOperationException("STG01 yalnız Linux Staging ortamında çalışır.");
         var configuration = builder.Configuration;
         var local = configuration.GetValue<bool>("Staging:UseTestHosts");
+        var experiment = configuration[ExperimentKey];
+        if (!string.IsNullOrEmpty(experiment) && (!local || experiment is not ("Batch" or "PlatformPool" or "Combined")))
+            throw new InvalidOperationException("Performans deneyi yalnız sentetik Linux test hostlarında çalışır.");
         var panel = local ? "panel-staging.firma.test" : "panel-staging.firmarandevu.com";
         var booking = local ? "randevu-staging.firma.test" : "randevu-staging.firmarandevu.com";
         if (!IPAddress.TryParse(configuration["ReverseProxy:KnownProxyIp"], out var proxy) || !ReverseProxyExtensions.IsStagingPrivateAddress(proxy) ||
@@ -60,8 +66,42 @@ internal sealed record TenantStaging(string PanelHost, string BookingHost, IPAdd
             Credentials = new(),
             SyntheticWhatsApp = synthetic,
             ProvisionedCredentialsDirectory = credentials,
+            BatchPlatformProof = experiment is "Batch" or "Combined",
+            PlatformPoolInputsCurrent = experiment is "PlatformPool" or "Combined"
+                ? PinPlatformInputs(configuration, root, ca, password) : null,
             ManagementMode = true
         });
     }
 
+    [SupportedOSPlatform("linux")]
+    private static Func<bool> PinPlatformInputs(IConfiguration configuration, string root, string ca, string password)
+    {
+        var expectedCa = ReadCertificateHash(ca);
+        var address = configuration["Staging:DatabaseAddress"];
+        var experiment = configuration[ExperimentKey];
+        return () =>
+        {
+            try
+            {
+                return configuration["Staging:ConfigurationDirectory"] == root &&
+                    configuration["Staging:DatabaseAddress"] == address && configuration[ExperimentKey] == experiment &&
+                    configuration.GetValue<bool>("Staging:UseTestHosts") &&
+                    StagingFiles.PrivateDirectory(root) == root &&
+                    StagingFiles.ReadPassword(root, "platform-password") == password &&
+                    CryptographicOperations.FixedTimeEquals(expectedCa,
+                        ReadCertificateHash(StagingFiles.PrivateFile(root, "postgres-ca.crt")));
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                return false;
+            }
+        };
+    }
+
+    private static byte[] ReadCertificateHash(string path)
+    {
+        using var file = File.OpenRead(path);
+        if (file.Length is < 1 or > 65_536) throw new InvalidOperationException("STG01 PostgreSQL CA boyutu geçersiz.");
+        return SHA256.HashData(file);
+    }
 }

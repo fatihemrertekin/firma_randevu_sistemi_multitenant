@@ -7,7 +7,8 @@ using Server.Features.WhatsApp;
 namespace Server.Infrastructure;
 
 internal sealed class TenantWorkers(TenantResolver resolver, IServiceScopeFactory scopes, TimeProvider clock,
-    AppointmentPendingWorker pending, OwnerResetDeliveryWorker owner, ILogger<TenantWorkers> logger) : BackgroundService
+    AppointmentPendingWorker pending, OwnerResetDeliveryWorker owner, ILogger<TenantWorkers> logger,
+    TenantRoutingSettings settings) : BackgroundService
 {
     internal const string ConfigurationKey = "TenantRouting:EnableWorkers";
     private readonly Dictionary<Guid, DateTimeOffset> retryAfter = [];
@@ -33,11 +34,15 @@ internal sealed class TenantWorkers(TenantResolver resolver, IServiceScopeFactor
     {
         using var discovery = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
         discovery.CancelAfter(TimeSpan.FromSeconds(5));
-        var page = await resolver.DiscoverAsync(cursor, discovery.Token);
-        if (page.Length == 0 && cursor != Guid.Empty)
+        (Guid Id, string Slug)[] page;
+        using (settings.Performance.Measure("worker.discovery"))
         {
-            cursor = Guid.Empty;
             page = await resolver.DiscoverAsync(cursor, discovery.Token);
+            if (page.Length == 0 && cursor != Guid.Empty)
+            {
+                cursor = Guid.Empty;
+                page = await resolver.DiscoverAsync(cursor, discovery.Token);
+            }
         }
         var now = clock.GetUtcNow();
         foreach (var id in retryAfter.Where(entry => entry.Value <= now).Select(entry => entry.Key).ToArray())
@@ -52,6 +57,7 @@ internal sealed class TenantWorkers(TenantResolver resolver, IServiceScopeFactor
             await using var scope = scopes.CreateAsyncScope();
             try
             {
+                using var timing = settings.Performance.Measure("worker.batch");
                 await resolver.ExecuteAsync(scope.ServiceProvider, TenantSurface.Panel, slug, true, id, async token =>
                 {
                     var services = scope.ServiceProvider;

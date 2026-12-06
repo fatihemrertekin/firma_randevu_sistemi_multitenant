@@ -431,6 +431,7 @@ b.call(path+'/me',200)
                                'rememberMe':False}).encode())
         ring=root/'app-keys'/'tenants'/suffix
         require(any(ring.glob('key-*.xml')), 'Benchmark şifreli key ring kullanılmadı.')
+        require(admin('benchmark','plan',*selection)['state']=='Active','Oturum sonrası benchmark planı doğrulanamadı.')
 
         disconnect = """import os, sys
 sys.path.insert(0, sys.argv.pop(1))
@@ -463,8 +464,16 @@ staging_operations.main()
  WHERE datname='{db}' AND usename='{runtime}' AND wait_event_type='Lock');""")=='t',
                              'Gerçek HTTPS isteği DB kilidini beklemedi.', seconds=8)
                         clearing=pool.submit(shell, cutoff, timeout=70)
-                        wait(lambda:self.sql(PLATFORM,f"""SELECT "Status" FROM control."Installations"
- WHERE "Id"='{tenant}';""")=='Maintenance','Bakım geçişi görülmedi.',seconds=9)
+                        def in_maintenance():
+                            if clearing.done():
+                                stopped = clearing.result()
+                                detail = stopped.stderr.decode(errors='replace').strip().splitlines()[-1:]
+                                raise RuntimeError('Bakım öncesi işlem durdu. '+
+                                    (detail[0] if detail else f'Çıkış {stopped.returncode}'))
+                            return self.sql(PLATFORM,f"""SELECT "Status" FROM control."Installations"
+ WHERE "Id"='{tenant}';""")=='Maintenance'
+
+                        wait(in_maintenance,'Bakım geçişi görülmedi.',seconds=9)
                         require(not http.done() and not clearing.done(), 'Drain açık HTTPS isteğini beklemedi.')
                         self.https(BOOKING,path,404)
                         require(self.sql(PLATFORM,f"""SELECT NOT EXISTS(SELECT FROM control."ProductRoutingTargets"

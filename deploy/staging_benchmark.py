@@ -122,11 +122,11 @@ WITH d AS (SELECT oid,datdba,datallowconn,datacl FROM pg_database WHERE datname=
 r AS (SELECT oid,rolname,rolcanlogin,rolconnlimit,rolinherit,rolsuper,rolcreatedb,
              rolcreaterole,rolreplication,rolbypassrls FROM pg_roles WHERE rolname IN ({role_names}))
 SELECT json_build_object(
- 'db',(SELECT json_build_object('oid',oid,'owner',datdba,'open',datallowconn,
+ 'db',(SELECT json_build_object('oid',oid::bigint,'owner',datdba::bigint,'open',datallowconn,
   'marker',(SELECT setconfig FROM pg_db_role_setting WHERE setdatabase=d.oid AND setrole=0),
   'acl',NOT EXISTS(SELECT FROM aclexplode(coalesce(datacl,acldefault('d',datdba))) a
                    WHERE a.grantee NOT IN (SELECT oid FROM r))) FROM d),
- 'roles',coalesce((SELECT json_object_agg(rolname,json_build_object('oid',oid,'login',rolcanlogin,
+ 'roles',coalesce((SELECT json_object_agg(rolname,json_build_object('oid',oid::bigint,'login',rolcanlogin,
                   'limit',rolconnlimit,'restricted',NOT (rolinherit OR rolsuper OR rolcreatedb OR rolcreaterole
                      OR rolreplication OR rolbypassrls))) FROM r),'{{}}'::json),
  'membership', NOT EXISTS(SELECT FROM pg_auth_members m

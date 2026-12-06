@@ -196,7 +196,8 @@ with socket.create_connection(('127.0.0.1',443),timeout=8) as connection:
         print(response.getheader('X-Mt-Application-Revision',''))
     client.close()
 """
-        value=self.exec('proxy','python','-c',script,host,path,*([self.revision] if revision else [])).decode().splitlines()
+        value=self.exec('proxy','python','-c',script,host,path,*([self.revision] if revision else []),
+                        name=f'Sentetik HTTPS {host}{path}').decode().splitlines()
         require(value==([str(code),self.revision] if revision else [str(code)]),
                 f'{host}{path} staging HTTP kodu veya proxy revision başlığı uyuşmuyor.')
         if revision:
@@ -667,10 +668,13 @@ def main():
     parser.add_argument('--operations',action='store_true')
     parser.add_argument('--performance-security',action='store_true')
     parser.add_argument('--performance-tenants',type=int,choices=(3,10))
+    parser.add_argument('--performance-controls-only',action='store_true')
     parser.add_argument('--performance-window',type=int,choices=(60,120,600),default=60)
     for name in ('revision','app','operator'):
         parser.add_argument(f'--{name}',required=True)
     options=parser.parse_args()
+    require(not options.performance_controls_only or options.performance_tenants==3,
+            'Sentetik worker kontrolü üç tenant fixture gerektirir.')
     head=required(['git','rev-parse','HEAD'],name='Git head').decode().strip()
     require(options.revision==head and re.fullmatch(r'[a-f0-9]{40}',head),'Checkout revision gerekli.')
     require(not any(name.startswith(('DOCKER_','COMPOSE_','STG_')) for name in os.environ),'Docker/Compose ortamı devralınamaz.')
@@ -692,7 +696,8 @@ def main():
                 from mt11a_performance import benchmark, security
                 if options.performance_tenants:
                     require(not options.operations,'Benchmark ve Linux operasyon fixture koşuları ayrı olmalıdır.')
-                    operations['performance'] = benchmark(run, options.performance_tenants, options.performance_window)
+                    operations['performance'] = benchmark(run, options.performance_tenants, options.performance_window,
+                                                          options.performance_controls_only)
                 if options.performance_security:
                     operations['platformPoolSecurity'] = security(run)
             print(json.dumps({'run':run.run,'revision':head,'compose':True,'appReadiness':True,'operatorReadiness':True,

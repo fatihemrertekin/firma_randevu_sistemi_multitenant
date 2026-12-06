@@ -5,6 +5,7 @@ import json
 import math
 import re
 import secrets
+import subprocess
 import time
 
 from verify_stg01_linux import BOOKING, MARKER, PANEL, PLATFORM, ROOT, require, required, wait
@@ -141,7 +142,7 @@ def capture(fixture, variant, targets, length, *, metrics=True, workers=False):
     return result
 
 
-def benchmark(fixture, maximum, window_seconds):
+def benchmark(fixture, maximum, window_seconds, controls_only=False):
     load_hook(fixture)
     configure(fixture)
     fixture.healthy('app')
@@ -149,6 +150,7 @@ def benchmark(fixture, maximum, window_seconds):
     fixture.write('proxy','/tmp/mt11a-load.py',CLIENT)
     package = json.loads(fixture.operation('stg01-package'))
     targets = []
+    databases = []
     report = {}
     for level in (3,10):
         if level > maximum:
@@ -158,23 +160,49 @@ def benchmark(fixture, maximum, window_seconds):
             database = fixture.sql(PLATFORM,f'''SELECT "DatabaseName" FROM control."Installations" WHERE "Code"='{slug}' ''')
             require(re.fullmatch('firma_randevu_mt_tenant_[a-f0-9]{32}',database),'Benchmark DB fixture kimliği uyuşmuyor.')
             seed = (ROOT/'deploy/mt04a-performance-seed.sql').read_text(encoding='utf-8-sig')
+            seed = seed.replace("TIMESTAMPTZ '2026-11-27 06:00:00Z'", "(CURRENT_DATE + TIME '06:00:00') AT TIME ZONE 'UTC'")
             fixture.sql(database,seed,name='MT11-A sentetik benchmark verisi')
             targets.append([slug,profile])
+            databases.append(database)
+        if controls_only:
+            break
         values = {}
         for variant in ('A','B','C','D'):
             values[variant] = capture(fixture,variant,targets,window_seconds)
             print('MT11A_CASE '+json.dumps({'tenants':level,'variant':variant,**values[variant]}),flush=True)
         report[str(level)] = values
-        baseline=values['A']
-        if baseline['p95'] is None or baseline['p95']>250 or baseline['p99']>500 or baseline['errorRate']>.001:
+        if any(case['p95'] is None or case['p95']>250 or case['p99']>500 or case['errorRate']>.001 for case in values.values()):
             break
     three = targets[:3]
-    if '3' in report:
+    if three:
+        jobs = []
+        if controls_only:
+            for database in databases[:3]:
+                line = fixture.sql(database,'''UPDATE "AppointmentTimeBlocks" SET
+ "Status"='Pending', "PendingExpiresAt"=clock_timestamp()-interval '1 second'
+WHERE "AppointmentId"=(SELECT "AppointmentId" FROM "AppointmentTimeBlocks" ORDER BY "StartsAt" DESC LIMIT 1)
+RETURNING "AppointmentId";''')
+                require(re.fullmatch(r'[a-f0-9-]{36}',line),'Bekleyen sentetik worker randevusu hazırlanamadı.')
+                jobs.append((database,line))
         off = capture(fixture,'A',three,window_seconds,metrics=False)
+        require(all(fixture.sql(database,f'''SELECT "Status" FROM "AppointmentTimeBlocks" WHERE "AppointmentId"='{job}';''')=='Pending'
+                    for database,job in jobs),'Worker kapalıyken sentetik randevu değişti.')
+        if jobs:
+            # The off run establishes an untouched backlog. Give the on run the same expiry offset.
+            for database,job in jobs:
+                fixture.sql(database,f'''UPDATE "AppointmentTimeBlocks" SET "PendingExpiresAt"=clock_timestamp()-interval '1 second'
+ WHERE "AppointmentId"='{job}' AND "Status"='Pending';''')
         worker = capture(fixture,'A',three,window_seconds,workers=True)
         require(worker['stages'].get('worker.discovery',{}).get('count',0)>0 and worker['stages'].get('worker.batch',{}).get('count',0)>0,
                 'MT11-A sentetik worker keşfi veya batch ölçümü eksik.')
         report['controls'] = {'withoutInstrumentation':off,'workersOn':worker}
+        if jobs:
+            delays = [fixture.sql(database,f'''SELECT round(extract(epoch FROM
+ (a."OccurredAt"-t."PendingExpiresAt"))*1000) FROM "AppointmentAudits" a
+ JOIN "AppointmentTimeBlocks" t ON a."AppointmentId"=t."AppointmentId"
+ WHERE a."AppointmentId"='{job}' AND a."Kind"='Expired' AND t."Status"='Cancelled';''') for database,job in jobs]
+            require(all(re.fullmatch(r'\d+',delay) for delay in delays),'Worker sentetik expiry zinciri tamamlanmadı.')
+            report['controls']['expiry'] = {'before':len(jobs),'after':0,'milliseconds':[int(delay) for delay in delays]}
         print('MT11A_CONTROLS '+json.dumps(report['controls']),flush=True)
     configure(fixture,'PlatformPool')
     fixture.healthy('app')
@@ -201,6 +229,8 @@ def security(fixture):
          'REVOKE CONNECT ON DATABASE postgres FROM operator_control_router;'),
         ('role','postgres','ALTER ROLE operator_control_router CREATEROLE;',
          'ALTER ROLE operator_control_router NOCREATEROLE;'),
+        ('role_identity','postgres','ALTER ROLE operator_control_router RENAME TO mt11a_fixture_renamed;',
+         'ALTER ROLE mt11a_fixture_renamed RENAME TO operator_control_router;'),
         ('history_missing',PLATFORM,f"DELETE FROM {history} WHERE \"MigrationId\"='{head}';",
          f"INSERT INTO {history} VALUES ('{head}','{version}');"),
         ('history_extra',PLATFORM,f"INSERT INTO {history} VALUES ('29990101000000_Extra','10.0.12');",
@@ -216,8 +246,35 @@ def security(fixture):
         readiness(200)
         cases[name]=True
 
+    # Hold a table lock on the fixture while a real routed platform command waits. The
+    # application deadline must fail closed and the following checkout must be usable.
+    with subprocess.Popen([*fixture.engine,'exec',fixture.proof('pg'),'psql','-XqAtw','-v','ON_ERROR_STOP=1',
+                           '-U','postgres','-d',PLATFORM,'-c',
+                           f'BEGIN; LOCK TABLE {history} IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(8); COMMIT;'],
+                          stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL) as blocker:
+        try:
+            wait(lambda:fixture.sql(PLATFORM,f"""SELECT EXISTS(SELECT FROM pg_locks
+ WHERE relation='{history}'::regclass AND mode='AccessExclusiveLock' AND granted);""")=='t',
+                 'Platform test kilidi alınmadı.', seconds=4)
+            readiness(503)
+            require(blocker.wait(timeout=12)==0,'Platform test kilidi bitmedi.')
+        finally:
+            if blocker.poll() is None: blocker.kill()
+    readiness(200)
+    require(fixture.sql('postgres',"""SELECT count(*) FROM pg_stat_activity
+ WHERE usename='operator_control_router' AND state LIKE 'idle in transaction%';""")=='0',
+            'Platform timeout sonrası açık transaction kaldı.')
+    cases['timeout_reuses_clean_pool']=True
+
     # The existing TLS hostname still reaches the same DB. The pinned endpoint proof must reject it.
     configure(fixture,'Combined',address=fixture.database_ip+'.5')
+    def live():
+        try:
+            fixture.https(PANEL,'/health/live',200)
+            return True
+        except RuntimeError:
+            return False
+    wait(live,'Yanlış endpoint deneyi için Kestrel başlamadı.',seconds=20)
     readiness(503)
     configure(fixture,'Combined')
     fixture.healthy('app')

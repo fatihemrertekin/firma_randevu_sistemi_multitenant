@@ -83,12 +83,17 @@ public sealed class StagingRoutingTests
         var current = true;
         var endpoint = new TenantEndpoint
         {
-            LoopbackPort = 5432, ServerAddress = "172.30.50.4", TlsHost = "stg01-tenant-db",
+            LoopbackPort = 5432,
+            ServerAddress = "172.30.50.4",
+            TlsHost = "stg01-tenant-db",
             RootCertificate = "/run/staging-config/postgres-ca.crt"
         };
         var settings = new TenantRoutingSettings
         {
-            Platform = endpoint, PlatformPassword = new string('a', 64), Endpoints = [], Credentials = [],
+            Platform = endpoint,
+            PlatformPassword = new string('a', 64),
+            Endpoints = [],
+            Credentials = [],
             PlatformPoolInputsCurrent = () => current
         };
         using var platform = new TenantPlatformConnections(settings);

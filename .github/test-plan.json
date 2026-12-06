@@ -1,5 +1,6 @@
 {
   "files": [
+    "deploy/mt08a_backup.py",
     "deploy/mt08b_migration.py",
     "deploy/staging_backup_schedule.py",
     "deploy/staging_benchmark.py",

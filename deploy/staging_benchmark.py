@@ -32,9 +32,10 @@ def record(stage, path, value=None):
 
 
 def paths_for(stage, tenant, operation):
+    credential = backup.tenant_credential_path(tenant, directory=stage.credentials)
     return dict(
-        credential=stage.credentials / f'mt07-{tenant.hex}.json',
-        pending=stage.app_config / 'pending' / f'mt07-{tenant.hex}.json',
+        credential=credential,
+        pending=stage.app_config / 'pending' / credential.name,
         ring=stage.app_keys / 'tenants' / tenant.hex,
         owner=stage.root / 'owner-passwords' / f'{operation}.txt',
         intent=stage.root / 'operations' / f'{operation}.json',
@@ -177,7 +178,7 @@ def key_files(stage, ring):
     paths = sorted(ring.iterdir())
     require(len(paths) <= 64, 'Benchmark key ring boyutu uyuşmuyor.')
     for path in paths:
-        require(re.fullmatch(r'(key|revocation)-[0-9a-f-]{36}\.xml', path.name),
+        require(backup.KEY_FILE.fullmatch(path.name),
                 'Benchmark key ring içinde beklenmeyen dosya var.')
         mark = file_mark(stage, path)
         require(mark[2] == APP_UID and

@@ -1,0 +1,24 @@
+[Unit]
+Description=Firma Randevu STG03 isolated encrypted backup
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Slice=firma-randevu-staging.slice
+WorkingDirectory=/var/lib/firma-randevu-stg03/checkout
+EnvironmentFile=/var/lib/firma-randevu-stg03/backup/schedule.env
+Environment=PATH=/var/lib/firma-randevu-stg03/toolchain/dotnet:/var/lib/firma-randevu-stg03/toolchain/pwsh:/usr/bin:/bin
+Environment=DOTNET_ROOT=/var/lib/firma-randevu-stg03/toolchain/dotnet
+Environment=DOTNET_CLI_HOME=/var/lib/firma-randevu-stg03/toolchain/state
+Environment=NUGET_PACKAGES=/var/lib/firma-randevu-stg03/toolchain/nuget
+Environment=TMPDIR=/var/lib/firma-randevu-stg03/toolchain/tmp
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1 POWERSHELL_TELEMETRY_OPTOUT=1 DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 MSBUILDDISABLENODEREUSE=1
+ExecStart=/usr/bin/python3 -B /var/lib/firma-randevu-stg03/backup/staging_backup_schedule.py --drive-config ${STG_DRIVE_CONFIG} --drive-remote ${STG_DRIVE_REMOTE} --key ${STG_BACKUP_KEY_ID}
+UMask=0077
+NoNewPrivileges=yes
+MemoryMax=512M
+MemorySwapMax=0
+CPUQuota=50%
+Nice=10
+TimeoutStartSec=15min

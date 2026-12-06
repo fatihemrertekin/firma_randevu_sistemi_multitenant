@@ -131,9 +131,10 @@ def transition(container, current, operation, next_status, schema, event, *, aud
                   if admission is not None else '')
     alter = '' if admission is None else (
         f'RESET ROLE;\nALTER ROLE {role} CONNECTION LIMIT {admission};')
-    proof_column = ',"ProofRevision"' if current['productProof'] else ''
+    product_proof = current['productProof'] and audit == AUDIT
+    proof_column = ',"ProofRevision"' if product_proof else ''
     proof_revision = (f', CASE WHEN {lit(event)} <> \'HttpBlocked\' THEN "RoutingRevision" END'
-                      if current['productProof'] else '')
+                      if product_proof else '')
     result = sql(container, CONTROL, rf"""
 BEGIN;
 SET LOCAL ROLE operator_control_owner;

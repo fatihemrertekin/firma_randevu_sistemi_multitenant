@@ -402,9 +402,9 @@ BEGIN;
 SET LOCAL ROLE operator_control_owner;
 SELECT pg_advisory_xact_lock(70407,1);
 INSERT INTO control."OperationAuditLogs"
- ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId","ProofRevision")
+ ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId")
 SELECT gen_random_uuid(),'00000000-0000-0000-0000-000000000000',"Id",'{AUDIT}','Completed',now(),
- '{operation}',"RoutingRevision" FROM control."Installations"
+ '{operation}' FROM control."Installations"
 WHERE "Id"='{tenant}' AND "Status"='Archived' AND NOT EXISTS(SELECT FROM control."OperationAuditLogs"
  WHERE "InstallationId"='{tenant}' AND "Operation"='{AUDIT}' AND "Outcome"='Completed' AND "CorrelationId"='{operation}');
 COMMIT;

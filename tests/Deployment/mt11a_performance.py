@@ -15,7 +15,7 @@ VARIANTS = {'A':'', 'B':'Batch', 'C':'PlatformPool', 'D':'Combined'}
 WINDOW = '/proof/app-config/perf-window'
 
 
-def configure(fixture, experiment='', *, metrics=False, workers=False, address=None):
+def configure(fixture, experiment='', *, metrics=False, workers=False, address=None, private_pool=False):
     env = {'Staging__PerformanceExperiment':experiment, 'TenantRouting__PerformanceMetrics':str(metrics).lower(),
            'TenantRouting__EnableWorkers':str(workers).lower(),
            'Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command':'Warning'}
@@ -23,7 +23,12 @@ def configure(fixture, experiment='', *, metrics=False, workers=False, address=N
         env['DOTNET_STARTUP_HOOKS'] = '/run/staging-config/mt11a-hook.dll'
     if address is not None:
         env['Staging__DatabaseAddress'] = address
-    fixture.overlay.write_text(json.dumps({'services':{'app':{'environment':env}}}),encoding='ascii')
+    app = {'environment':env}
+    if private_pool:
+        env.update(Staging__UseTestHosts='false', Staging__EnablePlatformPool='true')
+        app['healthcheck'] = {'test':['CMD','curl','--fail','--silent','--header',
+                                     'Host: panel-staging.firmarandevu.com','http://127.0.0.1:8080/health/ready']}
+    fixture.overlay.write_text(json.dumps({'services':{'app':app}}),encoding='ascii')
     fixture.overlay_enabled = True
     fixture.up('app')
 
@@ -306,4 +311,33 @@ def security(fixture):
     fixture.healthy('app')
     readiness(200)
     cases['credential_fence_and_restart']=True
+    private_pool_gate(fixture)
+    cases['private_pool_permit_gate']=True
     return cases
+
+
+def private_pool_gate(fixture):
+    permit='/proof/app-config/platform-pool-permit'
+    address=fixture.database_ip+'.4'
+    proxy=fixture.address+'.6'
+    def publish(revision):
+        temporary=permit+'.next'
+        fixture.write('inputs',temporary,f'{revision}\n{proxy}\n{address}\n')
+        fixture.exec('inputs','sh','-ec','chmod 600 "$1"; chown 1654:1654 "$1"; mv "$1" "$2"',
+                     'permit',temporary,permit)
+
+    publish(fixture.revision)
+    try:
+        configure(fixture,private_pool=True)
+        fixture.healthy('app')
+        require(stats(fixture)['idle'] in (1,2),'Staging permit did not activate a bounded pool.')
+        publish('0'*40)
+        wait(lambda:stats(fixture)['idle']==0,'Revoked staging permit did not retire the pool.',seconds=24)
+        publish(fixture.revision)
+        result=fixture.exec('app','curl','--silent','--output','/dev/null','--write-out','%{http_code}',
+                            '--header','Host: panel-staging.firmarandevu.com','http://127.0.0.1:8080/health/ready')
+        require(result==b'503','Restoring a permit reactivated a retired pool.')
+    finally:
+        fixture.exec('inputs','rm','-f',permit)
+        configure(fixture)
+        fixture.healthy('app')

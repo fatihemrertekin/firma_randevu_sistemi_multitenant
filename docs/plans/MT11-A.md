@@ -22,3 +22,11 @@ Varsayılan karşılaştırma her aday için ayrı 15 sn ısınma ve 60 sn ölç
 ## Yeniden dağıtım kapısı
 
 Canlı staging önerisi varsayılan havuzsuz mod. Önce ayrı onayla mevcut Compose, proxy ve kota sınırlarıyla aynı image/checkout revision'ı kullanılarak yalnız opt-in metrik gözlemi yapılabilir. Ağ karşılaştırması için aynı endpoint ve hız VPS içi ve yetkili dış istemcide tekrarlanır. Tanıtım sitesi koruma kapıları aynen uygulanır. Ürün instance'ı, tenant DB ve Operatör Identity korunur. Her gerçek değişiklikten önce güncel backup/rollback ve exact-head CI kanıtı gerekir. Hedef VPS veya stage kotasında artış önerilmez. STG04 uçtan uca 20/50 başarılı RPS, mevcut IP ve global hız limitleriyle açık kalır.
+
+### Özel staging için yalnız platform havuzu
+
+`Staging__EnablePlatformPool=true` deney ayarından ayrı bir opt-in. Linux Staging, mevcut gerçek staging hostları, onaylı özel proxy ve `VerifyFull` profili gerekir. `UseTestHosts` ve `PerformanceExperiment` ayarlarıyla birlikte kullanılamaz. Coolify temel Compose varsayılanı kapalıdır. Önce yetkili istemciden TLS/200 ve dış istemciden 403, Traefik file provider allowlist'i, ayrı ingress/DB ağları, rollout ve backup uyumu doğrulanır. Uygulama proxy peer'ini doğrular. Dış allowlist'in işletim kontrolü Coolify ve Traefik katmanındadır.
+
+Yetkili dağıtım işlemi salt okunur `/run/staging-config` bind'ına `platform-pool-permit` adlı özel dosyayı atomik koyar. Dosyada ayrı satırlarda çalışan uygulama revision'ı, güvenilir proxy IP'si ve onaylı PostgreSQL adresi bulunur. Dosya gerçek müşteri bilgisi veya sır taşımaz. Eksik ya da uyumsuz dosyada startup durur. Permit, parola, CA, proxy veya endpoint değişirse çalışan pool emekliye ayrılır. Aynı dosyayı geri koymak eski pool'u canlandırmaz. Yalnız havuz kapsamındaki platform bağlantıları etkilenir.
+
+Karşılaştırma sonunda önce trafiği boşaltın, staging workload'u ve yedek çakışmasını denetleyin. Onaylı havuzsuz yapılandırmada imaj ve operasyon profilini tekrar doğrulayın. Havuz anahtarını ve permit'i ilgili staging kaynağından kaldırın. Kullanılan imaj, tenant verisi, roller ve rollback girdileri korunur. GitHub yeşil kabulü etkinleştirme veya canlı kapasite onayı vermez.

@@ -1,36 +1,16 @@
 {
   "files": [
-    "src/Server/Features/Identity/TenantSessions.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantDatabaseVerification.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantPerformance.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantPlatformConnections.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantRequest.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantRoutingSettings.cs",
     "src/Server/Infrastructure/TenantRouting/TenantStaging.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantWorkers.cs",
-    "tests/Deployment/mt11a_perf_hook.cs",
     "tests/Deployment/mt11a_performance.py",
-    "tests/Deployment/verify_stg01_compose.py",
-    "tests/Deployment/verify_stg01_linux.py",
     "tests/Server.Tests/StagingRoutingTests.cs"
   ],
-  "reason": "MT11-A ortak tenant PostgreSQL doğrulaması, admission ve oturum ölçümü ile sentetik platform havuzunu değiştirir. Tenant kimlik/MFA, bakım ve worker yarışları ile rezervasyon regresyonları ilgili sunucu kapsamındadır. Gerçek Linux Compose, VerifyFull platform havuzunu, bakım, provisioning, backup/restore ve benchmark temizliğini doğrular.",
+  "reason": "Özel Linux staging için release ve endpoint bağlı platform havuzu izni. Mevcut sentetik deney, tenant isolation, gerçek PostgreSQL role ve migration doğrulaması, bakım ve worker admission sınırları ilgili kabul kapsamındadır.",
   "web": [],
   "server": [
-    "Server.Tests.OwnerMfaTests",
-    "Server.Tests.OwnerSessionTests",
-    "Server.Tests.PublicBookingTests",
     "Server.Tests.StagingRoutingTests",
     "Server.Tests.TenantHttpMaintenanceTests",
-    "Server.Tests.TenantIdentityTests",
-    "Server.Tests.TenantManagementEndpointsTests",
-    "Server.Tests.TenantPerformanceTests",
-    "Server.Tests.TenantProvisioningTests",
     "Server.Tests.TenantRoutingTests",
-    "Server.Tests.TenantWorkerSafetyTests",
-    "Server.Tests.TenantWorkerTests"
+    "Server.Tests.TenantWorkerSafetyTests"
   ],
   "compose": true
 }

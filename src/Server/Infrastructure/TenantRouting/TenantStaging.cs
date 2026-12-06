@@ -14,6 +14,8 @@ internal sealed record TenantStaging(string PanelHost, string BookingHost, IPAdd
     internal const string Mode = "Staging";
     internal const string PlatformMarker = "firma-randevu-staging-platform";
     internal const string ExperimentKey = "Staging:PerformanceExperiment";
+    internal const string PlatformPoolKey = "Staging:EnablePlatformPool";
+    internal const string PlatformPoolPermit = "platform-pool-permit";
 
     internal static TenantStaging Load(WebApplicationBuilder builder)
     {
@@ -22,8 +24,8 @@ internal sealed record TenantStaging(string PanelHost, string BookingHost, IPAdd
         var configuration = builder.Configuration;
         var local = configuration.GetValue<bool>("Staging:UseTestHosts");
         var experiment = configuration[ExperimentKey];
-        if (!string.IsNullOrEmpty(experiment) && (!local || experiment is not ("Batch" or "PlatformPool" or "Combined")))
-            throw new InvalidOperationException("Performans deneyi yalnız sentetik Linux test hostlarında çalışır.");
+        var platformPool = configuration.GetValue<bool>(PlatformPoolKey);
+        ValidatePerformanceMode(local, experiment, platformPool);
         var panel = local ? "panel-staging.firma.test" : "panel-staging.firmarandevu.com";
         var booking = local ? "randevu-staging.firma.test" : "randevu-staging.firmarandevu.com";
         if (!IPAddress.TryParse(configuration["ReverseProxy:KnownProxyIp"], out var proxy) || !ReverseProxyExtensions.IsStagingPrivateAddress(proxy) ||
@@ -42,6 +44,16 @@ internal sealed record TenantStaging(string PanelHost, string BookingHost, IPAdd
         ProvisionedTenantCredential.CheckPrivateDirectory(credentials);
         var password = StagingFiles.ReadPassword(root, "platform-password");
         var ca = StagingFiles.PrivateFile(root, "postgres-ca.crt");
+        string? permit = null;
+        if (platformPool)
+        {
+            var revision = LocalTenantProvisioning.Revision;
+            if (root != "/run/staging-config" || revision is not { Length: 40 } || !revision.All(char.IsAsciiHexDigitLower))
+                throw new InvalidOperationException("Staging platform havuzu sabit sürüm ve özel yapılandırma gerektirir.");
+            permit = $"{revision}\n{proxy}\n{address}";
+            if (!HasPlatformPoolPermit(root, permit))
+                throw new InvalidOperationException("Staging platform havuzu izin belgesi geçersiz.");
+        }
         using var caCertificate = X509Certificate2.CreateFromPem(File.ReadAllText(ca));
         var synthetic = configuration.GetValue<bool>(TenantWorkers.ConfigurationKey) &&
             File.Exists(Path.Combine(root, "synthetic-whatsapp.json"))
@@ -67,17 +79,33 @@ internal sealed record TenantStaging(string PanelHost, string BookingHost, IPAdd
             SyntheticWhatsApp = synthetic,
             ProvisionedCredentialsDirectory = credentials,
             BatchPlatformProof = experiment is "Batch" or "Combined",
-            PlatformPoolInputsCurrent = experiment is "PlatformPool" or "Combined"
-                ? PinPlatformInputs(configuration, root, ca, password) : null,
+            PlatformPoolInputsCurrent = platformPool || experiment is "PlatformPool" or "Combined"
+                ? PinPlatformInputs(configuration, root, ca, password, permit) : null,
             ManagementMode = true
         });
     }
 
+    internal static void ValidatePerformanceMode(bool local, string? experiment, bool platformPool)
+    {
+        if (!string.IsNullOrEmpty(experiment) && (!local || experiment is not ("Batch" or "PlatformPool" or "Combined")))
+            throw new InvalidOperationException("Performans deneyi yalnız sentetik Linux test hostlarında çalışır.");
+        if (platformPool && (local || !string.IsNullOrEmpty(experiment)))
+            throw new InvalidOperationException("Staging platform havuzu ayrı bir izin gerektirir.");
+    }
+
     [SupportedOSPlatform("linux")]
-    private static Func<bool> PinPlatformInputs(IConfiguration configuration, string root, string ca, string password)
+    private static bool HasPlatformPoolPermit(string root, string expected)
+    {
+        var path = StagingFiles.PrivateFile(root, PlatformPoolPermit);
+        return new FileInfo(path).Length <= 128 && File.ReadAllText(path).TrimEnd('\n') == expected;
+    }
+
+    [SupportedOSPlatform("linux")]
+    private static Func<bool> PinPlatformInputs(IConfiguration configuration, string root, string ca, string password, string? permit)
     {
         var expectedCa = ReadCertificateHash(ca);
         var address = configuration["Staging:DatabaseAddress"];
+        var proxy = configuration["ReverseProxy:KnownProxyIp"];
         var experiment = configuration[ExperimentKey];
         return () =>
         {
@@ -85,8 +113,11 @@ internal sealed record TenantStaging(string PanelHost, string BookingHost, IPAdd
             {
                 return configuration["Staging:ConfigurationDirectory"] == root &&
                     configuration["Staging:DatabaseAddress"] == address && configuration[ExperimentKey] == experiment &&
-                    configuration.GetValue<bool>("Staging:UseTestHosts") &&
+                    configuration["ReverseProxy:KnownProxyIp"] == proxy && configuration.GetValue<bool>("ReverseProxy:Enabled") &&
+                    configuration.GetValue<bool>("Staging:UseTestHosts") == (permit is null) &&
+                    configuration.GetValue<bool>(PlatformPoolKey) == (permit is not null) &&
                     StagingFiles.PrivateDirectory(root) == root &&
+                    (permit is null || HasPlatformPoolPermit(root, permit)) &&
                     StagingFiles.ReadPassword(root, "platform-password") == password &&
                     CryptographicOperations.FixedTimeEquals(expectedCa,
                         ReadCertificateHash(StagingFiles.PrivateFile(root, "postgres-ca.crt")));

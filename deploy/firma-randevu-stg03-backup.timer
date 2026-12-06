@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Firma Randevu STG03 encrypted backup
+
+[Timer]
+OnCalendar=*-*-* 06:30:00 Europe/Istanbul
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

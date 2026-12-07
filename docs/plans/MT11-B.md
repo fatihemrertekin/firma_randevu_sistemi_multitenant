@@ -37,3 +37,38 @@ Ham sonuçlar `.local/mt11b-admission/confirmation-result.json` ve `.local/mt11b
 Release build ve format doğrulaması geçti. Geçici PostgreSQL sürücüsünde Routing 17/17 ve WorkerSafety 1/1 geçti. Routing'deki 20 scope ve çapraz tenant doğrulaması, yeni tenant kuyruğunun fiziksel sınırını aşmayan iki dalgada çalıştı. WorkerSafety, A beklerken B'nin son global izni almasını, readiness 200 ve gerçek bakım/drain zincirini doğruladı. HTTP bakım testinde dört bekleyenin global izni tutmadığı ve fazla isteğin 503 aldığı kontrol ediliyor. Eski kalıcı fixture sürücüsü kapalı olduğu için o xUnit senaryosu yerelde ayrı çalıştırılmadı. Eşdeğer kuyruk, bakım ve iptal doğrulamaları yukarıdaki izole Kestrel koşusunda çalıştı.
 
 **Sonuç**. Ölçülen slot işgali giderildi. Önceki MT11-A referansıyla karşılaştırınca en yoğun burst p95 yaklaşık %73 düştü. Aynı koşunun yüksüz referansına göre 2× adalet eşiği burst 8 ve iki sürekli senaryoda aşıldı. Bu nedenle MT11-B gecikme kabulü açık. Sonraki ölçümde aynı 10 tenant öncesi koşu, platform doğrulama ve tenant bağlantısı açılışı izlenerek kaynak sayaçlarıyla eşlenmeli. Staging dağıtımı ve STG04 ayrı onay bekler.
+
+## Hedefli gecikme tanısı
+
+Tanı, PR #20'nin `4eed4f964bd9bf3f5b34159aa26fe5dcea845e0c` ürün kodunda çalıştı. Aynı izole Kestrel, dört sentetik tenant veritabanı, TLS VerifyFull, platform min 0/max 2 ve 140 ms kontrollü işlem süresi korundu. Sürekli senaryolar önceki 400 ms gönderim programıyla iki kez ve ters pencere sıralarıyla ölçüldü. Her tablolu senaryoda tenant başına 60 × 2 sağlıklı örnek var. Eski 140 ms gönderim aralığı ayrıca yalnız sağlıklı referansta sınandı. Bu aralık, tüm koşularda sabit olan 140 ms işlem tutma süresinden ayrıdır.
+
+| Senaryo | Önceki B / C p95, ms | Tanı B / C p95, ms | Tanı oranı B / C, aynı koşu referansı |
+| --- | ---: | ---: | ---: |
+| Burst referansı | 51,53 / 52,77 | 47,78 / 47,62 | 1 / 1 |
+| Sekiz eşzamanlı A | 111,09 / 110,95 | 95,35 / 86,18 | 1,996 / 1,810 |
+| Sürekli referans | 45,08 / 42,24 | 49,39 / 47,77 | 1 / 1 |
+| Sürekli, A yoğun | 106,69 / 103,98 | 183,58 / 163,68 | **3,72 / 3,43** |
+| Sürekli, A ve D yoğun | 91,59 / 89,59 | 176,95 / 180,35 | **3,58 / 3,78** |
+
+Burst iki eşlenmiş tekrarda da 2× içinde kaldı. Sürekli senaryoların her iki tekrarı da 2× eşiğini aştı. Ana matrisin 1.200/1.200 sağlıklı isteği 200 döndü. Yoğun A grubunda 720 isteğin yedisi tenant bekleme sınırında 503 aldı. Gecikme hesapları gönderilen tüm istekleri içerir. İlk tarihsel hızlı referanstaki dört 503'ün tamamı `admission.rejected.tenant` olarak sınıflandı. Güncel 140 ms aralıklı referansta 120/120 başarı vardı. Tarihsel 503'lerin hemen öncesindeki kaynak kullanımı o koşuda eşzamanlı kaydedilmemişti.
+
+### Aynı isteğe ait zaman kayıtları
+
+İstek kimliğiyle istemci gönderimi, middleware girişi, ölçüm span'ları ve fiziksel PostgreSQL backend PID'si eşlendi. PostgreSQL 18 bağlantı kurulum günlüklerinden toplam kurulum, fork ve kimlik doğrulama süreleri PID ile bağlandı. .NET TLS ve HTTP kuyruk olayları aynı istek bağlamında toplandı. Cgroup CPU ve PostgreSQL durum örnekleri 250 ms aralıkla ortak zaman çizelgesine yerleştirildi. TLS, PostgreSQL kurulumu ve fiziksel açılış süreleri örtüşebildiğinden yüzdelikler birbirinden çıkarılmadı. [PostgreSQL bağlantı günlüğü](https://www.postgresql.org/docs/18/runtime-config-logging.html) · [.NET runtime sayaçları](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/built-in-metrics-runtime)
+
+- Sürekli A yükünde B/C global yürütme bekleme p95'i ölçüm hassasiyetinde 0 ms, platform kapısı 30,93/43,25 ms ve Npgsql platform edinimi 1,20/1,09 ms. Havuzda en çok iki fiziksel bağlantı, sıfır bekleyen edinim ve sıfır pool timeout görüldü. Burst'te kuyruktan çıkan 240 A isteğinin ek DB öncesi platform doğrulama p95'i 44,73 ms. Bu doğrulamaya giren B/C isteği yoktu.
+- Sürekli referansta fiziksel B/C tenant açılışı p95 21,16/20,84 ms ve PostgreSQL kurulum p95 19,07/18,39 ms. Tek yoğun tenant ile açılış 75,47/72,89 ms, PostgreSQL kurulumu 71,29/67,19 ms, TLS 25,48/13,86 ms ve PostgreSQL auth 13,82/13,27 ms oldu. Fork p95'i bu koşuda yaklaşık 1 ms. İstemci gönderim sapması p95'i bütün ana pencerelerde en fazla 4,51 ms. Ölçülen HTTP istemci kuyruğu p95'i 0 ms.
+- Örneğin C isteği 1478'in 208,62 ms toplamında 94,16 ms fiziksel açılış, aynı PID için 91,80 ms PostgreSQL kurulumu ve 76,78 ms TLS görüldü. C isteği 2814'te 214,01 ms toplam, 83,49 ms fiziksel açılış, 66,34 ms PostgreSQL auth, 8,99 ms TLS ve 69,89 ms platform kapısı beklemesi vardı. İkinci isteğin fiziksel açılışı PostgreSQL kotasının 4/4 periyotta kesildiği örnek aralığına denk geldi.
+- Gecikme tenant marker/rol, migration, advisory lock ve platform sorgularına da yayıldı. Sürekli A yükünde sağlıklı tenant advisory lock aşaması p95'i yaklaşık 42–44 ms iken PostgreSQL örneklerinde bekleyen kilit görülmedi. Bu sayaç 250 ms altındaki beklemeleri dışlamaz. Sağlıklı ürün EF sorgusu p95'i ana pencerelerde en fazla 2,88 ms, tenant bağlantı kapatma p95'i en fazla 0,54 ms idi.
+
+### Kaynak baskısı ve karar
+
+Docker Desktop 16 mantıksal CPU ve 7,71 GiB bellek bildirdi. İzole uygulama cgroup'u 1 CPU/512 MiB, PostgreSQL 1 CPU/768 MiB ile kaldı. İstemci ve Kestrel probe uygulama cgroup'unu paylaşır. Örneklenen en yüksek uygulama belleği yaklaşık 198 MiB. Sağlıklı sürekli referansta PostgreSQL throttle 0/216 ve 1/214 periyot iken tek yoğun tenant'ta 79/240 ve 77/237, iki yoğun tenant'ta 111/237 ve 97/235 periyot oldu. Uygulamada da yoğun pencerelerde throttle görüldü. ThreadPool bekleyen iş sayısının örneklenen tepesi 4, pencere başına GC duraklaması en fazla 104,26 ms. Sıcak sürekli pencerelerde `pg_stat_io` istemci backend okuma/yazma baytları artmadı. `track_io_timing` kapalıydı. Kısa disk veya thread beklemeleri bu örneklerle kesin olarak ayrıştırılamaz. [PostgreSQL istatistik sınırları](https://www.postgresql.org/docs/18/monitoring-stats.html)
+
+Kalan gecikmede en güçlü bulgu, CPU kota baskısıyla eşzamanlı uzayan fiziksel bağlantı kurulumu ve doğrulama sorgularıdır. En yavaş 24 sağlıklı istekte en büyük ölçülen parça senaryoya göre bağlantı açılışı, platform kanıtı veya tenant kanıtı arasında değişti. Markere, migration'a ya da havuz kapısına özgü tek neden saptanmadı. Gözlem açık son sağlıklı pencerede p95 47,24/47,67 ms, ek gözlem kapalı son kontrolde 43,56/44,15 ms idi. Ardışık pencere sırası ve çalışma ortamı gürültüsü kesin ölçüm maliyeti çıkarmaya izin vermez. Bu yerel fixture, Hetzner staging kapasitesi kanıtı değildir.
+
+Bağımsız platform doğrulaması sürekli baskın çıkmadığından sentetik batch deneyi tekrarlanmadı. Tenant havuzu için ayrı bir tasarım, her checkout'ta session reset ve aynı bağlantıda marker/revision doğrulaması, advisory lock'un iade öncesi bırakılması, credential/permit değişiminde eski fiziksel oturumların kapanması, bakım drain'i ve tenant sayısıyla sınırlı toplam bağlantı bütçesini birlikte kanıtlamalıdır. Mevcut tanı bu değişikliği gerekçelendirecek kapasite kanıtı sağlamıyor.
+
+**Kabul açık.** Global slot, kuyruk ve bağlantı sınırları doğrulandı. Readiness, bakım, credential, revision, platform kesintisi ve kurtarma, iptal, 8 sn deadline, uygulama kapanışı ve dört worker expiry kontrolü geçti. Kapanışta 8 global/32 bekleme/2 platform izni geri geldi, tenant ve platform router oturumları sıfırlandı ve fixture temizlendi. Sürekli trafik 2× sınırını aştığı için STG04 kapısı açık kalır. Bir küçük güvenli ürün değişikliği gerekçelendirilemedi.
+
+Ham kanıtlar `.local/mt11b-diagnosis/diagnostic-result.json`, `diagnostic-summary.json`, `postgres-samples.ndjson` ve `postgres-setup-joined.ndjson` içinde. İlk dosyanın SHA-256 değeri `24cd7269c876c50d5c3cd5f637ae70b540492050351c2f3b1089e934fd221667`.

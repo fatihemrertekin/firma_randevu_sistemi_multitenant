@@ -72,3 +72,5 @@ Bağımsız platform doğrulaması sürekli baskın çıkmadığından sentetik 
 **Kabul açık.** Global slot, kuyruk ve bağlantı sınırları doğrulandı. Readiness, bakım, credential, revision, platform kesintisi ve kurtarma, iptal, 8 sn deadline, uygulama kapanışı ve dört worker expiry kontrolü geçti. Kapanışta 8 global/32 bekleme/2 platform izni geri geldi, tenant ve platform router oturumları sıfırlandı ve fixture temizlendi. Sürekli trafik 2× sınırını aştığı için STG04 kapısı açık kalır. Bir küçük güvenli ürün değişikliği gerekçelendirilemedi.
 
 Ham kanıtlar `.local/mt11b-diagnosis/diagnostic-result.json`, `diagnostic-summary.json`, `postgres-samples.ndjson` ve `postgres-setup-joined.ndjson` içinde. İlk dosyanın SHA-256 değeri `24cd7269c876c50d5c3cd5f637ae70b540492050351c2f3b1089e934fd221667`.
+
+Kullanıcı global slot düzeltmesini ve hedefli tanıyı kısmen kabul etti. Sürekli trafikte 2× eşiği açık. İlk özel staging dağıtımı ve 10 tenant dış HTTP ölçümü için kapsam STG04 planında kayıtlıdır. [10 tenant ölçümü](STG01.md#mt11-b-sonrası-ilk-10-tenant)

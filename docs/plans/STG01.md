@@ -199,3 +199,7 @@ STG04 kapasitesinde kabul edilmiş üç tenant referansını yeniden kullanın. 
 4. Her kademede `max_connections` değerinden ayrılmış PostgreSQL slotlarını, mevcut client backend'leri ve yönetim/backup/migration marjını çıkarın. Süreç başına en çok iki platform bağlantısını, global admission ve işçinin tenant bağlantılarını ayrı bütçeleyin. Operatör Identity cluster'ını ayrı ölçün. Disk hesabında tenant DB, indeks, WAL, geçici dump ve korunan ortak hizmet alanı bulunur. RAM'de cgroup tepe/basıncı, PostgreSQL aktif/idle bağlantıları, swap, OOM ve CPU throttling ölçülür. Bakım veya yedek penceresiyle çakışma, site etkisi veya yetersiz marj üst kademeyi durdurur.
 
 50 ve 100 tenant oluşturma ile 20/50 RPS koşuları sonraki onaylı kapasite çalışmasına aittir.
+
+#### MT11-B sonrası ilk 10 tenant
+
+Kısmi kabul ve exact-head CI sonrasında onaylı main revision'ı önce havuzsuz doğrulanır. Yeni revision'a bağlı izinle yalnız platform havuzu açılır. Üç korunan tenant salt okunur referans sağlar. Oluşturma, iptal, panel oturumu ve sentetik worker işlemleri yalnız koşuya ait yedi fixture'ı kullanır. Yetkili dış HTTPS'te dengeli ve yoğun tenant ek yükü ayrı ölçülür. Sağlıklı tenant programı korunur. Mevcut ingress limitleri ile kaynak ve sağlık durma koşulları geçerlidir. 2× adalet eşiği ayrıca raporlanır. 20/50 RPS izole backend ile 50/100 tenant sonraki onaylara bağlıdır.

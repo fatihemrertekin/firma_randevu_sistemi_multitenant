@@ -1,5 +1,7 @@
 # STATUS — Güncel durum ve sıradaki iş
 
+**MT11-B — kısmi kabul.** Kullanıcı global slot işgali düzeltmesini ve gecikme tanısını kabul etti. Sürekli trafik senaryolarında 2× adalet eşiği açık. PR #20 birleştirmesi, kontrollü özel staging dağıtımı ve ilk 10 tenant HTTP ölçümü onaylandı. Sonuçlar ölçüm ve güvenlik kanıtıyla kaydedilecek. [Tanı](plans/MT11-B.md#hedefli-gecikme-tanısı) · [Ölçüm sınırı](plans/STG01.md#mt11-b-sonrası-ilk-10-tenant)
+
 **MT11-A — yalnız platform havuzu özel staging'de etkin.** Restart, TLS, yedek planı, rol ve korunan kaynak kontrolleri geçti. Tenant havuzu, batch ve routing cache kapalı. Önceki 10 tenant dış HTTPS yeniden kullanım p95'i 186,22 ms. 1,5 istek/sn düşük yükte en yüksek sağlıklı tenant p95 oranları 1,230× ve 1,451×. Son izole admission kontrolünde dört aktif ve dört bekleyen yoğun istek sekiz global slotu tuttu. Sağlıklı tenant p95 oranları 7,07× ve 7,55× ile 2× hedefini aştı. STG04 kapasite kabulü açık. Bir sonraki karar dar admission tasarımı ve izole 10 tenant doğrulaması. [Ölçüm ve işletim kaydı](plans/MT11-A.md) · [Kapasite sırası](plans/STG01.md#mt11-a-sonrası-kapasite-sırası)
 
 **STG01 — yerel ve sentetik kabul tamamlandı.** Kullanıcı Linux operasyonlarını, dört servisli Compose, HTTPS ve Chrome kanıtlarını kabul etti. STG02-A onayı mevcut VPS'te tanıtım sitesini koruyan salt okunur envanteri kapsar. STG02-B temizliği ve staging kurulumu ayrı onaya bağlıdır. [Kabul ve STG02 planı](plans/STG01.md) · [PR #13](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/13)

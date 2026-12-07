@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
+using System.Reflection;
 using System.Text.Json;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -199,7 +201,7 @@ public sealed class TenantWorkerSafetyTests
         try
         {
             await dispatch.Started.Task.WaitAsync(TimeSpan.FromSeconds(8), Token);
-            await VerifySharedSlots(http, locks, a, b);
+            await VerifySharedSlots(http, locks, app.Services.GetRequiredService<TenantResolver>(), a, b);
             Assert.True(await AdmissionHeld(dbA));
             await Maintenance(settings, input, a);
             var credential = settings.ResolveCredential(a.TenantId, $"mt07-{a.TenantId:N}")!;
@@ -397,8 +399,12 @@ public sealed class TenantWorkerSafetyTests
         Assert.Equal(expected, response.StatusCode);
     }
 
-    private static async Task VerifySharedSlots(HttpClient http, HttpHolds holds, SyntheticWhatsAppAccount a, SyntheticWhatsAppAccount b)
+    private static async Task VerifySharedSlots(HttpClient http, HttpHolds holds, TenantResolver resolver,
+        SyntheticWhatsAppAccount a, SyntheticWhatsAppAccount b)
     {
+        var slots = (TenantResources<ConcurrencyLimiter>)typeof(TenantResolver)
+            .GetField("tenantSlots", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(resolver)!;
+        var tenant = slots.For(a.TenantId);
         var active = new List<(Hold Hold, CancellationTokenSource Cancel, Task<HttpResponseMessage> Response)>();
         async Task Open(string slug, string name, bool waitForEntry)
         {
@@ -422,11 +428,15 @@ public sealed class TenantWorkerSafetyTests
 
             await Open(a.Slug, "a-queued", waitForEntry: false);
             var queued = active[^1];
-            await ExpectBudgetExhaustedAsync(http);
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(Token);
+            deadline.CancelAfter(TimeSpan.FromSeconds(2));
+            while (tenant.GetStatistics()!.CurrentQueuedCount != 1)
+                await Task.Delay(TimeSpan.FromMilliseconds(25), deadline.Token);
             Assert.False(queued.Hold.Entered.Task.IsCompleted);
-            await CancelAsync(queued);
             await Open(b.Slug, "b3", waitForEntry: true);
-            await Expect(http, "/health/ready", HttpStatusCode.ServiceUnavailable);
+            Assert.False(queued.Hold.Entered.Task.IsCompleted);
+            await Expect(http, "/health/ready", HttpStatusCode.OK);
+            await CancelAsync(queued);
             await CancelAsync(active[^1]);
             await Expect(http, $"/isletme/{b.Slug}/api/worker-proof", HttpStatusCode.OK);
         }
@@ -450,19 +460,6 @@ public sealed class TenantWorkerSafetyTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => entry.Response);
         await entry.Hold.Aborted.Task.WaitAsync(TimeSpan.FromSeconds(4), Token);
         await entry.Hold.Finished.Task.WaitAsync(TimeSpan.FromSeconds(4), Token);
-    }
-
-    private static async Task ExpectBudgetExhaustedAsync(HttpClient http)
-    {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(Token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(2));
-        while (true)
-        {
-            using var readiness = await Send(http, Panel, "/health/ready");
-            if (readiness.StatusCode == HttpStatusCode.ServiceUnavailable) return;
-            Assert.Equal(HttpStatusCode.OK, readiness.StatusCode);
-            await Task.Delay(TimeSpan.FromMilliseconds(25), deadline.Token);
-        }
     }
 
     private static AppDbContext AdminDb(TenantRoutingSettings settings, Fixture input, SyntheticWhatsAppAccount account) =>

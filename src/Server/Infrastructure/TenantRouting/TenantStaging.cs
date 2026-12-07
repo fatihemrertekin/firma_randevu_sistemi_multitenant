@@ -8,8 +8,7 @@ using Server.Features.Identity;
 
 namespace Server.Infrastructure;
 
-internal sealed record TenantStaging(string PanelHost, string BookingHost, IPAddress Proxy, string KeysRoot,
-    X509Certificate2 Certificate, TenantRoutingSettings Routing)
+internal static class TenantStaging
 {
     internal const string Mode = "Staging";
     internal const string PlatformMarker = "firma-randevu-staging-platform";
@@ -17,7 +16,7 @@ internal sealed record TenantStaging(string PanelHost, string BookingHost, IPAdd
     internal const string PlatformPoolKey = "Staging:EnablePlatformPool";
     internal const string PlatformPoolPermit = "platform-pool-permit";
 
-    internal static TenantStaging Load(WebApplicationBuilder builder)
+    internal static TenantDeployment Load(WebApplicationBuilder builder)
     {
         if (!OperatingSystem.IsLinux() || !builder.Environment.IsStaging())
             throw new InvalidOperationException("STG01 yalnız Linux Staging ortamında çalışır.");

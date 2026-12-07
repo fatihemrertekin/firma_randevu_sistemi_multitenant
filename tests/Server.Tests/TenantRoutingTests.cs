@@ -350,7 +350,7 @@ public sealed class TenantRoutingTests
     {
         var builder = Builder(environment, mode);
         builder.Configuration["ConnectionStrings:AppDatabase"] = legacy;
-        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectSynthetic(builder, cli ? ["bootstrap-owner"] : []));
+        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectTenantRouting(builder, cli ? ["bootstrap-owner"] : []));
     }
 
     private static WebApplicationBuilder Builder(string environment, string? mode)
@@ -371,7 +371,7 @@ public sealed class TenantRoutingTests
     {
         await VerifyFixtureAsync();
         var builder = Builder(Environments.Development, "Synthetic");
-        Assert.True(TenantRoutingHost.SelectSynthetic(builder, []));
+        Assert.True(TenantRoutingHost.SelectTenantRouting(builder, []));
         TenantRoutingHost.Add(builder, overrideSettings ?? settings);
         var app = builder.Build();
         TenantRoutingHost.Map(app);

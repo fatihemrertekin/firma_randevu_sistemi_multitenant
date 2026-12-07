@@ -1,0 +1,272 @@
+"""Run the production profile against two owned Linux Compose tenants with local TLS."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import tempfile
+
+import verify_stg01_linux as linux
+from verify_stg01_compose import ComposeRun, IDENTITY, LABEL, PLATFORM, ROOT, require, required, wait
+
+HOSTS = ('panel.firmarandevu.com', 'randevu.firmarandevu.com', 'operator.firmarandevu.com')
+MODE = 'MultiTenantProduction'
+CONFIG = '/run/mt-production-config'
+KEYS = '/run/mt-production-keys'
+
+
+class ProductionRun(ComposeRun):
+    hosts = HOSTS
+
+    def __init__(self, scratch, options):
+        super().__init__(scratch, options)
+        self.project = 'firma-randevu-mt12a-' + self.run
+        self.volume = self.project + '-inputs'
+        self.fixture = scratch / 'production.compose.json'
+        self.services.update(pg='mt-production-tenant-db', identity='mt-production-identity-db')
+        self.postgres_digest = options.postgres_digest
+        self.compose_source = ROOT / 'deploy/compose.mt-production.yaml'
+
+    def compose(self, *args, data=None, timeout=150):
+        return self.docker('compose', '--project-name', self.project, '--env-file', os.devnull,
+                           '-f', str(self.fixture), *args, data=data, timeout=timeout,
+                           name='MT12-A izole Compose')
+
+    def render(self):
+        variables = {
+            'MT_PROD_APP_IMAGE': 'fixture.invalid/app', 'MT_PROD_APP_SHA256': 'a'*64,
+            'MT_PROD_OPERATOR_IMAGE': 'fixture.invalid/operator', 'MT_PROD_OPERATOR_SHA256': 'b'*64,
+            'MT_PROD_POSTGRES_SHA256': self.postgres_digest, 'MT_PROD_PROXY_IP': self.address+'.6',
+            'MT_PROD_TENANT_DB_IP': self.database_ip+'.4', 'MT_PROD_TENANT_DB_SUBNET': self.database_ip+'.0/24',
+            'MT_PROD_IDENTITY_DB_SUBNET': self.identity_ip+'.0/24', 'MT_PROD_IDENTITY_DB_IP': self.identity_ip+'.4',
+            'MT_PROD_INGRESS_SUBNET': self.address+'.0/24'
+        }
+        fixture_env = self.work/'production.env'
+        fixture_env.write_text(''.join(f'{name}={value}\n' for name,value in variables.items()), encoding='ascii')
+        rendered = json.loads(self.docker('compose','--project-name',self.project,'--env-file',str(fixture_env),
+                                          '-f',str(self.compose_source),'config','--format','json'))
+        services = rendered['services']
+        require(set(services)==set(self.services.values()) and all(
+                '@sha256:' in service['image'] and not service.get('ports') and 'build' not in service and
+                service['cgroup_parent']=='firma-randevu-production.slice' for service in services.values()),
+                'Production Compose image and port contract differs.')
+        require(all(network.get('internal') for network in rendered['networks'].values()) and
+                set(services['app']['networks'])=={'tenant-db','ingress'} and
+                set(services['operator']['networks'])=={'tenant-db','identity-db','ingress'},
+                'Production network membership differs.')
+        for service in services.values():
+            # Fixture owns the volumes and networks. It has no systemd parent or real registry inputs.
+            del service['cgroup_parent']
+            service['restart']='no'
+            for volume in service['volumes']:
+                if volume['type']=='bind':
+                    source=volume['source']
+                    require(source.startswith('/var/lib/firma-randevu-mt-production/'), 'Unexpected production bind.')
+                    volume['source']=self.volume_path+'/'+source.rsplit('/',1)[1]
+        for kind,image in (('app',self.app_image),('operator',self.op_image)):
+            runtime=services[kind]
+            require(runtime['user']=='1654:1654' and runtime['read_only'] and runtime['cap_drop']==['ALL'],
+                    'Production runtime hardening differs.')
+            runtime['image']=image
+        rendered['networks']['ingress']={'name':self.net,'external':True}
+        self.fixture.write_text(json.dumps(rendered),encoding='ascii')
+
+    def setup(self):
+        self.identity_ip='172.29.'+str(secrets.randbelow(190)+32)
+        self.network=self.docker('network','create','--internal','--subnet',self.address+'.0/24',
+                                 '--label',f'{LABEL}={self.run}',self.net).decode().strip()
+        self.inputs()
+        self.render()
+        self.up('pg','identity')
+        self.healthy('pg')
+        self.healthy('identity')
+        linux.MARKER='firma-randevu-production-platform'
+        self.install_platform('mt-production')
+        self.operator_password=self.prepare_identity(self.services['identity'],CONFIG,KEYS)
+        self.sql(IDENTITY,"ALTER DATABASE firma_randevu_mt_operator SET app.operator_identity='firma-randevu-production-operator';",
+                 cluster='identity')
+        for folder,name,value in (('app-config','platform-password',self.router),
+                                  ('operator-config','platform-password',self.control),
+                                  ('operator-config','identity-password',self.identity_password)):
+            self.private_write(folder+'/'+name,value)
+        self.up('app','operator')
+        self.healthy('app')
+        self.healthy('operator')
+
+    def private_write(self, name, value):
+        self.write('inputs','/proof/'+name,value)
+        self.exec('inputs','chmod','600','/proof/'+name)
+        self.exec('inputs','chown','1654:1654','/proof/'+name)
+
+    def prepare_tenant_files(self, tenant, database, runtime, secret):
+        self.exec('inputs','install','-d','-o','1654','-g','1654','-m','700',f'/proof/app-keys/tenants/{tenant.hex}')
+        self.private_write(f'app-config/credentials/{tenant.hex}.json',json.dumps(dict(
+            TenantId=str(tenant), Database=database, Role=runtime, EndpointReference='mt-production', Password=secret)))
+
+    def publish_tenant_files(self, tenant):
+        # The ordinary HTTPS flow first creates this fixture's protected key material.
+        pass
+
+    def operation(self, command, data=None):
+        if command=='stg01-package':
+            return self.docker('exec','-i','-e','FIRMA_STG01_OPERATIONS=1','-e','DOTNET_ENVIRONMENT=Staging',
+                               '-e','ASPNETCORE_ENVIRONMENT=Staging', self.proof('app'),
+                               'dotnet','Server.dll',command,timeout=75)
+        require(command=='stg01-owner','Unexpected fixture command.')
+        owner=json.loads(data)
+        tid=owner['Id'].replace('-','')
+        require(re.fullmatch(r'[0-9a-f]{32}',tid) is not None,'Fixture owner ID differs.')
+        credential=json.loads(self.exec('inputs','cat',f'/proof/app-config/credentials/{tid}.json'))
+        conn=f"Host={self.services['pg']};Database={credential['Database']};Username={credential['Role']};Password={credential['Password']};SSL Mode=VerifyFull;Root Certificate={CONFIG}/postgres-ca.crt;Pooling=false"
+        script="""IFS= read -r ConnectionStrings__AppDatabase
+IFS= read -r APP_BOOTSTRAP_OWNER_EMAIL
+IFS= read -r APP_BOOTSTRAP_OWNER_PASSWORD
+export ConnectionStrings__AppDatabase APP_BOOTSTRAP_OWNER_EMAIL APP_BOOTSTRAP_OWNER_PASSWORD
+export DOTNET_ENVIRONMENT=Development ASPNETCORE_ENVIRONMENT=Development TenantRouting__Mode=SingleTenant
+export Auth__KeysDirectory=/tmp/fixture-owner-keys
+export IdentityEmail__Mode=Local
+unset MultiTenantProduction__ConfigurationDirectory MultiTenantProduction__KeysDirectory MultiTenantProduction__EnablePlatformPool MultiTenantProduction__DatabaseAddress
+unset TenantRouting__EnablePublicBooking ReverseProxy__Enabled ReverseProxy__KnownProxyIp
+exec dotnet Server.dll bootstrap-owner
+"""
+        self.compose('run','--rm','--no-deps','-T','--entrypoint','/bin/sh','app','-ec',script,
+                     data=('\n'.join([conn,owner['Email'],owner['Password']])+'\n').encode())
+
+    def startup_negatives(self):
+        for service,flags in (
+            ('app',('MultiTenantProduction__ConfigurationDirectory=/run/staging-config',)),
+            ('app',('TenantRouting__Mode=SingleTenant',)),
+            ('app',('Staging__UseTestHosts=true',)),
+            ('app',('TenantRouting__EnableWorkers=true',)),
+            ('app',('MultiTenantProduction__EnablePlatformPool=true',)),
+            ('app',('WhatsApp__Enabled=true',)),
+            ('app',('ConnectionStrings__AppDatabase=Host=127.0.0.1',)),
+            ('operator',('SubscriptionTargets__0__ConnectionString=Host=127.0.0.1',))
+        ):
+            # A misconfigured process must exit, without a restart policy or exposed ports.
+            args=['compose','--project-name',self.project,'--env-file',os.devnull,'-f',str(self.fixture),
+                  'run','--rm','--no-deps','-T',*sum((['-e',item] for item in flags),[]),service]
+            result=linux.shell([*self.engine,*args],timeout=20)
+            require(result.returncode!=0 and b'InvalidOperationException' in result.stderr,
+                    'Production startup did not fail closed.')
+
+    def product_http(self, *args, data=None):
+        command=[*self.engine,'exec','-i',self.proof('proxy'),'python','/tmp/mt12a_product_http.py',*args]
+        result=linux.shell(command,data=data,timeout=90)
+        if result.returncode:
+            # Report only the probe's synthetic route and status, without bodies or credentials.
+            status=re.search(rb'RuntimeError: (/[a-zA-Z0-9/_-]+: HTTP \d{3}, expected \d{3})',result.stderr)
+            raise RuntimeError(status[1].decode() if status else 'MT12-A synthetic product assertion failed.')
+
+    def verify_runtime(self):
+        panel,booking,operator=self.hosts
+        self.https(panel,'/health/ready',200,revision=True)
+        self.https(panel,'/giris',200)
+        self.https(booking,'/not-present/api/public-booking/catalog',404)
+        self.https(operator,'/health/ready',200)
+        self.https(operator,'/api/control/installations',401)
+        self.https(operator,'/api/targets',404)
+        wrong_host="""import http.client, socket, ssl, sys
+host=sys.argv[1]
+context=ssl.create_default_context(cafile='/tmp/http-ca.crt')
+with socket.create_connection(('127.0.0.1',443),timeout=5) as peer:
+    client=http.client.HTTPSConnection(host,context=context)
+    client.sock=context.wrap_socket(peer,server_hostname=host)
+    client.request('GET','/giris',headers={'Host':'firmarandevu.com'})
+    assert client.getresponse().status in (400,404)
+"""
+        self.exec('proxy','python','-c',wrong_host,panel,name='Bilinmeyen production Host reddi')
+        for kind in ('app','operator'):
+            code=self.exec(kind,'bash','-ec',"""exec 3<>/dev/tcp/127.0.0.1/8080
+printf 'GET /api/auth/csrf HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$1" >&3
+head -n 1 <&3""",'probe',panel if kind=='app' else operator)
+            require(b'403' in code,'Direct product access was not refused.')
+        self.startup_negatives()
+        package=json.loads(self.operation('stg01-package'))
+        require(len(package['Migrations'])==44 and len(package['PlatformMigrations'])==3,'Migration package mismatch.')
+        owners=[]
+        for suffix in ('a','b'):
+            password='Aa!9'+secrets.token_hex(20)
+            slug,name=self.tenant(suffix,package,password)
+            self.https(booking,f'/{slug}/api/public-booking/catalog',200)
+            owners.append({'slug':slug,'name':name,'email':f'{slug}@fixture.test','password':password})
+        self.copy('proxy',ROOT/'tests/Deployment/stg01_product_http.py','/tmp/stg01_product_http.py')
+        self.copy('proxy',ROOT/'tests/Deployment/mt12a_product_http.py','/tmp/mt12a_product_http.py')
+        self.product_http(data=json.dumps({'owners':owners,'operator':self.operator_password}).encode())
+        self.compose('restart','app','operator')
+        self.healthy('app')
+        self.healthy('operator')
+        self.product_http('after-restart')
+        self.database_negative_controls(owners[0]['slug'])
+
+    def database_negative_controls(self, slug):
+        booking=self.hosts[1]
+        path=f'/{slug}/api/public-booking/catalog'
+        db=self.sql(PLATFORM,f"""SELECT "DatabaseName" FROM control."Installations" WHERE "Code"='{slug}';""")
+        require(re.fullmatch('firma_randevu_mt_tenant_[0-9a-f]{32}',db) is not None,'Fixture DB scope differs.')
+        tid=db.rsplit('_',1)[1]
+        file=f'app-config/credentials/{tid}.json'
+        credential=json.loads(self.exec('inputs','cat','/proof/'+file))
+        self.private_write(file,json.dumps(credential|{'Password':secrets.token_hex(32)}))
+        try:
+            self.https(booking,path,503)
+        finally:
+            self.private_write(file,json.dumps(credential))
+        tenant=credential['TenantId']
+        self.sql('postgres',f"ALTER DATABASE {db} SET app.tenant_id='00000000-0000-0000-0000-000000000001';")
+        try:
+            self.https(booking,path,503)
+        finally:
+            self.sql('postgres',f"ALTER DATABASE {db} SET app.tenant_id='{tenant}';")
+        last='20261201203123_TenantServerSessions'
+        self.sql(db,f"""DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId"='{last}';""")
+        try:
+            self.https(booking,path,503)
+        finally:
+            self.sql(db,f"""INSERT INTO "__EFMigrationsHistory" VALUES ('{last}','10.0.12');""")
+        self.https(booking,path,200)
+        ca=self.exec('inputs','cat','/proof/app-config/postgres-ca.crt')
+        wrong,_=self.cert('untrusted-fixture-ca')
+        self.private_write('app-config/postgres-ca.crt',wrong.read_bytes())
+        try:
+            self.https(self.hosts[0],'/health/ready',503)
+        finally:
+            self.private_write('app-config/postgres-ca.crt',ca)
+        self.https(self.hosts[0],'/health/ready',200)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--openssl',default='openssl')
+    for name in ('revision','app','operator','postgres-digest'):
+        parser.add_argument('--'+name,required=True)
+    options=parser.parse_args()
+    require(re.fullmatch('[a-f0-9]{40}',options.revision) is not None and
+            re.fullmatch('[a-f0-9]{64}',options.postgres_digest) is not None,'Revision or PostgreSQL digest differs.')
+    require(not any(name.startswith(('DOCKER_','COMPOSE_','MT_PROD_')) for name in os.environ),
+            'Fixture cannot inherit Docker or production environment settings.')
+    local=ROOT/'.local'
+    local.mkdir(exist_ok=True)
+    require(not local.is_symlink() and not local.is_junction(),'Fixture scratch must stay inside the workspace.')
+    engine=['docker','--context','desktop-linux'] if os.name=='nt' else ['docker','--host','unix:///var/run/docker.sock']
+    if os.name=='nt':
+        pipe=required(['docker','context','inspect','desktop-linux','--format','{{.Endpoints.docker.Host}}'],name='Docker Desktop pipe')
+        require(pipe.strip()==b'npipe:////./pipe/dockerDesktopLinuxEngine','Docker Desktop Linux required.')
+    for image in (options.app,options.operator):
+        revision=required([*engine,'image','inspect','--format','{{index .Config.Labels "org.opencontainers.image.revision"}}',
+                           image],name='Image revision')
+        require(revision.decode().strip()==options.revision,'Fixture image revision differs.')
+    with tempfile.TemporaryDirectory(prefix='mt12a-',dir=local) as scratch:
+        run=ProductionRun(Path(scratch),options)
+        try:
+            run.setup()
+            run.verify_runtime()
+            print(json.dumps({'ok':True,'revision':options.revision,'run':run.run,'tenantCount':2,
+                              'linuxProduction':True,'tlsAndProfileNegatives':True,'productAndSessionRestart':True}))
+        finally:
+            run.cleanup()
+
+
+if __name__=='__main__':
+    main()

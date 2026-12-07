@@ -149,7 +149,7 @@ class Fixture:
 
         self.setup_app(ca, protection, protection_key, proxy_cert, proxy_key)
 
-    def install_platform(self):
+    def install_platform(self, endpoint_reference="mt-local"):
         self.router = secrets.token_hex(32)
         self.control = secrets.token_hex(32)
         self.sql("postgres", f"""REVOKE ALL ON DATABASE postgres,template0,template1 FROM PUBLIC;
@@ -168,7 +168,7 @@ ALTER DATABASE {PLATFORM} ALLOW_CONNECTIONS true;
         guard, migrations = ((control / name).read_text(encoding="utf-8-sig") for name in ("check-target.sql", "migrations.sql"))
         variables = tuple(part for item in (f"database_name={PLATFORM}", f"instance_id={MARKER}", f"server_id={SERVER}",
                                              "code=staging-local", "display_name=STG01 sentetik",
-                                             "postgres_endpoint_reference=mt-local") for part in ("-v", item))
+                                             f"postgres_endpoint_reference={endpoint_reference}") for part in ("-v", item))
         for name in ("install.sql", "bootstrap-server.sql"):
             script = (control / name).read_text(encoding="utf-8")
             self.sql(PLATFORM, script.replace(r"\ir check-target.sql", guard).replace(r"\ir migrations.sql", migrations),
@@ -261,7 +261,7 @@ ALTER ROLE stg01_identity_init NOLOGIN;
                            "-e", "FIRMA_STG01_OPERATIONS=1", self.proof("app"),
                            "dotnet", "Server.dll", command, data=data, name=command, timeout=75)
 
-    def tenant(self, suffix, package):
+    def tenant(self, suffix, package, owner_password=None):
         tenant, op = uuid4(), uuid4()
         database = f"firma_randevu_mt_tenant_{tenant.hex}"
         owner, migrator, runtime = (f"mt07_{kind}_{tenant.hex}" for kind in ("owner", "migrator", "runtime"))
@@ -292,7 +292,7 @@ UPDATE "BusinessProfiles" SET "Name"='{profile}' WHERE "Id"=1 AND "Name"='';
 """, migrator, name="Tenant migration ve izinleri")
         self.prepare_tenant_files(tenant, database, runtime, secret)
         self.operation("stg01-owner", json.dumps(dict(Id=str(tenant), OperationId=str(op), Slug=slug, Name=profile,
-            Email=f"{slug}@fixture.test", Password="A!9a" + secrets.token_hex(20))).encode() + b"\n")
+            Email=f"{slug}@fixture.test", Password=owner_password or "A!9a" + secrets.token_hex(20))).encode() + b"\n")
         self.publish_tenant_files(tenant)
         self.sql(PLATFORM, f"""
 BEGIN;
@@ -411,7 +411,7 @@ class Proxy(BaseHTTPRequestHandler):
             if not 0 <= size <= 16384:
                 self.send_error(400)
                 return
-            headers = {name: self.headers[name] for name in ("Content-Type", "Cookie", "Origin", "X-CSRF-TOKEN")
+            headers = {name: self.headers[name] for name in ("Authorization", "Content-Type", "Cookie", "Origin", "X-CSRF-TOKEN")
                        if name in self.headers}
             headers.update({
                 "Host": host, "X-Forwarded-Host": host, "X-Forwarded-Proto": "https",

@@ -16,6 +16,7 @@ from uuid import UUID, uuid4
 
 
 class ComposeRun(Fixture):
+    hosts = (PANEL, BOOKING, OPERATOR)
     def __init__(self, scratch, options):
         super().__init__(scratch, options.openssl)
         self.project = 'firma-randevu-stg01-' + self.run
@@ -78,12 +79,12 @@ class ComposeRun(Fixture):
         self.volume_path = self.mount_proof()
         self.start('inputs','python:3.12.14-slim-bookworm',None,None,'96m','--mount',f'type=volume,source={self.volume},target=/proof')
         ca, _ = self.cert('fixture-ca')
-        proxy_cert, proxy_key = self.cert('fixture-proxy','fixture-ca',(PANEL,BOOKING,OPERATOR))
+        proxy_cert, proxy_key = self.cert('fixture-proxy','fixture-ca',self.hosts)
         self.exec('inputs','mkdir','-p',*[f'/proof/{item}' for item in (
             'tenant-db','identity-db','app-config/credentials','app-config/pending','operator-config','app-keys/tenants',
             'app-keys/panel','operator-keys','backup/keys','backup/packages','backup/reports','backup/migrations',
             'operations','owner-passwords','recovery-certificates/app','recovery-certificates/operator')])
-        for directory, alias in (('tenant-db','stg01-tenant-db'),('identity-db','stg01-identity-db')):
+        for directory, alias in (('tenant-db',self.services['pg']),('identity-db',self.services['identity'])):
             cert, key = self.cert(alias,'fixture-ca',(alias,))
             for name, value in (('server.crt',cert),('server.key',key),('ca.crt',ca)):
                 self.copy('inputs',value,f'/proof/{directory}/{name}')
@@ -114,6 +115,7 @@ class ComposeRun(Fixture):
         self.copy('proxy',proxy_key,'/tmp/proxy.key')
         self.copy('proxy',ca,'/tmp/http-ca.crt')
         proxy = PROXY.replace('stg01-operator','operator').replace('stg01-app','app').replace('8443','443')
+        proxy = proxy.replace(OPERATOR,self.hosts[2])
         self.write('proxy','/tmp/proxy.py',proxy)
         self.docker('exec','-d',self.proof('proxy'),'python','/tmp/proxy.py')
 
@@ -125,7 +127,7 @@ class ComposeRun(Fixture):
             require(re.fullmatch(r'[a-f0-9]{64}', self.compose_ids[key]), 'Compose service kimliği eksik.')
             self.proof(key)
 
-    def prepare_identity(self):
+    def prepare_identity(self, alias='stg01-identity-db', config='/run/staging-config', keys='/app/keys'):
         self.identity_password, initial = secrets.token_hex(32), secrets.token_hex(32)
         self.sql(IDENTITY, f"""
 REVOKE ALL ON DATABASE postgres,template0,template1,{IDENTITY} FROM PUBLIC;
@@ -137,16 +139,18 @@ GRANT USAGE, CREATE ON SCHEMA public TO stg01_identity_init;
 ALTER DATABASE {IDENTITY} SET app.operator_identity='firma-randevu-staging-operator';
 """, cluster='identity')
         # Initialize from the reviewed image. Reassign objects to the restorable DB owner; retire the temporary login.
-        command = """IFS= read -r password; IFS= read -r OPERATOR_BOOTSTRAP_PASSWORD
+        command = f"""IFS= read -r password; IFS= read -r OPERATOR_BOOTSTRAP_PASSWORD
 export OPERATOR_BOOTSTRAP_PASSWORD OPERATOR_BOOTSTRAP_EMAIL=operator@fixture.test
 export DOTNET_ENVIRONMENT=Development ASPNETCORE_ENVIRONMENT=Development Operator__StagingEnabled=false
 export Operator__InstanceId=firma-randevu-staging-operator
-unset ReverseProxy__Enabled ReverseProxy__KnownProxyIp
-export ConnectionStrings__OperatorIdentity="Host=stg01-identity-db;Database=firma_randevu_mt_operator;Username=stg01_identity_init;Password=$password;SSL Mode=VerifyFull;Root Certificate=/run/staging-config/postgres-ca.crt;Pooling=false"
+export Operator__KeysDirectory={keys}
+unset ReverseProxy__Enabled ReverseProxy__KnownProxyIp Operator__Mode MultiTenantProduction__ConfigurationDirectory MultiTenantProduction__KeysDirectory MultiTenantProduction__EnablePlatformPool MultiTenantProduction__DatabaseAddress MultiTenantProduction__IdentityAddress
+export ConnectionStrings__OperatorIdentity="Host={alias};Database=firma_randevu_mt_operator;Username=stg01_identity_init;Password=$password;SSL Mode=VerifyFull;Root Certificate={config}/postgres-ca.crt;Pooling=false"
 exec dotnet Operator.dll initialize-operator
 """
+        owner='A!9a'+secrets.token_hex(20)
         self.compose('run','--rm','--no-deps','-T','--entrypoint','/bin/sh','operator','-ec',command,
-                     data=(initial+'\nA!9a'+secrets.token_hex(20)+'\n').encode())
+                     data=(initial+'\n'+owner+'\n').encode())
         self.sql(IDENTITY, """
 REASSIGN OWNED BY stg01_identity_init TO postgres;
 REVOKE ALL ON SCHEMA public FROM stg01_identity_init;
@@ -156,6 +160,7 @@ GRANT USAGE ON SCHEMA public TO operator_identity_user;
 GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO operator_identity_user;
 GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO operator_identity_user;
 """, cluster='identity')
+        return owner
 
     def setup(self):
         self.network = self.docker('network','create','--internal','--subnet',self.address+'.0/24',
@@ -201,7 +206,7 @@ with socket.create_connection(('127.0.0.1',443),timeout=8) as connection:
         require(value==([str(code),self.revision] if revision else [str(code)]),
                 f'{host}{path} staging HTTP kodu veya proxy revision başlığı uyuşmuyor.')
         if revision:
-            check = self.exec('app','curl','--fail','--silent','-D','-','-o','/dev/null','-H',f'Host: {PANEL}',
+            check = self.exec('app','curl','--fail','--silent','-D','-','-o','/dev/null','-H',f'Host: {self.hosts[0]}',
                               'http://127.0.0.1:8080/health/ready').lower()
             require(f'x-mt-application-revision: {self.revision}'.encode() in check,'Çalışan assembly revision uyuşmuyor.')
 

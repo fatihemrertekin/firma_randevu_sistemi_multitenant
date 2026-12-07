@@ -47,7 +47,7 @@ public sealed class TenantIdentityTests
             builder.Configuration.Sources.Clear();
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["TenantRouting:Mode"] = "SyntheticIdentity" });
             var args = environment == Environments.Production ? Array.Empty<string>() : ["owner-setup"];
-            Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectSynthetic(builder, args));
+            Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectTenantRouting(builder, args));
         }
     }
 

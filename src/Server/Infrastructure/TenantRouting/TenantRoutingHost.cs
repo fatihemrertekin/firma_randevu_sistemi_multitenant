@@ -8,9 +8,15 @@ namespace Server.Infrastructure;
 
 internal static class TenantRoutingHost
 {
-    internal static bool SelectSynthetic(WebApplicationBuilder builder, string[] args)
+    internal static bool SelectTenantRouting(WebApplicationBuilder builder, string[] args)
     {
         var mode = builder.Configuration["TenantRouting:Mode"];
+        if (mode == ProductionRuntime.Mode || builder.Configuration.GetSection("MultiTenantProduction").Exists())
+        {
+            if (mode != ProductionRuntime.Mode || !builder.Environment.IsProduction() || args.Length != 0)
+                throw new InvalidOperationException("MT production profili başka çalışma modunda kullanılamaz.");
+            return true;
+        }
         if (mode == TenantStaging.Mode || builder.Environment.IsStaging())
         {
             if (mode != TenantStaging.Mode || !builder.Environment.IsStaging() || args.Length != 0 ||
@@ -61,7 +67,7 @@ internal static class TenantRoutingHost
         return settings;
     }
 
-    internal static void Add(WebApplicationBuilder builder, TenantRoutingSettings settings, TenantStaging? staging = null)
+    internal static void Add(WebApplicationBuilder builder, TenantRoutingSettings settings, TenantDeployment? staging = null)
     {
         if (staging is null && !builder.Environment.IsDevelopment())
             throw new InvalidOperationException("MT04A yalnız Development ortamında çalışır.");
@@ -78,9 +84,16 @@ internal static class TenantRoutingHost
         builder.Services.AddSingleton<TenantResolver>();
         builder.Services.AddScoped<TenantRequest>();
         builder.Services.AddScoped(services => services.GetRequiredService<TenantRequest>().CreateDbContext());
+        if (staging?.Production == true)
+        {
+            builder.Services.AddSingleton<AppointmentPendingWorker>();
+            builder.Services.AddSingleton<OwnerResetDeliveryWorker>();
+            builder.Services.AddHostedService<TenantWorkers>();
+        }
         if (builder.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey))
         {
-            if (!settings.ManagementMode || !builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey))
+            if (staging?.Production == true || !settings.ManagementMode ||
+                !builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey))
                 throw new InvalidOperationException("MT05C doğrulanmış sentetik yönetim ve rezervasyon gerektirir.");
             var delivery = new SyntheticWhatsAppAccounts(settings.SyntheticWhatsApp);
             builder.Services.AddSingleton(delivery);
@@ -96,7 +109,7 @@ internal static class TenantRoutingHost
         }
     }
 
-    internal static void Map(WebApplication app, bool tenantIdentity = false, bool tenantManagement = false, TenantStaging? staging = null)
+    internal static void Map(WebApplication app, bool tenantIdentity = false, bool tenantManagement = false, TenantDeployment? staging = null)
     {
         var publicBooking = app.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey);
         if (publicBooking && (!tenantIdentity || !tenantManagement || staging is null && !app.Environment.IsDevelopment()))
@@ -117,7 +130,7 @@ internal static class TenantRoutingHost
         app.UseTrustedReverseProxy();
         app.Use(async (context, next) =>
         {
-            if (staging is not null) context.Items[typeof(TenantStaging)] = staging;
+            if (staging is not null) context.Items[typeof(TenantDeployment)] = staging;
             if (tenantIdentity)
             {
                 context.Items[TenantRoutePath.IdentitySurface] = true;
@@ -147,7 +160,7 @@ internal static class TenantRoutingHost
             {
                 if (context.GetEndpoint()?.Metadata.GetMetadata<TenantSurfaceMetadata>()?.Surface == TenantSurface.Panel &&
                     !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method) &&
-                    !IsSameOrigin(context.Request))
+                    !IsSameOrigin(context.Request, requireOrigin: staging?.Production == true))
                 {
                     context.Response.StatusCode = 403;
                     return;
@@ -179,14 +192,14 @@ internal static class TenantRoutingHost
         });
     }
 
-    private static bool IsSameOrigin(HttpRequest request)
+    private static bool IsSameOrigin(HttpRequest request, bool requireOrigin)
     {
         if (request.Headers.TryGetValue("Sec-Fetch-Site", out var site) && site != "same-origin" && site != "none") return false;
-        return !request.Headers.TryGetValue("Origin", out var origins) ||
-            origins.Count == 1 && string.Equals(origins[0], $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase);
+        if (!request.Headers.TryGetValue("Origin", out var origins)) return !requireOrigin;
+        return origins.Count == 1 && string.Equals(origins[0], $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static void MapTenantIdentity(WebApplication app, bool tenantManagement, bool publicBooking, TenantStaging? staging)
+    private static void MapTenantIdentity(WebApplication app, bool tenantManagement, bool publicBooking, TenantDeployment? staging)
     {
         var web = app.Environment.WebRootFileProvider;
         var workers = app.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey);

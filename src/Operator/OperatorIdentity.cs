@@ -89,6 +89,22 @@ internal static class OperatorIdentity
         ? throw new InvalidOperationException("Operatör kimlik veritabanı, kurulum kimliği ve ayrı anahtar dizini gerekli.")
         : config[name] ?? throw new InvalidOperationException("Operatör yapılandırması eksik.");
 
+    internal static Task<bool> VerifyProductionRoleAsync(OperatorIdentityDb identity, string? address, CancellationToken token) =>
+        identity.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (
+                SELECT 1 FROM pg_roles r JOIN pg_database d ON d.datname = current_database()
+                WHERE r.rolname = 'operator_identity_user' AND current_user = r.rolname AND session_user = r.rolname
+                  AND d.datname = 'firma_randevu_mt_operator' AND host(inet_server_addr()) = {address}
+                  AND inet_server_port() = 5432 AND r.oid <> d.datdba
+                  AND r.rolcanlogin AND NOT (r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR r.rolinherit)
+                  AND NOT EXISTS (SELECT FROM pg_auth_members m WHERE m.member = r.oid)
+                  AND NOT has_database_privilege(r.oid, d.oid, 'CREATE,TEMP')
+                  AND NOT EXISTS (SELECT FROM pg_namespace s WHERE has_schema_privilege(r.oid, s.oid, 'CREATE'))
+                  AND NOT EXISTS (SELECT FROM pg_database other WHERE other.datallowconn AND other.oid <> d.oid
+                      AND has_database_privilege(r.oid, other.oid, 'CONNECT'))
+            ) AS "Value"
+            """).SingleAsync(token);
+
     internal static async Task<bool> Csrf(HttpContext context, IAntiforgery antiforgery)
     {
         try { await antiforgery.ValidateRequestAsync(context); return true; }

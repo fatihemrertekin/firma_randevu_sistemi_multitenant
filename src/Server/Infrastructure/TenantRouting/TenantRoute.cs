@@ -30,7 +30,7 @@ internal static class TenantRoutePath
         if (request.Headers.Host.Count != 1) return null;
         var value = request.Host.Value;
         var http = request.HttpContext;
-        if (http.Items[typeof(TenantStaging)] is TenantStaging staging)
+        if (http.Items[typeof(TenantDeployment)] is TenantDeployment staging)
             return string.Equals(value, staging.PanelHost, StringComparison.OrdinalIgnoreCase) ? TenantSurface.Panel :
                 string.Equals(value, staging.BookingHost, StringComparison.OrdinalIgnoreCase) ? TenantSurface.Booking : null;
         if (http.Items[IdentitySurface] is true && request.Host.Port is { } port && http.Connection.LocalPort == port &&
@@ -53,7 +53,7 @@ internal static class TenantRoutePath
             !path.Split('/').Any(segment => segment is "." or "..") && !request.PathBase.HasValue;
     }
 
-    internal static RouteGroupBuilder MapTenantSurface(this WebApplication app, TenantSurface surface, TenantStaging? staging = null) =>
+    internal static RouteGroupBuilder MapTenantSurface(this WebApplication app, TenantSurface surface, TenantDeployment? staging = null) =>
         app.MapGroup(surface == TenantSurface.Panel ? "/isletme/{slug}" : "/{slug}")
             .RequireHost(surface == TenantSurface.Panel ? staging?.PanelHost ?? PanelHost : staging?.BookingHost ?? BookingHost)
             .WithMetadata(new TenantSurfaceMetadata(surface));

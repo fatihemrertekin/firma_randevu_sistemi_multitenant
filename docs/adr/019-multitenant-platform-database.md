@@ -122,7 +122,7 @@ MT08B'nin sınırlı sentetik yerel kabulünde 42 → 43 migration ve kesinti ka
 
 MT04A-P kararı, yerel geliştirmede Database-per-Tenant, sabit panel ve rezervasyon URL'leri, ortak ASP.NET Core ve React, mevcut platform DB ve ayrı Operatör Identity ile devam etmektir. Varsayılan `Pooling=false` korunur. Havuz seçenekleri benchmark'a özeldir. Shared Database + RLS dönüşümü, Redis, PgBouncer ve ek altyapı kapsam dışıdır.
 
-VPS staging ertelendi. 100 tenant gerçek altyapı kapasite kabulü MT06 sonrasında ve production pilotundan önce yapılır. Production kapasite onayı başarılı staging kabulüne bağlıdır. Herhangi bir üretim havuzu etkinleştirilmeden önce tam negatif güvenlik matrisi, credential rotasyonu, session reset, eski havuzların temizliği ve toplam fiziksel bağlantı bütçesi doğrulanır.
+Özel VPS staging'de düşük yük ve kaynak ölçümleri yapıldı. İlk production pilotu 1–3 işletmeyle sınırlı tutulur. 50 ve 100 tenant yüksek kapasite ölçümleri talep oluşana kadar ertelendi. Sürekli yüksek yükte 2× adalet açık risk. Mevcut VPS'te güvenli kaynak payı ölçülür, ihtiyaç oluşursa VPS yükseltme veya ek VPS ayrı kararla değerlendirilir. Herhangi bir üretim havuzu etkinleştirilmeden önce tam negatif güvenlik matrisi, credential rotasyonu, session reset, eski havuzların temizliği ve toplam fiziksel bağlantı bütçesi doğrulanır. [Pilot kabulü ve ertelenen kapasite](../plans/MT12.md)
 
 Açık konular production key ring ve restore politikası, gerçek ingress/TLS ve egress kabulü, 17 → 18 prova gereksinimi, veri aktarım yetkisi, kapasite ve ölçülen RPO/RTO'dur. [MT00 referansı](../MULTITENANT-BASELINE.md) · [Durum ve açık teknik borçlar](../STATUS.md)
 

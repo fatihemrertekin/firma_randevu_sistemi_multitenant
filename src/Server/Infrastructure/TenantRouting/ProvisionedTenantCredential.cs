@@ -14,7 +14,7 @@ internal static class ProvisionedTenantCredential
     internal static string Owner(Guid id) => $"mt07_owner_{id:N}";
     internal static string Migrator(Guid id) => $"mt07_migrator_{id:N}";
 
-    internal static TenantCredential Read(string root, Guid id)
+    internal static TenantCredential Read(string root, Guid id, string endpointReference = LocalEndpoint)
     {
         try
         {
@@ -29,7 +29,7 @@ internal static class ProvisionedTenantCredential
             if (stream.Length is < 1 or > 8192) throw new TenantTargetException();
             var credential = JsonSerializer.Deserialize<TenantCredential>(stream);
             if (credential is null || credential.TenantId != id || credential.Database != Database(id) ||
-                credential.Role != Runtime(id) || credential.EndpointReference != LocalEndpoint ||
+                credential.Role != Runtime(id) || credential.EndpointReference != endpointReference ||
                 credential.Password is not { Length: 64 } password || !password.All(char.IsAsciiHexDigitLower))
                 throw new TenantTargetException();
             return credential;

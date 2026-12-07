@@ -14,7 +14,9 @@ internal sealed class TenantRoutingSettings
     public required Dictionary<string, TenantEndpoint> Endpoints { get; init; }
     public required Dictionary<string, TenantCredential> Credentials { get; init; }
     internal string? ProvisionedCredentialsDirectory { get; set; }
+    internal string ProvisionedEndpointReference { get; init; } = ProvisionedTenantCredential.LocalEndpoint;
     internal bool ManagementMode { get; set; }
+    internal bool RunDeliveryWorkers { get; init; } = true;
     internal TenantPerformance Performance { get; set; } = TenantPerformance.Disabled;
     internal bool BatchPlatformProof { get; init; }
     internal Func<bool>? PlatformPoolInputsCurrent { get; init; }
@@ -27,7 +29,7 @@ internal sealed class TenantRoutingSettings
             return Credentials.GetValueOrDefault(reference);
         if (ProvisionedCredentialsDirectory is not { } directory || reference != $"mt07-{tenantId:N}")
             return null;
-        return ProvisionedTenantCredential.Read(directory, tenantId);
+        return ProvisionedTenantCredential.Read(directory, tenantId, ProvisionedEndpointReference);
     }
 
     internal static TenantRoutingSettings Load(string path) =>

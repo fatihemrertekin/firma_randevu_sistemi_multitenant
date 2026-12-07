@@ -202,4 +202,112 @@ STG04 kapasitesinde kabul edilmiş üç tenant referansını yeniden kullanın. 
 
 #### MT11-B sonrası ilk 10 tenant
 
-Kısmi kabul ve exact-head CI sonrasında onaylı main revision'ı önce havuzsuz doğrulanır. Yeni revision'a bağlı izinle yalnız platform havuzu açılır. Üç korunan tenant salt okunur referans sağlar. Oluşturma, iptal, panel oturumu ve sentetik worker işlemleri yalnız koşuya ait yedi fixture'ı kullanır. Yetkili dış HTTPS'te dengeli ve yoğun tenant ek yükü ayrı ölçülür. Sağlıklı tenant programı korunur. Mevcut ingress limitleri ile kaynak ve sağlık durma koşulları geçerlidir. 2× adalet eşiği ayrıca raporlanır. 20/50 RPS izole backend ile 50/100 tenant sonraki onaylara bağlıdır.
+7 Aralık 2026'da `7075353e5ce1a2d1e13bd8223b1cc2fa9a1b2061` Coolify işi `u1boalp02t0dpwbxsckplwdk` ile özel staging'e dağıtıldı. Önce havuzsuz, ardından revision'a bağlı izinle yalnız platform havuzu (min 0, max 2, idle 30 sn, pruning 5 sn) doğrulandı. Tenant havuzu, batch ve routing cache kapalı kaldı. Üç kalıcı tenant yalnız okuma trafiğine katıldı. Koşu `272e4017-3220-4fe7-b5b2-b7683f9125e0` için eklenen yedi tenant'ın her birinde 500 sentetik kişi, 3.000 randevu, 3.000 audit kaydı, beş personel ve on hizmet vardı. [MT11-B dağıtım kaydı](MT11-B.md)
+
+Yetkili dış HTTPS istemcisiyle hizmet, personel, müsaitlik, rezervasyon sayfası, panel haftalık randevu ve aktif oturum okuma ölçüldü. Yedi sentetik tenant'ta oturum hazırlığı, iki rezervasyon oluşturma (201) ve iki iptal (200) ayrı yapıldı. Aynı rezervasyonların başka tenant üzerinden okunması iki kez 404 döndü. Worker yalnız koşuya ait bir bekleyen randevuyu sona erdirdi. Başlangıçtan doğrulamaya 2.555 ms, son kullanma zamanından işlenmeye 3.695 ms geçti. Sürekli yazma veya worker yükü ölçülmedi.
+
+| Dış HTTPS penceresi | Süre | Başarı | Sunulan / başarılı RPS | p50 / p95 / p99 / maksimum (ms) |
+| --- | ---: | ---: | ---: | --- |
+| İlk kontrol | 40 sn | 40/40 | 1,00 / 1,00 | 148,76 / 213,79 / 248,60 / 248,60 |
+| Dengeli | 200 sn | 250/250 | 1,25 / 1,25 | 142,81 / 210,87 / 246,34 / 310,42 |
+| Bir tenant ek yüklü | 200 sn | 300/300 | 1,50 / 1,50 | 144,95 / 209,74 / 248,05 / 288,97 |
+
+Pencerelerin üçünde p95 ≤ 250 ms, p99 ≤ 500 ms ve beklenmeyen hata %0. Her sağlıklı tenant aynı programda 25 istek aldı. Ek yüklü tenant 25 yerine 75 istek aldı ve sağlıklı tenant oranı hesabına girmedi. Diğer dokuz tenant için en yüksek oran 1,177×. Önceki MT11-A, 10 tenant dış HTTPS yeniden kullanım p95'ini 186,22 ms ve %80/%90 yoğunluk p95 oranlarını 1,230×/1,451× olarak kaydetti. Farklı rota karışımı ve yoğunluk nedeniyle koşular üzerinden iyileşme oranı çıkarılamaz. [MT11-A ham koşu özeti](MT11-A.md)
+
+| Tenant | İlk kontrol n | p50 / p95 / p99 / maks. ms | Dengeli n | p50 / p95 / p99 / maks. ms | Ek yüklü n | p50 / p95 / p99 / maks. ms | p95 oranı |
+| --- | ---: | --- | ---: | --- | ---: | --- | ---: |
+| Korunan 1 | 4 | 147,77 / 248,60 / 248,60 / 248,60 | 25 | 127,15 / 210,76 / 260,43 / 260,43 | 25 | 139,12 / 248,05 / 253,91 / 253,91 | 1,177× |
+| Korunan 2 | 4 | 161,80 / 178,77 / 178,77 / 178,77 | 25 | 145,38 / 208,19 / 213,79 / 213,79 | 25 | 153,27 / 179,07 / 211,10 / 211,10 | 0,860× |
+| Korunan 3 | 4 | 153,90 / 207,52 / 207,52 / 207,52 | 25 | 140,60 / 184,06 / 196,48 / 196,48 | 25 | 146,57 / 157,87 / 162,28 / 162,28 | 0,858× |
+| Fixture 1 | 4 | 136,76 / 157,22 / 157,22 / 157,22 | 25 | 139,69 / 198,53 / 209,26 / 209,26 | 25 | 146,98 / 179,09 / 179,23 / 179,23 | 0,902× |
+| Fixture 2 | 4 | 98,38 / 196,12 / 196,12 / 196,12 | 25 | 141,10 / 202,61 / 208,02 / 208,02 | 25 | 183,33 / 211,28 / 222,82 / 222,82 | 1,043× |
+| Fixture 3 | 4 | 97,11 / 213,79 / 213,79 / 213,79 | 25 | 151,00 / 211,76 / 219,59 / 219,59 | 25 | 125,99 / 208,29 / 217,29 / 217,29 | 0,984× |
+| Fixture 4 | 4 | 198,67 / 214,83 / 214,83 / 214,83 | 25 | 156,97 / 216,15 / 228,28 / 228,28 | 25 | 153,44 / 214,94 / 223,75 / 223,75 | 0,994× |
+| Fixture 5 | 4 | 168,95 / 197,63 / 197,63 / 197,63 | 25 | 132,78 / 201,89 / 225,85 / 225,85 | 25 | 139,43 / 203,09 / 215,56 / 215,56 | 1,006× |
+| Fixture 6 (ek yüklü) | 4 | 93,32 / 124,09 / 124,09 / 124,09 | 25 | 149,95 / 246,34 / 310,42 / 310,42 | 75 | 141,34 / 208,18 / 288,97 / 288,97 | — |
+| Fixture 7 | 4 | 93,26 / 165,32 / 165,32 / 165,32 | 25 | 166,11 / 205,28 / 222,97 / 222,98 | 25 | 157,91 / 209,74 / 272,68 / 272,68 | 1,022× |
+
+25 gözlemle tenant p99 değeri ölçülen uçları gösterir. Uzun süreli adalet ve gecikme dağılımı açık kalır. Hazırlıkta login IP kotasından tek 429 (`Retry-After: 300`) geldi. Süre dolduktan sonra kalan iki sentetik oturum açıldı. Ölçüm pencerelerinde 429, 503 ve timeout sıfır. Kapanıştaki logout öncesi CSRF isteğinde istemci bağlantısı kesildi ve logout POST gönderilemedi. İstemci özetinde bu nedenle `admittedBalanced=false` yazıyor. Ayrı kapanış testi açık, üç ölçüm penceresinin istek sayıları ve gecikme eşikleri doğrulandı.
+
+| Sunucu p95 (ms) | İlk kontrol | Dengeli | Ek yüklü |
+| --- | ---: | ---: | ---: |
+| Global / tenant / platform admission | 0,0014 / 0,0022 / 0,0006 | 0,0013 / 0,0020 / 0,0006 | 0,0013 / 0,0020 / 0,0007 |
+| Platform mantıksal edinim | 0,35 | 0,38 | 0,34 |
+| Platform fiziksel açılış (n) | 11,75 (1) | 19,23 (9) | 19,48 (7) |
+| Tenant fiziksel açılış | 14,92 | 15,93 | 16,64 |
+| Platform marker/rol / migration / rota | 2,89 / 0,77 / 2,11 | 3,64 / 0,97 / 2,92 | 3,18 / 0,99 / 2,63 |
+| Tenant marker/rol / migration / advisory lock | 5,65 / 1,15 / 0,45 | 7,11 / 1,76 / 0,63 | 6,80 / 1,43 / 0,65 |
+| Routing revalidation / EF komutu | 5,57 / 1,61 | 6,75 / 1,55 | 7,46 / 2,11 |
+| HTTP sunucu işlemi | 43,11 | 52,07 | 52,73 |
+
+Platform edinim süresi Npgsql çağrısının tamamını kapsar. Saf havuz sırası ayrı ölçülmedi. Sunucu ölçümlerine gözlem ve readiness istekleri de girdi. Bileşen yüzdelikleri çıkarılarak ağ gecikmesi hesaplanmadı.
+
+| Örneklenen kaynak | İlk kontrol | Dengeli | Ek yüklü |
+| --- | ---: | ---: | ---: |
+| Staging / uygulama / PostgreSQL CPU ortalaması, bir çekirdeğin yüzdesi | %9,67 / %2,58 / %5,03 | %10,38 / %3,26 / %5,31 | %11,38 / %3,51 / %6,04 |
+| VPS CPU ortalaması, host kapasitesinin yüzdesi | %16,63 | %14,86 | %15,38 |
+| Staging cgroup throttle periyodu ve toplam süre | 3/287, 44,16 ms | 7/1.926, 201,44 ms | 9/1.815, 160,81 ms |
+| Staging RAM tepe / VPS RAM yüzdesi tepe | 908 MiB / %56,01 | 922 MiB / %58,97 | 923 MiB / %56,51 |
+| PostgreSQL en yüksek router / runtime / toplam istemci bağlantısı | 1 / 0 / 1 | 2 / 1 / 3 | 2 / 1 / 2 |
+| PostgreSQL cgroup disk okuma / yazma ve WAL artışı | 0 / 0 / 0 bayt | 0 / 1.011.712 / 320 bayt | 0 / 0 / 0 bayt |
+| Tanıtım HTTPS p95 (n) | 399,51 ms (5) | 439,93 ms (25) | 383,09 ms (24) |
+
+Bağlantılar anlık örneklemdir. `max_connections` 100 kaldı. Router örneklerinde en çok iki idle ve sıfır aktif oturum görüldü. Mantıksal edinimler ve fiziksel açılışlar üstteki sunucu kayıtlarındadır. Staging kotası 1 vCPU ve 1.536 MiB, ölçüm penceresindeki örneklenmiş bellek en fazla %60,11. Cgroup başlangıcından son kontrole kadar kayıtlı tepe 1.217 MiB. Ölçümde swap ve OOM sıfır, serbest disk en az 20,865 GiB. Tanıtım için 69 örneğin tümü HTTPS 200 ve TLS doğrulaması başarılı. Tanıtım sitesinde ayrı yük testi yapılmadı.
+
+Koşunun yedi tenant'ı mevcut benchmark yaşam döngüsüyle `Maintenance → Archived → Completed` aşamalarından geçti. Ölçüm aktarım dosyaları ve geçici istemci anahtarı temizlendi. Üç kalıcı tenant'ın veri, volume, DB ve key ring kimlikleri ile dokuz korunan container doğrulandı. Güncel operasyon profili doğrulandı ve üç staging adresi yetkili istemcide 200, yetkisiz dış istemcide 403 döndü. Son üç tenant yedeği 7 Aralık'ta doğrulandı. Zamanlayıcı etkin ve sonraki çalışma 8 Aralık 06.30 TSİ. Platform havuzu geçerli permit ile özel staging'de kaldı.
+
+**Sonraki karar.** Ayrı onayla önce sentetik logout kapanışını doğrulayın, ardından 50 tenant'ı yalnız düşük ingress hızında kademeli kaynak ve işletim ölçümü olarak değerlendirin. Bu ölçüm 50 tenant yoğun yüküne, 20/50 RPS'ye veya production'a geçiş için yeterli değildir. Sürekli trafik 2× kabulü açık. Mevcut 600/dk global ve 120/dk IP limitleri ile rezervasyon API IP limiti korunur. 20/50 istek/sn backend ölçümü izole ortamda ele alınır. Bu düşük yükte yeni admission değişikliği, tenant havuzu veya batch için ölçülmüş bir darboğaz çıkmadı.
+
+Ham kanıtlar `.local/mt11b-stg04-http.jsonl`, `.local/mt11b-stg04-host-remote.jsonl`, `.local/mt11b-stg04-site.jsonl`, `.local/mt11b-stg04-summary.json` ve `.local/mt11b-staging-final-result.json` içinde. HTTP ve host ham dosyalarının SHA-256 değerleri sırasıyla `ce51556bba3aadd123ea9a9e0ba9cb50706ba032b0a514274fbb2227db37e1e8` ve `609b46a944b77c166dcfa0b87b88258919868a9eb4776b20d2213b8a9464d483`.
+
+#### 50 tenant düşük yük kabulü
+
+Kullanıcı 10 tenant düşük yük ölçümünü kabul etti ve sonraki kademeyi sentetik logout koşuluyla onayladı. Koşu `3378d5c4-023d-4456-8994-6a8c7f5e1c7e`, aynı staging revision'ı ve platform permit'i kullanır. Başlangıç envanteri üç aktif tenant ve geçmiş kayıtlar dahil 34 kimlik gösterdi. 47 yeni kimlikle muhafazakâr toplam 81, süreç sınırı 128. Başlangıç serbest disk 21,06 GiB. Planlı yedek üç kalıcı tenant'ı kapsar.
+
+**Logout geçti.** Önceki kanıtta yalnız logout öncesi CSRF GET isteği `ConnectionAbortedError` döndü. O istemci logout POST'a geçmedi. Yeni koşuda iki sentetik işletme sahibi login ve MFA tamamladı. Taze TLS bağlantısı üzerinden CSRF 200 ve logout 204 döndü, tenant'a ait uygulama cookie'si temizlendi. Temizlenmiş ve önceki cookie ile panel erişimi ayrı ayrı 401 döndü. Eski cookie ile geçerli bir sentetik randevu yazımı 401 döndü. Diğer tenant'ın kimlik ve haftalık randevu uçları 200 kaldı. PostgreSQL, A'da bir iptal edilmiş ve sıfır aktif oturum, B'de sıfır iptal edilmiş ve bir aktif oturum gösterdi. İki DB de 3.000 randevu ile kaldı. Ham kanıt `.local/stg04-50-logout-http.json` ve `.local/stg04-50-logout-proof-result.json` içinde.
+
+**Kurulum ve yedek ölçümü.** İki logout fixture'ı dahil 47 sentetik tenant tamamlandı. Kontrol noktalarında toplam 5, 13, 23, 33, 42 ve 50 aktif tenant doğrulandı. Her sentetik tenant önceki koşudaki 500 kişi, 3.000 randevu ve 3.000 audit satırlı profili kullandı. Tenant başına provisioning 15,56–17,72 sn, medyan 16,26 sn ve toplam 764,33 sn sürdü. Seed 2,42–3,22 sn, medyan 2,60 sn ve toplam 123,05 sn. Dalga aralarındaki kaynak kontrolleri ve beklemeler bu işlem sürelerinin dışında. Son disk envanterinde 47 veritabanı 659,62 MiB, bunun içindeki kullanıcı indeksleri 138,04 MiB. Disk serbest alanı 21,06 GiB'den 20,33 GiB'ye indi ve rezerv korundu. Mevcut tenant başına DB, rol, credential ve key ring manifest doğrulaması kullanıldı.
+
+Tek dolu sentetik tenant'a ait sıkıştırılmış PostgreSQL custom dump 756.895 bayt ve 0,30 sn sürdü. Planlı şifreleme, yükleme veya restore bu ölçüme dahil değil. 47 eşdeğer dump için yaklaşık 34 MiB ve 14 sn yalnız doğrusal dump tahmini. Planlı 06.30 TSİ yedeği üç kalıcı tenant ile sınırlı kaldı. Worker tek sentetik randevuyu 2.547 ms çalışma süresinde işledi. Vade ile doğrulanan expiry arasındaki süre 3.689 ms. Bu smoke kontrolünde uygulama worker kuyruğu yük altında çalıştırılmadı.
+
+| Altı örnekli boşta pencere | 3 tenant | 50 tenant |
+| --- | ---: | ---: |
+| Staging / uygulama / tenant PostgreSQL RAM tepesi | 834 / 170 / 345 MiB | 988 / 193 / 502 MiB |
+| VPS RAM tepesi, host kapasitesine göre | %60,36 | %57,15 |
+| Staging / uygulama / tenant PostgreSQL ortalama CPU, bir vCPU'ya göre | %4,72 / %0,61 / %2,31 | %5,57 / %0,68 / %3,08 |
+| VPS ortalama CPU, host kapasitesine göre | %10,26 | %9,13 |
+| Staging CPU throttle | 0/481 periyot | 3/494 periyot, 17,60 ms |
+| En çok PostgreSQL istemci / router idle / router aktif | 1 / 1 / 0 | 1 / 1 / 0 |
+| Tenant PostgreSQL disk okuma / yazma / WAL artışı | 0 / 8.192 / 56 bayt | 0 / 7.049.216 / 232 bayt |
+
+Boşta değerler kullanıcı trafiği olmadan, gözlem sorguları çalışırken alındı. 50 tenant örneği provisioning sonrasına denk geldi. Bu kapsamda swap ve OOM görülmedi. Kısa I/O penceresi uzun dönem disk yazımını temsil etmez.
+
+**Dış HTTPS sonucu.** Kurulumda 50 tenant'ın katalog kimliği doğrulandı. Korunan üç tenant salt okunur kaldı. Koşuya özel iki Owner MFA ile giriş yaptı. Panel, personel, müsaitlik, iki randevu oluşturma (201), iki iptal (200) ve iki çapraz tenant okuma reddi (404) doğrulandı. Yazma ve worker smoke kontrolleri yük pencerelerinden önce yapıldı. İlk iki hazırlıkta ölçüm başlamadan yerel gözlemci faz onay dosyası oluşturulamadı. Gözlemcide eksik `O_CREAT` bayrağı giderildi ve hazırlık kayıtları saklandı. Uygulama kodu ve staging ayarları aynı kaldı.
+
+| Dış HTTPS penceresi | 10 tenant başarı | 10 tenant p95 / p99 | 50 tenant başarı | 50 tenant p95 / p99 | 50 tenant kararı |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1,00 RPS erişim kontrolü | 40/40 | 213,79 / 248,60 ms | 50/50 | 214,06 / 258,43 ms | Her tenant'a tek erişim başarılı |
+| 1,25 RPS dengeli | 250/250 | 210,87 / 246,34 ms | 162/164 | 208,33 / 221,08 ms | Kaldı. İki 429 ile durdu |
+| 1,50 RPS ek yüklü | 300/300 | 209,74 / 248,05 ms | — | — | Ölçülemedi |
+| Sağlıklı tenant p95 oranı | 1,177× | — | — | — | Ölçülemedi |
+
+Dengeli pencere 1.250 planlı isteğin 164'ü ile durdu. İlk ve son örnek arasında 130,25 sn geçti. Gerçekleşen yaklaşık 1,23 başarılı RPS ve %1,22 HTTP hata oranı kaydedildi. 208,33 ms p95 ve 221,08 ms p99, kesilen pencerenin tamamlanan 164 isteğini ve 429 gecikmelerini içerir. Pencere p50/maksimum 145,83/295,57 ms. 1,00 RPS kontrolünde p50/maksimum 140,84/258,43 ms. 503 veya timeout yoktu. Tenant başına yeterli örnek oluşmadığı için gecikme yüzdelikleri veya 2× adalet kabulü verilmedi.
+
+İlk 429'dan önceki 60 sn içinde aynı istemciden 75 HTTP isteği tamamlandı. Bunların 60'ı başarılı `public-booking` katalog, personel ve müsaitlik çağrılarıydı. İki ret müsaitlik ucundan geldi ve `Retry-After: 60` döndü. İş yükü aynı rota türünü arka arkaya dolaştığından 600/dk global ve 120/dk IP sınırının altında kalırken rezervasyon API'sinin IP başına 60/dk sınırına ulaştı. Yoğun aşama başlatılmadı. [Rezervasyon uçları](../../src/Server/Features/Scheduling/PublicBookingEndpoints.cs#L22) · [Kota sözleşmesi](../../src/Server/Features/Identity/IdentityStartupExtensions.cs#L324)
+
+| Aktif pencere kaynakları | 10 tenant 1,25 RPS | 50 tenant 1,00 RPS | 50 tenant 1,25 RPS, kesildi |
+| --- | ---: | ---: | ---: |
+| Staging / uygulama / tenant PostgreSQL CPU ortalaması, bir vCPU'ya göre | %10,38 / %3,26 / %5,31 | %9,20 / %2,19 / %5,33 | %10,21 / %2,56 / %5,92 |
+| VPS CPU ortalaması / RAM tepesi, host kapasitesine göre | %14,86 / %58,97 | %14,62 / %58,31 | %15,04 / %57,68 |
+| Staging RAM tepesi | 922 MiB | 1.000 MiB | 996 MiB |
+| Staging throttle | 7/1.926 periyot, 201,44 ms | 3/488 periyot, 33,37 ms | 6/1.314 periyot, 115,41 ms |
+| Örneklenen en çok PostgreSQL router / runtime / istemci bağlantısı | 2 / 1 / 3 | 1 / 0 / 1 | 1 / 0 / 1 |
+| Tenant PostgreSQL disk okuma / yazma / WAL artışı | 0 / 1.011.712 / 320 bayt | 598.016 / 167.936 / 0 bayt | 2.441.216 / 487.424 / 0 bayt |
+
+50 tenant dengeli kesitte uygulama RAM tepesi 195 MiB, tenant PostgreSQL RAM tepesi 503 MiB. Staging 1 vCPU / 1.536 MiB kotasında en yüksek pencerede 1.000 MiB, yaklaşık %65. CPU %70 ve RAM %75 sürekli hedeflerinin altında kaldı. Swap ve OOM sıfır, boş alan en az 20,32 GiB. Bağlantı sayaçları anlık örneklemdir. Sunucu dengeli kesitte 333 mantıksal platform edinimi, dört fiziksel platform açılışı ve 162 fiziksel tenant açılışı kaydetti. p95 değerleri sırasıyla 0,37 ms, 16,69 ms ve 16,77 ms. Global, tenant ve platform admission p95 değerleri 0,002 ms ve altında. Kısa kesitte kaynak baskısı görünmedi.
+
+47 fixture güvenli akışta `Maintenance → Archived → Completed` aşamalarını tamamladı. DB, özel rol, credential ve key ring temizliğini manifest doğruladı. Geçici ölçüm dosyaları ve istemci anahtarı temizlendi. Üç kalıcı tenant'ın parmak izleri, DB/volume sınırları, dokuz korunan container ve operasyon profili son kontrolde eşleşti. Yetkili readiness 200, yetkisiz dış HTTPS 403 ve tanıtım HTTPS 200. Aynı staging revision'ı ve yalnız platform permit'i kullanılıyor. Yedekleme hedefleri üç kalıcı tenant ve zamanlayıcı etkin. Son yedek 7 Aralık'ta doğrulandı, sıradaki çalışma 8 Aralık 06.30 TSİ. [Staging işletim sözleşmesi](../OPERATIONS.md)
+
+**Karar.** 50 tenant kurulumu, sentetik logout, düşük hızlı erişim ve ölçülen kaynak marjı doğrulandı. Mevcut rota programıyla 50 tenant 1,25 RPS ve 1,50 RPS kabulü açık. 100 tenant koşusundan önce aynı IP ve aynı güvenlik limitleri altında, rota kotalarını planlama sırasında ayrı doğrulayan 50 tenant ölçümü gerekir. 100 tenant için süreç yaşamı boyunca kullanılan tenant kimlikleri ve PostgreSQL, yedek ve disk marjı yeniden bütçelenmelidir. Bu ölçüm yeni havuz veya admission optimizasyonu gerektiren bir darboğaz göstermedi. Sürekli yüksek yükte 2×, izole 20/50 RPS ve production kabulü açık.
+
+Ham dosyalar `.local/stg04-50-http.jsonl`, `.local/stg04-50-host-remote.jsonl`, `.local/stg04-50-summary.json` ve `.local/stg04-50-observe-result.json` içinde. HTTP ve host dosyalarının SHA-256 değerleri sırasıyla `a6c864dceeba9f1d1bbf7048dc24e5dd454cb081c7bed1bc3e599cc11c563145` ve `af0b25911bb6470d71fb1823c170bd5420115a0723cb6f8e31e31adb51d3c86c`.

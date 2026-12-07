@@ -7,7 +7,7 @@ using Server.Infrastructure;
 namespace Server.Features.Identity;
 
 internal sealed class SyntheticOwnerEmailDelivery(AppDbContext db, TenantRequest tenant, IServer server,
-    IIdentityEmailTransport transport, TimeProvider clock, TenantStaging? staging = null) : IOwnerEmailVerificationDelivery, IOwnerPasswordResetDelivery
+    IIdentityEmailTransport transport, TimeProvider clock, TenantDeployment? staging = null) : IOwnerEmailVerificationDelivery, IOwnerPasswordResetDelivery
 {
     public bool Available => true;
 

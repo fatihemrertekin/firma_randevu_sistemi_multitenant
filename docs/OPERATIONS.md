@@ -1,5 +1,7 @@
 # OPERATIONS — Kurulum, işletim ve büyüme
 
+Multi-tenant production taslağı ve işletim sınırı [MT12-A](plans/MT12.md#mt12-a--production-çalışma-profili) bölümünde. Aşağıdaki P06/P13 kurulum ve release yönergeleri single-tenant akışına aittir.
+
 P13 güncel işletim sözleşmesi: SMS/Netgsm, SMS OTP ve eski SMS gönderim worker'ları kaldırıldı. Ayrıntı [P13](plans/P13.md) ve [WhatsApp manuel kurulum](whatsapp-setup.md) içindedir. Tarihsel P04/P05 belgeleri eski sürümün kanıtını tutar; yeni sürüme SMS ayarı ekleme talimatı değildir. Bu görev production/ana8080 DB'sinde migration veya deployment yapmadı.
 
 ## 1. Kurulum ve kapasite

@@ -17,23 +17,28 @@ if (args is ["mt07-package"] or ["mt07-prepare"] or ["mt08b-package"] or ["stg01
 }
 
 var builder = WebApplication.CreateBuilder(args);
-var staging = builder.Configuration["TenantRouting:Mode"] == TenantStaging.Mode ? TenantStaging.Load(builder) : null;
-builder.AddTrustedReverseProxy();
-if (TenantRoutingHost.SelectSynthetic(builder, args))
+var deployment = builder.Configuration["TenantRouting:Mode"] switch
 {
-    var settings = staging?.Routing ?? TenantRoutingHost.LoadLocal(builder.Environment.ContentRootPath);
-    var tenantManagement = staging is not null || builder.Configuration["TenantRouting:Mode"] == "SyntheticManagement";
+    TenantStaging.Mode => TenantStaging.Load(builder),
+    ProductionRuntime.Mode => TenantDeployment.LoadProduction(builder, args),
+    _ => null
+};
+builder.AddTrustedReverseProxy();
+if (TenantRoutingHost.SelectTenantRouting(builder, args))
+{
+    var settings = deployment?.Routing ?? TenantRoutingHost.LoadLocal(builder.Environment.ContentRootPath);
+    var tenantManagement = deployment is not null || builder.Configuration["TenantRouting:Mode"] == "SyntheticManagement";
     var tenantIdentity = tenantManagement || builder.Configuration["TenantRouting:Mode"] == "SyntheticIdentity";
-    TenantRoutingHost.Add(builder, settings, staging);
+    TenantRoutingHost.Add(builder, settings, deployment);
     if (tenantIdentity)
     {
-        if (staging is null) builder.Configuration["AllowedHosts"] = $"{TenantRoutePath.PanelHost};{TenantRoutePath.BookingHost}";
-        builder.AddTenantApplicationIdentity(settings, staging?.KeysRoot ?? Path.Combine(
-            TenantRoutingHost.ProjectRoot(builder.Environment.ContentRootPath), ".local", "mt", "mt04b", "keys"), staging);
+        if (deployment is null) builder.Configuration["AllowedHosts"] = $"{TenantRoutePath.PanelHost};{TenantRoutePath.BookingHost}";
+        builder.AddTenantApplicationIdentity(settings, deployment?.KeysRoot ?? Path.Combine(
+            TenantRoutingHost.ProjectRoot(builder.Environment.ContentRootPath), ".local", "mt", "mt04b", "keys"), deployment);
     }
-    var synthetic = builder.Build();
-    TenantRoutingHost.Map(synthetic, tenantIdentity, tenantManagement, staging);
-    await synthetic.RunAsync();
+    var tenantApp = builder.Build();
+    TenantRoutingHost.Map(tenantApp, tenantIdentity, tenantManagement, deployment);
+    await tenantApp.RunAsync();
     return;
 }
 

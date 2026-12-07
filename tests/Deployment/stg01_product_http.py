@@ -13,6 +13,7 @@ import ssl
 import struct
 import sys
 import time
+from uuid import uuid4
 
 
 PANEL = 'panel-staging.firma.test'
@@ -31,10 +32,12 @@ class BrowserSession:
         self.host = host
         self.cookies = {}
 
-    def call(self, path, expected, data=None, token=None):
+    def call(self, path, expected, data=None, token=None, access_token=None):
         headers = {'Host':self.host}
         if self.cookies:
             headers['Cookie'] = '; '.join(f'{key}={value}' for key,value in self.cookies.items())
+        if access_token:
+            headers['Authorization'] = 'Bearer ' + access_token
         if data is not None:
             headers.update({'Origin':'https://'+self.host,'Content-Type':'application/json'})
             if token:
@@ -69,7 +72,7 @@ def otp(secret):
     return f'{(struct.unpack(">I",digest[offset:offset+4])[0]&0x7fffffff)%1000000:06d}'
 
 
-def probe(tenant):
+def probe(tenant, production=False):
     panel=BrowserSession(PANEL)
     booking=BrowserSession(BOOKING)
     slug=tenant['slug']
@@ -89,7 +92,8 @@ def probe(tenant):
     post('/auth/login',login,202)
     post('/auth/mfa/login',{'code':otp(key)},204)
     assert panel.call(base+'/auth/me',200)['ownerAccess']
-    assert post('/auth/recovery-email/request',{})['expiresAt']
+    if not production:
+        assert post('/auth/recovery-email/request',{})['expiresAt']
     hours=[{'day':i,'isClosed':False,'opensAt':'09:00','closesAt':'19:00'} for i in range(7)]
     post('/business-hours/',{'version':panel.call(base+'/business-hours/',200)['version'],'days':hours})
     service=post('/services/',{'id':'11111111-1111-4111-8111-111111111111','name':'Sentetik hizmet','durationMinutes':30,'price':'400.00'},201)
@@ -107,6 +111,13 @@ def probe(tenant):
                  'serviceVersion':service['version'],'policyVersion':policy['version'],'startsAt':starts,
                  'customerName':'STG01 Synthetic','customerPhone':'05000000001'},token)
     assert panel.call(base+'/appointments/'+appointment['id'],200)['status']=='Pending'
+    if production:
+        access = booking.call(public+'/appointments/'+appointment['id']+'/access', 200,
+                              {'requestKey':seal['requestKey'],'accessSecret':seal['accessSecret'],'replaceExisting':True}, token)
+        cancelled = booking.call(public+'/appointments/'+appointment['id']+'/cancel', 200,
+                                  {'version':appointment['version'],'requestKey':str(uuid4())}, token, access['token'])
+        assert cancelled['status']=='Cancelled'
+        return panel, base
     staff_email='compose-staff@fixture.test'
     invitation=post('/staff-invitations/',{'email':staff_email,'verifiedRecipient':True})
     staff=BrowserSession(PANEL)

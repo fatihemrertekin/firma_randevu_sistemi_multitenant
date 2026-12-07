@@ -31,11 +31,13 @@ public sealed class StagingRoutingTests
     [InlineData("Staging", "SingleTenant")]
     [InlineData("Development", "Staging")]
     [InlineData("Production", "Staging")]
+    [InlineData("Staging", ProductionRuntime.Mode)]
+    [InlineData("Development", ProductionRuntime.Mode)]
     public void StagingAndExistingModesCannotBeMixed(string environment, string mode)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.Configuration["TenantRouting:Mode"] = mode;
-        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectSynthetic(builder, []));
+        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectTenantRouting(builder, []));
     }
 
     [Fact]
@@ -44,10 +46,23 @@ public sealed class StagingRoutingTests
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Staging });
         builder.Configuration["TenantRouting:Mode"] = TenantStaging.Mode;
         builder.Configuration["ConnectionStrings:AppDatabase"] = "Host=127.0.0.1;Port=1";
-        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectSynthetic(builder, []));
+        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectTenantRouting(builder, []));
         builder.Configuration["ConnectionStrings:AppDatabase"] = null;
         builder.Configuration["Kestrel:Endpoints:Http:Url"] = "http://127.0.0.1:8081";
-        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectSynthetic(builder, []));
+        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectTenantRouting(builder, []));
+    }
+
+    [Fact]
+    public void ExplicitProductionProfileCannotFallBackToSingleTenant()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
+        builder.Configuration["TenantRouting:Mode"] = "SingleTenant";
+        Assert.False(TenantRoutingHost.SelectTenantRouting(builder, []));
+        builder.Configuration["MultiTenantProduction:ConfigurationDirectory"] = ProductionRuntime.ConfigurationRoot;
+        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectTenantRouting(builder, []));
+        builder.Configuration["TenantRouting:Mode"] = ProductionRuntime.Mode;
+        Assert.True(TenantRoutingHost.SelectTenantRouting(builder, []));
+        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectTenantRouting(builder, ["bootstrap-owner"]));
     }
 
     [Fact]

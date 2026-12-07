@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Server.Infrastructure;
 
@@ -24,30 +25,51 @@ public sealed class OperatorControlDb(DbContextOptions<OperatorControlDb> option
     internal static void Configure(DbContextOptionsBuilder options, string connectionString) =>
         options.UseNpgsql(connectionString, postgres => postgres.MigrationsHistoryTable(History, Schema));
 
-    internal async Task<bool> VerifyTargetAsync(string? instance, CancellationToken token)
+    internal async Task<bool> VerifyTargetAsync(string? instance, CancellationToken token, IPAddress? productionAddress = null)
     {
-        if (string.IsNullOrEmpty(instance)) return false;
+        var address = productionAddress?.ToString();
+        if (string.IsNullOrEmpty(instance) || address is not null && instance != ProductionRuntime.PlatformMarker) return false;
 
         await Database.OpenConnectionAsync(token);
         var safeRole = await Database.SqlQuery<bool>($"""
             SELECT EXISTS (
-                SELECT 1 FROM pg_roles r
+                SELECT 1 FROM pg_roles r, pg_database d JOIN pg_roles owner ON owner.oid = d.datdba
                 WHERE r.rolname = {RuntimeRole} AND current_user = r.rolname AND session_user = r.rolname
+                  AND d.datname = current_database()
                   AND r.rolcanlogin AND NOT (r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls)
                   AND NOT EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = r.oid)
                   AND NOT has_database_privilege(r.oid, current_database(), 'CREATE,TEMP')
                   AND NOT has_schema_privilege(r.oid, 'public', 'CREATE')
+                  AND ({address == null} OR (
+                    d.datname = 'firma_randevu_mt_platform' AND host(inet_server_addr()) = {address} AND inet_server_port() = 5432
+                    AND NOT r.rolinherit AND r.oid <> d.datdba AND NOT owner.rolcanlogin
+                    AND NOT EXISTS (SELECT FROM pg_database other WHERE other.datallowconn AND other.oid <> d.oid
+                        AND has_database_privilege(r.oid, other.oid, 'CONNECT'))
+                    AND NOT EXISTS (SELECT FROM aclexplode(COALESCE(d.datacl, acldefault('d', d.datdba))) a
+                        WHERE a.grantee = 0 AND a.privilege_type IN ('CONNECT','TEMPORARY','CREATE'))
+                    AND NOT EXISTS (SELECT FROM pg_namespace s WHERE has_schema_privilege(r.oid, s.oid, 'CREATE') OR s.nspowner = r.oid)
+                    AND NOT EXISTS (SELECT FROM pg_class relation WHERE relation.relowner = r.oid)
+                  ))
             ) AS "Value"
             """).SingleAsync(token);
         return safeRole && await DatabaseInstance.ReadAsync(this, PlatformMarker, token) == instance &&
             await DatabaseInstance.ReadAsync(this, "app.operator_identity", token) is null &&
-            await DatabaseInstance.ReadAsync(this, "app.subscription_instance", token) is null;
+            await DatabaseInstance.ReadAsync(this, "app.subscription_instance", token) is null &&
+            (address is null || await VerifySchemaAsync(instance, token));
     }
 
-    internal async Task<bool> IsReadyAsync(string? instance, CancellationToken token)
+    internal async Task<bool> IsReadyAsync(string? instance, CancellationToken token, IPAddress? productionAddress = null)
     {
-        if (!await VerifyTargetAsync(instance, token)) return false;
+        if (!await VerifyTargetAsync(instance, token, productionAddress) ||
+            productionAddress is null && !await VerifySchemaAsync(instance, token)) return false;
 
+        await Servers.AsNoTracking().Take(1).ToArrayAsync(token);
+        await Installations.AsNoTracking().Take(1).ToArrayAsync(token);
+        return true;
+    }
+
+    private async Task<bool> VerifySchemaAsync(string? instance, CancellationToken token)
+    {
         var applied = await Database.SqlQueryRaw<string>("""
             SELECT "MigrationId" AS "Value" FROM control."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C"
             """).ToArrayAsync(token);
@@ -56,9 +78,6 @@ public sealed class OperatorControlDb(DbContextOptions<OperatorControlDb> option
             expected.LastOrDefault() == Operator.Control.Migrations.TenantProductReadiness.Id &&
             expected[..^1].SequenceEqual(applied, StringComparer.Ordinal);
         if (!legacyLocal && !expected.SequenceEqual(applied, StringComparer.Ordinal)) return false;
-
-        await Servers.AsNoTracking().Take(1).ToArrayAsync(token);
-        await Installations.AsNoTracking().Take(1).ToArrayAsync(token);
 
         // Denetim tablosu ekleme yetkisini bir kayıt yazmadan doğrula.
         return await Database.SqlQuery<bool>($"""

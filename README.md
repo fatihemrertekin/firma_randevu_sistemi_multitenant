@@ -8,6 +8,8 @@ STG01, Windows MT ortamından ayrı Linux Staging modunu, TLS ve proxy sınırı
 
 ## İlk uzak production pilot hazırlığı
 
+Güncel multi-tenant pilot hedefi 1–3 işletmedir. MT12-A, ayrı [multi-tenant production Compose](deploy/compose.mt-production.yaml) ve doğrulanmış Linux çalışma profilini tanımlar. Ağ, sır ve geçiş sözleşmesi ile ilk müşteri öncesi kapılar [MT12-A planında](docs/plans/MT12.md#mt12-a--production-çalışma-profili). Aşağıdaki Compose ve release rehberi single-tenant akışını belgeler.
+
 Ubuntu 24.04 / AMD64 / Coolify için ayrı [production Compose](deploy/compose.production.yaml), [gizli değer içermeyen değişken şablonu](deploy/.env.production.example) ve [adım adım Linux kurulum rehberi](docs/OPERATIONS.md#6-ilk-production-pilot-kurulum-rehberi) vardır. Yalnız sentetik firma, dış gönderimler kapalı; bu dosyaların bulunması uzak deployment kabulü değildir. Yerel Compose ve mevcut hesap/volume/sırlar kullanılmaz. Kontrol: `python -m unittest discover -s tests/Deployment -p test_production.py` (Docker Compose CLI yeterli, motor gerekmez). Canlıya çıkışın açık kapıları [P06 planındadır](docs/plans/P06.md#p06-08--ilk-production-pilot-hazırlığı--04112026).
 
 GitHub Actions yalnız CI doğrulaması yapar; imaj yayınlama otomasyonu yoktur. Coolify production hazırlığı, VPS dışında üretilmiş imajın digest ile kullanılması ve kontrollü migration adımları [operasyon rehberindedir](docs/OPERATIONS.md#63-uzak-işlem-öncesi-imaj-ve-migration-paketi).

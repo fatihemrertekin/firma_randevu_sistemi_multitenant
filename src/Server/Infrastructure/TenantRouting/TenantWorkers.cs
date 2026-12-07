@@ -65,6 +65,7 @@ internal sealed class TenantWorkers(TenantResolver resolver, IServiceScopeFactor
                     var db = services.GetRequiredService<AppDbContext>();
                     await TenantSessions.PurgeExpiredAsync(db, clock.GetUtcNow(), token);
                     await pending.ProcessBatchAsync(db, tenant, token);
+                    if (!settings.RunDeliveryWorkers) return;
                     db.ChangeTracker.Clear();
                     await owner.ProcessOneAsync(services, tenant, token);
                     db.ChangeTracker.Clear();

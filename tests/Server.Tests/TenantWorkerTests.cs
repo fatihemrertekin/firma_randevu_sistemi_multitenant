@@ -46,7 +46,7 @@ public sealed class TenantWorkerTests
             [TenantWorkers.ConfigurationKey] = "true",
             [TenantPublicBookingEndpoints.ConfigurationKey] = booking.ToString()
         });
-        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectSynthetic(builder, []));
+        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectTenantRouting(builder, []));
     }
 
     [Fact]

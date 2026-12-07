@@ -181,7 +181,7 @@ public sealed class TenantPerformanceTests(ITestOutputHelper output)
         });
         builder.Logging.ClearProviders();
         builder.WebHost.UseTestServer();
-        Assert.True(TenantRoutingHost.SelectSynthetic(builder, []));
+        Assert.True(TenantRoutingHost.SelectTenantRouting(builder, []));
         TenantRoutingHost.Add(builder, settings);
         await using var app = builder.Build();
         if (trace)

@@ -5,12 +5,48 @@ using Server.Infrastructure;
 
 namespace SubscriptionOperator;
 
-internal sealed record OperatorStaging(IPAddress Proxy, X509Certificate2 Certificate)
+internal sealed record OperatorStaging(IPAddress Proxy, X509Certificate2 Certificate, IPAddress? ProductionPlatformAddress = null)
 {
+    internal bool Production => ProductionPlatformAddress is not null;
     internal static OperatorStaging? Configure(WebApplicationBuilder builder, string[] args)
     {
         var config = builder.Configuration;
         var enabled = config.GetValue<bool>("Operator:StagingEnabled");
+        var mode = config["Operator:Mode"];
+        if (mode is not null || config.GetSection("MultiTenantProduction").Exists())
+        {
+            if (mode != ProductionRuntime.Mode || enabled ||
+                config.GetSection("Operator:Coolify").Exists() || config.GetSection("Operator:CoolifySecrets").Exists() ||
+                config.GetSection("SubscriptionTarget").Exists() || config.GetSection("SubscriptionTargets").Exists() ||
+                config["Operator:TrustedProxy"] is not null || config["Operator:KeysDirectory"] is not null ||
+                config["Operator:InstanceId"] is not null || config["Operator:PlatformInstanceId"] is not null)
+                throw new InvalidOperationException("MT production Operatörü ayrı ve açık çalışma profili gerektirir.");
+            var productionProxy = ProductionRuntime.Validate(builder, args);
+            if (!IPAddress.TryParse(config["MultiTenantProduction:DatabaseAddress"], out var platformAddress) ||
+                !IPAddress.TryParse(config["MultiTenantProduction:IdentityAddress"], out var identityAddress) ||
+                !ReverseProxyExtensions.IsStagingPrivateAddress(platformAddress) ||
+                !ReverseProxyExtensions.IsStagingPrivateAddress(identityAddress) ||
+                platformAddress.Equals(identityAddress) || platformAddress.Equals(productionProxy) ||
+                identityAddress.Equals(productionProxy))
+                throw new InvalidOperationException("MT production Operatörü ayrı ve doğrulanmış DB adresleri gerektirir.");
+            if (!OperatingSystem.IsLinux()) throw new InvalidOperationException("MT production yalnız Linux ortamında çalışır.");
+            var productionRoot = ProductionRuntime.ConfigurationRoot;
+            var productionCa = StagingFiles.PrivateFile(productionRoot, "postgres-ca.crt");
+            using var productionCaCertificate = X509Certificate2.CreateFromPem(File.ReadAllText(productionCa));
+            config["AllowedHosts"] = ProductionRuntime.OperatorHost;
+            config["Operator:KeysDirectory"] = ProductionRuntime.KeysRoot;
+            config["Operator:InstanceId"] = ProductionRuntime.OperatorMarker;
+            config["Operator:PlatformInstanceId"] = ProductionRuntime.PlatformMarker;
+            config["ConnectionStrings:OperatorIdentity"] = ProductionRuntime.DatabaseConnection(
+                ProductionRuntime.IdentityDatabaseHost, "firma_randevu_mt_operator", "operator_identity_user",
+                StagingFiles.ReadPassword(productionRoot, "identity-password"), productionCa);
+            config["ConnectionStrings:OperatorControl"] = ProductionRuntime.DatabaseConnection(
+                ProductionRuntime.TenantDatabaseHost, "firma_randevu_mt_platform", "operator_control_user",
+                StagingFiles.ReadPassword(productionRoot, "platform-password"), productionCa);
+            builder.WebHost.ConfigureKestrel(options => options.ListenAnyIP(8080));
+            builder.AddTrustedReverseProxy();
+            return new(productionProxy, StagingFiles.ReadProtectionCertificate(productionRoot), platformAddress);
+        }
         if (!enabled && !builder.Environment.IsStaging()) return null;
         if (!enabled || !OperatingSystem.IsLinux() || !builder.Environment.IsStaging() || args.Length != 0 ||
             !config.GetValue<bool>("ReverseProxy:Enabled") ||

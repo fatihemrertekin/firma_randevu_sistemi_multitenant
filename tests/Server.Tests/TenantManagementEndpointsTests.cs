@@ -55,7 +55,7 @@ public sealed class TenantManagementEndpointsTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["TenantRouting:Mode"] = "SyntheticManagement" });
         if (legacy) builder.Configuration["ConnectionStrings:AppDatabase"] = "legacy-not-allowed";
         if (listener) builder.Configuration["Kestrel:Endpoints:Override:Url"] = "http://127.0.0.1:1";
-        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectSynthetic(builder, []));
+        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectTenantRouting(builder, []));
     }
 
     [Theory]
@@ -72,7 +72,7 @@ public sealed class TenantManagementEndpointsTests
             ["TenantRouting:Mode"] = mode,
             [TenantPublicBookingEndpoints.ConfigurationKey] = "true"
         });
-        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectSynthetic(builder, []));
+        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectTenantRouting(builder, []));
     }
 
     [Fact]

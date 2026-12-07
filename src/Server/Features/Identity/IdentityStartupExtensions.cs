@@ -25,7 +25,7 @@ public static class IdentityStartupExtensions
     }
 
     internal static void AddTenantApplicationIdentity(this WebApplicationBuilder builder, TenantRoutingSettings settings,
-        string keysRoot, TenantStaging? staging = null)
+        string keysRoot, TenantDeployment? staging = null)
     {
         if (staging is null && (!builder.Environment.IsDevelopment() ||
             builder.Configuration["TenantRouting:Mode"] is not ("SyntheticIdentity" or "SyntheticManagement")))

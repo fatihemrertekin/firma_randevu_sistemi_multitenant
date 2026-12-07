@@ -74,6 +74,20 @@ public sealed class OperatorProgram
             app.UseStagingProxyPeer(staging.Proxy);
             app.UseTrustedReverseProxy();
         }
+        if (staging?.Production == true)
+            app.Use(async (context, next) =>
+            {
+                var request = context.Request;
+                var origin = request.Headers.Origin;
+                if (!string.Equals(request.Host.Value, ProductionRuntime.OperatorHost, StringComparison.OrdinalIgnoreCase) ||
+                    !HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method) &&
+                    (origin.Count != 1 || origin[0] != $"https://{ProductionRuntime.OperatorHost}"))
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return;
+                }
+                await next(context);
+            });
         if (!string.IsNullOrWhiteSpace(proxy)) app.UseForwardedHeaders();
         app.UseExceptionHandler();
         app.Use(async (c, next) =>
@@ -93,7 +107,9 @@ public sealed class OperatorProgram
                 try
                 {
                     var identity = c.RequestServices.GetRequiredService<OperatorIdentityDb>();
-                    if (await DatabaseInstance.ReadAsync(identity, "app.operator_identity", timeout.Token) != app.Configuration["Operator:InstanceId"])
+                    if (await DatabaseInstance.ReadAsync(identity, "app.operator_identity", timeout.Token) != app.Configuration["Operator:InstanceId"] ||
+                        staging?.Production == true && !await OperatorIdentity.VerifyProductionRoleAsync(identity,
+                            app.Configuration["MultiTenantProduction:IdentityAddress"], timeout.Token))
                     { c.Response.StatusCode = 503; return; }
                 }
                 catch (Exception e) when (e is Npgsql.NpgsqlException or TimeoutException or InvalidOperationException { InnerException: Npgsql.NpgsqlException } || e is OperationCanceledException && !c.RequestAborted.IsCancellationRequested)
@@ -110,7 +126,7 @@ public sealed class OperatorProgram
             app.MapSubscriptionLedger();
             targets.MapEndpoints(app);
         }
-        if (controlEnabled) app.MapOperatorControl();
+        if (controlEnabled) app.MapOperatorControl(staging?.ProductionPlatformAddress);
         app.MapGet("/health/live", () => Results.Ok());
         app.MapGet("/health/ready", async (HttpContext http, OperatorIdentityDb identity, CancellationToken token) =>
         {
@@ -119,13 +135,16 @@ public sealed class OperatorProgram
             {
                 if (!await identity.Database.CanConnectAsync(timeout.Token) ||
                     await DatabaseInstance.ReadAsync(identity, "app.operator_identity", timeout.Token) != app.Configuration["Operator:InstanceId"] ||
+                    staging?.Production == true && !await OperatorIdentity.VerifyProductionRoleAsync(identity,
+                        app.Configuration["MultiTenantProduction:IdentityAddress"], timeout.Token) ||
                     !await identity.Database.SqlQueryRaw<bool>("SELECT to_regclass('public.\"AspNetUsers\"') IS NOT NULL AS \"Value\"").SingleAsync(timeout.Token)) return Results.StatusCode(503);
                 // Çok firmada bir hedefin kesintisi merkez panelin tamamını sağlıksız yapmaz.
                 if (targets.Single is { } target) { await using var connection = await target.OpenAsync(timeout.Token); }
                 if (controlEnabled)
                 {
                     var control = http.RequestServices.GetRequiredService<OperatorControlDb>();
-                    if (!await control.IsReadyAsync(app.Configuration["Operator:PlatformInstanceId"], timeout.Token))
+                    if (!await control.IsReadyAsync(app.Configuration["Operator:PlatformInstanceId"], timeout.Token,
+                            staging?.ProductionPlatformAddress))
                         return Results.StatusCode(503);
                 }
                 return Results.Ok();

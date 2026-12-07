@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -80,18 +81,19 @@ internal static class OperatorControlEndpoints
         return control.ConnectionString;
     }
 
-    internal static void MapOperatorControl(this WebApplication app)
+    internal static void MapOperatorControl(this WebApplication app, IPAddress? productionAddress)
     {
         var group = app.MapGroup("/api/control");
         group.RequireAuthorization("Operator").RequireRateLimiting("control")
-            .WithRequestTimeout("control").AddEndpointFilter(CheckDatabaseAsync);
+            .WithRequestTimeout("control").AddEndpointFilter((context, next) => CheckDatabaseAsync(context, next, productionAddress));
         group.MapGet("/servers", ListServersAsync);
         group.MapGet("/servers/{serverId:guid}/connection", ReadServerConnectionAsync);
         group.MapGet("/installations", ListInstallationsAsync);
         group.MapPost("/installations", CreateDraftAsync).Accepts<DraftInput>("application/json");
     }
 
-    private static async ValueTask<object?> CheckDatabaseAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    private static async ValueTask<object?> CheckDatabaseAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next,
+        IPAddress? productionAddress)
     {
         var http = context.HttpContext;
         if (HttpMethods.IsPost(http.Request.Method) &&
@@ -103,7 +105,7 @@ internal static class OperatorControlEndpoints
         {
             var db = http.RequestServices.GetRequiredService<OperatorControlDb>();
             var instance = http.RequestServices.GetRequiredService<IConfiguration>()["Operator:PlatformInstanceId"];
-            if (!await db.VerifyTargetAsync(instance, token))
+            if (!await db.VerifyTargetAsync(instance, token, productionAddress))
                 return Unavailable();
 
             return await next(context);

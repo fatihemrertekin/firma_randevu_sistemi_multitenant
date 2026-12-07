@@ -1,0 +1,161 @@
+name: firma-randevu-mt-production
+
+x-common: &common
+  platform: linux/amd64
+  pull_policy: never
+  restart: unless-stopped
+  cgroup_parent: firma-randevu-production.slice
+  cpus: 1.0
+  pids_limit: 128
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: '3'}
+
+x-runtime: &runtime
+  <<: *common
+  user: '1654:1654'
+  read_only: true
+  tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777']
+  cap_drop: [ALL]
+  mem_limit: 512m
+  expose: ['8080']
+
+x-runtime-env: &runtime-env
+  ASPNETCORE_ENVIRONMENT: Production
+  DOTNET_ENVIRONMENT: Production
+  MultiTenantProduction__ConfigurationDirectory: /run/mt-production-config
+  MultiTenantProduction__KeysDirectory: /run/mt-production-keys
+  MultiTenantProduction__EnablePlatformPool: 'false'
+  ReverseProxy__Enabled: 'true'
+  ReverseProxy__KnownProxyIp: ${MT_PROD_PROXY_IP:?dedicated MT production proxy peer required}
+  IdentityEmail__Mode: Disabled
+  WhatsApp__Enabled: 'false'
+  WhatsApp__DispatchEnabled: 'false'
+  Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+
+x-postgres: &postgres
+  <<: *common
+  image: postgres:18.6-trixie@sha256:${MT_PROD_POSTGRES_SHA256:?verified postgres linux-amd64 digest required}
+  command: [postgres, -c, ssl=on, -c, ssl_cert_file=/run/mt-production-db/server.crt, -c, ssl_key_file=/run/mt-production-db/server.key, -c, hba_file=/run/mt-production-db/pg_hba.conf, -c, password_encryption=scram-sha-256]
+  mem_limit: 768m
+  shm_size: 128m
+  healthcheck:
+    test: [CMD, pg_isready, -h, /var/run/postgresql, -U, postgres, -d, postgres]
+    interval: 10s
+    timeout: 3s
+    retries: 6
+
+services:
+  mt-production-tenant-db:
+    <<: *postgres
+    environment:
+      POSTGRES_INITDB_ARGS: --locale=en_US.utf8
+      POSTGRES_PASSWORD_FILE: /run/mt-production-db/admin-password
+    volumes:
+      - tenant_data:/var/lib/postgresql
+      - type: bind
+        source: /var/lib/firma-randevu-mt-production/tenant-db
+        target: /run/mt-production-db
+        read_only: true
+        bind: {create_host_path: false}
+    networks:
+      tenant-db:
+        ipv4_address: ${MT_PROD_TENANT_DB_IP:?pinned production tenant DB address required}
+
+  mt-production-identity-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: firma_randevu_mt_operator
+      POSTGRES_INITDB_ARGS: --locale=en_US.utf8
+      POSTGRES_PASSWORD_FILE: /run/mt-production-db/admin-password
+    volumes:
+      - identity_data:/var/lib/postgresql
+      - type: bind
+        source: /var/lib/firma-randevu-mt-production/identity-db
+        target: /run/mt-production-db
+        read_only: true
+        bind: {create_host_path: false}
+    networks:
+      identity-db:
+        ipv4_address: ${MT_PROD_IDENTITY_DB_IP:?pinned production operator identity DB address required}
+
+  app:
+    <<: *runtime
+    image: ${MT_PROD_APP_IMAGE:?reviewed app image repository required}@sha256:${MT_PROD_APP_SHA256:?verified app digest required}
+    environment:
+      <<: *runtime-env
+      TenantRouting__Mode: MultiTenantProduction
+      TenantRouting__EnablePublicBooking: 'true'
+      MultiTenantProduction__DatabaseAddress: ${MT_PROD_TENANT_DB_IP:?pinned production tenant DB address required}
+    volumes:
+      - type: bind
+        source: /var/lib/firma-randevu-mt-production/app-config
+        target: /run/mt-production-config
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: /var/lib/firma-randevu-mt-production/app-keys
+        target: /run/mt-production-keys
+        bind: {create_host_path: false}
+    networks: [tenant-db, ingress]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --header, 'Host: panel.firmarandevu.com', 'http://127.0.0.1:8080/health/ready']
+      interval: 15s
+      timeout: 6s
+      retries: 4
+      start_period: 20s
+
+  operator:
+    <<: *runtime
+    image: ${MT_PROD_OPERATOR_IMAGE:?reviewed operator image repository required}@sha256:${MT_PROD_OPERATOR_SHA256:?verified operator digest required}
+    environment:
+      <<: *runtime-env
+      Operator__Mode: MultiTenantProduction
+      MultiTenantProduction__DatabaseAddress: ${MT_PROD_TENANT_DB_IP:?pinned production tenant DB address required}
+      MultiTenantProduction__IdentityAddress: ${MT_PROD_IDENTITY_DB_IP:?pinned production operator identity DB address required}
+    volumes:
+      - type: bind
+        source: /var/lib/firma-randevu-mt-production/operator-config
+        target: /run/mt-production-config
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: /var/lib/firma-randevu-mt-production/operator-keys
+        target: /run/mt-production-keys
+        bind: {create_host_path: false}
+    networks: [tenant-db, identity-db, ingress]
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080;
+          printf 'GET /health/ready HTTP/1.1\r\nHost: operator.firmarandevu.com\r\nConnection: close\r\n\r\n' >&3;
+          head -n 1 <&3 | grep -q ' 200 '
+      interval: 15s
+      timeout: 6s
+      retries: 4
+      start_period: 20s
+
+volumes:
+  tenant_data:
+  identity_data:
+
+networks:
+  tenant-db:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${MT_PROD_TENANT_DB_SUBNET:?isolated non-overlapping production subnet required}
+  identity-db:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${MT_PROD_IDENTITY_DB_SUBNET:?isolated non-overlapping identity subnet required}
+  ingress:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${MT_PROD_INGRESS_SUBNET:?isolated non-overlapping ingress subnet required}

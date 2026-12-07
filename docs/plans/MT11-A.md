@@ -73,6 +73,43 @@ VPS ortalama CPU %14,94–15,86, staging %10,66–12,05. Staging tepe RAM 1.010,
 
 Kısa eşzamanlılık tanısında 7 saniyede bir 10 istek birlikte gönderildi. Her dağılım 180/180 başarılı. Dengeli ilk grupta en uzun istek 2.491,42 ms ve toplu global slot p99'u 2.052,69 ms. Bu pencerede en uzun isteğin TLS süresi 109,67 ms, uygulama pipeline p95'i 2.107,94 ms. %90 yoğun pencerede tenant slot p95'i 91,41 ms. Global slottan sonra tenant slotunu bekleme sırası, bekleyen yoğun isteklerin global slot tutabilmesini açıklıyor. Düzenli yükte sağlıklı tenant hedefi sağlandı ve kısa tanı tenant bazında slot süresini ölçmüyor. İlk grup soğukluğu ve pencere sırası, iki dağılımın toplam p95 farkını doğrudan adalet etkisi olarak yorumlamayı sınırlıyor.
 
+11.520 başarılı istek, dış HTTPS tablosundaki 2.160, düzenli VPS içi tablodaki 9.000 ve kısa eşzamanlılık tanısındaki 360 istekten oluşur. İki tablonun 11.160 ara toplamına kısa tanının 180 dengeli ve 180 yoğun isteği eklenir. Isınma, yarıda kesilen 218 istek ve önceki sekiz A/B penceresi bu toplama dahil edilmedi. Ham serilerdeki sayaçlar ve `.local/mt11a-fair-burst-result.json` bu ayrımı doğrular.
+
 Kapanışta aynı revision havuzsuz. Permit ve geçici opt-in kaldırıldı. Yedi koşu fixture'ı `Maintenance → Archived → Completed` durumunda. Üç kalıcı tenant ve routing revision'ları, DB sınırı, TLS, volume, key ring, güvenlik allowlist'i ve dokuz korunan container doğrulandı. Üç staging adresi özel erişimde 200, dışarıdan 403. 7 Aralık'ta 06.30 TSİ yedeği üç kalıcı tenant için doğrulandı.
 
-Önerilen sonraki karar yalnız platform havuzunun kalıcı staging kabulüdür. Önceki A/B, fiziksel platform bağlantı açılışlarını %98,9 azalttı ve bu koşuda iki bağlantı sınırı korundu. Düzenli 1,5 istek/sn kanıtı hemen admission değişikliğini gerektirmiyor. Soğuk eşzamanlılık ve tenant başına slot beklemesi yüksek yük kabulünden önce açık kalır. Tenant pooling veya batch için bu aşamada karar verilmedi.
+Önceki A/B, fiziksel platform bağlantı açılışlarını %98,9 azalttı ve bu koşuda iki bağlantı sınırı korundu. Kullanıcı yalnız platform havuzunun kalıcı özel staging kullanımını ve hedefli admission kabulünü onayladı.
+
+### Özel staging platform havuzu işletimi
+
+- Aynı iş yükünde min 0, max 2, idle 30 sn, pruning 5 sn. Tenant havuzu, batch, routing cache ve dış sağlayıcılar kapalı. Uygulama her edinimde DB marker, rol, revision ve endpoint sınırlarını doğrular. TLS `VerifyFull` ve Npgsql session reset etkin kalır.
+- Özel staging opt-in'i uygulama container'ına ve sunucudaki izinli Compose overlay'ine aittir. Uygulama UID'sine ait `0600` permit tam checkout revision'ını, proxy ve DB adresini bağlar. Aynı container restart'ında opt-in ve bind mount korunur. Yeni revision dağıtımında önce havuzsuz readiness ve operasyon profili doğrulanır. Yeni revision için yeniden permit oluşturulup atomik yayımlanır ve opt-in yalnız staging uygulamasına uygulanır. Önceki permit tekrar kullanılmaz.
+- Değişiklik ve rollback ortak operasyon kilidiyle ve 06.30 TSİ yedek penceresi dışında yapılır. Değişen uygulama kimliği `operations.json` içine atomik kaydedilir. Günlük backup planı aynı tenant, platform ve Operatör Identity hedeflerini doğrulamalıdır. Timer ve saklama politikası korunur.
+- Ayrı onaylı credential rotasyonunda önce drain ve havuzsuz moda dönüş uygulanır. DB rolü ile güvenilir dosya birlikte uzlaştırılır, yeni süreçte rol, endpoint, TLS ve migration geçmişi doğrulanır. Havuzun yeniden etkinleşmesi güncel girdilere bağlı permit ve kontrollü readiness sonrasındadır. Başarısızlıkta opt-in ve permit kaldırılır, yalnız staging uygulaması son doğrulanmış havuzsuz yapılandırmayla yeniden oluşturulur.
+
+Uygulama doğrulaması `1a4bfa5ed345967886f90a25f8542ff7069b31c8` revision'ı ve `42566bec3007075385dfe35ecbeac32fffe4ee1e` tree'sinde geçti. Yalnız uygulama container'ı mevcut Compose overlay'i ile yeniden oluşturuldu ve aynı kimlikle restart edildi. Üç özel readiness ve katalog isteği 200, bilinmeyen slug 404, üç yetkisiz dış HTTPS isteği 403, tanıtım HTTPS 200. PostgreSQL TLS ve üç runtime rolünün DB sınırları doğrulandı. Üç tenant ve Operatör Identity parmak izleri, routing, volume, key ring, ağ ve dokuz korunan container eşleşti. 1 vCPU / 1.536 MiB cgroup korundu, son kontrolde yaklaşık 809 MiB ve OOM 0. Yedek planı üç tenant için geçti, 7 Aralık 06.30 TSİ yedeği doğrulanmış, timer etkin ve sonraki çalışma 8 Aralık 06.30 TSİ. Coolify otomatik ve preview deploy kapalı. Önceki A/B ve dış HTTPS serileri tekrar çalıştırılmadı. Staging yalnız platform havuzu açık bırakıldı.
+
+### Hedefli admission kabulü
+
+Üç geçici tenant, Linux Compose, loopback Kestrel ve gerçek PostgreSQL VerifyFull kullanıldı. Sentetik probe gerçek `TenantResolver` ve doğrulanmış DB bağlamıyla işletme profilini okudu. Her yoğunluk seviyesi için 30 turda B ve C'nin istekleri aynı zamanlamayla gönderildi. A'nın ilk dört isteği DB okumasından sonra 140 ms'lik kontrollü pencere boyunca açık tutuldu. A'ya 0, 4, 6 ve 8 eşzamanlı istek verildi. Özel loopback yüzeyi Traefik ve gerçek ingress hız limitini içermiyor. Üretim benzeri iş yükü veya kapasite ölçülmedi.
+
+| A istekleri | Tenant | Başarı | p50 / p95 / p99 / maks. ms | Global / tenant slot p95 ms |
+| ---: | --- | ---: | --- | --- |
+| 0 | B | 60/60 | 29,22 / 59,12 / 113,95 / 113,95 | 0,00 / 0,00 |
+| 0 | C | 60/60 | 28,97 / 55,49 / 113,61 / 113,61 | 0,00 / 0,00 |
+| 4 | A | 120/120 | 188,22 / 263,90 / 285,54 / 285,79 | 0,00 / 0,00 |
+| 4 | B | 60/60 | 35,43 / 93,39 / 136,93 / 136,93 | 0,00 / 0,00 |
+| 4 | C | 60/60 | 35,64 / 87,46 / 131,47 / 131,47 | 0,00 / 0,00 |
+| 6 | A | 180/180 | 229,71 / 319,43 / 399,86 / 400,43 | 0,00 / 212,88 |
+| 6 | B | 60/60 | 38,23 / 87,48 / 237,58 / 237,58 | 19,71 / 0,00 |
+| 6 | C | 60/60 | 39,24 / 87,29 / 235,94 / 235,94 | 19,73 / 0,00 |
+| 8 | A | 240/240 | 311,62 / 487,07 / 614,71 / 694,82 | 0,00 / 243,21 |
+| 8 | B | 60/60 | 275,37 / 418,16 / 501,59 / 501,59 | 141,90 / 0,00 |
+| 8 | C | 60/60 | 277,11 / 418,73 / 492,98 / 492,98 | 141,73 / 0,00 |
+
+Yoğunluk turlarındaki 1.020 istekte 429, 503 ve istemci timeout'u sıfır. İlk soğuk B/C 2.710,28/2.705,43 ms ve hemen sonraki sıcak çift 143,91/142,86 ms sürdü. Bu tek soğuk/sıcak başlangıç çifti yüzdelik kabulü için yeterli örnek sağlamaz. İlk çiftte global slot beklemesi 0–0,07 ms, toplu platform edinimi 208,65–234,03 ms. Soğukluk maliyeti daha ayrıntılı katman ölçümü gerektirir.
+
+Dört ve altı yoğun istekte sağlıklı p95 ≤2× hedefi sağlandı. Sekiz yoğun istekte sekiz global slotun dördünü doğrulanmış A hedefinin tenant semaforunda bekleyen istekler tuttu. Readiness 503 dönerken platform havuzundaki iki bağlantı boştaydı. B p95 7,07×, C p95 7,55× ile hedefi aştı. Serbest bırakma sonrasında platform ediniminde de ikinci kuyruk oluştu. B/C platform edinim p95'i referansta 1,31/1,30 ms, sekiz yoğun istekte 71,95/81,82 ms. Npgsql aynı anda en fazla iki kullanılan fiziksel platform bağlantısı, altı bekleyen edinim ve sıfır pool timeout kaydetti. Bekleyen sayaç kapanışta sıfırdı. `platform.acquire` saf havuz beklemesini ayrı ölçmez. [Npgsql metrik kaynağı](https://raw.githubusercontent.com/npgsql/npgsql/v10.0.3/src/Npgsql/MetricsReporter.cs)
+
+Ayrı kontrol B isteğini global kuyrukta iptal etti. Doygunlukta ikinci B isteği yaklaşık 8.000 ms'lik sunucu bütçesi sonunda 503 aldı. İkisinde de ürün sorgusu başlamadı. Worker keşfi dolu global slotu bekledi. Ayrı sentetik doğrulamada slotlar açılınca üç tenant'ın üç süresi dolmuş randevusu iptal edildi ve üç `Expired` audit kaydı doğrulandı. Worker hata sayısı 0. Sekiz global slot geri geldi, readiness ve sonraki B isteği 200, süreçler durunca router oturumu 0. İki koşunun da Compose kaynakları temizlendi. Ham kayıtlar `.local/mt11a-admission/result.json` ve `.local/mt11a-admission/worker-result.json`.
+
+Öneri, platform havuzunu özel staging'de korumak ve geniş STG04 kabulünden önce admission adaleti için dar bir tasarım doğrulamaktır. İlk seçenek, kapasitesi sınırlı platform çözümlemesi sonrası doğrulanmış TenantId için kısa ve sınırlı bir admission kuyruğu, sonra global yürütme slotu. Bekledikten sonra routing revision, credential fence ve bakım durumunu yeniden doğrulayın. Aktif DB bağlantısında aynı rol/endpoint, şema ve advisory-lock güvenceleri sürmelidir. Global bekleyen sayısını ayrı sınırlayın, readiness ve worker rezervini ölçün. Hızlı doygunluk reddi daha küçük bir alternatif sağlar, fakat tenant hata sözleşmesini ve yeniden deneme yükünü değiştirir. Semaphore sırasını tek başına değiştirmek platform sorgularını ve doğrulanmamış tenant girişini yeterince sınırlamaz. Her aday aynı sabit B/C yükünde ≤2×, iptal ve zaman aşımı temizliği, worker keşfi, bakım drain'i ve fail-closed testlerini geçmelidir. Admission algoritması bu teslimde değişmedi.

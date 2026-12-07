@@ -1,6 +1,8 @@
 {
   "files": [
     "deploy/compose.mt-production.yaml",
+    "src/Operator/Control/OperatorControlDb.cs",
+    "src/Operator/Control/OperatorControlEndpoints.cs",
     "src/Operator/OperatorIdentity.cs",
     "src/Operator/OperatorProgram.cs",
     "src/Operator/OperatorStaging.cs",
@@ -27,7 +29,7 @@
     "tests/Server.Tests/TenantRoutingTests.cs",
     "tests/Server.Tests/TenantWorkerTests.cs"
   ],
-  "reason": "Başlangıç modu, proxy, kimlik, tenant bağlantısı ve worker ortak sınırları değişir. İlgili sunucu sınıfları ile izole Linux Compose üzerinde staging regresyonu ve ayrı production profili doğrulanır.",
+  "reason": "BaÅŸlangÄ±Ã§ modu, proxy, kimlik, tenant baÄŸlantÄ±sÄ± ve worker ortak sÄ±nÄ±rlarÄ± deÄŸiÅŸir. Ä°lgili sunucu sÄ±nÄ±flarÄ± ile izole Linux Compose Ã¼zerinde staging regresyonu ve ayrÄ± production profili doÄŸrulanÄ±r. Operatör production platform hedefi, şema ve izinler readiness ve Control uçlarında aynı bağlantıda doğrulanır.",
   "web": [],
   "server": [
     "Server.Tests.AuthReadinessTests",

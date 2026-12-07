@@ -5,8 +5,9 @@ using Server.Infrastructure;
 
 namespace SubscriptionOperator;
 
-internal sealed record OperatorStaging(IPAddress Proxy, X509Certificate2 Certificate, bool Production = false)
+internal sealed record OperatorStaging(IPAddress Proxy, X509Certificate2 Certificate, IPAddress? ProductionPlatformAddress = null)
 {
+    internal bool Production => ProductionPlatformAddress is not null;
     internal static OperatorStaging? Configure(WebApplicationBuilder builder, string[] args)
     {
         var config = builder.Configuration;
@@ -44,7 +45,7 @@ internal sealed record OperatorStaging(IPAddress Proxy, X509Certificate2 Certifi
                 StagingFiles.ReadPassword(productionRoot, "platform-password"), productionCa);
             builder.WebHost.ConfigureKestrel(options => options.ListenAnyIP(8080));
             builder.AddTrustedReverseProxy();
-            return new(productionProxy, StagingFiles.ReadProtectionCertificate(productionRoot), Production: true);
+            return new(productionProxy, StagingFiles.ReadProtectionCertificate(productionRoot), platformAddress);
         }
         if (!enabled && !builder.Environment.IsStaging()) return null;
         if (!enabled || !OperatingSystem.IsLinux() || !builder.Environment.IsStaging() || args.Length != 0 ||

@@ -199,6 +199,53 @@ head -n 1 <&3""",'probe',panel if kind=='app' else operator)
         self.healthy('operator')
         self.product_http('after-restart')
         self.database_negative_controls(owners[0]['slug'])
+        self.operator_platform_controls()
+
+    def operator_platform_controls(self):
+        host=self.hosts[2]
+        inventory="""SELECT count(*), (SELECT count(*) FROM control."OperationAuditLogs") FROM control."Installations";"""
+        before=self.sql(PLATFORM,inventory)
+
+        def expect_unavailable():
+            self.https(host,'/health/ready',503)
+            self.product_http('operator-platform-unavailable')
+            require(self.sql(PLATFORM,inventory)==before,'Rejected operator request changed inventory or audit.')
+
+        original=self.fixture.read_text(encoding='ascii')
+        changed=json.loads(original)
+        changed['services']['operator']['environment']['MultiTenantProduction__DatabaseAddress']=self.database_ip+'.5'
+        self.fixture.write_text(json.dumps(changed),encoding='ascii')
+        try:
+            self.up('operator')
+            def unavailable():
+                try:
+                    self.https(host,'/health/ready',503)
+                except RuntimeError:
+                    return False
+                return True
+            wait(unavailable,'Mismatched platform endpoint did not make the operator unavailable.')
+            expect_unavailable()
+        finally:
+            self.fixture.write_text(original,encoding='ascii')
+            self.up('operator')
+            self.healthy('operator')
+
+        self.sql('postgres',f'GRANT TEMP ON DATABASE {PLATFORM} TO operator_control_user;')
+        try:
+            expect_unavailable()
+        finally:
+            self.sql('postgres',f'REVOKE TEMP ON DATABASE {PLATFORM} FROM operator_control_user;')
+
+        missing='20261129204000_TenantProductReadiness'
+        version=self.sql(PLATFORM,f"""SELECT "ProductVersion" FROM control."__EFMigrationsHistory" WHERE "MigrationId"='{missing}';""")
+        require(re.fullmatch(r'10\.0\.\d+',version) is not None,'Fixture platform migration differs.')
+        self.sql(PLATFORM,f"""DELETE FROM control."__EFMigrationsHistory" WHERE "MigrationId"='{missing}';""")
+        try:
+            expect_unavailable()
+        finally:
+            self.sql(PLATFORM,f"""INSERT INTO control."__EFMigrationsHistory" VALUES ('{missing}','{version}');""")
+        self.https(host,'/health/ready',200)
+        self.product_http('operator-platform-ready')
 
     def database_negative_controls(self, slug):
         booking=self.hosts[1]
@@ -239,6 +286,7 @@ head -n 1 <&3""",'probe',panel if kind=='app' else operator)
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--openssl',default='openssl')
+    parser.add_argument('--operator-platform-only',action='store_true')
     for name in ('revision','app','operator','postgres-digest'):
         parser.add_argument('--'+name,required=True)
     options=parser.parse_args()
@@ -261,9 +309,17 @@ def main():
         run=ProductionRun(Path(scratch),options)
         try:
             run.setup()
-            run.verify_runtime()
-            print(json.dumps({'ok':True,'revision':options.revision,'run':run.run,'tenantCount':2,
-                              'linuxProduction':True,'tlsAndProfileNegatives':True,'productAndSessionRestart':True}))
+            if options.operator_platform_only:
+                run.copy('proxy',ROOT/'tests/Deployment/stg01_product_http.py','/tmp/stg01_product_http.py')
+                run.copy('proxy',ROOT/'tests/Deployment/mt12a_product_http.py','/tmp/mt12a_product_http.py')
+                run.product_http('operator-login',data=json.dumps({'operator':run.operator_password}).encode())
+                run.operator_platform_controls()
+            else:
+                run.verify_runtime()
+            print(json.dumps({'ok':True,'revision':options.revision,'run':run.run,
+                              'operatorPlatformGuard':True,'tenantCount':0 if options.operator_platform_only else 2,
+                              'linuxProduction':True,'tlsAndProfileNegatives':not options.operator_platform_only,
+                              'productAndSessionRestart':not options.operator_platform_only}))
         finally:
             run.cleanup()
 

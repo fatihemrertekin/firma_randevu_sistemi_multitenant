@@ -126,7 +126,7 @@ public sealed class OperatorProgram
             app.MapSubscriptionLedger();
             targets.MapEndpoints(app);
         }
-        if (controlEnabled) app.MapOperatorControl();
+        if (controlEnabled) app.MapOperatorControl(staging?.ProductionPlatformAddress);
         app.MapGet("/health/live", () => Results.Ok());
         app.MapGet("/health/ready", async (HttpContext http, OperatorIdentityDb identity, CancellationToken token) =>
         {
@@ -143,7 +143,8 @@ public sealed class OperatorProgram
                 if (controlEnabled)
                 {
                     var control = http.RequestServices.GetRequiredService<OperatorControlDb>();
-                    if (!await control.IsReadyAsync(app.Configuration["Operator:PlatformInstanceId"], timeout.Token))
+                    if (!await control.IsReadyAsync(app.Configuration["Operator:PlatformInstanceId"], timeout.Token,
+                            staging?.ProductionPlatformAddress))
                         return Results.StatusCode(503);
                 }
                 return Results.Ok();

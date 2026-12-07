@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.Json;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -130,11 +131,10 @@ public sealed class TenantHttpMaintenanceTests
 
         var resolver = app.Services.GetRequiredService<TenantResolver>();
         var global = Field<SemaphoreSlim>(resolver, "requests");
-        var slots = Field<TenantResources<SemaphoreSlim>>(resolver, "tenantSlots").For(fixture.Target);
-        // The supported .NET runtime exposes no public async-waiter count. Observe its queue without changing the resolver.
-        var asyncHead = typeof(SemaphoreSlim).GetField("m_asyncHead", BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? throw new InvalidOperationException("Semaphore queue observation is unsupported on this runtime.");
-        bool Queued() => asyncHead.GetValue(slots) is not null;
+        var slots = Field<TenantResources<ConcurrencyLimiter>>(resolver, "tenantSlots").For(fixture.Target);
+        long Available() => slots.GetStatistics()!.CurrentAvailablePermits;
+        long QueueCount() => slots.GetStatistics()!.CurrentQueuedCount;
+        bool Queued() => QueueCount() > 0;
         async Task<HttpResponseMessage> Send(string path, CancellationToken cancellation, string? cookieHeader = null)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, path);
@@ -182,24 +182,38 @@ public sealed class TenantHttpMaintenanceTests
             var running = holders.ToDictionary(kind => kind,
                 kind => Send(ProofPath(kind), kind == "cancel-held" ? cancelHolder.Token : token));
             await Task.WhenAll(entered.Values.Select(signal => signal.Task)).WaitAsync(token);
-            Assert.Equal(0, slots.CurrentCount);
+            Assert.Equal(0, Available());
             Assert.Equal(4, global.CurrentCount);
 
             using var cancelWaiting = CancellationTokenSource.CreateLinkedTokenSource(token);
             var cancelled = Send(ProofPath("cancel-queued"), cancelWaiting.Token);
-            await Until(() => Queued() && global.CurrentCount == 3, token);
+            await Until(() => Queued() && global.CurrentCount == 4, token);
             cancelWaiting.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
             await Until(() => !Queued() && global.CurrentCount == 4, token);
 
             var queuedAt = Stopwatch.GetTimestamp();
             var queued = Send(ProofPath("stale-queued"), token);
-            await Until(() => Queued() && global.CurrentCount == 3, token);
+            await Until(() => Queued() && global.CurrentCount == 4, token);
+            using (var cancelExtra = CancellationTokenSource.CreateLinkedTokenSource(token))
+            {
+                var extra = Enumerable.Range(0, 3)
+                    .Select(_ => Send(ProofPath("extra-queued"), cancelExtra.Token)).ToArray();
+                await Until(() => QueueCount() == 4 && global.CurrentCount == 4, token);
+                using var overflow = await Send(ProofPath("overflow"), token);
+                Assert.Equal(HttpStatusCode.ServiceUnavailable, overflow.StatusCode);
+                Assert.False(handlers.ContainsKey("overflow"));
+                await VerifySideSession();
+                cancelExtra.Cancel();
+                foreach (var request in extra)
+                    await Assert.ThrowsAnyAsync<OperationCanceledException>(() => request);
+                await Until(() => QueueCount() == 1 && global.CurrentCount == 4, token);
+            }
             Assert.False(queued.IsCompleted);
             await maintenance.StandardInput.WriteLineAsync("close");
             Assert.Equal("closed", await ReadCheckpoint());
             Assert.True(Queued());
-            Assert.Equal(0, slots.CurrentCount);
+            Assert.Equal(0, Available());
             using var refused = await Send(ProofPath("maintenance-new"), token);
             Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
             await VerifySideSession();
@@ -221,7 +235,7 @@ public sealed class TenantHttpMaintenanceTests
             Assert.Equal(HttpStatusCode.NoContent, committed.StatusCode);
             var drained = await ReadCheckpoint();
             Assert.Matches("^drained [a-f0-9]{64}$", drained);
-            Assert.Equal(3, slots.CurrentCount);
+            Assert.Equal(3, Available());
             Assert.Equal(7, global.CurrentCount);
 
             await maintenance.StandardInput.WriteLineAsync("reopen");
@@ -244,7 +258,7 @@ public sealed class TenantHttpMaintenanceTests
             Assert.True(audit.Count("writer") >= 2);
             Assert.True(audit.Count("fresh") >= 1);
             Assert.True(audit.Count("me") >= 3);
-            await Until(() => slots.CurrentCount == 4 && global.CurrentCount == 8 && !Queued(), token);
+            await Until(() => Available() == 4 && global.CurrentCount == 8 && !Queued(), token);
             await maintenance.StandardInput.WriteLineAsync("verify");
             Assert.Equal("clean", await ReadCheckpoint());
             await maintenance.WaitForExitAsync(token);

@@ -1,16 +1,18 @@
 {
   "files": [
-    "src/Server/Infrastructure/TenantRouting/TenantStaging.cs",
-    "tests/Deployment/mt11a_performance.py",
-    "tests/Server.Tests/StagingRoutingTests.cs"
+    "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
+    "tests/Server.Tests/TenantHttpMaintenanceTests.cs",
+    "tests/Server.Tests/TenantRoutingTests.cs",
+    "tests/Server.Tests/TenantWorkerSafetyTests.cs"
   ],
-  "reason": "Özel Linux staging için release ve endpoint bağlı platform havuzu izni. Mevcut sentetik deney, tenant isolation, gerçek PostgreSQL role ve migration doğrulaması, bakım ve worker admission sınırları ilgili kabul kapsamındadır.",
+  "reason": "TenantResolver HTTP ve worker admission, platform readiness ve gerçek PostgreSQL doğrulamasını ortak kullanır. Tenant kuyruğu, bakım HTTP sınırları ve worker testleri seçilir. Linux staging Compose kabulü kaynak yolu nedeniyle ayrı işte çalışır.",
   "web": [],
   "server": [
     "Server.Tests.StagingRoutingTests",
     "Server.Tests.TenantHttpMaintenanceTests",
     "Server.Tests.TenantRoutingTests",
-    "Server.Tests.TenantWorkerSafetyTests"
+    "Server.Tests.TenantWorkerSafetyTests",
+    "Server.Tests.TenantWorkerTests"
   ],
-  "compose": true
+  "compose": false
 }

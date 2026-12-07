@@ -54,16 +54,20 @@ public sealed class TenantRoutingTests
             (Booking, "/mehmet-berber", B.TenantId, "Booking", "MT04A Mehmet"),
             (Booking, "/mehmet-berber/api/public-booking/probe", B.TenantId, "Booking", "MT04A Mehmet")
         };
-        var concurrent = await Task.WhenAll(Enumerable.Range(0, 20).Select(async index =>
+        var concurrent = new List<Guid>();
+        foreach (var wave in Enumerable.Range(0, 20).Chunk(routes.Length * 2))
         {
-            var (host, path, id, surface, name) = routes[index % routes.Length];
-            var proof = await ReadAsync(client, host, path);
-            Assert.Equal(id, proof.TenantId);
-            Assert.Equal(name, proof.Name);
-            Assert.Equal(surface, proof.Surface);
-            return proof.ContextId;
-        }));
-        Assert.Equal(concurrent.Length, concurrent.Distinct().Count());
+            concurrent.AddRange(await Task.WhenAll(wave.Select(async index =>
+            {
+                var (host, path, id, surface, name) = routes[index % routes.Length];
+                var proof = await ReadAsync(client, host, path);
+                Assert.Equal(id, proof.TenantId);
+                Assert.Equal(name, proof.Name);
+                Assert.Equal(surface, proof.Surface);
+                return proof.ContextId;
+            })));
+        }
+        Assert.Equal(20, concurrent.Distinct().Count());
 
         var first = await ReadAsync(client, Panel, APath + "?reopen=ef");
         Assert.Equal(A.TenantId, first.TenantId);

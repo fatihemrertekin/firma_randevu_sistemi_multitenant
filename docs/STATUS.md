@@ -1,6 +1,6 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**MT11-A — sentetik performance ve platform pool kabulü yürütülüyor.** Uygulama içi metrikler ve Linux test hostuna özel deney seçenekleri eklendi. Tenant pooling ve canlı staging dağıtımı kapsam dışında. [Ölçüm planı](plans/MT11-A.md)
+**MT11-A — platform havuzu A/B, yetkili dış HTTPS ve düşük yükte tenant adaleti ölçüldü.** 10 tenant'ta dış HTTPS yeniden kullanım p95'i 186,22 ms. 1,5 istek/sn yükte %80 ve %90 yoğun tenant pencerelerinde en yüksek sağlıklı tenant p95 oranı 1,230× ve 1,451×. İlk eşzamanlı grupta 2,49 sn uç gecikme gözlendi. Staging havuzsuz moda döndü ve yedi fixture temizlendi. Sıradaki karar yalnız platform havuzunun kalıcı staging kabulü. STG04 kapasite kabulü açık. [Ölçüm planı ve kanıt](plans/MT11-A.md)
 
 **STG01 — yerel ve sentetik kabul tamamlandı.** Kullanıcı Linux operasyonlarını, dört servisli Compose, HTTPS ve Chrome kanıtlarını kabul etti. STG02-A onayı mevcut VPS'te tanıtım sitesini koruyan salt okunur envanteri kapsar. STG02-B temizliği ve staging kurulumu ayrı onaya bağlıdır. [Kabul ve STG02 planı](plans/STG01.md) · [PR #13](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/13)
 

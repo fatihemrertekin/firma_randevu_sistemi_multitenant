@@ -1,6 +1,7 @@
 """Operate an approved MT09-B installation from the verified production administration host."""
 import base64
 import json
+import os
 import re
 import secrets
 import sys
@@ -142,17 +143,22 @@ def execute(stage, args):
                 'İncelenmiş production migration veya grant paketi uyuşmuyor.')
         if state['status'] == 'Draft':
             state = transition(stage, args, state, 'Provisioning', 'Started', actor)
-        install(stage, args, state, spec['tenant'], credential, history, package, grants)
-        backup.metadata(container, 'tenant', spec['tenant'], str(args.operation), history)
-        backup.access_rights(container, 'tenant', db, spec['tenant'][2])
-        stage.runtime_proof(container, args.tenant, db, credential)
-        owned_private_directory(stage, stage.app_keys / 'tenants' / args.tenant.hex)
-        pending = stage.app_config / 'pending' / live.name
-        if not live.exists():
-            pending_file(stage, pending, raw)
-            os.rename(pending, live)
-        require(stage.read(live, 8192) == raw, 'Production runtime credential uyuşmuyor.')
-        component(stage, 'prepare', args, state, email)
+        try:
+            install(stage, args, state, spec['tenant'], credential, history, package, grants)
+            backup.metadata(container, 'tenant', spec['tenant'], str(args.operation), history)
+            backup.access_rights(container, 'tenant', db, spec['tenant'][2])
+            stage.runtime_proof(container, args.tenant, db, credential)
+            owned_private_directory(stage, stage.app_keys / 'tenants' / args.tenant.hex)
+            pending = stage.app_config / 'pending' / live.name
+            if not live.exists():
+                pending_file(stage, pending, raw)
+                os.rename(pending, live)
+            require(stage.read(live, 8192) == raw, 'Production runtime credential uyuşmuyor.')
+            component(stage, 'prepare', args, state, email)
+        except (RuntimeError, OSError):
+            if not event(state, 'NeedsReview'):
+                transition(stage, args, state, 'Provisioning', 'NeedsReview', actor)
+            raise
         state = transition(stage, args, state, 'ReadyForActivation', 'Prepared', actor, schema=history[-1])
 
     require(state['status'] in ('ReadyForActivation', 'Active') and state['schema'] == history[-1] and
@@ -184,7 +190,12 @@ def execute(stage, args):
             payload = sys.stdin.buffer.readline(8193)
             require(0 < len(payload) <= 8192, 'Owner teslim girdisi boyut sınırı dışında.')
             request = json.loads(payload)
-            require(set(request) == {'Grant','Authenticator','Password','Code'}, 'Owner teslim bilgileri eksik.')
+            require(isinstance(request, dict) and set(request) == {'Grant','Authenticator','Password','Code'} and
+                    all(isinstance(value, str) and value.isascii() for value in (request['Grant'], request['Authenticator'])),
+                    'Owner teslim bilgileri eksik.')
+            pending = json.loads(stage.read(handoff, 8192))
+            require(all(secrets.compare_digest(request[key], pending[key]) for key in ('Grant','Authenticator')),
+                    'Owner teslimi bu işletmeye veya güncel işleme ait değil.')
             try:
                 component(stage, 'verify', args, state, email)
             except RuntimeError:

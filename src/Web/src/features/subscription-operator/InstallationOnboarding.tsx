@@ -4,7 +4,7 @@ import { InventoryError, readOnboarding, requestOnboarding, type Installation, t
 import styles from './OperatorInventory.module.css'
 
 const labels = {
-  Provision: 'Kurulum talep edildi', Started: 'Kurulum başladı', Prepared: 'Kurulum doğrulandı',
+  Provision: 'Kurulum talep edildi', Started: 'Kurulum başladı', Prepared: 'Kurulum doğrulandı', NeedsReview: 'Kurulum inceleme gerektiriyor',
   OwnerIssued: 'Owner teslimi hazır', OwnerReady: 'Owner parolası ve MFA doğrulandı', Activate: 'Aktivasyon onaylandı', Activated: 'Erişim açıldı',
 }
 const when = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' })

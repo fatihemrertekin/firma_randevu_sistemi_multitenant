@@ -131,6 +131,8 @@ internal static class LocalTenantProvisioning
               AND EXISTS (SELECT 1 FROM "BusinessProfiles" WHERE "Id" = 1 AND "Name" = {input.Name}) AS "Value"
             """).SingleAsync(token);
         if (!proof) throw new TenantTargetException();
+        if (!production && !await BootstrapOwner.CreateAsync(scope.ServiceProvider, input.Email, input.Password, input.Id, token))
+            throw new TenantTargetException();
 
         const string purpose = "FirmaRandevu.MT07.LocalContinuity.v1";
         var first = TenantIdentityKeys.CreateTenantRing(keysRoot, input.Id, stage?.Certificate).CreateProtector(purpose);
@@ -140,12 +142,17 @@ internal static class LocalTenantProvisioning
         if (reopened.Unprotect(protectedValue) != nonce) throw new TenantTargetException();
         if (production)
         {
+            if (input.Action == "prepare")
+            {
+                var panel = DataProtectionProvider.Create(TenantIdentityKeys.PrivateDirectory(keysRoot, "panel"), ring =>
+                    TenantIdentityKeys.ConfigureRing(ring, "FirmaRandevu.MT04B.Panel.Csrf", stage!.Certificate));
+                var protector = panel.CreateProtector(purpose);
+                if (protector.Unprotect(protector.Protect(nonce)) != nonce) throw new TenantTargetException();
+            }
             var services = scope.ServiceProvider;
             if (!await ProductionOwnerHandoff.ApplyAsync(services, input.Id, input.OperationId, input.Email, input.Action,
                     input.Grant, input.Authenticator, input.Code, input.Password, token)) throw new TenantTargetException();
         }
-        else if (!await BootstrapOwner.CreateAsync(scope.ServiceProvider, input.Email, input.Password, input.Id, token))
-            throw new TenantTargetException();
     }
 
     private sealed record Preparation(Guid Id, Guid OperationId, string Slug, string Name, string Email, string? Password,

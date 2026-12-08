@@ -6,7 +6,7 @@ export type Server = RecordDto & { coolifyServerUuid: string | null; enabledForP
 export type DraftInput = { code: string; displayName: string; serverId: string; domain: string | null; subscriptionTargetId: string | null }
 const installationStatuses = ['Draft', 'Provisioning', 'ReadyForActivation', 'Active', 'Maintenance', 'Suspended', 'Archived', 'Failed'] as const
 export type Installation = RecordDto & DraftInput & { status: typeof installationStatuses[number]; routingMode?: 'Domain' | 'CentralPath'; onboardingAvailable?: boolean }
-type OnboardingEvent = { operatorId: string; outcome: 'Provision' | 'Started' | 'Prepared' | 'OwnerIssued' | 'OwnerReady' | 'Activate' | 'Activated'; occurredAt: string; correlationId: string }
+type OnboardingEvent = { operatorId: string; outcome: 'Provision' | 'Started' | 'Prepared' | 'NeedsReview' | 'OwnerIssued' | 'OwnerReady' | 'Activate' | 'Activated'; occurredAt: string; correlationId: string }
 export type OnboardingStatus = { status: Installation['status']; version: string; routingRevision: number; events: OnboardingEvent[] }
 export type InventoryPage<T> = { page: number; pageSize: number; hasMore: boolean; items: T[] }
 export type DraftField = keyof DraftInput
@@ -115,7 +115,7 @@ async function inventoryPage<T extends { id: string }>(path: string, isItem: (va
 export const readServers = (page: number, pageSize: number, signal: AbortSignal) => inventoryPage('servers', isServer, page, pageSize, signal)
 export const readInstallations = (page: number, pageSize: number, signal: AbortSignal) => inventoryPage('installations', isInstallation, page, pageSize, signal)
 
-const onboardingEvents = ['Provision', 'Started', 'Prepared', 'OwnerIssued', 'OwnerReady', 'Activate', 'Activated']
+const onboardingEvents = ['Provision', 'Started', 'Prepared', 'NeedsReview', 'OwnerIssued', 'OwnerReady', 'Activate', 'Activated']
 const isOnboardingEvent = (value: unknown): value is OnboardingEvent => object(value) && matches(value.operatorId, uuid) &&
   typeof value.outcome === 'string' && onboardingEvents.includes(value.outcome) && instant(value.occurredAt) && matches(value.correlationId, uuid)
 

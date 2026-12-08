@@ -86,6 +86,7 @@ git -C /proof-checkout checkout -q --detach FETCH_HEAD''','fixture',head,timeout
     api_request(b,'provision',202)
     api_request(a,'activate',409)
     api_request(a,'activate',401,authenticated=False)
+    prior_completion=None
     for item in items:
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         run.https(run.hosts[0],f"/isletme/{item['slug']}/api/auth/csrf",404)
@@ -117,6 +118,11 @@ production_operations.main()
         ready=phase(item,'prepare',body=owner)
         require(ready['status']=='ReadyForActivation' and phase(item,'prepare',body=owner)==ready,'Preparation was not idempotent.')
         if item is a:
+            key, archive = uuid4(), uuid4()
+            cli('newkey', '--key', key)
+            captured = cli('backup', '--key', key, '--tenant', item['id'], '--archive', archive)
+            require(captured['result']=='complete' and set(captured['databases'])=={'tenant','platform','operator'},
+                    'Prepared but inactive tenant could not be backed up.')
             credential=f"/proof/app-config/credentials/{UUID(item['id']).hex}.json"
             saved=run.exec('inputs','cat',credential)
             try:
@@ -137,6 +143,8 @@ production_operations.main()
         item['authenticator']=permit['Authenticator']
         completion={**permit,'Password':item['password'],'Code':otp(item['authenticator'])}
         phase(item,'complete-owner',expected=False,body=json.dumps({**completion,'Grant':'0'*64}).encode()+b'\n')
+        if prior_completion:
+            phase(item,'complete-owner',expected=False,body=json.dumps(prior_completion).encode()+b'\n')
         if item is a:
             db='firma_randevu_mt_tenant_'+UUID(item['id']).hex
             run.sql(db,'''UPDATE "AspNetUserTokens" SET "Value"=split_part("Value",':',1)||':1:'||split_part("Value",':',3)
@@ -149,6 +157,7 @@ production_operations.main()
             item['authenticator']=newer['Authenticator']
             completion={**newer,'Password':item['password'],'Code':otp(item['authenticator'])}
         phase(item,'complete-owner',body=json.dumps(completion).encode()+b'\n')
+        prior_completion=completion
         phase(item,'complete-owner',expected=False,body=json.dumps(completion).encode()+b'\n')
         phase(item,'activate',expected=False)
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)

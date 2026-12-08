@@ -1,0 +1,16 @@
+[Unit]
+Description=Firma Randevu MT production readiness and local alarms
+After=docker.service
+
+[Service]
+Type=oneshot
+Slice=firma-randevu-production.slice
+WorkingDirectory=/var/lib/firma-randevu-mt-production/checkout
+ExecStart=/usr/bin/python3 -B deploy/production_monitor.py --profile /var/lib/firma-randevu-mt-production/operations.json
+SuccessExitStatus=2
+UMask=0077
+NoNewPrivileges=yes
+MemoryMax=96M
+MemorySwapMax=0
+CPUQuota=15%
+TimeoutStartSec=60s

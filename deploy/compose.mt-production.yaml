@@ -32,6 +32,7 @@ x-runtime-env: &runtime-env
   IdentityEmail__Mode: Disabled
   WhatsApp__Enabled: 'false'
   WhatsApp__DispatchEnabled: 'false'
+  Logging__Console__FormatterName: json
   Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
 
 x-postgres: &postgres

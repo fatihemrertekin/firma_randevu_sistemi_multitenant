@@ -60,7 +60,7 @@ ORDER BY i."Id";
     targets = []
     for row in rows:
         tenant, revision, proofs, slug, runs = json.loads(row)
-        if runs:
+        if runs and not getattr(stage, 'production', False):
             from staging_benchmark import owns_backup_target
             if owns_backup_target(stage, tenant, slug, proofs, runs):
                 continue
@@ -121,23 +121,29 @@ def keep_dates(days):
     return set(newest[:7]) | set(list(weeks.values())[:4])
 
 
-def read_receipt(path, *, complete=True):
+def read_receipt(path, *, complete=True, namespace='stg03'):
     payload = json.loads(private_file(path).read_text(encoding='utf-8'))
     day = date.fromisoformat(payload['date'])
     run = UUID(payload['run'])
-    require(path.name == f'{day.isoformat()}.json' and run.int and payload['format'] == 'stg03-daily-1',
+    require(path.name == f'{day.isoformat()}.json' and run.int and payload['format'] == f'{namespace}-daily-1',
             'Yedek koşu kaydı uyuşmuyor.')
     names = set()
     for entry in payload['entries']:
         tenant, archive = UUID(entry['tenant']), UUID(entry['backup'])
-        expected = f'stg03-{day}-{run.hex}-{tenant.hex}.frbk'
+        expected = f'{namespace}-{day}-{run.hex}-{tenant.hex}.frbk'
         require(archive == uuid5(run, str(tenant)) and entry['name'] == expected and expected not in names
                 and DIGEST.fullmatch(entry['sha256']) and 34 < entry['size'] <= 64 * 1024**2 + 34
                 and DRIVE_ID.fullmatch(entry['driveId']), 'Yedek dosya kaydı uyuşmuyor.')
+        if namespace == 'mt12b':
+            require(DIGEST.fullmatch(entry['centralSnapshot']) and datetime.fromisoformat(entry['capturedUtc']).tzinfo,
+                    'Ortak production yedek parmak izi veya zamanı eksik.')
         names.add(expected)
     if complete:
         require(payload['complete'] and {entry['tenant'] for entry in payload['entries']} ==
                 {target['tenant'] for target in payload['targets']}, 'Yedek seti eksik.')
+        if namespace == 'mt12b':
+            require(len({entry['centralSnapshot'] for entry in payload['entries']}) == 1,
+                    'Platform ve Operatör snapshot seti uyuşmuyor.')
     return day, payload
 
 
@@ -151,9 +157,9 @@ def cleanup_local(packages, entries):
             artifact.unlink()
 
 
-def expire(drive, receipts, retired, today):
+def expire(drive, receipts, retired, today, namespace='stg03'):
     archive = {item[0]: (path, item[1]) for path in receipts.glob('????-??-??.json')
-               if (item := read_receipt(path))[0] <= today}
+               if (item := read_receipt(path, namespace=namespace))[0] <= today}
     expired = sorted(archive.keys() - keep_dates(archive))
     for day in expired:
         path, payload = archive[day]
@@ -163,7 +169,7 @@ def expire(drive, receipts, retired, today):
     return len(expired)
 
 
-def run_set(stage, backup, run_backup, drive, root, key, today):
+def run_set(stage, backup, run_backup, drive, root, key, today, namespace='stg03'):
     args = SimpleNamespace(key=key, sources=tuple(stage.containers[kind] for kind in ('tenant', 'identity', 'operator')))
     receipts, pending, retired = (root / name for name in ('receipts', 'pending', 'retired'))
     for path in (receipts, pending, retired):
@@ -171,15 +177,15 @@ def run_set(stage, backup, run_backup, drive, root, key, today):
         stage.directory(path)
     receipt = receipts / f'{today}.json'
     if receipt.exists():
-        result = read_receipt(receipt)[1]
+        result = read_receipt(receipt, namespace=namespace)[1]
         for entry in result['entries']:
             drive.verify(entry)
     else:
         targets = active_targets(backup, stage)
         # A retry on the same Istanbul calendar day reuses exactly the same archive IDs.
         track = pending / f'{today}.json'
-        result = (read_receipt(track, complete=False)[1] if track.exists() else
-                  dict(format='stg03-daily-1', date=str(today), run=str(uuid4()), targets=targets, entries=[], complete=False))
+        result = (read_receipt(track, complete=False, namespace=namespace)[1] if track.exists() else
+                  dict(format=f'{namespace}-daily-1', date=str(today), run=str(uuid4()), targets=targets, entries=[], complete=False))
         require(result['targets'] == targets, 'Yarım setin aktif tenant envanteri değişmiş.')
         save(track, result)
         run = UUID(result['run'])
@@ -201,7 +207,12 @@ def run_set(stage, backup, run_backup, drive, root, key, today):
             with private_file(artifact).open('rb') as stream:
                 checksum = hashlib.file_digest(stream, 'sha256').hexdigest()
             entry = dict(tenant=tenant, backup=str(args.backup), size=artifact.stat().st_size, sha256=checksum,
-                         name=f'stg03-{today}-{run.hex}-{args.tenant.hex}.frbk')
+                         name=f'{namespace}-{today}-{run.hex}-{args.tenant.hex}.frbk')
+            if namespace == 'mt12b':
+                entry['centralSnapshot'] = proof['centralSnapshot']
+                entry['capturedUtc'] = proof['capturedUtc']
+                require(not result['entries'] or result['entries'][0]['centralSnapshot'] == entry['centralSnapshot'],
+                        'Platform veya Operatör verisi yedek seti içinde değişti.')
             entry['driveId'] = drive.upload(artifact, entry)
             result['entries'].append(entry)
             save(track, result)
@@ -210,9 +221,12 @@ def run_set(stage, backup, run_backup, drive, root, key, today):
         save(receipt, result)
         track.unlink()
     cleanup_local(stage.backup_root / 'packages', result['entries'])
-    expired = expire(drive, receipts, retired, today)
-    return dict(result='verified', date=str(today), tenants=len(result['entries']), expiredSets=expired,
-                remoteFiles=[{key: entry[key] for key in ('driveId', 'size', 'sha256')} for entry in result['entries']])
+    expired = expire(drive, receipts, retired, today, namespace)
+    report = dict(result='verified', date=str(today), tenants=len(result['entries']), expiredSets=expired,
+                  remoteFiles=[{key: entry[key] for key in ('driveId', 'size', 'sha256')} for entry in result['entries']])
+    if namespace == 'mt12b':
+        report['utc'] = min(entry['capturedUtc'] for entry in result['entries'])
+    return report
 
 
 def main():

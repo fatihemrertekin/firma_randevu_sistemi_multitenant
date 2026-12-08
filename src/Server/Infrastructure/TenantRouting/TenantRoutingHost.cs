@@ -128,6 +128,7 @@ internal static class TenantRoutingHost
         }));
         if (staging is not null) app.UseStagingProxyPeer(staging.Proxy);
         app.UseTrustedReverseProxy();
+        if (staging?.Production == true) ProductionRuntime.ObserveResponses(app);
         app.Use(async (context, next) =>
         {
             if (staging is not null) context.Items[typeof(TenantDeployment)] = staging;

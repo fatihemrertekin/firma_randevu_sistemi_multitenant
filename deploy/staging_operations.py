@@ -32,6 +32,17 @@ SAFE_SLUG = r'[a-z0-9]+(?:-[a-z0-9]+)*'
 
 
 class Staging:
+    production = False
+    services = SERVICES
+    project_pattern = r'firma-randevu-stg01(?:-[a-f0-9]{16,32})?'
+    config_mount = '/run/staging-config'
+    keys_mount = '/app/keys'
+    db_mount = '/run/staging-db'
+    platform_marker = PLATFORM_MARKER
+    identity_marker = IDENTITY_MARKER
+    profile_fields = {'project', 'containers', 'clusters', 'tenantAddress', 'proxyAddress',
+                      'ingressNetwork', 'testHosts', 'revision'}
+
     def __init__(self, profile):
         require(sys.platform == 'linux' and os.geteuid() == 0, 'Ayrı Linux staging yönetim hesabı gerekli.')
         require(not any(os.environ.get(key) for key in ('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG',
@@ -42,13 +53,12 @@ class Staging:
         self.root = profile.parent
         self.directory(self.root)
         config = json.loads(self.read(profile, 8192))
-        require(set(config) == {'project', 'containers', 'clusters', 'tenantAddress', 'proxyAddress',
-                                'ingressNetwork', 'testHosts', 'revision'}, 'Eksik staging profil alanı.')
+        require(set(config) == self.profile_fields, 'Operasyon profil alanları uyuşmuyor.')
         self.project = config['project']
-        require(re.fullmatch(r'firma-randevu-stg01(?:-[a-f0-9]{16,32})?', self.project), 'Ayrı staging Compose projesi gerekli.')
+        require(re.fullmatch(self.project_pattern, self.project), 'Ayrı ve onaylı Compose projesi gerekli.')
         self.containers = config['containers']
         self.clusters = config['clusters']
-        require(set(self.containers) == set(SERVICES) and len(set(self.containers.values())) == 4 and
+        require(set(self.containers) == set(self.services) and len(set(self.containers.values())) == 4 and
                 all(re.fullmatch(r'[a-f0-9]{64}', value) for value in self.containers.values()) and
                 set(self.clusters) == {'tenant', 'identity'} and len(set(self.clusters.values())) == 2 and
                 all(re.fullmatch(r'[0-9]{10,20}', value) for value in self.clusters.values()), 'Cluster veya container kimliği eksik.')
@@ -98,9 +108,9 @@ class Staging:
             return raw
 
     @contextmanager
-    def lease(self):
+    def lease(self, name='operations.lock'):
         import fcntl
-        path = self.root / 'operations.lock'
+        path = self.root / name
         with os.fdopen(os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), 'rb') as lock:
             entry = os.fstat(lock.fileno())
             require(stat.S_ISREG(entry.st_mode) and entry.st_uid == 0 and entry.st_nlink == 1 and not entry.st_mode & 0o077,
@@ -121,11 +131,11 @@ class Staging:
                   '{{index .Config.Labels "com.docker.compose.service"}}|{{.State.Running}}|'
                   '{{.HostConfig.Privileged}}|{{len .HostConfig.PortBindings}}')
         actual = self.engine('inspect', '--type', 'container', '--format', schema, cid, stage='Staging container sahipliği')
-        require(actual.decode().strip() == f'{self.project}|{SERVICES[kind]}|true|false|0', 'Staging container sahipliği uyuşmuyor.')
+        require(actual.decode().strip() == f'{self.project}|{self.services[kind]}|true|false|0', 'Compose container sahipliği uyuşmuyor.')
         return cid
 
     def validate(self):
-        for kind in SERVICES:
+        for kind in self.services:
             self.container(kind)
         for kind, config, keys in (('app', self.app_config, self.app_keys), ('operator', self.operator_config, self.operator_keys)):
             cid = self.containers[kind]
@@ -133,9 +143,8 @@ class Staging:
                                  cid, stage='Staging mount sözleşmesi').decode().strip().splitlines()
             for path in (config, keys):
                 self.directory(path, APP_UID)
-            require(set(mounts) == {f'/run/staging-config {config} false', f'/app/keys {keys} true', '/tmp  true'} or
-                    set(mounts) == {f'/run/staging-config {config} false', f'/app/keys {keys} true'},
-                    'Staging secret veya key mount adresi uyuşmuyor.')
+            expected = {f'{self.config_mount} {config} false', f'{self.keys_mount} {keys} true'}
+            require(set(mounts) in (expected, expected | {'/tmp  true'}), 'Secret veya key mount adresi uyuşmuyor.')
             runtime = self.engine('inspect', '--format',
                                   '{{.Config.User}}|{{.HostConfig.ReadonlyRootfs}}|{{index .Config.Labels "org.opencontainers.image.revision"}}',
                                   cid, stage='Staging imaj revision ve runtime').decode().strip()
@@ -146,8 +155,8 @@ class Staging:
         for kind, cid in (('tenant', tenant), ('identity', identity)):
             backup.check_tools(cid)
             require(backup.cluster_identity(cid) == self.clusters[kind], 'Kalıcı PostgreSQL cluster kimliği uyuşmuyor.')
-        require(backup.one(tenant, 'firma_randevu_mt_platform', "SELECT current_setting('app.platform_instance',true);") == PLATFORM_MARKER and
-                backup.one(identity, 'firma_randevu_mt_operator', "SELECT current_setting('app.operator_identity',true);") == IDENTITY_MARKER,
+        require(backup.one(tenant, 'firma_randevu_mt_platform', "SELECT current_setting('app.platform_instance',true);") == self.platform_marker and
+                backup.one(identity, 'firma_randevu_mt_operator', "SELECT current_setting('app.operator_identity',true);") == self.identity_marker,
                 'Staging DB marker uyuşmuyor.')
         for name in ('operations', 'owner-passwords', 'backup', 'backup/keys', 'backup/packages', 'backup/reports', 'backup/migrations'):
             self.directory(self.root / name)
@@ -194,9 +203,10 @@ class Staging:
         address = self.endpoint(container)
         command = """IFS= read -r PGPASSWORD; export PGPASSWORD; export PGCONNECT_TIMEOUT=5
 exec psql -XqAtw -v ON_ERROR_STOP=1 \
-  "host=stg01-tenant-db hostaddr=$1 port=5432 dbname=$2 user=$3 sslmode=verify-full sslrootcert=/run/staging-db/ca.crt gssencmode=disable" \
+  "host=$4 hostaddr=$1 port=5432 dbname=$2 user=$3 sslmode=verify-full sslrootcert=$5/ca.crt gssencmode=disable" \
   -c 'SELECT current_database(),session_user,current_user,host(inet_server_addr()),inet_server_port(),ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()'"""
         result = self.docker('exec', '-i', container, 'sh', '-ceu', command, 'staging', address, db, current['Role'],
+                             self.services['tenant'], self.db_mount,
                              data=(current['Password'] + '\n').encode(), stage='Staging runtime TLS kanıtı')
         require(result.decode().strip() == f'{db}|{current["Role"]}|{current["Role"]}|{address}|5432|t' and
                 current['TenantId'] == str(tenant), 'Staging runtime TLS hedefi uyuşmuyor.')
@@ -210,13 +220,16 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
         require(value['Revision'] == self.revision, 'EF paketi incelenen imaj revision ile uyuşmuyor.')
         return value
 
-    def ready(self, path, *, revision=None, status=200, booking=False):
+    def verify_proxy(self):
         net = json.loads(self.engine('network', 'inspect', '--format', '{{json .}}', self.ingress, stage='Staging ingress'))
         peers = net['Containers']
         require(net['Internal'] and self.containers['app'] in peers and self.containers['operator'] in peers and
                 self.containers['tenant'] not in peers and self.containers['identity'] not in peers and
                 any(value['IPv4Address'].partition('/')[0] == self.proxy and key not in self.containers.values()
                     for key, value in peers.items()), 'Özel staging ingress ve proxy peer doğrulanamadı.')
+
+    def ready(self, path, *, revision=None, status=200, booking=False):
+        self.verify_proxy()
         suffix = 'firma.test' if self.test_hosts else 'firmarandevu.com'
         host = ('randevu-staging.' if booking else 'panel-staging.') + suffix
         context = ssl.create_default_context(cadata=self.read(self.root / 'ingress-ca.crt', 65536).decode())
@@ -238,7 +251,7 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
         credentials = {key: self.read(self.root / directory / name, 66).decode().strip()
                        for key, (directory, name) in CREDENTIALS.items()}
         raw = packed(credentials)
-        self.validate_recovery_credentials(raw)
+        Staging.validate_recovery_credentials(raw)
         return raw
 
     @staticmethod
@@ -286,8 +299,12 @@ def run_backup(stage, args):
     manifest, files = backup.read_bundle(args.tenant, backup_id, key)
     if args.action == 'restore':
         return backup.restore_bundle(args.tenant, manifest, files)
-    return {'result': 'integrity-verified', 'backupId': backup_id, 'tenant': str(args.tenant),
-            'databases': sorted(manifest['sources']), 'commit': manifest['commit']}
+    result = {'result': 'integrity-verified', 'backupId': backup_id, 'tenant': str(args.tenant),
+              'databases': sorted(manifest['sources']), 'commit': manifest['commit']}
+    if stage.production:
+        result['centralSnapshot'] = backup.sha(packed([manifest['sources'][name]['proof'] for name in ('platform', 'operator')]))
+        result['capturedUtc'] = manifest['utc']
+    return result
 
 
 def main():

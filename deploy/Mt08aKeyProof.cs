@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.DataProtection;
 
 // This file-based local tool has no HTTP host or product startup.
 var staging = OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("FIRMA_STG01_OPERATIONS") == "1";
+var production = staging && Environment.GetEnvironmentVariable("FIRMA_MT12B_RECOVERY") == "1";
 if (!staging && (!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("FIRMA_MT08A_LOCAL") != "1"))
     return 2;
 
@@ -21,7 +22,8 @@ var applications = new Dictionary<string, string>
 {
     ["tenant"] = $"FirmaRandevu.MT04B.Tenant.{input.Tenant:D}",
     ["panel"] = "FirmaRandevu.MT04B.Panel.Csrf",
-    ["operator"] = staging ? "subscription-operator:firma-randevu-staging-operator" : "subscription-operator:firma-randevu-mt-operator",
+    ["operator"] = production ? "subscription-operator:firma-randevu-production-operator" :
+        staging ? "subscription-operator:firma-randevu-staging-operator" : "subscription-operator:firma-randevu-mt-operator",
 };
 var expectedRoot = new DirectoryInfo(Path.GetFullPath(input.Root));
 var repository = expectedRoot.Parent?.Parent?.Parent;

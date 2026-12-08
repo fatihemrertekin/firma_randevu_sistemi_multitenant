@@ -90,6 +90,7 @@ public sealed class OperatorProgram
             });
         if (!string.IsNullOrWhiteSpace(proxy)) app.UseForwardedHeaders();
         app.UseExceptionHandler();
+        if (staging?.Production == true) ProductionRuntime.ObserveResponses(app);
         app.Use(async (c, next) =>
         {
             if (!app.Environment.IsDevelopment() && !c.Request.IsHttps && !c.Request.Path.StartsWithSegments("/health")) { c.Response.StatusCode = 400; return; }

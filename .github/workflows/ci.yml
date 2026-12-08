@@ -439,6 +439,8 @@ jobs:
             deploy/staging_backup_schedule.py deploy/staging_benchmark.py deploy/firma-randevu-stg03-backup.service deploy/firma-randevu-stg03-backup.timer \
             deploy/mt08a_backup.py deploy/mt08b_migration.py deploy/Mt08aKeyProof.cs \
             deploy/production_operations.py deploy/production_monitor.py tests/Deployment/verify_mt12b_operations.py \
+            deploy/production_provision.py deploy/operator-control/onboarding.sql src/Operator/Control/OperatorOnboarding.cs \
+            src/Server/Features/Identity/ProductionOwnerHandoff.cs tests/Deployment/verify_mt09b_onboarding.py \
             deploy/Dockerfile deploy/Dockerfile.operator deploy/app-user-grants.sql \
             src/Server/Program.cs src/Server/Infrastructure/TenantRouting \
             src/Server/Infrastructure/StagingFiles.cs src/Server/Infrastructure/ReverseProxyExtensions.cs \
@@ -494,6 +496,24 @@ jobs:
             digest="$(docker image inspect postgres:18.6-trixie --format '{{index .RepoDigests 0}}')"
             sudo -n env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" GIT_OPTIONAL_LOCKS=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory "GIT_CONFIG_VALUE_0=$PWD" \
               python3 -B tests/Deployment/verify_mt12a_production.py --recovery-only \
+              --revision "$revision" --app "fr-stg01-app:$revision" --operator "fr-stg01-operator:$revision" \
+              --postgres-digest "${digest##*@sha256:}"
+          fi
+
+      - name: İzole MT production işletme kurulumu ve Owner teslimi
+        if: steps.staging.outputs.needed == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          changes="$(git diff --name-only "$BASE_SHA" HEAD -- deploy/production_provision.py deploy/production_operations.py \
+            deploy/operator-control/onboarding.sql src/Operator/Control/OperatorOnboarding.cs \
+            src/Server/Features/Identity/ProductionOwnerHandoff.cs tests/Deployment/verify_mt09b_onboarding.py)"
+          if [[ -n "$changes" ]]; then
+            revision="$(git rev-parse HEAD)"
+            digest="$(docker image inspect postgres:18.6-trixie --format '{{index .RepoDigests 0}}')"
+            sudo -n env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" GIT_OPTIONAL_LOCKS=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory "GIT_CONFIG_VALUE_0=$PWD" \
+              python3 -B tests/Deployment/verify_mt12a_production.py --onboarding-only \
               --revision "$revision" --app "fr-stg01-app:$revision" --operator "fr-stg01-operator:$revision" \
               --postgres-digest "${digest##*@sha256:}"
           fi

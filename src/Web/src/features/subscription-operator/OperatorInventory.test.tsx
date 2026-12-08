@@ -61,6 +61,33 @@ async function select(selector: string, value: string) {
 async function render() { await act(async () => root.render(<OperatorApplication />)) }
 
 describe('Merkezi Operatör envanteri', () => {
+  it('Owner hazır kaydını gösterir ve ikinci onaydan sonra sürüme bağlı aktivasyon talebi gönderir', async () => {
+    const path = `/api/control/installations/${id(100)}/onboarding`
+    const requests = transport((url, init) => {
+      if (url.pathname === path + '/activate' && init?.method === 'POST')
+        return new Response(null, { status: 202 })
+      if (url.pathname === path) return Response.json({ status: 'ReadyForActivation', version: base.version,
+        routingRevision: 2, events: ['OwnerReady', 'Provision'].map(outcome => ({ outcome,
+          operatorId: id(80), occurredAt: base.createdAt, correlationId: id(90), password: 'never visible' })) })
+      if (url.pathname.endsWith('/servers')) return list([server(51)], 1, 50)
+      if (url.pathname.endsWith('/installations')) return list([{ ...installation(), status: 'ReadyForActivation', onboardingAvailable: true }])
+      return new Response(null, { status: 404 })
+    })
+    await render()
+    const details = container.querySelector('details')
+    if (!details) throw new Error('Kurulum ayrıntısı bulunamadı')
+    await act(async () => { details.open = true; details.dispatchEvent(new Event('toggle')) })
+    expect(container.textContent).toContain('Owner parolası ve MFA doğrulandı')
+    expect(container.textContent).not.toContain('never visible')
+    await click('Aktivasyonu değerlendir')
+    expect(requests.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0)
+    await click('Aktivasyon onayını kaydet')
+    const writes = requests.mock.calls.filter(([, init]) => init?.method === 'POST')
+    expect(writes).toHaveLength(1)
+    expect(writes[0][0]).toBe(path + '/activate')
+    expect(JSON.parse(String(writes[0][1]?.body))).toEqual({ operationId: id(90), version: base.version })
+  })
+
   it('bağlantıyı yalnız eylemden sonra ve çift tıklamada tek kez sorgular; sonucu kurulum izninden ayrı gösterir', async () => {
     let resolveCheck: ((value: Response) => void) | undefined
     const check = new Promise<Response>(resolve => { resolveCheck = resolve })

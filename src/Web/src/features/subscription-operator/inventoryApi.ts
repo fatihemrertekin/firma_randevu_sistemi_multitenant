@@ -5,7 +5,9 @@ type RecordDto = { id: string; code: string; displayName: string; version: strin
 export type Server = RecordDto & { coolifyServerUuid: string | null; enabledForProvisioning: boolean }
 export type DraftInput = { code: string; displayName: string; serverId: string; domain: string | null; subscriptionTargetId: string | null }
 const installationStatuses = ['Draft', 'Provisioning', 'ReadyForActivation', 'Active', 'Maintenance', 'Suspended', 'Archived', 'Failed'] as const
-export type Installation = RecordDto & DraftInput & { status: typeof installationStatuses[number]; routingMode?: 'Domain' | 'CentralPath' }
+export type Installation = RecordDto & DraftInput & { status: typeof installationStatuses[number]; routingMode?: 'Domain' | 'CentralPath'; onboardingAvailable?: boolean }
+type OnboardingEvent = { operatorId: string; outcome: 'Provision' | 'Started' | 'Prepared' | 'NeedsReview' | 'OwnerIssued' | 'OwnerReady' | 'Activate' | 'Activated'; occurredAt: string; correlationId: string }
+export type OnboardingStatus = { status: Installation['status']; version: string; routingRevision: number; events: OnboardingEvent[] }
 export type InventoryPage<T> = { page: number; pageSize: number; hasMore: boolean; items: T[] }
 export type DraftField = keyof DraftInput
 
@@ -39,7 +41,8 @@ const isInstallation = (value: unknown): value is Installation => base(value) &&
   matches(value.serverId, uuid) && (value.domain === null || text(value.domain, 253) && domainPattern.test(value.domain)) &&
   (value.routingMode === undefined || value.routingMode === 'Domain' || value.routingMode === 'CentralPath') &&
   (value.status !== 'Active' || value.domain !== null || value.routingMode === 'CentralPath') &&
-  (value.subscriptionTargetId === null || matches(value.subscriptionTargetId, targetPattern))
+  (value.subscriptionTargetId === null || matches(value.subscriptionTargetId, targetPattern)) &&
+  (value.onboardingAvailable === undefined || typeof value.onboardingAvailable === 'boolean')
 const isTarget = (value: unknown): value is CatalogItem => object(value) && matches(value.id, targetPattern) && text(value.name, 160)
 
 type Failure = 'validation' | 'session' | 'forbidden' | 'missing' | 'conflict' | 'limited' | 'unavailable' | 'network' | 'invalid' | 'uncertain'
@@ -111,6 +114,26 @@ async function inventoryPage<T extends { id: string }>(path: string, isItem: (va
 
 export const readServers = (page: number, pageSize: number, signal: AbortSignal) => inventoryPage('servers', isServer, page, pageSize, signal)
 export const readInstallations = (page: number, pageSize: number, signal: AbortSignal) => inventoryPage('installations', isInstallation, page, pageSize, signal)
+
+const onboardingEvents = ['Provision', 'Started', 'Prepared', 'NeedsReview', 'OwnerIssued', 'OwnerReady', 'Activate', 'Activated']
+const isOnboardingEvent = (value: unknown): value is OnboardingEvent => object(value) && matches(value.operatorId, uuid) &&
+  typeof value.outcome === 'string' && onboardingEvents.includes(value.outcome) && instant(value.occurredAt) && matches(value.correlationId, uuid)
+
+export async function readOnboarding(id: string, signal: AbortSignal): Promise<OnboardingStatus> {
+  const value = await read(`/api/control/installations/${id}/onboarding`, signal)
+  if (!object(value) || !installationStatuses.some(status => status === value.status) || !matches(value.version, uuid) ||
+    typeof value.routingRevision !== 'number' || !Number.isSafeInteger(value.routingRevision) || value.routingRevision < 0 ||
+    !Array.isArray(value.events) || !value.events.every(isOnboardingEvent)) throw new InventoryError('invalid')
+  return value as OnboardingStatus
+}
+
+export async function requestOnboarding(id: string, action: 'provision' | 'activate', operationId: string, version: string) {
+  let response: Response
+  try { response = await postWithCsrf(`/api/control/installations/${id}/onboarding/${action}`, { operationId, version }) }
+  catch { throw new InventoryError('uncertain', 'İşlem sonucu alınamadı. Yeniden göndermeden önce kurulum kaydını yenileyin.') }
+  if (!response.ok) throw await responseError(response)
+  if (response.status !== 202) throw new InventoryError('invalid')
+}
 
 export async function readServerConnection(serverId: string, signal: AbortSignal): Promise<ServerConnection> {
   if (!uuid.test(serverId)) throw new InventoryError('invalid')

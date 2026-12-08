@@ -1,0 +1,231 @@
+"""Operate an approved MT09-B installation from the verified production administration host."""
+import base64
+import json
+import os
+import re
+import secrets
+import sys
+
+import mt08a_backup as backup
+import mt08b_migration as reviewed
+from mt08a_backup import lit, packed, require, sha
+from staging_provision import CONTROL, database, owned_private_directory, pending_file
+
+
+def load(stage, tenant, operation):
+    container = stage.containers['tenant']
+    return json.loads(backup.one(container, CONTROL, f'''
+SELECT json_build_object('id',i."Id",'slug',i."Code",'name',i."DisplayName",'status',i."Status",'db',i."DatabaseName",
+ 'revision',i."RoutingRevision",'version',i."Version",'schema',i."ObservedSchemaVersion",'server',i."ServerId",
+ 'reference',i."RuntimeSecretReference",'endpoint',s."PostgresEndpointReference",'enabled',s."EnabledForProvisioning",
+ 'domain',i."Domain",'billing',i."SubscriptionTargetId",'mode',i."RoutingMode",'events',ARRAY(
+    SELECT json_build_array(a."Outcome",a."OperatorId") FROM control."OperationAuditLogs" a
+    WHERE a."InstallationId"=i."Id" AND a."Operation" IN ('MT09BRequest','MT09BProgress')
+      AND a."CorrelationId"='{operation}' ORDER BY a."OccurredAt",a."Id"))
+FROM control."Installations" i JOIN control."Servers" s ON s."Id"=i."ServerId" WHERE i."Id"='{tenant}';
+'''))
+
+
+def event(state, outcome):
+    values = [actor for name, actor in state['events'] if name == outcome]
+    require(len(set(values)) <= 1, 'Onboarding actor uyuşmuyor.')
+    return values[0] if values else None
+
+
+def require_operator(stage, actor):
+    require(actor and backup.one(stage.containers['identity'], 'firma_randevu_mt_operator', f'''
+SELECT EXISTS (SELECT FROM public."AspNetUsers" u
+ JOIN public."AspNetUserRoles" ur ON ur."UserId"=u."Id"
+ JOIN public."AspNetRoles" r ON r."Id"=ur."RoleId" WHERE u."Id"={lit(actor)}::uuid
+ AND u."EmailConfirmed" AND u."TwoFactorEnabled" AND u."PasswordHash" IS NOT NULL
+ AND (NOT u."LockoutEnabled" OR u."LockoutEnd" IS NULL OR u."LockoutEnd" <= now())
+ AND r."NormalizedName"='OPERATOR');''') == 't', 'Kurulum onayı etkin ve MFA doğrulanmış Operatör hesabı gerektirir.')
+
+
+def progress(args, kind, actor, *, proof=None):
+    name, outcome = ('MT07Provision', 'Verified') if proof else ('MT09BProgress', kind)
+    return f'''INSERT INTO control."OperationAuditLogs"
+        ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId","ProofRevision")
+        VALUES (gen_random_uuid(),'{actor}','{args.tenant}','{name}','{outcome}',clock_timestamp(),'{args.operation}',{proof or 'NULL'});'''
+
+
+def transition(stage, args, state, status, outcome, actor, *, schema=None, ready_proof=False):
+    db, reference = backup.specs(args.tenant)['tenant'][0], f'mt07-{args.tenant.hex}'
+    revision = state['revision'] + (status != state['status'])
+    version = state['version']
+    sql = f'''
+BEGIN;
+SET LOCAL ROLE operator_control_owner;
+SELECT pg_advisory_xact_lock(70407,1);
+DO $onboarding$ BEGIN
+ UPDATE control."Installations" SET "Status"='{status}', "RoutingMode"='CentralPath', "DatabaseName"='{db}',
+   "RuntimeSecretReference"='{reference}', "Version"=gen_random_uuid(), "RoutingRevision"={revision},
+   "ObservedSchemaVersion"={lit(schema) if schema else 'NULL'}, "UpdatedAt"=clock_timestamp()
+ WHERE "Id"='{args.tenant}' AND "Version"='{version}' AND "Status"='{state['status']}'
+   AND "RoutingRevision"={state['revision']};
+ IF NOT FOUND THEN RAISE EXCEPTION 'Onboarding CAS failed'; END IF;
+END $onboarding$;
+{progress(args, outcome, actor)}
+{progress(args, outcome, actor, proof=revision) if ready_proof else ''}
+COMMIT;'''
+    backup.sql(stage.containers['tenant'], CONTROL, sql, write=True)
+    return load(stage, args.tenant, args.operation)
+
+
+def component(stage, action, args, state, email, **payload):
+    stage.docker('exec', '-i', '-e', 'FIRMA_MT09B_OPERATIONS=1', stage.containers['app'], 'dotnet', 'Server.dll', 'mt09b-owner',
+                 data=packed(dict(Id=str(args.tenant), OperationId=str(args.operation), Slug=state['slug'], Name=state['name'],
+                                  Email=email, Action=action, **payload)) + b'\n', stage='Üretim Owner teslimi', timeout=55)
+
+
+def install(stage, args, state, spec, credential, history, package, grants):
+    container = stage.containers['tenant']
+    db, owner, *_ = spec
+    migrator = database(container, args, spec, credential)
+    runtime = credential['Role']
+    installed = backup.sql(container, db, f'''
+SET ROLE {owner};
+SELECT to_regclass('public."__EFMigrationsHistory"') IS NOT NULL AS has_history
+\\gset
+\\if :has_history
+SELECT "MigrationId" FROM public."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C";
+\\endif
+''', role=migrator)
+    require(installed == history[:len(installed)], 'Provisioning migration zinciri uyuşmuyor.')
+    scoped_grants = re.sub(r'\bapp_user\b', runtime, grants.decode())
+    backup.sql(container, db, f'''
+SET ROLE {owner};
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO {runtime};
+ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+{package['Sql']}
+BEGIN;
+{scoped_grants}
+UPDATE "BusinessProfiles" SET "Name"={lit(state['name'])} WHERE "Id"=1 AND "Name"='';
+COMMIT;''', write=True, role=migrator)
+
+
+def execute(stage, args):
+    require(args.tenant.int and args.operation.int, 'Açık TenantId ve OperationId gerekli.')
+    container = stage.containers['tenant']
+    spec = backup.specs(args.tenant)
+    backup.metadata(container, 'platform', spec['platform'], None, backup.migration_contract('platform'))
+    state = load(stage, args.tenant, args.operation)
+    actor = event(state, 'Provision')
+    require(actor and state['server'] == stage.server_id and state['endpoint'] == 'mt-production' and state['enabled'] and
+            not state['domain'] and not state['billing'], 'Operatör onayı veya production yerleşimi uyuşmuyor.')
+    require_operator(stage, actor)
+    require(state['status'] in ('Draft', 'Provisioning', 'ReadyForActivation', 'Active'), 'Kurulum durumu kapalı.')
+    intent_path = stage.root / 'operations' / f'{args.operation}.json'
+    history = backup.migration_contract('tenant')
+    platform = backup.migration_contract('platform')
+    db = spec['tenant'][0]
+    if not intent_path.exists():
+        require(args.step == 'prepare' and state['status'] == 'Draft', 'Yeni provisioning taslak ve onay gerektirir.')
+        require(backup.one(container, 'postgres', f'''SELECT NOT EXISTS (SELECT FROM pg_database WHERE datname='{db}')
+          AND NOT EXISTS (SELECT FROM pg_roles WHERE rolname IN ({','.join(map(lit,spec['tenant'][2]))}));''') == 't',
+                'Tenant DB veya rol zaten mevcut.')
+        email = args.owner_email
+        require(email and len(email) <= 254 and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email) and
+                (not stage.test_hosts or email.lower().endswith('.test')), 'Doğrulanmış Owner adresi gerekli.')
+        backup.atomic(intent_path, packed(dict(TenantId=str(args.tenant), OperationId=str(args.operation),
+            email=email, actor=actor, revision=stage.revision, server=stage.server_id, cluster=stage.clusters['tenant'],
+            slug=state['slug'], name=state['name'], password=secrets.token_hex(32))))
+    saved = json.loads(stage.read(intent_path, 8192))
+    expected = dict(TenantId=str(args.tenant), OperationId=str(args.operation), actor=actor, revision=stage.revision,
+                    server=stage.server_id, cluster=stage.clusters['tenant'], slug=state['slug'], name=state['name'])
+    require(all(saved.get(key) == value for key, value in expected.items()) and
+            (not args.owner_email or args.owner_email == saved['email']), 'Kurulum işlemi farklı kimliğe, hedefe veya sürüme bağlı.')
+    email = saved['email']
+    credential = dict(TenantId=str(args.tenant), Database=db, Role=f'mt07_runtime_{args.tenant.hex}',
+                      EndpointReference='mt-production', Password=saved['password'])
+    raw = packed(credential)
+    backup.credential(raw, args.tenant, db)
+    live = backup.tenant_credential_path(args.tenant)
+
+    if args.step == 'prepare' and state['status'] in ('Draft', 'Provisioning') and not event(state, 'Prepared'):
+        package = stage.package('stg01-package')
+        program = package['Sql'].encode()
+        grants = reviewed.reviewed_bytes('deploy/app-user-grants.sql')
+        require(len(history) == 44 and len(platform) == 4 and package['Migrations'] == history and
+                package['PlatformMigrations'] + [package['ProductPlatformMigration']] == platform and
+                package['Sha256'].lower() == sha(program) and not re.search(rb'(?m)^\s*\\', program) and
+                json.loads(reviewed.git('show', 'HEAD:deploy/release-migrations.json'))[history[-1]]['grants'] == sha(grants),
+                'İncelenmiş production migration veya grant paketi uyuşmuyor.')
+        if state['status'] == 'Draft':
+            state = transition(stage, args, state, 'Provisioning', 'Started', actor)
+        require(event(state, 'Started') == actor, 'Kurulumun başlangıç kaydı bu işlemle eşleşmiyor.')
+        try:
+            install(stage, args, state, spec['tenant'], credential, history, package, grants)
+            backup.metadata(container, 'tenant', spec['tenant'], str(args.operation), history)
+            backup.access_rights(container, 'tenant', db, spec['tenant'][2])
+            stage.runtime_proof(container, args.tenant, db, credential)
+            owned_private_directory(stage, stage.app_keys / 'tenants' / args.tenant.hex)
+            pending = stage.app_config / 'pending' / live.name
+            if not live.exists():
+                pending_file(stage, pending, raw)
+                os.rename(pending, live)
+            require(stage.read(live, 8192) == raw, 'Production runtime credential uyuşmuyor.')
+            component(stage, 'prepare', args, state, email)
+        except (RuntimeError, OSError):
+            if not event(state, 'NeedsReview'):
+                transition(stage, args, state, 'Provisioning', 'NeedsReview', actor)
+            raise
+        state = transition(stage, args, state, 'Provisioning', 'Prepared', actor, schema=history[-1])
+
+    require(state['status'] in ('Provisioning', 'Active') and state['schema'] == history[-1] and
+            state['mode'] == 'CentralPath' and state['db'] == db and event(state, 'Prepared') == actor and
+            stage.read(live, 8192) == raw, 'Tamamlanmış ve doğrulanmış kurulum gerekli.')
+    backup.metadata(container, 'tenant', spec['tenant'], str(args.operation), history)
+    backup.access_rights(container, 'tenant', db, spec['tenant'][2])
+    stage.runtime_proof(container, args.tenant, db, credential)
+
+    handoff = stage.root / 'owner-passwords' / f'{args.operation.hex}.handoff.json'
+    if args.step in ('issue-owner', 'renew-owner', 'complete-owner'):
+        require(state['status'] == 'Provisioning' and args.verified_recipient, 'Owner teslimi bağımsız kimlik doğrulaması gerektirir.')
+        if args.step in ('issue-owner', 'renew-owner'):
+            require(not event(state, 'OwnerReady'), 'Owner teslimi tamamlanmış.')
+            renew = args.step == 'renew-owner'
+            pending = handoff.with_suffix('.renew') if renew else handoff
+            require(not renew or event(state, 'OwnerIssued'), 'Yalnız daha önce verilmiş teslim yenilenebilir.')
+            if not pending.exists():
+                backup.atomic(pending, packed(dict(Grant=secrets.token_hex(32).upper(),
+                    Authenticator=base64.b32encode(secrets.token_bytes(20)).decode('ascii'))))
+            permit = json.loads(stage.read(pending, 8192))
+            component(stage, 'renew' if renew else 'issue', args, state, email, **permit)
+            if renew:
+                os.replace(pending, handoff)
+            if not event(state, 'OwnerIssued'):
+                state = transition(stage, args, state, state['status'], 'OwnerIssued', actor, schema=history[-1])
+        elif not event(state, 'OwnerReady'):
+            require(not sys.stdin.isatty(), 'Owner bilgileri yalnız gizli stdin üzerinden alınır.')
+            payload = sys.stdin.buffer.readline(8193)
+            require(0 < len(payload) <= 8192, 'Owner teslim girdisi boyut sınırı dışında.')
+            request = json.loads(payload)
+            require(isinstance(request, dict) and set(request) == {'Grant','Authenticator','Password','Code'} and
+                    all(isinstance(value, str) and value.isascii() for value in (request['Grant'], request['Authenticator'])),
+                    'Owner teslim bilgileri eksik.')
+            pending = json.loads(stage.read(handoff, 8192))
+            require(all(secrets.compare_digest(request[key], pending[key]) for key in ('Grant','Authenticator')),
+                    'Owner teslimi bu işletmeye veya güncel işleme ait değil.')
+            try:
+                component(stage, 'verify', args, state, email)
+            except RuntimeError:
+                component(stage, 'complete', args, state, email, **request)
+                component(stage, 'verify', args, state, email)
+            state = transition(stage, args, state, state['status'], 'OwnerReady', actor, schema=history[-1])
+            handoff.unlink(missing_ok=True)
+        else:
+            raise RuntimeError('Owner teslimi daha önce tüketildi.')
+    if args.step == 'activate':
+        approved = event(state, 'Activate')
+        require(approved and event(state, 'OwnerReady'), 'Açık Operatör aktivasyonu ve Owner teslimi gerekli.')
+        require_operator(stage, approved)
+        component(stage, 'verify', args, state, email)
+        if state['status'] == 'Provisioning':
+            state = transition(stage, args, state, 'Active', 'Activated', approved, schema=history[-1], ready_proof=True)
+        require(event(state, 'Activated') == approved, 'Aktivasyon işlem kaydı uyuşmuyor.')
+        require(backup.one(container, CONTROL, f'''SELECT "ProvisioningOperation" FROM control."ProductRoutingTargets"
+                         WHERE "TenantId"='{args.tenant}';''') == str(args.operation), 'Aktif routing kanıtı uyuşmuyor.')
+    status = 'ReadyForActivation' if state['status'] == 'Provisioning' else state['status']
+    return dict(tenant=str(args.tenant), operation=str(args.operation), status=status, routingRevision=state['revision'])

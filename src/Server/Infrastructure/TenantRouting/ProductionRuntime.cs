@@ -17,6 +17,24 @@ public static class ProductionRuntime
     public const string OperatorHost = "operator.firmarandevu.com";
     internal const string EndpointReference = "mt-production";
 
+    public static void ObserveResponses(WebApplication app)
+    {
+        var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("FirmaRandevu.ProductionHttp");
+        app.Use(async (context, next) =>
+        {
+            context.Response.OnCompleted(() =>
+            {
+                var status = context.Response.StatusCode;
+                if (status >= 500)
+                    logger.LogWarning(new EventId(12001, "HttpServerError"), "HTTP sunucu hatası {StatusCode}.", status);
+                else if (status == 429)
+                    logger.LogInformation(new EventId(12002, "HttpRateLimit"), "HTTP hız sınırı uygulandı.");
+                return Task.CompletedTask;
+            });
+            await next(context);
+        });
+    }
+
     public static IPAddress Validate(WebApplicationBuilder builder, string[] args)
     {
         var config = builder.Configuration;

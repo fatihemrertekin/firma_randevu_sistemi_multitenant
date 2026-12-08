@@ -13,6 +13,7 @@ internal sealed class TenantWorkers(TenantResolver resolver, IServiceScopeFactor
     internal const string ConfigurationKey = "TenantRouting:EnableWorkers";
     private readonly Dictionary<Guid, DateTimeOffset> retryAfter = [];
     private Guid cursor;
+    private DateTimeOffset nextHeartbeat;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -23,7 +24,7 @@ internal sealed class TenantWorkers(TenantResolver resolver, IServiceScopeFactor
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception error) when (TenantResolver.IsUnavailable(error, stoppingToken))
             {
-                logger.LogWarning("Platform erişilemedi. Yeni tenant işi başlatılmadı.");
+                logger.LogWarning(new EventId(12004, "TenantWorkerFault"), "Platform erişilemedi. Yeni tenant işi başlatılmadı.");
                 delay = TimeSpan.FromSeconds(30);
             }
             await Task.Delay(delay, clock, stoppingToken);
@@ -76,9 +77,14 @@ internal sealed class TenantWorkers(TenantResolver resolver, IServiceScopeFactor
                 error is DbUpdateException or InvalidOperationException or CryptographicException)
             {
                 if (retryAfter.Count < 128) retryAfter[id] = clock.GetUtcNow().AddSeconds(30);
-                logger.LogWarning("Bir tenant işi tamamlanamadı. Diğer tenant işleri devam edecek.");
+                logger.LogWarning(new EventId(12004, "TenantWorkerFault"), "Bir tenant işi tamamlanamadı. Diğer tenant işleri devam edecek.");
             }
         }
         if (page.Length < 8) cursor = Guid.Empty;
+        if (settings.ProvisionedEndpointReference == ProductionRuntime.EndpointReference && now >= nextHeartbeat)
+        {
+            logger.LogInformation(new EventId(12003, "TenantWorkerProgress"), "Tenant worker sayfası tamamlandı.");
+            nextHeartbeat = now.AddMinutes(1);
+        }
     }
 }

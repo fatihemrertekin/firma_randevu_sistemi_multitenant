@@ -1,0 +1,263 @@
+"""MT production backup and offline restore proof. No activation or live restore."""
+import argparse
+import base64
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import ssl
+import sys
+import tempfile
+import traceback
+from types import SimpleNamespace
+from uuid import UUID
+from zoneinfo import ZoneInfo
+import zipfile
+
+import mt08a_backup as backup
+from staging_backup_schedule import private_file, run_set, save
+from staging_operations import CREDENTIALS, Staging, packed, require, run_backup
+
+
+PRODUCTION_ROOT = Path('/var/lib/firma-randevu-mt-production')
+IMAGE = r'postgres:18\.6-trixie@sha256:[0-9a-f]{64}'
+
+
+class Mirror:
+    """Checksummed ciphertext transfer to a separately mounted, private backup target."""
+
+    def __init__(self, stage, root):
+        require(root.is_absolute() and root == root.resolve() and not root.is_relative_to(stage.root),
+                'Bağımsız production yedek hedefi gerekli.')
+        require(stage.test_hosts or root.is_mount() and root.stat().st_dev != stage.root.stat().st_dev,
+                'Production yedek hedefi ayrı bir mount olmalı.')
+        stage.directory(root)
+        self.root = root
+        self.retired = root / 'retired'
+        self.retired.mkdir(mode=0o700, exist_ok=True)
+        stage.directory(self.retired)
+
+    @staticmethod
+    def identity(path, entry):
+        with private_file(path).open('rb') as stream:
+            require(os.fstat(stream.fileno()).st_size == entry['size'] and
+                    hashlib.file_digest(stream, 'sha256').hexdigest() == entry['sha256'], 'Yedek hedefi checksum uyuşmuyor.')
+
+    def verify(self, entry):
+        self.identity(self.root / entry['name'], entry)
+
+    def upload(self, source, entry):
+        destination = self.root / entry['name']
+        if not destination.exists():
+            with tempfile.NamedTemporaryFile(prefix='.partial-', dir=self.root) as output:
+                with private_file(source).open('rb') as stream:
+                    shutil.copyfileobj(stream, output)
+                output.flush()
+                os.fsync(output.fileno())
+                self.identity(Path(output.name), entry)
+                os.link(output.name, destination)
+        self.verify(entry)
+        return UUID(entry['backup']).hex
+
+    def trash(self, entry):
+        source = self.root / entry['name']
+        retired = self.retired / entry['name']
+        if not retired.exists():
+            self.verify(entry)
+            source.rename(retired)
+        self.identity(retired, entry)
+        if source.exists():
+            self.verify(entry)
+            source.unlink()
+
+
+def daily(stage, target, key):
+    root = stage.backup_root / 'scheduled'
+    root.mkdir(mode=0o700, exist_ok=True)
+    stage.directory(root)
+    status = root / 'attempt.json'
+    save(status, {'state': 'running', 'utc': datetime.now(timezone.utc).isoformat()})
+    try:
+        stage.validate()
+        result = run_set(stage, backup, run_backup, Mirror(stage, target), root, key,
+                         datetime.now(ZoneInfo('Europe/Istanbul')).date(), 'mt12b')
+        save(root / 'latest.json', result)
+    except Exception:
+        save(status, {'state': 'failed', 'utc': datetime.now(timezone.utc).isoformat()})
+        raise
+    save(status, {'state': 'complete', 'utc': datetime.now(timezone.utc).isoformat()})
+    return result
+
+
+class Production(Staging):
+    production = True
+    services = {**Staging.services, 'tenant': 'mt-production-tenant-db', 'identity': 'mt-production-identity-db'}
+    project_pattern = r'firma-randevu-mt-production|firma-randevu-mt12a-[0-9a-f]{32}'
+    profile_fields = Staging.profile_fields | {'identityAddress', 'serverId'}
+    config_mount = '/run/mt-production-config'
+    keys_mount = '/run/mt-production-keys'
+    db_mount = '/run/mt-production-db'
+    platform_marker = 'firma-randevu-production-platform'
+    identity_marker = 'firma-randevu-production-operator'
+
+    def __init__(self, profile):
+        super().__init__(profile)
+        config = json.loads(self.read(profile, 8192))
+        expected = Path('/var/lib/docker/volumes') / f'{self.project}-inputs' / '_data'
+        require(self.root == (expected if self.test_hosts else PRODUCTION_ROOT) and
+                self.project.startswith('firma-randevu-mt12a-') == self.test_hosts,
+                'Production operasyon kökü veya sentetik kapsam uyuşmuyor.')
+        self.identity_address = self.private_address(config['identityAddress'])
+        require(self.identity_address not in (self.address, self.proxy), 'Ayrı Identity endpoint gerekli.')
+        self.server_id = str(UUID(config['serverId']))
+        require(UUID(self.server_id).int, 'Platform sunucu kimliği gerekli.')
+
+    def validate(self):
+        super().validate()
+        identity = self.containers['identity']
+        group = self.project + '_identity-db'
+        peers = self.engine('inspect', '--format',
+                            '{{range $key,$value := .NetworkSettings.Networks}}{{println $key $value.IPAddress}}{{end}}',
+                            identity, stage='Production Identity ağı').decode().split()
+        isolated = self.engine('network', 'inspect', '--format', '{{.Internal}}', group,
+                               stage='Production Identity ağ sınırı')
+        require(peers == [group, self.identity_address] and isolated.strip() == b'true',
+                'Production Identity adresi veya internal ağı uyuşmuyor.')
+        for kind, db, role, credential in (
+            ('tenant', 'firma_randevu_mt_platform', 'operator_control_router', 'router'),
+            ('tenant', 'firma_randevu_mt_platform', 'operator_control_user', 'operatorPlatform'),
+            ('identity', 'firma_randevu_mt_operator', 'operator_identity_user', 'operatorIdentity'),
+        ):
+            directory, name = CREDENTIALS[credential]
+            password = self.read(self.root / directory / name, 66).strip()
+            self.verify_tls_role(kind, db, role, password)
+
+    def verify_tls_role(self, kind, db, role, password):
+        require(re.fullmatch(rb'[a-f0-9]{64}', password), 'Production credential biçimi uyuşmuyor.')
+        address = self.address if kind == 'tenant' else self.identity_address
+        command = '''IFS= read -r PGPASSWORD; export PGPASSWORD PGCONNECT_TIMEOUT=5
+exec psql -XqAtw -v ON_ERROR_STOP=1 \
+  "host=$1 hostaddr=$2 dbname=$3 user=$4 port=5432 sslmode=verify-full sslrootcert=/run/mt-production-db/ca.crt gssencmode=disable" \
+  -c 'SELECT current_database(),session_user,current_user,host(inet_server_addr()),inet_server_port(),ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()' '''
+        result = self.docker('exec', '-i', self.containers[kind], 'sh', '-ceu', command, 'proof', self.services[kind],
+                             address, db, role, data=password + b'\n', stage='Production VerifyFull rol kanıtı')
+        require(result.decode().strip() == f'{db}|{role}|{role}|{address}|5432|t', 'Production TLS hedefi uyuşmuyor.')
+
+    def recovery_credentials(self):
+        files = {f'{kind}/{name}': base64.b64encode(self.read(self.root / kind / name, 65536)).decode('ascii')
+                 for kind in ('app-config', 'operator-config')
+                 for name in ('postgres-ca.crt', 'protection.crt', 'protection.key')}
+        raw = packed({'credentials': json.loads(super().recovery_credentials()), 'files': files})
+        self.validate_recovery_credentials(raw)
+        return raw
+
+    @staticmethod
+    def validate_recovery_credentials(raw):
+        value = json.loads(raw)
+        require(set(value) == {'credentials', 'files'}, 'Production kurtarma materyali biçimi uyuşmuyor.')
+        Staging.validate_recovery_credentials(packed(value['credentials']))
+        require(set(value['files']) == {f'{kind}/{name}' for kind in ('app-config', 'operator-config')
+                for name in ('postgres-ca.crt', 'protection.crt', 'protection.key')}, 'Eksik CA veya koruma sertifikası.')
+        files = {name: base64.b64decode(data, validate=True) for name, data in value['files'].items()}
+        require(all(0 < len(data) <= 65536 for data in files.values()), 'Sertifika materyali boyutu uyuşmuyor.')
+        for kind in ('app-config', 'operator-config'):
+            ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cadata=files[f'{kind}/postgres-ca.crt'].decode('ascii'))
+        return files
+
+    def prove_keys(self, message, material):
+        files = self.validate_recovery_credentials(material)
+        for ring in message['rings'].values():
+            require(all(b'<encryptedSecret' in base64.b64decode(value, validate=True)
+                        for name, value in ring.items() if name.startswith('key-')), 'Şifresiz Data Protection kaydı reddedildi.')
+        with tempfile.TemporaryDirectory(prefix='mt12b-certificates-', dir='/dev/shm') as scratch:
+            root = Path(scratch)
+            for directory in ('app-config', 'operator-config'):
+                (root / directory).mkdir(mode=0o700)
+                for name in ('protection.crt', 'protection.key'):
+                    relative = f'{directory}/{name}'
+                    backup.atomic(root / relative, files[relative])
+            message['certificates'] = {kind: str(root / f'{kind}-config') for kind in ('app', 'operator')}
+            env = dict(os.environ, FIRMA_STG01_OPERATIONS='1', FIRMA_MT12B_RECOVERY='1')
+            return json.loads(backup.binary(['dotnet', 'run', '--file', str(backup.ROOT / 'deploy/Mt08aKeyProof.cs')],
+                                            packed(message), env=env, stage='Production koruma anahtarı provası'))
+
+    @classmethod
+    def offline(cls, root, image):
+        require(sys.platform == 'linux' and os.geteuid() == 0 and root.is_absolute() and root == root.resolve()
+                and root.name == 'production-recovery' and not root.is_relative_to(PRODUCTION_ROOT)
+                and re.fullmatch(IMAGE, image), 'Ayrı offline Linux kurtarma kökü ve sabit PostgreSQL digest gerekli.')
+        stage = cls.__new__(cls)
+        stage.root = root
+        stage.containers = {}
+        stage.restore_targets = set()
+        stage.backup_root = root / 'backup'
+        stage.postgres_image = stage.engine('image', 'inspect', image, '--format', '{{.Id}}',
+                                            stage='Offline PostgreSQL imajı').decode().strip()
+        require(re.fullmatch(r'sha256:[a-f0-9]{64}', stage.postgres_image), 'Offline imaj kimliği uyuşmuyor.')
+        for path in (root, stage.backup_root, stage.backup_root / 'reports', root / 'keys', root / 'packages'):
+            stage.directory(path)
+        return stage
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='action', required=True)
+    for operation in ('newkey', 'backup', 'daily', 'restore'):
+        command = commands.add_parser(operation)
+        command.add_argument('--key', required=True, type=UUID)
+        if operation != 'restore':
+            command.add_argument('--profile', required=True, type=Path)
+        else:
+            command.add_argument('--root', required=True, type=Path)
+            command.add_argument('--postgres-image', required=True)
+            command.add_argument('--tenant-only', action='store_true')
+        if operation == 'daily':
+            command.add_argument('--mirror', required=True, type=Path)
+        if operation in ('backup', 'restore'):
+            command.add_argument('--tenant', required=True, type=UUID)
+            command.add_argument('--archive', required=True, type=UUID)
+    args = parser.parse_args()
+    os.umask(0o077)
+    require(args.key.int and not any(os.environ.get(key) for key in
+            ('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH')),
+            'Açık anahtar kimliği ve yerel Linux Docker socket gerekli.')
+    stage = (Production.offline(args.root, args.postgres_image) if args.action == 'restore' else Production(args.profile))
+    backup.STAGING, backup.PRIVATE = stage, stage.backup_root
+    with stage.lease():
+        if args.action == 'restore':
+            key = stage.root / 'keys' / f'{args.key.hex}.key'
+            encrypted = stage.read(stage.root / 'packages' / f'{args.archive.hex}.frbk', backup.LIMIT + 34)
+            manifest, files = backup.read_bundle(args.tenant, args.archive.hex, key, encrypted=encrypted)
+            sample = (datetime.now(timezone.utc) - datetime.fromisoformat(manifest['utc'])).total_seconds()
+            require(0 <= sample, 'Arşiv tarihi gelecekte.')
+            result = backup.restore_bundle(args.tenant, manifest, files, tenant_only=args.tenant_only)
+            result['sampleArchiveAgeSeconds'] = round(sample, 3)
+        else:
+            if args.action == 'daily':
+                result = daily(stage, args.mirror, args.key)
+            else:
+                stage.validate()
+                source = tuple(stage.containers[kind] for kind in ('tenant', 'identity', 'operator'))
+                result = run_backup(stage, SimpleNamespace(action=args.action, sources=source, key=args.key,
+                                    tenant=getattr(args, 'tenant', None), backup=getattr(args, 'archive', None)))
+                if args.action == 'backup':
+                    package = stage.backup_root / 'packages' / f'{args.archive.hex}.frbk'
+                    digest = hashlib.sha256(stage.read(package, backup.LIMIT + 34)).hexdigest()
+                    result = {**result, 'archiveSha256': digest}
+    print(json.dumps(result), flush=True)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except RuntimeError as error:
+        print(str(error), file=sys.stderr)
+        sys.exit(1)
+    except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile) as error:
+        frame = traceback.extract_tb(error.__traceback__)[-1]
+        print(f'Production operasyonu durdu ({frame.name}, {type(error).__name__}, {getattr(error, "errno", None)}).',
+              file=sys.stderr)
+        sys.exit(1)

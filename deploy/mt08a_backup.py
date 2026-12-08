@@ -1,6 +1,7 @@
 """Local MT08A only. Invoke through Invoke-Mt08aBackup.ps1."""
 import argparse
 import base64
+from contextlib import contextmanager, ExitStack
 from datetime import datetime, timezone
 import hashlib
 import io
@@ -208,17 +209,20 @@ def lit(value):
 
 def specs(tenant):
     suffix = tenant.hex
+    production = getattr(STAGING, 'production', False)
+    endpoint = 'mt-production' if production else 'mt-local'
+    instance = 'production' if production else 'staging'
     return {
         'tenant': (f'firma_randevu_mt_tenant_{suffix}', f'mt07_owner_{suffix}',
                    {f'mt07_migrator_{suffix}': True, f'mt07_owner_{suffix}': False, f'mt07_runtime_{suffix}': True},
-                   f'app.tenant_id={tenant}', 'public', 'mt-local'),
+                   f'app.tenant_id={tenant}', 'public', endpoint),
         'platform': ('firma_randevu_mt_platform', 'operator_control_owner',
                      {'operator_control_migrator': True, 'operator_control_owner': False,
                       'operator_control_user': True, 'operator_control_router': True},
-                     'app.platform_instance=firma-randevu-staging-platform' if STAGING else
-                     'app.platform_instance=firma-randevu-mt-platform', 'control', 'mt-local'),
+                     f'app.platform_instance=firma-randevu-{instance}-platform' if STAGING else
+                     'app.platform_instance=firma-randevu-mt-platform', 'control', endpoint),
         'operator': ('firma_randevu_mt_operator', 'postgres', {'operator_identity_user': True},
-                     'app.operator_identity=firma-randevu-staging-operator' if STAGING else
+                     f'app.operator_identity=firma-randevu-{instance}-operator' if STAGING else
                      'app.operator_identity=firma-randevu-mt-operator', 'public', 'mt-operator-identity'),
     }
 
@@ -268,7 +272,7 @@ WHERE r.rolname IN ({names}) OR m.rolname IN ({names}) ORDER BY r.rolname,m.roln
     expected_acl = sorted([[owner, owner, privilege, False] for privilege in ('CONNECT', 'CREATE', 'TEMPORARY')]
                           + [[name, owner, 'CONNECT', False] for name in roles if name != owner])
     acl = raw['acl']
-    if kind == 'operator' and any(item[0] == 'PUBLIC' for item in acl):
+    if kind == 'operator' and not getattr(STAGING, 'production', False) and any(item[0] == 'PUBLIC' for item in acl):
         expected_acl += [['PUBLIC', owner, 'CONNECT', False], ['PUBLIC', owner, 'TEMPORARY', False]]
     require(sorted(acl) == sorted(expected_acl), f'{kind}: DB ACL uyuşmuyor.')
     history = [] if kind == 'operator' else sql(
@@ -373,7 +377,8 @@ def operator_keys(container):
 def credential(raw, tenant, db):
     content = json.loads(raw)
     require(set(content) == {'TenantId', 'Database', 'Role', 'EndpointReference', 'Password'}
-            and content['TenantId'] == str(tenant) and content['Database'] == db and content['EndpointReference'] == 'mt-local'
+            and content['TenantId'] == str(tenant) and content['Database'] == db
+            and content['EndpointReference'] == specs(tenant)['tenant'][-1]
             and content['Role'] == f'mt07_runtime_{tenant.hex}' and re.fullmatch(r'[0-9a-f]{64}', content['Password']),
             'Runtime credential tenant/DB/rol sözleşmesi uyuşmuyor.')
     return content
@@ -387,8 +392,9 @@ SELECT json_build_object('id', r."TenantId", 'slug',r."Slug", 'server',r."Server
  'schema',r."ObservedSchemaVersion", 'revision',r."RoutingRevision")
 FROM control."RoutingTargets" r WHERE r."TenantId"='{tenant}'::uuid;
 """))
-    require(raw['id'] == str(tenant) and raw['server'] == SERVER and raw['db'] == db
-            and raw['endpoint'] == 'mt-local' and raw['secret'] == f'mt07-{tenant.hex}'
+    server = STAGING.server_id if getattr(STAGING, 'production', False) else SERVER
+    require(raw['id'] == str(tenant) and raw['server'] == server and raw['db'] == db
+            and raw['endpoint'] == spec['tenant'][-1] and raw['secret'] == f'mt07-{tenant.hex}'
             and raw['schema'] == migration_contract('tenant')[-1] and raw['revision'] > 0
             and re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', raw['slug']), 'Platform routing kimliği uyuşmuyor.')
     return raw
@@ -425,6 +431,8 @@ def key_proof(private, tenant, files, samples=None):
     # File-based .NET 10 app uses the shared framework only and receives keys through stdin.
     message = {'tenant': str(tenant), 'root': str(private), 'samples': samples,
                'rings': {kind: json.loads(files[f'{kind}-keys.json']) for kind in ('tenant', 'panel', 'operator')}}
+    if getattr(STAGING, 'production', False):
+        return STAGING.prove_keys(message, files['production-material.json'])
     if STAGING is not None:
         return STAGING.prove_keys(message)
     return json.loads(binary(['dotnet', 'run', '--file', str(ROOT / 'deploy/Mt08aKeyProof.cs')],
@@ -447,6 +455,11 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
     operations = [item.split('=', 1)[1] for item in marker if item.startswith('app.mt07_operation_id=')]
     require(len(operations) == 1 and str(UUID(operations[0])) == operations[0], 'MT07 kalıcı işlem marker eksik.')
     operation = operations[0]
+    production = getattr(STAGING, 'production', False)
+    if production:
+        proof = one(containers['platform'], spec['platform'][0], f'''SELECT "ProvisioningOperation"
+            FROM control."ProductRoutingTargets" WHERE "TenantId"={lit(str(tenant))}::uuid;''')
+        require(proof == operation, 'Production tenant kurulum kanıtı DB marker ile uyuşmuyor.')
     tenant_run = ((STAGING.root / 'operations') if STAGING else ROOT / '.local/mt/mt07/operations') / f'{operation}.json'
     # The catalog marker plus verified active route are mandatory. A local operation file also binds this checkout.
     intent = json.loads(secret_bytes(tenant_run, 8192))
@@ -463,15 +476,18 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
     files['tenant-keys.json'] = file_keys(keys / 'tenants' / tenant.hex)
     files['panel-keys.json'] = file_keys(keys / 'panel')
     files['operator-keys.json'] = (file_keys(STAGING.operator_keys) if STAGING else operator_keys(containers['operator_app']))
-    if STAGING:
+    if production:
+        files['production-material.json'] = STAGING.recovery_credentials()
+    elif STAGING:
         files['staging-credentials.json'] = STAGING.recovery_credentials()
     sources = {kind: metadata(containers[kind], kind, entry, operation, history if kind == 'tenant' else None)
                for kind, entry in spec.items()}
-    for kind in ('tenant', 'platform'):
+    for kind in spec if production else ('tenant', 'platform'):
         access_rights(containers[kind], kind, spec[kind][0], spec[kind][2])
     require(sum(value['bytes'] for value in sources.values()) < 192 * 1024**2, 'Sentetik DB bütçesi aşıldı.')
     if args.action == 'plan':
         return {'result': 'validated', 'sources': sources, 'tenant': str(tenant), 'routingRevision': routing['revision']}
+    capture = datetime.now(timezone.utc).isoformat()
     started = time.monotonic()
     for kind, source in sources.items():
         container, db = containers[kind], source['db']
@@ -489,7 +505,8 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
     head = binary(['git', 'rev-parse', 'HEAD', 'HEAD^{tree}'], stage='Git sürümü').decode().splitlines()
     samples = key_proof(PRIVATE, tenant, files)
     sdk = binary(['dotnet', '--version'], stage='SDK sürümü').decode().strip()
-    manifest = dict(format='mt08a-1', status='complete', backupId=backup_id, utc=datetime.now(timezone.utc).isoformat(),
+    manifest = dict(format='mt12b-1' if production else 'mt08a-1', status='complete', backupId=backup_id,
+                    utc=capture,
                     commit=head[0], tree=head[1], application={'sourceRevision': head[0], 'dotnetSdk': sdk},
                     postgres=VERSION, clusters=clusters, tenant=str(tenant),
                     operation=operation, sources=sources, routing=routing, keyProof=samples,
@@ -520,13 +537,15 @@ def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
     if encrypted is None:
         encrypted = secret_bytes(PRIVATE / 'packages' / f'{backup_id}.frbk', LIMIT + 34)
     raw = (STAGING.crypt if STAGING else crypt)(encrypted, key, 'Decrypt')
-    members = (*MEMBERS, 'staging-credentials.json') if STAGING else MEMBERS
+    production = getattr(STAGING, 'production', False)
+    members = (*MEMBERS, 'production-material.json') if production else (
+        (*MEMBERS, 'staging-credentials.json') if STAGING else MEMBERS)
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         entries = archive.infolist()
         require(sorted(entry.filename for entry in entries) == sorted((*members, 'manifest.json'))
                 and sum(entry.file_size for entry in entries) <= LIMIT, 'Eksik veya geçersiz paket üyeleri.')
         manifest = json.loads(archive.read('manifest.json'))
-        expected_format = 'mt08b-1' if maintenance is not None else 'mt08a-1'
+        expected_format = 'mt12b-1' if production else ('mt08b-1' if maintenance is not None else 'mt08a-1')
         require(manifest['format'] == expected_format and manifest['status'] == 'complete'
                 and manifest['backupId'] == backup_id and manifest['tenant'] == str(tenant)
                 and manifest['postgres'] == VERSION and manifest.get('maintenance') == maintenance,
@@ -549,7 +568,9 @@ def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
                 and matches_migration_contract(kind, source['migrations'], history), 'Manifest DB veya migration sözleşmesi uyuşmuyor.')
         require(files[f'{kind}.dump'].startswith(b'PGDMP'), 'PostgreSQL custom arşivi gerekli.')
     credential(files['tenant-credential.json'], tenant, expected['tenant'][0])
-    if STAGING:
+    if production:
+        STAGING.validate_recovery_credentials(files['production-material.json'])
+    elif STAGING:
         STAGING.validate_recovery_credentials(files['staging-credentials.json'])
     for kind in ('tenant', 'panel', 'operator'):
         entries = json.loads(files[f'{kind}-keys.json'])
@@ -677,6 +698,20 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS true;
                 and after['ddl'] == proof['ddl'] and after['sequences'] == proof['sequences']
                 and sql(container, db, other_rows) == before,
                 'Restore oturum iptali diğer tenant verilerini değiştirdi.')
+    if kind == 'operator' and getattr(STAGING, 'production', False):
+        # The dump is verified first. Recovered Operator accounts cannot authenticate until separately re-enrolled.
+        sql(container, db, '''BEGIN;
+UPDATE public."AspNetUsers" SET "PasswordHash"=NULL, "LockoutEnabled"=true,
+    "LockoutEnd"=TIMESTAMPTZ '9999-12-31 23:59:59+00',
+    "SecurityStamp"=gen_random_uuid()::text, "ConcurrencyStamp"=gen_random_uuid()::text,
+    "TwoFactorEnabled"=false;
+DELETE FROM public."AspNetUserTokens";
+COMMIT;''', write=True)
+        require(one(container, db, '''SELECT NOT EXISTS (SELECT FROM public."AspNetUsers"
+            WHERE "PasswordHash" IS NOT NULL OR "TwoFactorEnabled" OR NOT "LockoutEnabled"
+                OR "LockoutEnd" IS NULL OR "LockoutEnd" < now())
+            AND NOT EXISTS (SELECT FROM public."AspNetUserTokens");''') == 't',
+                'Kurtarılan Operatör erişimi karantinaya alınamadı.')
     replay_proof = replay(container, db) if replay is not None and kind == 'tenant' else None
     sql(container, 'postgres', f"""
 ALTER DATABASE {quoted} SET app.mt08a_restore_run={lit(run)};
@@ -686,18 +721,12 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS false;""", write=True)
             'tables': proof['tables'], 'databaseBytes': restored['bytes'], 'sourceDataAndSchemaMatch': True,
             'rows': sum(proof['counts'].values()), 'migrations': len(restored['migrations']), 'closed': True,
             **({'migration': replay_proof} if replay_proof is not None else {}),
-            **({'restoredSessionsInvalidated': sessions_invalidated} if sessions_invalidated is not None else {})}
+            **({'restoredSessionsInvalidated': sessions_invalidated} if sessions_invalidated is not None else {}),
+            **({'operatorAccessQuarantined': True} if kind == 'operator' and getattr(STAGING, 'production', False) else {})}
 
 
-def restore_bundle(tenant, manifest, files, *, replay=None):
-    backup_id = manifest['backupId']
-    report_path = PRIVATE / 'reports' / f'{backup_id}.json'
-    no_links(report_path)
-    require(replay is not None or not report_path.exists(), 'Bu yedek için sonuç raporu var.')
-    started = time.monotonic()
-    image_ref = STAGING.postgres_image if STAGING else IMAGE
-    image = docker('image', 'inspect', image_ref, '--format', '{{.Id}}', stage='Yerel PostgreSQL imajı').decode().strip()
-    require(re.fullmatch(r'sha256:[a-f0-9]{64}', image), 'Yerel PostgreSQL imaj kimliği doğrulanamadı.')
+@contextmanager
+def restore_target(image, source_clusters):
     run = uuid4().hex
     name = f'fr-mt08a-{run}'
     container = None
@@ -725,40 +754,70 @@ def restore_bundle(tenant, manifest, files, *, replay=None):
                     raise
                 time.sleep(.5)
         check_tools(container)
-        require(cluster_identity(container) not in manifest['clusters'].values(), 'Restore cluster kaynakla aynı.')
+        cluster = cluster_identity(container)
+        require(cluster not in source_clusters, 'Restore cluster kaynakla aynı.')
         require(one(container, 'postgres', "SELECT count(*) FROM pg_database WHERE NOT datistemplate;") == '1',
                 'Restore cluster boş değil.')
-        spec = specs(tenant)
-        roles = {name: login for item in spec.values() for name, login in item[2].items()}
-        commands = ['REVOKE ALL ON DATABASE postgres,template0,template1 FROM PUBLIC;']
-        commands += [f"CREATE ROLE {id_sql(name)} {'LOGIN' if login else 'NOLOGIN'} NOINHERIT;"
-                     for name, login in roles.items()]
-        commands += [f'GRANT {id_sql(role)} TO {id_sql(member)} WITH INHERIT FALSE, SET TRUE;'
-                     for role, member, *_ in (membership for source in manifest['sources'].values()
-                                               for membership in source['memberships'])]
-        sql(container, 'postgres', '\n'.join(commands), write=True)
-        result = {kind: restore_database(container, kind, item, manifest['sources'][kind], manifest['operation'],
-                                         files[f'{kind}.dump'], run, image, replay=replay)
-                  for kind, item in spec.items()}
-        for item in spec.values():
-            db, _, local_roles, *_ = item
-            outside = ','.join(map(lit, set(roles) - set(local_roles)))
+        yield container, run, cluster
+    finally:
+        if container and re.fullmatch(r'[a-f0-9]{64}', container):
+            verify_container(container, run, image)
+            docker('rm', '--force', container, stage='MT08A koşu container temizliği')
+
+
+def restore_cluster(container, run, image, spec, manifest, files, replay):
+    roles = {name: login for item in spec.values() for name, login in item[2].items()}
+    commands = ['REVOKE ALL ON DATABASE postgres,template0,template1 FROM PUBLIC;']
+    commands += [f"CREATE ROLE {id_sql(name)} {'LOGIN' if login else 'NOLOGIN'} NOINHERIT;"
+                 for name, login in roles.items()]
+    commands += [f'GRANT {id_sql(role)} TO {id_sql(member)} WITH INHERIT FALSE, SET TRUE;'
+                 for kind in spec for role, member, *_ in manifest['sources'][kind]['memberships']]
+    sql(container, 'postgres', '\n'.join(commands), write=True)
+    result = {kind: restore_database(container, kind, item, manifest['sources'][kind], manifest['operation'],
+                                     files[f'{kind}.dump'], run, image, replay=replay)
+              for kind, item in spec.items()}
+    for db, _, local_roles, *_ in spec.values():
+        outside = ','.join(map(lit, set(roles) - set(local_roles)))
+        if outside:
             require(one(container, 'postgres', f"""
 SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname IN ({outside})
                    AND has_database_privilege(rolname,{lit(db)},'CONNECT'));
 """) == 't', 'Restore DB çapraz rol erişimine açık.')
+    return result
+
+
+def restore_bundle(tenant, manifest, files, *, replay=None, tenant_only=False):
+    backup_id = manifest['backupId']
+    report_path = PRIVATE / 'reports' / f'{backup_id}{"-tenant" if tenant_only else ""}.json'
+    no_links(report_path)
+    require(replay is not None or not report_path.exists(), 'Bu yedek için sonuç raporu var.')
+    started = time.monotonic()
+    image_ref = STAGING.postgres_image if STAGING else IMAGE
+    image = docker('image', 'inspect', image_ref, '--format', '{{.Id}}', stage='Yerel PostgreSQL imajı').decode().strip()
+    require(re.fullmatch(r'sha256:[a-f0-9]{64}', image), 'Yerel PostgreSQL imaj kimliği doğrulanamadı.')
+    production = getattr(STAGING, 'production', False)
+    spec = specs(tenant)
+    operator = {'operator': spec.pop('operator')} if production and not tenant_only else None
+    if tenant_only:
+        require(production and replay is None, 'Tek tenant kapsamı production yedek provası gerektirir.')
+        spec = {'tenant': spec['tenant']}
+    source_clusters = list(manifest['clusters'].values())
+    with ExitStack() as stack:
+        container, run, cluster = stack.enter_context(restore_target(image, source_clusters))
+        result = restore_cluster(container, run, image, spec, manifest, files, replay)
+        if operator:
+            identity, identity_run, _ = stack.enter_context(restore_target(image, [*source_clusters, cluster]))
+            result.update(restore_cluster(identity, identity_run, image, operator, manifest, files, replay))
         previous = time.monotonic()
         keys = key_proof(PRIVATE, tenant, files, manifest['keyProof'])
         require(keys == {'tenant': True, 'panel': True, 'operator': True, 'wrongTenant': True, 'crossScope': True},
                 'Data Protection anahtar sürekliliği doğrulanamadı.')
         key_elapsed = round(time.monotonic() - previous, 3)
-    finally:
-        if container and re.fullmatch(r'[a-f0-9]{64}', container):
-            verify_container(container, run, image)
-            docker('rm', '--force', container, stage='MT08A koşu container temizliği')
     report = {'result': 'verified-quarantined-removed', 'backupId': backup_id, 'run': run, 'tenant': str(tenant),
               'databases': result, 'keyProof': keys, 'keyVerificationSeconds': key_elapsed,
               'restoreTotalSeconds': round(time.monotonic() - started, 3), 'scope': 'local-synthetic'}
+    if production:
+        report['identitySeparateCluster'] = operator is not None
     if replay is None:
         atomic(report_path, packed(report))
     return report

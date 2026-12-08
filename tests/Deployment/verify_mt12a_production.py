@@ -5,10 +5,12 @@ import os
 from pathlib import Path
 import re
 import secrets
+import sys
 import tempfile
+from uuid import UUID
 
 import verify_stg01_linux as linux
-from verify_stg01_compose import ComposeRun, IDENTITY, LABEL, PLATFORM, ROOT, require, required, wait
+from verify_stg01_compose import ComposeRun, IDENTITY, LABEL, PLATFORM, ROOT, SERVER, require, required, wait
 
 HOSTS = ('panel.firmarandevu.com', 'randevu.firmarandevu.com', 'operator.firmarandevu.com')
 MODE = 'MultiTenantProduction'
@@ -247,6 +249,77 @@ head -n 1 <&3""",'probe',panel if kind=='app' else operator)
         self.https(host,'/health/ready',200)
         self.product_http('operator-platform-ready')
 
+    def verify_recovery(self, tools_image):
+        package = json.loads(self.operation('stg01-package'))
+        owners = []
+        tenants = []
+        for suffix in ('a', 'b'):
+            password = 'Aa!9' + secrets.token_hex(20)
+            slug, name = self.tenant(suffix, package, password)
+            owners.append(dict(slug=slug, name=name, password=password, email=f'{slug}@fixture.test'))
+            tenant, operation = self.sql(PLATFORM, f'''SELECT p."TenantId",p."ProvisioningOperation"
+                FROM control."ProductRoutingTargets" p JOIN control."RoutingTargets" r USING ("TenantId")
+                WHERE r."Slug"='{slug}';''').split('|')
+            tenants.append(tenant)
+            file = f'/proof/operations/{UUID(operation)}.json'
+            self.write('inputs', file, json.dumps({'TenantId': tenant, 'OperationId': operation}))
+            self.exec('inputs', 'chmod', '600', file)
+        self.copy('proxy', ROOT / 'tests/Deployment/stg01_product_http.py', '/tmp/stg01_product_http.py')
+        self.copy('proxy', ROOT / 'tests/Deployment/mt12a_product_http.py', '/tmp/mt12a_product_http.py')
+        self.product_http(data=json.dumps({'owners': owners, 'operator': self.operator_password}).encode())
+        databases = ['firma_randevu_mt_tenant_' + UUID(tenant).hex for tenant in tenants]
+        for db in databases:
+            self.sql(db, '''WITH period AS (
+                INSERT INTO "SubscriptionPeriods" ("Id","StartsOn","EndsOn","DueOn","AmountTry","Version","RecordedBy","RecordedAt")
+                VALUES (gen_random_uuid(), '2031-01-01', '2031-02-01', '2031-01-05', 250.00, gen_random_uuid(), gen_random_uuid(), now())
+                RETURNING "Id")
+                INSERT INTO "SubscriptionPayments"
+                    ("Id","PeriodId","AmountTry","PaidOn","Reference","RequestKey","RequestHash","RecordedBy","RecordedAt")
+                SELECT gen_random_uuid(), "Id", 100.00, '2031-01-03', 'MT12B-fixture', gen_random_uuid(), repeat('A',64),
+                    gen_random_uuid(), now() FROM period;''')
+        statement = '''SELECT (SELECT count(*) FROM "AppointmentTimeBlocks"),
+            (SELECT sum("AmountTry") FROM "SubscriptionPayments"), (SELECT count(*) FROM "TenantSessions");'''
+        before = [self.sql(db, statement) for db in databases]
+        require(all(value.startswith('1|100.00|') for value in before), 'Recovery fixture requires a booking and a payment.')
+        data = {'project': self.project, 'containers': {'tenant': self.proof('pg'), 'identity': self.proof('identity'),
+                'app': self.proof('app'), 'operator': self.proof('operator')}, 'clusters': {
+            'tenant': self.sql('postgres', 'SELECT system_identifier FROM pg_control_system();'),
+            'identity': self.sql('postgres', 'SELECT system_identifier FROM pg_control_system();', cluster='identity')},
+            'tenantAddress': self.database_ip+'.4', 'identityAddress': self.identity_ip+'.4', 'serverId': SERVER,
+            'proxyAddress': self.address+'.6', 'ingressNetwork': self.network, 'testHosts': True, 'revision': self.revision}
+        self.write('inputs', '/proof/operations.json', json.dumps(data))
+        self.exec('inputs', 'chmod', '600', '/proof/operations.json')
+        path = self.volume_path + '/operations.json'
+        postgres = 'postgres:18.6-trixie@sha256:' + self.postgres_digest
+        script = 'tests/Deployment/verify_mt12b_operations.py'
+        if tools_image:
+            require(os.name == 'nt' and tools_image == 'fr-mt12b-acceptance-tools:local', 'Unexpected local Linux helper.')
+            self.start('admin', tools_image, 15, 'mt12b-admin', '1024m',
+                       '--mount', 'type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock',
+                       '--mount', f'type=volume,source={self.volume},target={self.volume_path}',
+                       '--tmpfs', '/recovery-test:rw,nosuid,nodev,size=64m,mode=0700')
+            bundle = self.work / 'baseline.bundle'
+            required(['git', 'bundle', 'create', str(bundle), 'refs/heads/main'], name='Sentetik checkout geçmişi', timeout=60)
+            self.copy('admin', bundle, '/tmp/baseline.bundle')
+            self.exec('admin', 'sh', '-ec', '''git init -q /proof-checkout
+git -C /proof-checkout fetch -q /tmp/baseline.bundle refs/heads/main
+git -C /proof-checkout checkout -q --detach FETCH_HEAD''', timeout=90)
+            for name in ('deploy/Mt08aKeyProof.cs', 'deploy/mt08a_backup.py', 'deploy/staging_backup_schedule.py',
+                         'deploy/staging_operations.py', 'deploy/production_operations.py', 'deploy/production_monitor.py', script):
+                self.copy('admin', ROOT / name, '/proof-checkout/' + name)
+            command = [*self.engine, 'exec', '-i', self.proof('admin'), 'python3', '-B', '/proof-checkout/' + script,
+                       path, '/recovery-test', postgres, *tenants]
+            result = linux.shell(command, timeout=540)
+        else:
+            require(os.name != 'nt', 'Windows recovery needs the dedicated Linux test tools.')
+            with tempfile.TemporaryDirectory(prefix='mt12b-offsite-', dir='/run') as scratch:
+                result = linux.shell([sys.executable, '-B', str(ROOT / script), path, scratch, postgres, *tenants], timeout=540)
+        require(result.returncode == 0, 'MT12-B ' + result.stderr.decode(errors='replace').strip()[-360:])
+        require([self.sql(db, statement) for db in databases] == before, 'Restore modified source tenant rows or session state.')
+        self.product_http('after-restart')
+        proof = json.loads(result.stdout)
+        return {**proof, 'sourceTenantsUnchanged': True, 'activeSourceSessionPreserved': True, 'run': self.run}
+
     def database_negative_controls(self, slug):
         booking=self.hosts[1]
         path=f'/{slug}/api/public-booking/catalog'
@@ -287,6 +360,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--openssl',default='openssl')
     parser.add_argument('--operator-platform-only',action='store_true')
+    parser.add_argument('--recovery-only', action='store_true')
+    parser.add_argument('--local-linux-tools')
     for name in ('revision','app','operator','postgres-digest'):
         parser.add_argument('--'+name,required=True)
     options=parser.parse_args()
@@ -309,6 +384,9 @@ def main():
         run=ProductionRun(Path(scratch),options)
         try:
             run.setup()
+            if options.recovery_only:
+                print(json.dumps(run.verify_recovery(options.local_linux_tools), ensure_ascii=True), flush=True)
+                return
             if options.operator_platform_only:
                 run.copy('proxy',ROOT/'tests/Deployment/stg01_product_http.py','/tmp/stg01_product_http.py')
                 run.copy('proxy',ROOT/'tests/Deployment/mt12a_product_http.py','/tmp/mt12a_product_http.py')

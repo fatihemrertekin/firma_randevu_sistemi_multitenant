@@ -705,12 +705,14 @@ UPDATE public."AspNetUsers" SET "PasswordHash"=NULL, "LockoutEnabled"=true,
     "LockoutEnd"=TIMESTAMPTZ '9999-12-31 23:59:59+00',
     "SecurityStamp"=gen_random_uuid()::text, "ConcurrencyStamp"=gen_random_uuid()::text,
     "TwoFactorEnabled"=false;
-DELETE FROM public."AspNetUserTokens";
+DELETE FROM public."AspNetUserTokens" WHERE NOT (
+    "LoginProvider"='FirmaRandevu.OperatorAccess' AND "Name" LIKE 'recovery:audit:%');
 COMMIT;''', write=True)
         require(one(container, db, '''SELECT NOT EXISTS (SELECT FROM public."AspNetUsers"
             WHERE "PasswordHash" IS NOT NULL OR "TwoFactorEnabled" OR NOT "LockoutEnabled"
                 OR "LockoutEnd" IS NULL OR "LockoutEnd" < now())
-            AND NOT EXISTS (SELECT FROM public."AspNetUserTokens");''') == 't',
+            AND NOT EXISTS (SELECT FROM public."AspNetUserTokens" WHERE NOT (
+                "LoginProvider"='FirmaRandevu.OperatorAccess' AND "Name" LIKE 'recovery:audit:%'));''') == 't',
                 'Kurtarılan Operatör erişimi karantinaya alınamadı.')
     replay_proof = replay(container, db) if replay is not None and kind == 'tenant' else None
     sql(container, 'postgres', f"""

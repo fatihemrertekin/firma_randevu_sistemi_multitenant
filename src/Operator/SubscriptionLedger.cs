@@ -38,7 +38,7 @@ internal static class SubscriptionLedger
 
     private static void MapLedger(RouteGroupBuilder routes)
     {
-        var group = routes.RequireAuthorization("Operator").RequireRateLimiting("ledger");
+        var group = routes.RequireAuthorization("Operator").RequireRateLimiting("ledger").AddEndpointFilter(OperatorSessions.FenceWriteAsync);
         group.MapGet("/", ReadAsync);
         group.MapPost("/periods", (PeriodInput request, HttpContext c, IAntiforgery a, SubscriptionTargets targets, UserManager<OperatorUser> users, TimeProvider clock) =>
             WriteAsync(request.TargetId, c, a, targets, users, (db, actor, token) => AddPeriodAsync(request, db, actor, clock, token)));

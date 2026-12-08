@@ -1,29 +1,25 @@
 {
   "files": [
-    "deploy/Mt08aKeyProof.cs",
-    "deploy/compose.mt-production.yaml",
     "deploy/mt08a_backup.py",
-    "deploy/production_monitor.py",
-    "deploy/production_operations.py",
-    "deploy/staging_backup_schedule.py",
-    "deploy/staging_operations.py",
-    "deploy/systemd/firma-randevu-mt-production-monitor.service",
-    "deploy/systemd/firma-randevu-mt-production-monitor.timer",
+    "src/Operator/Control/OperatorControlEndpoints.cs",
+    "src/Operator/OperatorIdentity.cs",
+    "src/Operator/OperatorManualRecovery.cs",
     "src/Operator/OperatorProgram.cs",
-    "src/Server/Infrastructure/TenantRouting/ProductionRuntime.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantWorkers.cs",
+    "src/Operator/OperatorSessions.cs",
+    "src/Operator/SubscriptionLedger.cs",
+    "tests/Deployment/mt12a_product_http.py",
     "tests/Deployment/verify_mt12a_production.py",
-    "tests/Deployment/verify_mt12b_operations.py"
+    "tests/Server.Tests/OperatorSessionFenceTests.cs"
   ],
-  "reason": "Production HTTP ve worker gözlemleri ile FRBK01 kurtarma sözleşmesi değişir. Operatör, tenant kimliği, yönlendirme ve worker regresyonlarına ek olarak mevcut Linux staging ve ayrı iki tenant production kurtarma/alarm kabulü çalışır.",
+  "reason": "Operatör Identity çerez ve challenge doğrulaması, kurtarma ile platform ve ledger yazma sınırları değişir. Gerçek PostgreSQL yarış ve kimlik regresyonları, Linux production TLS ve kurtarma senaryosu ile staging ve restore yolları seçilmiştir.",
   "web": [],
   "server": [
     "Server.Tests.OperatorControlInventoryTests",
-    "Server.Tests.OwnerSessionTests",
+    "Server.Tests.OperatorCoolifyReadTests",
+    "Server.Tests.OperatorRecoveryTests",
+    "Server.Tests.OperatorSessionFenceTests",
     "Server.Tests.StagingRoutingTests",
-    "Server.Tests.SubscriptionOperatorTests",
-    "Server.Tests.TenantWorkerTests"
+    "Server.Tests.SubscriptionOperatorTests"
   ],
   "compose": true
 }

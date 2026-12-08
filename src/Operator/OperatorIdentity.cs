@@ -1,5 +1,5 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
@@ -40,6 +40,7 @@ internal static class OperatorIdentity
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
         }).AddEntityFrameworkStores<OperatorIdentityDb>().AddDefaultTokenProviders();
+        builder.Services.AddScoped<OperatorSessions>();
         var secure = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
         var instance = builder.Configuration["Operator:InstanceId"];
         var cookieSuffix = instance?.StartsWith("firma-randevu-mt-", StringComparison.Ordinal) == true ? "." + instance : "";
@@ -51,16 +52,15 @@ internal static class OperatorIdentity
             o.ExpireTimeSpan = TimeSpan.FromHours(8); o.SlidingExpiration = false;
             o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
             o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; };
-            // Tek operatör akışında iptal edilen oturum bir sonraki istekte reddedilir.
+            o.Events.OnSigningIn = OperatorSessions.IssueApplicationAsync;
             o.Events.OnValidatePrincipal = async c =>
             {
                 var users = c.HttpContext.RequestServices.GetRequiredService<UserManager<OperatorUser>>();
+                var sessions = c.HttpContext.RequestServices.GetRequiredService<OperatorSessions>();
                 var principal = c.Principal;
                 if (principal is null) { c.RejectPrincipal(); return; }
                 var user = await users.GetUserAsync(principal);
-                if (user is null || !await users.IsInRoleAsync(user, "Operator") || await users.IsLockedOutAsync(user) ||
-                    user.SecurityStamp != principal.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType) ||
-                    user.TwoFactorEnabled != principal.HasClaim("amr", "mfa")) c.RejectPrincipal();
+                if (user is null || !await sessions.ValidAsync(principal, user, false, c.HttpContext.RequestAborted)) c.RejectPrincipal();
                 c.ShouldRenew = false;
             };
         });
@@ -70,6 +70,7 @@ internal static class OperatorIdentity
             o.Cookie.Path = "/";
             o.Cookie.HttpOnly = true; o.Cookie.SecurePolicy = secure; o.Cookie.SameSite = SameSiteMode.Strict;
             o.ExpireTimeSpan = TimeSpan.FromMinutes(5); o.SlidingExpiration = false;
+            o.Events.OnSigningIn = OperatorSessions.IssueChallengeAsync;
         });
         builder.Services.AddAntiforgery(o =>
         {
@@ -117,75 +118,111 @@ internal static class OperatorIdentity
     {
         var auth = app.MapGroup("/api/auth").RequireRateLimiting("auth");
         auth.MapGet("/csrf", (HttpContext c, IAntiforgery a) => Results.Ok(new { token = a.GetAndStoreTokens(c).RequestToken }));
-        auth.MapPost("/login", async (Login request, HttpContext c, IAntiforgery a, UserManager<OperatorUser> users, SignInManager<OperatorUser> signIn) =>
-        {
-            if (!await Csrf(c, a)) return InvalidCsrf();
-            if (string.IsNullOrWhiteSpace(request.Email) || request.Email.Length > 254 || string.IsNullOrEmpty(request.Password) || request.Password.Length > 1024)
-                return Results.Problem(statusCode: 400, title: "E-posta ve parola gerekli.");
-            var user = await users.FindByEmailAsync(request.Email.Trim());
-            if (user is null || !await users.IsInRoleAsync(user, "Operator")) return Results.Unauthorized();
-            var result = await signIn.PasswordSignInAsync(user, request.Password, false, true);
-            return result.RequiresTwoFactor ? Results.Json(new { requiresTwoFactor = true }, statusCode: 202)
-                : result.Succeeded ? Results.NoContent() : Results.Unauthorized();
-        });
+        auth.MapPost("/login", LoginAsync);
         auth.MapGet("/me", async (HttpContext c, UserManager<OperatorUser> users) =>
         {
             var user = await users.GetUserAsync(c.User);
             return user is null ? Results.Unauthorized() : Results.Ok(new { user.Email, mfaEnabled = user.TwoFactorEnabled, operatorAccess = user.TwoFactorEnabled && c.User.HasClaim("amr", "mfa") });
         }).RequireAuthorization("OperatorSetup");
-        auth.MapPost("/logout", async (HttpContext c, IAntiforgery a, SignInManager<OperatorUser> signIn) =>
+        auth.MapPost("/logout", LogoutAsync);
+        auth.MapPost("/mfa/login", MfaLoginAsync);
+        auth.MapPost("/mfa/setup", (Setup request, HttpContext c, IAntiforgery a, OperatorSessions sessions, UserManager<OperatorUser> users, SignInManager<OperatorUser> signIn) =>
+            SetupAsync(request, c, a, sessions, users, signIn, false)).RequireAuthorization("OperatorSetup");
+        auth.MapPost("/mfa/enable", (Setup request, HttpContext c, IAntiforgery a, OperatorSessions sessions, UserManager<OperatorUser> users, SignInManager<OperatorUser> signIn) =>
+            SetupAsync(request, c, a, sessions, users, signIn, true)).RequireAuthorization("OperatorSetup");
+    }
+
+    private static async Task<IResult> LoginAsync(Login request, HttpContext c, IAntiforgery a, UserManager<OperatorUser> users,
+        SignInManager<OperatorUser> signIn, OperatorSessions sessions)
+    {
+        if (!await Csrf(c, a)) return InvalidCsrf();
+        if (string.IsNullOrWhiteSpace(request.Email) || request.Email.Length > 254 || string.IsNullOrEmpty(request.Password) || request.Password.Length > 1024)
+            return Results.Problem(statusCode: 400, title: "E-posta ve parola gerekli.");
+        var user = await users.FindByEmailAsync(request.Email.Trim());
+        if (user is null) return Results.Unauthorized();
+        var epoch = user.SecurityStamp;
+        return await sessions.WithUserAsync<IResult>(user.Id, Results.Unauthorized(), async (current, token) =>
         {
-            if (!await Csrf(c, a)) return InvalidCsrf();
-            await signIn.SignOutAsync(); return Results.NoContent();
-        });
-        auth.MapPost("/mfa/login", async (Code request, HttpContext c, IAntiforgery a, SignInManager<OperatorUser> signIn) =>
+            if (current.SecurityStamp != epoch || !await users.IsInRoleAsync(current, "Operator")) return Results.Unauthorized();
+            var result = await signIn.PasswordSignInAsync(current, request.Password, false, true);
+            if (result.IsLockedOut) await sessions.InvalidateAsync(current, token);
+            return result.RequiresTwoFactor ? Results.Json(new { requiresTwoFactor = true }, statusCode: 202)
+                : result.Succeeded ? Results.NoContent() : Results.Unauthorized();
+        }, c.RequestAborted);
+    }
+
+    private static async Task<IResult> LogoutAsync(HttpContext c, IAntiforgery a, SignInManager<OperatorUser> signIn, OperatorSessions sessions)
+    {
+        if (!await Csrf(c, a)) return InvalidCsrf();
+        var applicationId = OperatorSessions.UserId(c.User);
+        var pending = (await c.AuthenticateAsync(IdentityConstants.TwoFactorUserIdScheme)).Principal;
+        if ((applicationId ?? OperatorSessions.UserId(pending, true)) is { } id)
+            await sessions.WithUserAsync(id, false, async (user, token) =>
+            {
+                var principal = applicationId.HasValue ? c.User : pending!;
+                if (await sessions.ValidAsync(principal, user, !applicationId.HasValue, token))
+                    await sessions.InvalidateAsync(user, token);
+                return true;
+            }, c.RequestAborted);
+        await signIn.SignOutAsync();
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> MfaLoginAsync(Code request, HttpContext c, IAntiforgery a, SignInManager<OperatorUser> signIn, OperatorSessions sessions)
+    {
+        if (!await Csrf(c, a)) return InvalidCsrf();
+        if (string.IsNullOrWhiteSpace(request.Value) || request.Value.Length > 32) return Results.BadRequest();
+        var pending = (await c.AuthenticateAsync(IdentityConstants.TwoFactorUserIdScheme)).Principal;
+        if (pending is null || OperatorSessions.UserId(pending, true) is not { } id) return Results.Unauthorized();
+        return await sessions.WithUserAsync<IResult>(id, Results.Unauthorized(), async (user, token) =>
         {
-            if (!await Csrf(c, a)) return InvalidCsrf();
-            if (string.IsNullOrWhiteSpace(request.Value) || request.Value.Length > 32) return Results.BadRequest();
+            if (!await sessions.ValidAsync(pending, user, true, token)) return Results.Unauthorized();
             var result = request.Recovery
                 ? await signIn.TwoFactorRecoveryCodeSignInAsync(request.Value.Trim())
                 : await signIn.TwoFactorAuthenticatorSignInAsync(request.Value.Replace(" ", "", StringComparison.Ordinal), false, false);
+            if (result.Succeeded) await sessions.ConsumeChallengeAsync(user, pending, token);
+            if (result.IsLockedOut) await sessions.InvalidateAsync(user, token);
             return result.Succeeded ? Results.NoContent() : Results.Unauthorized();
-        });
-        auth.MapPost("/mfa/setup", async (Setup request, HttpContext c, IAntiforgery a, OperatorIdentityDb db, UserManager<OperatorUser> users, SignInManager<OperatorUser> signIn) =>
-            await SetupAsync(request, c, a, db, users, signIn, false)).RequireAuthorization("OperatorSetup");
-        auth.MapPost("/mfa/enable", async (Setup request, HttpContext c, IAntiforgery a, OperatorIdentityDb db, UserManager<OperatorUser> users, SignInManager<OperatorUser> signIn) =>
-            await SetupAsync(request, c, a, db, users, signIn, true)).RequireAuthorization("OperatorSetup");
+        }, c.RequestAborted);
     }
 
-    private static async Task<IResult> SetupAsync(Setup request, HttpContext c, IAntiforgery a, OperatorIdentityDb db,
+    private static async Task<IResult> SetupAsync(Setup request, HttpContext c, IAntiforgery a, OperatorSessions sessions,
         UserManager<OperatorUser> users, SignInManager<OperatorUser> signIn, bool enable)
     {
         if (!await Csrf(c, a)) return InvalidCsrf();
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted); timeout.CancelAfter(TimeSpan.FromSeconds(15));
-        await using var transaction = await db.Database.BeginTransactionAsync(timeout.Token);
-        var id = users.GetUserId(c.User);
-        if (!Guid.TryParse(id, out var userId)) return Results.Unauthorized();
-        db.ChangeTracker.Clear();
-        var user = await db.Users.FromSqlInterpolated($"SELECT * FROM \"AspNetUsers\" WHERE \"Id\"={userId} FOR UPDATE").SingleOrDefaultAsync(timeout.Token);
-        if (user is null || !await users.IsInRoleAsync(user, "Operator") || user.SecurityStamp != c.User.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType)) return Results.Unauthorized();
-        if (user.TwoFactorEnabled) return Results.Conflict();
-        if (await users.IsLockedOutAsync(user)) return Results.Unauthorized();
-        if (string.IsNullOrEmpty(request.Password) || request.Password.Length > 1024 || !await users.CheckPasswordAsync(user, request.Password))
+        if (OperatorSessions.UserId(c.User) is not { } userId) return Results.Unauthorized();
+        return await sessions.WithUserAsync<IResult>(userId, Results.Unauthorized(), async (user, token) =>
         {
-            await users.AccessFailedAsync(user); await transaction.CommitAsync(timeout.Token); return Results.Unauthorized();
-        }
-        if (!enable)
-        {
-            if (!(await users.ResetAuthenticatorKeyAsync(user)).Succeeded) throw new InvalidOperationException("MFA anahtarı oluşturulamadı.");
-            await users.ResetAccessFailedCountAsync(user); await transaction.CommitAsync(timeout.Token);
-            await signIn.RefreshSignInAsync(user); return Results.Ok(new { key = await users.GetAuthenticatorKeyAsync(user) });
-        }
-        if (request.Value is not { Length: 6 } || !request.Value.All(char.IsAsciiDigit) ||
-            !await users.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, request.Value))
-        {
-            await users.AccessFailedAsync(user); await transaction.CommitAsync(timeout.Token); return Results.BadRequest();
-        }
-        if (!(await users.SetTwoFactorEnabledAsync(user, true)).Succeeded || !(await users.ResetAccessFailedCountAsync(user)).Succeeded ||
-            !(await users.UpdateSecurityStampAsync(user)).Succeeded) throw new InvalidOperationException("MFA açılamadı.");
-        var codes = (await users.GenerateNewTwoFactorRecoveryCodesAsync(user, 8))?.ToArray();
-        if (codes is not { Length: 8 }) throw new InvalidOperationException("Kurtarma kodları oluşturulamadı.");
-        await transaction.CommitAsync(timeout.Token); await signIn.SignOutAsync(); return Results.Ok(new { recoveryCodes = codes });
+            if (!await sessions.ValidAsync(c.User, user, false, token)) return Results.Unauthorized();
+            if (user.TwoFactorEnabled) return Results.Conflict();
+            if (string.IsNullOrEmpty(request.Password) || request.Password.Length > 1024 || !await users.CheckPasswordAsync(user, request.Password))
+            {
+                await users.AccessFailedAsync(user);
+                if (await users.IsLockedOutAsync(user)) await sessions.InvalidateAsync(user, token);
+                return Results.Unauthorized();
+            }
+            if (!enable)
+            {
+                if (!(await users.ResetAuthenticatorKeyAsync(user)).Succeeded) throw new InvalidOperationException("MFA anahtarı oluşturulamadı.");
+                await users.ResetAccessFailedCountAsync(user);
+                await signIn.RefreshSignInAsync(user);
+                return Results.Ok(new { key = await users.GetAuthenticatorKeyAsync(user) });
+            }
+            if (request.Value is not { Length: 6 } || !request.Value.All(char.IsAsciiDigit) ||
+                !await users.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, request.Value))
+            {
+                await users.AccessFailedAsync(user);
+                if (await users.IsLockedOutAsync(user)) await sessions.InvalidateAsync(user, token);
+                return Results.BadRequest();
+            }
+            if (!(await users.SetTwoFactorEnabledAsync(user, true)).Succeeded || !(await users.ResetAccessFailedCountAsync(user)).Succeeded)
+                throw new InvalidOperationException("MFA açılamadı.");
+            await sessions.InvalidateAsync(user, token);
+            var codes = (await users.GenerateNewTwoFactorRecoveryCodesAsync(user, 8))?.ToArray();
+            if (codes is not { Length: 8 }) throw new InvalidOperationException("Kurtarma kodları oluşturulamadı.");
+            await signIn.SignOutAsync();
+            return Results.Ok(new { recoveryCodes = codes });
+        }, c.RequestAborted);
     }
 
     internal sealed record Login(string Email, string Password);

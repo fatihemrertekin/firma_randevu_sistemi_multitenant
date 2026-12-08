@@ -79,17 +79,20 @@ describe('Ayrı operatör abonelik akışı', () => {
     requests(async (path, init) => {
       if (path.startsWith('/api/targets?')) return Response.json(firms)
       if (init?.method === 'POST') { sent.push({ path, body: String(init.body) }); if (sent.length === 1) throw new TypeError('network'); return Response.json({ id: 'synthetic-payment' }) }
-      return Response.json({ ...data, summary })
+      return Response.json({ ...data, summary, routingRevision: '9007199254740993',
+        startedTotals: { amountTry: '5000.00', paidTry: '1000.00', outstandingTry: '4000.00' } })
     })
     await act(async () => root.render(<OperatorFirms onExpired={vi.fn()} onUnsaved={vi.fn()} onBusy={vi.fn()} />))
     const opener = container.querySelector<HTMLButtonElement>(`button[aria-label="${data.targetName} firmasını aç"]`)
     if (!opener) throw new Error('Firma düğmesi yok')
     await act(async () => opener.click()); await click('Ödeme kaydet'); await fill('payment-reference', 'SYNTHETIC-A')
+    expect(container.querySelector('[aria-label="Başlamış dönemlerin toplamı"]')?.textContent).toContain('4.000,00 ₺')
     vi.mocked(window.confirm).mockReturnValue(false); await click('Firmalara dön'); expect(container.querySelector('[role=dialog]')).not.toBeNull()
     await submit(); await click('Firmalara dön'); await click('Vazgeç')
     expect(container.querySelector('[role=dialog]')).not.toBeNull()
     expect([...container.querySelectorAll('button')].find(b => b.textContent === 'Firmalara dön')?.disabled).toBe(true)
-    await submit(); expect(sent).toHaveLength(2); expect(sent[1]).toEqual(sent[0]); expect(sent[0].path).toBe('/api/targets/synthetic-firm/subscription/payments')
+    await submit(); expect(sent).toHaveLength(2); expect(sent[1]).toEqual(sent[0])
+    expect(sent[0].path).toBe('/api/targets/synthetic-firm/subscription/payments?routingRevision=9007199254740993')
     expect(JSON.parse(sent[0].body).targetId).toBe('synthetic-firm')
     await click('Firmalara dön'); expect(document.activeElement).toBe(opener)
   })

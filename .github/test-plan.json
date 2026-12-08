@@ -13,6 +13,7 @@
     "src/Operator/SubscriptionTargets.cs",
     "src/Server/Infrastructure/TenantRouting/ProductionRuntime.cs",
     "src/Web/src/features/subscription-operator/operatorApi.ts",
+    "src/Web/src/features/subscription-operator/SubscriptionOperator.test.tsx",
     "src/Web/src/features/subscription-operator/SubscriptionOperator.tsx",
     "tests/Deployment/mt12a_product_http.py",
     "tests/Deployment/verify_mt09b_onboarding.py",

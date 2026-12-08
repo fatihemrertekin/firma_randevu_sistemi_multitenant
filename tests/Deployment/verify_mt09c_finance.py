@@ -1,11 +1,48 @@
 """Synthetic HTTPS and PostgreSQL acceptance for the two newly onboarded finance targets."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import date, timedelta
 import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
 from uuid import UUID, uuid4
 
 import verify_stg01_linux as linux
-from verify_stg01_compose import PLATFORM, require
+from verify_stg01_compose import IDENTITY, PLATFORM, require
+
+
+@contextmanager
+def hold_transaction(run, database, cluster, lock):
+    command = [*run.engine,'exec','-i',run.proof(cluster),'psql','-XqAt','-U','postgres',
+               '-d',database,'-v','ON_ERROR_STOP=1']
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as holder:
+        try:
+            holder.stdin.write(f'BEGIN;\n\\o /dev/null\n{lock}\n\\o\nSELECT pg_backend_pid();\n'.encode())
+            holder.stdin.flush()
+            output = holder.stdout.readline().strip()
+            require(output.isdigit(), 'Fixture lock owner was not established.')
+            yield int(output), holder.stdin
+        finally:
+            try:
+                holder.communicate(b'ROLLBACK;\n',timeout=15)
+            except subprocess.TimeoutExpired:
+                holder.kill()
+                holder.communicate()
+
+
+def wait_for_queue(run, database, cluster, owner, expected):
+    deadline = time.monotonic() + 6
+    while time.monotonic() < deadline:
+        waiting = run.sql(database, f'''WITH RECURSIVE waiting(pid) AS (
+            SELECT {owner} UNION SELECT a.pid FROM pg_stat_activity a JOIN waiting w ON w.pid=ANY(pg_blocking_pids(a.pid)))
+            SELECT count(*)-1 FROM waiting;''',cluster=cluster)
+        if int(waiting) >= expected:
+            return
+        time.sleep(.05)
+    raise RuntimeError('Fixture did not observe the requested lock queue.')
 
 
 def verify(run, tenants, cli, command):
@@ -80,6 +117,14 @@ def verify(run, tenants, cli, command):
         ledger(a, status=503)
     finally:
         run.sql('postgres', f"ALTER DATABASE {db} SET app.tenant_id='{a}';")
+    server = tenants[0]['serverId']
+    run.sql(PLATFORM, f'''SET ROLE operator_control_owner; UPDATE control."Servers"
+        SET "PostgresEndpointReference"='wrong-endpoint' WHERE "Id"='{server}';''')
+    try:
+        ledger(a, status=404)
+    finally:
+        run.sql(PLATFORM, f'''SET ROLE operator_control_owner; UPDATE control."Servers"
+            SET "PostgresEndpointReference"='mt-production' WHERE "Id"='{server}';''')
     run.sql(db, f'GRANT SELECT ON public."AspNetUsers" TO {role};')
     try:
         ledger(a, status=503)
@@ -101,12 +146,9 @@ def verify(run, tenants, cli, command):
     cli('newkey', '--key', key)
     captured = cli('backup', '--key', key, '--tenant', a, '--archive', archive)
     require(captured['result']=='complete', 'Encrypted finance capture failed.')
-    import os
-    import subprocess
-    import tempfile
     image = 'postgres:18.6-trixie@sha256:' + run.postgres_digest
     if os.name == 'nt':
-        root = '/tmp/production-recovery'
+        root = '/production-recovery'
         run.exec('admin','sh','-ec','''umask 077
 mkdir -p "$1/keys" "$1/packages" "$1/backup/reports"
 cp "$2/backup/keys/$3.key" "$1/keys/"
@@ -114,7 +156,6 @@ cp "$2/backup/packages/$4.frbk" "$1/packages/"''','fixture',root,run.volume_path
         result = linux.shell([*command,'restore','--root',root,'--postgres-image',image,'--tenant',a,'--key',str(key),
                               '--archive',str(archive),'--tenant-only'],timeout=180)
     else:
-        from pathlib import Path
         with tempfile.TemporaryDirectory(prefix='mt09c-restore-',dir='/run') as scratch:
             root = Path(scratch)/'production-recovery'
             subprocess.run(['sh','-ec','''umask 077
@@ -127,10 +168,35 @@ cp "$2/backup/packages/$4.frbk" "$1/packages/"''','fixture',str(root),run.volume
     restored = json.loads(result.stdout)
     require(restored['databases']['tenant']['sourceDataAndSchemaMatch'] and restored['databases']['tenant']['closed'],
             'Restored ledger or quarantine mismatch.')
-    run.sql(PLATFORM, f'''SET ROLE operator_control_owner; SELECT pg_advisory_lock(70407,1);
-        UPDATE control."Installations" SET "Status"='Maintenance', "Version"=gen_random_uuid(),
-            "RoutingRevision"="RoutingRevision"+1 WHERE "Id"='{a}';''')
+    # The platform change is already in flight when an old-revision write enters the queue.
+    with ThreadPoolExecutor(max_workers=1) as jobs:
+        with hold_transaction(run, PLATFORM, 'pg',
+             'SELECT pg_advisory_xact_lock(70407,1);') as (pid, connection):
+            operation = jobs.submit(ledger,a,payment_a,404,pay | {'requestKey':str(uuid4())})
+            wait_for_queue(run, PLATFORM, 'pg', pid, 1)
+            connection.write(f'''SET LOCAL ROLE operator_control_owner;
+                UPDATE control."Installations" SET "Status"='Maintenance',"Version"=gen_random_uuid(),
+                "RoutingRevision"="RoutingRevision"+1 WHERE "Id"='{a}';
+                COMMIT;\n'''.encode())
+            connection.flush()
+        operation.result(timeout=12)
     ledger(a, status=404)
     ledger(a, payment_a, 404, pay)
     require(ledger(b)['startedTotals'] == before[1], 'B ledger must stay available during A maintenance.')
-    return {'financeLedger': True, 'financeIsolation': True, 'financeRestart': True, 'financeBackupRestore': True}
+    b_payment = pay | dict(targetId=b, periodId=period_b['requestKey'], version=version(b),
+                           requestKey=str(uuid4()), reference='mt09c-logout')
+    with ThreadPoolExecutor(max_workers=2) as jobs:
+        with hold_transaction(run, IDENTITY, 'identity',
+            'SELECT "Id" FROM "AspNetUsers" FOR UPDATE;') as (pid, connection):
+            logout = jobs.submit(api,'/api/auth/logout',204,{})
+            wait_for_queue(run, IDENTITY, 'identity', pid, 1)
+            rejected = jobs.submit(ledger,b,f'/payments?routingRevision={br}',401,b_payment)
+            wait_for_queue(run, IDENTITY, 'identity', pid, 2)
+            connection.write(b'COMMIT;\n')
+            connection.flush()
+        logout.result(timeout=12)
+        rejected.result(timeout=12)
+    require(run.sql(other, f"""SELECT count(*) FROM "SubscriptionPayments"
+        WHERE "RequestKey"='{b_payment["requestKey"]}';""") == '0', 'A revoked Operator session wrote a payment.')
+    return {'financeLedger': True, 'financeIsolation': True, 'financeRestart': True, 'financeBackupRestore': True,
+            'maintenanceFence': True, 'logoutFence': True}

@@ -70,6 +70,11 @@ public sealed class OperatorSessionFenceTests
         var users = scope.ServiceProvider.GetRequiredService<UserManager<OperatorUser>>();
         var user = await users.FindByEmailAsync(Email) ?? throw new InvalidOperationException();
         Assert.True(await users.IsLockedOutAsync(user));
+        var stamp = user.SecurityStamp;
+        using (var denied = await Post(incorrect, "/api/auth/login", new { Email, Password }))
+            Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        await scope.ServiceProvider.GetRequiredService<OperatorIdentityDb>().Entry(user).ReloadAsync(Token);
+        Assert.Equal(stamp, user.SecurityStamp);
         Assert.True((await users.SetLockoutEndDateAsync(user, null)).Succeeded);
         using (var denied = await old.GetAsync("/api/auth/me", Token)) Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
         using var current = await env.LoginAsync();

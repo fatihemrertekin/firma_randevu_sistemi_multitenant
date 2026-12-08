@@ -144,6 +144,7 @@ internal static class OperatorIdentity
         return await sessions.WithUserAsync<IResult>(user.Id, Results.Unauthorized(), async (current, token) =>
         {
             if (current.SecurityStamp != epoch || !await users.IsInRoleAsync(current, "Operator")) return Results.Unauthorized();
+            if (await users.IsLockedOutAsync(current)) return Results.Unauthorized();
             var result = await signIn.PasswordSignInAsync(current, request.Password, false, true);
             if (result.IsLockedOut) await sessions.InvalidateAsync(current, token);
             return result.RequiresTwoFactor ? Results.Json(new { requiresTwoFactor = true }, statusCode: 202)

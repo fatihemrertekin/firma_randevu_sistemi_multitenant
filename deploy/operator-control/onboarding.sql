@@ -18,7 +18,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "UX_Onboarding_InstallationRequest"
 CREATE OR REPLACE VIEW control."OnboardingHistory" WITH (security_barrier=true) AS
     SELECT "Id","InstallationId","OperatorId","Outcome","OccurredAt","CorrelationId"
     FROM control."OperationAuditLogs"
-    WHERE "Operation" IN ('MT09BRequest','MT09BProgress');
+    WHERE "Operation"::text = 'MT09BRequest' OR "Operation"::text = 'MT09BProgress';
 REVOKE ALL ON control."OnboardingHistory" FROM PUBLIC,operator_control_router;
 GRANT SELECT ON control."OnboardingHistory" TO operator_control_user;
 GRANT SELECT ON control."ProductRoutingTargets" TO operator_control_user;

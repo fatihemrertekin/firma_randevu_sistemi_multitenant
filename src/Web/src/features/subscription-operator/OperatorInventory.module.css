@@ -131,6 +131,8 @@
   .inventoryTable tr > :first-child, .inventoryTable tr > :last-child { padding-inline: 0; }
   .inventoryTable tbody th { grid-column: 1 / -1; padding-inline-end: var(--quality-label-width); }
   .inventoryTable .rowStatus { position: absolute; inset: var(--space-4) var(--space-4) auto auto; }
+  .inventoryTable .rowStatus.lifecycleCell { position: static; grid-column: 1 / -1; }
+  .inventoryTable tr:has(.lifecycleCell) > th { padding-inline-end: 0; }
   .inventoryTable .rowStatus .mobileLabel { position: absolute; clip-path: inset(100%); width: var(--button-rule); height: var(--button-rule); overflow: hidden; }
   .inventoryTable .mobileLabel { display: block; color: var(--ui-text-secondary); font-size: var(--helper-font-size); font-weight: 600; margin-bottom: var(--space-1); }
   .inventoryTable .connectionCell { grid-column: 1 / -1; padding-block-start: var(--space-2); }
@@ -153,7 +155,8 @@
 .onboarding { margin-block-start: var(--space-2); overflow-wrap: anywhere; }
 .onboarding summary { cursor: pointer; }
 .onboarding button { margin-block: var(--space-1); }
+.inventoryTable tr:has(.lifecycleCell) > :is(th, td) { vertical-align: top; }
 .lifecycleForm { display: grid; gap: var(--space-2); }
 .lifecycleForm label { display: block; }
-.lifecycleForm textarea { display: block; inline-size: 100%; }
+.lifecycleForm textarea { display: block; inline-size: 100%; min-inline-size: 0; resize: vertical; }
 .lifecycleForm button { justify-self: start; }

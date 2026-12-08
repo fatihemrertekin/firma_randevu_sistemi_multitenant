@@ -12,6 +12,14 @@ BEGIN
     END IF;
 END $target$;
 
+-- Keep the installed onboarding view stable through PostgreSQL dump/restore deparsing.
+CREATE OR REPLACE VIEW control."OnboardingHistory" WITH (security_barrier=true) AS
+    SELECT "Id","InstallationId","OperatorId","Outcome","OccurredAt","CorrelationId"
+    FROM control."OperationAuditLogs"
+    WHERE "Operation"::text = 'MT09BRequest' OR "Operation"::text = 'MT09BProgress';
+REVOKE ALL ON control."OnboardingHistory" FROM PUBLIC,operator_control_router;
+GRANT SELECT ON control."OnboardingHistory" TO operator_control_user;
+
 CREATE TABLE IF NOT EXISTS control."LifecycleEvents" (
     "OperationId" uuid PRIMARY KEY,
     "InstallationId" uuid NOT NULL REFERENCES control."Installations"("Id"),

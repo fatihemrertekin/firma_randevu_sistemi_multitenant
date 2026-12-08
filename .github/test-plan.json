@@ -3,6 +3,7 @@
     "deploy/mt08a_backup.py",
     "deploy/Mt08aKeyProof.cs",
     "deploy/operator-control/lifecycle.sql",
+    "deploy/operator-control/onboarding.sql",
     "deploy/production_operations.py",
     "deploy/staging_backup_schedule.py",
     "deploy/staging_operations.py",

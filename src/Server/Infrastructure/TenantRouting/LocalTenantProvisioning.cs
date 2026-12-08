@@ -21,9 +21,11 @@ internal static class LocalTenantProvisioning
     {
         try
         {
+            var production = command == "mt09b-owner";
             var staging = command is "stg01-package" or "stg01-upgrade-package" or "stg01-owner";
-            var environment = staging ? Environments.Staging : Environments.Development;
-            if ((staging ? !OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("FIRMA_STG01_OPERATIONS") != "1"
+            var environment = production ? Environments.Production : staging ? Environments.Staging : Environments.Development;
+            if ((production || staging ? !OperatingSystem.IsLinux() ||
+                    Environment.GetEnvironmentVariable(production ? "FIRMA_MT09B_OPERATIONS" : "FIRMA_STG01_OPERATIONS") != "1"
                     : !OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("FIRMA_MT07_LOCAL") != "1") ||
                 Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") != environment ||
                 Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") != environment)
@@ -66,11 +68,11 @@ internal static class LocalTenantProvisioning
                 ? JsonSerializer.Deserialize<Preparation>(payload) : null;
             if (input is null || input.Id == Guid.Empty || input.OperationId == Guid.Empty || !TenantSlug.IsValid(input.Slug) ||
                 input.Email.Length > 254 || !new EmailAddressAttribute().IsValid(input.Email)
-                || !input.Email.EndsWith(".test", StringComparison.OrdinalIgnoreCase)
+                || !production && !input.Email.EndsWith(".test", StringComparison.OrdinalIgnoreCase)
                 || input.Password is { Length: > 1024 })
                 throw new TenantTargetException();
 
-            await PrepareAsync(input, deadline.Token, staging);
+            await PrepareAsync(input, deadline.Token, staging, production);
             return 0;
         }
         catch (Exception ex)
@@ -81,23 +83,25 @@ internal static class LocalTenantProvisioning
         }
     }
 
-    private static async Task PrepareAsync(Preparation input, CancellationToken token, bool staging)
+    private static async Task PrepareAsync(Preparation input, CancellationToken token, bool staging, bool production)
     {
-        var root = staging ? Directory.GetCurrentDirectory() : TenantRoutingHost.ProjectRoot(Directory.GetCurrentDirectory());
+        var root = staging || production ? Directory.GetCurrentDirectory() : TenantRoutingHost.ProjectRoot(Directory.GetCurrentDirectory());
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
-            EnvironmentName = staging ? Environments.Staging : Environments.Development,
+            EnvironmentName = production ? Environments.Production : staging ? Environments.Staging : Environments.Development,
             ContentRootPath = root
         });
         if (staging && (builder.Configuration["TenantRouting:Mode"] != TenantStaging.Mode ||
             !string.IsNullOrEmpty(builder.Configuration.GetConnectionString("AppDatabase"))))
             throw new TenantTargetException();
-        var stage = staging ? TenantStaging.Load(builder) : null;
+        if (production && builder.Configuration["TenantRouting:Mode"] != ProductionRuntime.Mode) throw new TenantTargetException();
+        var stage = production ? TenantDeployment.LoadProduction(builder, []) : staging ? TenantStaging.Load(builder) : null;
         var settings = stage?.Routing ?? TenantRoutingHost.LoadLocal(root);
-        if (!settings.Endpoints.TryGetValue(ProvisionedTenantCredential.LocalEndpoint, out var endpoint) ||
+        var reference = settings.ProvisionedEndpointReference;
+        if (!settings.Endpoints.TryGetValue(reference, out var endpoint) ||
             settings.ProvisionedCredentialsDirectory is not { } directory)
             throw new TenantTargetException();
-        var access = ProvisionedTenantCredential.Read(Path.Combine(Path.GetDirectoryName(directory)!, "pending"), input.Id);
+        var access = ProvisionedTenantCredential.Read(production ? directory : Path.Combine(Path.GetDirectoryName(directory)!, "pending"), input.Id, reference);
         var keysRoot = stage?.KeysRoot ?? Path.Combine(root, ".local", "mt", "mt04b", "keys");
         ProvisionedTenantCredential.CheckPrivateDirectory(Path.Combine(keysRoot, "tenants", input.Id.ToString("N")));
         builder.Configuration.Sources.Clear();
@@ -126,8 +130,7 @@ internal static class LocalTenantProvisioning
               AND s.setrole = 0 AND {$"app.mt07_operation_id={input.OperationId:D}"} = ANY(s.setconfig))
               AND EXISTS (SELECT 1 FROM "BusinessProfiles" WHERE "Id" = 1 AND "Name" = {input.Name}) AS "Value"
             """).SingleAsync(token);
-        if (!proof || !await BootstrapOwner.CreateAsync(scope.ServiceProvider, input.Email, input.Password, input.Id, token))
-            throw new TenantTargetException();
+        if (!proof) throw new TenantTargetException();
 
         const string purpose = "FirmaRandevu.MT07.LocalContinuity.v1";
         var first = TenantIdentityKeys.CreateTenantRing(keysRoot, input.Id, stage?.Certificate).CreateProtector(purpose);
@@ -135,7 +138,16 @@ internal static class LocalTenantProvisioning
         var protectedValue = first.Protect(nonce);
         var reopened = TenantIdentityKeys.CreateTenantRing(keysRoot, input.Id, stage?.Certificate).CreateProtector(purpose);
         if (reopened.Unprotect(protectedValue) != nonce) throw new TenantTargetException();
+        if (production)
+        {
+            var services = scope.ServiceProvider;
+            if (!await ProductionOwnerHandoff.ApplyAsync(services, input.Id, input.OperationId, input.Email, input.Action,
+                    input.Grant, input.Authenticator, input.Code, input.Password, token)) throw new TenantTargetException();
+        }
+        else if (!await BootstrapOwner.CreateAsync(scope.ServiceProvider, input.Email, input.Password, input.Id, token))
+            throw new TenantTargetException();
     }
 
-    private sealed record Preparation(Guid Id, Guid OperationId, string Slug, string Name, string Email, string? Password);
+    private sealed record Preparation(Guid Id, Guid OperationId, string Slug, string Name, string Email, string? Password,
+        string? Action, string? Grant, string? Authenticator, string? Code);
 }

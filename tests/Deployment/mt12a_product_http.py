@@ -35,6 +35,46 @@ def operator_login(password):
 
 if sys.argv[1:]==['operator-login']:
     operator_login(json.load(sys.stdin)['operator'])
+elif sys.argv[1:]==['operator-onboarding']:
+    request=json.load(sys.stdin)
+    browser=product.BrowserSession('operator.firmarandevu.com')
+    if request.get('authenticated',True):
+        browser.cookies=json.loads(OPERATOR_SESSION.read_text())
+    csrf=browser.call('/api/auth/csrf',200)['token'] if 'body' in request else None
+    result=browser.call(request['path'],request['status'],request.get('body'),csrf)
+    print(json.dumps(result))
+elif sys.argv[1:]==['onboarded-owner']:
+    owner=json.load(sys.stdin)
+    browser=product.BrowserSession(product.PANEL)
+    base=f"/isletme/{owner['slug']}/api"
+    def post(path, data, expect):
+        csrf=browser.call(base+'/auth/csrf',200)['token']
+        return browser.call(base+path,expect,data,csrf)
+    post('/auth/login',{'email':owner['email'],'password':owner['password'],'rememberMe':False},202)
+    post('/auth/mfa/login',{'code':product.otp(owner['authenticator'])},204)
+    assert browser.call(base+'/auth/me',200)['ownerAccess']
+    if owner.get('other'):
+        browser.call(f"/isletme/{owner['other']}/api/auth/me",401)
+    if owner.get('seed'):
+        hours=[{'day':i,'isClosed':False,'opensAt':'09:00','closesAt':'19:00'} for i in range(7)]
+        post('/business-hours/',{'version':browser.call(base+'/business-hours/',200)['version'],'days':hours},200)
+        service=post('/services/',{'id':'11111111-1111-4111-8111-111111111111','name':'Kurulum hizmeti','durationMinutes':30,'price':'400.00'},201)
+        member=post('/staff-members/',{'id':'22222222-2222-4222-8222-222222222222','name':'Kurulum çalışanı'},201)
+        member_path='/staff-members/'+member['id']
+        post(member_path+'/services',{'version':member['version'],'services':[{'id':service['id'],'version':service['version']}]},200)
+        post(member_path+'/hours',{'version':browser.call(base+member_path,200)['version'],'days':hours},200)
+        policy=post('/booking-policy/',{'version':browser.call(base+'/booking-policy/',200)['version'],'leadMinutes':10,
+            'horizonDays':30,'slotMinutes':30,'customerCancellationLeadMinutes':30,'requiresBusinessApproval':True},200)
+        booking=product.BrowserSession(product.BOOKING)
+        public=f"/{owner['slug']}/api/public-booking"
+        seal=booking.call(public+'/csrf?intent=true',200)
+        csrf=seal.pop('token')
+        from datetime import date,timedelta
+        starts=str(date.today()+timedelta(days=2))+'T10:00:00+03:00'
+        appointment=booking.call(public+'/appointments',201,{**seal,'serviceId':service['id'],'staffMemberId':member['id'],
+            'serviceVersion':service['version'],'policyVersion':policy['version'],'startsAt':starts,
+            'customerName':'Kurulum Sentetik','customerPhone':'05000000001'},csrf)
+        assert browser.call(base+'/appointments/'+appointment['id'],200)['status']=='Pending'
 elif sys.argv[1:]==['operator-platform-unavailable']:
     operator=product.BrowserSession('operator.firmarandevu.com')
     operator.cookies=json.loads(OPERATOR_SESSION.read_text())

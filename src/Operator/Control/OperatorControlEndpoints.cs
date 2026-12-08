@@ -26,7 +26,8 @@ internal static class OperatorControlEndpoints
         bool EnabledForProvisioning, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, Guid Version);
 
     private sealed record InstallationDto(Guid Id, string Code, string DisplayName, Guid ServerId, string? Domain, string Status,
-        string? SubscriptionTargetId, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, Guid Version, string RoutingMode);
+        string? SubscriptionTargetId, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, Guid Version, string RoutingMode,
+        bool OnboardingAvailable = false);
 
     internal static void AddOperatorControl(this WebApplicationBuilder builder)
     {
@@ -89,8 +90,10 @@ internal static class OperatorControlEndpoints
             .AddEndpointFilter(OperatorSessions.FenceWriteAsync);
         group.MapGet("/servers", ListServersAsync);
         group.MapGet("/servers/{serverId:guid}/connection", ReadServerConnectionAsync);
-        group.MapGet("/installations", ListInstallationsAsync);
+        group.MapGet("/installations", (HttpRequest request, OperatorControlDb db, CancellationToken token) =>
+            ListInstallationsAsync(request, db, productionAddress is not null, token));
         group.MapPost("/installations", CreateDraftAsync).Accepts<DraftInput>("application/json");
+        if (productionAddress is not null) OperatorOnboarding.Map(group);
     }
 
     private static async ValueTask<object?> CheckDatabaseAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next,
@@ -118,6 +121,7 @@ internal static class OperatorControlEndpoints
                 OperatorControlDb.InstallationCodeIndex => Conflict("İşletme kodu zaten kayıtlı."),
                 OperatorControlDb.InstallationDomainIndex => Conflict("Alan adı zaten kayıtlı."),
                 OperatorControlDb.SubscriptionTargetIndex => Conflict("Abonelik hedefi zaten eşlenmiş."),
+                "UX_Onboarding_RequestOperation" or "UX_Onboarding_InstallationRequest" => Conflict("Kurulum veya aktivasyon talebi zaten kayıtlı."),
                 _ => Unavailable()
             };
         }
@@ -136,12 +140,15 @@ internal static class OperatorControlEndpoints
         return Page(items, page, pageSize);
     }
 
-    private static async Task<IResult> ListInstallationsAsync(HttpRequest request, OperatorControlDb db, CancellationToken token)
+    private static async Task<IResult> ListInstallationsAsync(HttpRequest request, OperatorControlDb db, bool production, CancellationToken token)
     {
         if (!TryPage(request, out var page, out var pageSize)) return Invalid("Sayfa bilgisini kontrol edin.");
+        var onboarding = production && await db.Database.SqlQueryRaw<bool>("""
+            SELECT COALESCE(has_table_privilege(to_regclass('control."OnboardingHistory"'),'SELECT'), false) AS "Value"
+            """).SingleAsync(token);
         var items = await db.Installations.OrderBy(row => row.Code).Skip((page - 1) * pageSize).Take(pageSize + 1)
             .Select(row => new InstallationDto(row.Id, row.Code, row.DisplayName, row.ServerId, row.Domain, row.Status,
-                row.SubscriptionTargetId, row.CreatedAt, row.UpdatedAt, row.Version, row.RoutingMode)).ToArrayAsync(token);
+                row.SubscriptionTargetId, row.CreatedAt, row.UpdatedAt, row.Version, row.RoutingMode, onboarding)).ToArrayAsync(token);
         return Page(items, page, pageSize);
     }
 

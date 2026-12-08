@@ -49,12 +49,17 @@ def save(path, value):
 
 
 def active_targets(backup, stage):
-    rows = backup.sql(stage.containers['tenant'], 'firma_randevu_mt_platform', '''
-SELECT json_build_array(i."Id", i."RoutingRevision", ARRAY(
-    SELECT p."ProvisioningOperation" FROM control."ProductRoutingTargets" p WHERE p."TenantId"=i."Id"),
+    production = getattr(stage, 'production', False)
+    pending = '''WHEN i."Status"='ReadyForActivation' THEN ARRAY(SELECT a."CorrelationId"::text
+        FROM control."OperationAuditLogs" a WHERE a."InstallationId"=i."Id"
+        AND a."Operation"='MT09BProgress' AND a."Outcome"='Prepared')''' if production else ''
+    statuses = "'Active','ReadyForActivation'" if production else "'Active'"
+    rows = backup.sql(stage.containers['tenant'], 'firma_randevu_mt_platform', f'''
+SELECT json_build_array(i."Id", i."RoutingRevision", CASE {pending} WHEN i."Status"='Active' THEN ARRAY(
+    SELECT p."ProvisioningOperation"::text FROM control."ProductRoutingTargets" p WHERE p."TenantId"=i."Id") END,
     i."Code", ARRAY(SELECT a."CorrelationId" FROM control."OperationAuditLogs" a WHERE a."InstallationId"=i."Id"
       AND a."Operation"='STG04Benchmark' AND a."Outcome"='Registered'))
-FROM control."Installations" i WHERE i."Status"='Active'
+FROM control."Installations" i WHERE i."Status" IN ({statuses})
 ORDER BY i."Id";
 ''')
     targets = []

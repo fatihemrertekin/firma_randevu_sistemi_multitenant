@@ -160,6 +160,7 @@ exec dotnet Server.dll bootstrap-owner
             # Report only the probe's synthetic route and status, without bodies or credentials.
             status=re.search(rb'RuntimeError: (/[a-zA-Z0-9/_-]+: HTTP \d{3}, expected \d{3})',result.stderr)
             raise RuntimeError(status[1].decode() if status else 'MT12-A synthetic product assertion failed.')
+        return result.stdout
 
     def verify_runtime(self, operator_security=False):
         panel,booking,operator=self.hosts
@@ -417,6 +418,7 @@ def main():
     parser.add_argument('--operator-platform-only',action='store_true')
     parser.add_argument('--operator-security',action='store_true')
     parser.add_argument('--recovery-only', action='store_true')
+    parser.add_argument('--onboarding-only', action='store_true')
     parser.add_argument('--local-linux-tools')
     for name in ('revision','app','operator','postgres-digest'):
         parser.add_argument('--'+name,required=True)
@@ -440,6 +442,10 @@ def main():
         run=ProductionRun(Path(scratch),options)
         try:
             run.setup()
+            if options.onboarding_only:
+                from verify_mt09b_onboarding import verify
+                print(json.dumps(verify(run, options.local_linux_tools), ensure_ascii=True), flush=True)
+                return
             if options.recovery_only:
                 print(json.dumps(run.verify_recovery(options.local_linux_tools), ensure_ascii=True), flush=True)
                 return

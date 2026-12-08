@@ -150,3 +150,6 @@
   .operatorAccountCard dl { grid-template-columns: minmax(0, 1fr); }
   .inventoryFormFooter [data-variant] { flex: 1; }
 }
+.onboarding { margin-block-start: var(--space-2); overflow-wrap: anywhere; }
+.onboarding summary { cursor: pointer; }
+.onboarding button { margin-block: var(--space-1); }

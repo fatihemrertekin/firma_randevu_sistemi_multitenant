@@ -5,6 +5,7 @@ import { Card, PageContainer, PageHeader } from '../../components/ui/Layout'
 import { readInstallations, readServers, type Installation, type Server } from './inventoryApi'
 import { useInstallationNames, useInventoryPage } from './inventoryQueries'
 import ServerConnection from './ServerConnection'
+import InstallationOnboarding from './InstallationOnboarding'
 import inventoryStyles from './OperatorInventory.module.css'
 
 const date = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeZone: 'Europe/Istanbul' })
@@ -21,13 +22,18 @@ function Cell({ label, children, className }: { label: string; children: ReactNo
   return <td className={className} role="cell"><span className={inventoryStyles.mobileLabel} aria-hidden="true">{label}</span>{children}</td>
 }
 
-function FirmRows({ rows, names }: { rows: Installation[]; names: ReturnType<typeof useInstallationNames> }) {
+const status = { Draft: 'Taslak', Provisioning: 'Kuruluyor', ReadyForActivation: 'Aktivasyon bekliyor', Active: 'Aktif',
+  Maintenance: 'Bakımda', Suspended: 'Askıda', Archived: 'Arşivlendi', Failed: 'Başarısız' }
+
+function FirmRows({ rows, names, onExpired }: { rows: Installation[]; names: ReturnType<typeof useInstallationNames>; onExpired: () => void }) {
   return <Table columns={['İşletme', 'Alan adı', 'Sunucu', 'Durum', 'Abonelik hedefi', 'Kayıt tarihi']} label="İşletme envanteri">
     {rows.map(row => <tr key={row.id} role="row">
       <th scope="row" role="rowheader"><strong>{row.displayName}</strong><small>{row.code}</small></th>
       <Cell label="Alan adı">{row.domain || <span className={inventoryStyles.subtle}>Tanımlanmamış</span>}</Cell>
       <Cell label="Sunucu">{names?.servers.get(row.serverId) ?? row.serverId}</Cell>
-      <Cell label="Durum" className={inventoryStyles.rowStatus}><span className={`${inventoryStyles.inventoryPill} ${inventoryStyles.draft}`}>Taslak</span></Cell>
+      <Cell label="Durum" className={inventoryStyles.rowStatus}><span className={`${inventoryStyles.inventoryPill} ${row.status === 'Active' ? inventoryStyles.allowed : inventoryStyles.draft}`}>{status[row.status]}</span>
+        {row.onboardingAvailable && <InstallationOnboarding row={row} onExpired={onExpired} />}
+      </Cell>
       <Cell label="Abonelik hedefi">{row.subscriptionTargetId ? names?.targets.get(row.subscriptionTargetId) ?? row.subscriptionTargetId : <span className={inventoryStyles.subtle}>Eşlenmemiş</span>}</Cell>
       <Cell label="Kayıt tarihi" className={inventoryStyles.inventoryDate}><time dateTime={row.createdAt}>{date.format(new Date(row.createdAt))}</time></Cell>
     </tr>)}
@@ -86,7 +92,7 @@ export default function OperatorInventory({ view, onExpired, onCreate, onBilling
         {names?.error && <p role="status">Bazı katalog adları yüklenemedi. Eşleşmeyen kayıtların kimlikleri gösteriliyor.</p>}
         <Card className={inventoryStyles.inventoryTableCard} aria-label={firms ? 'İşletme listesi' : 'Sunucu listesi'}>
           {result.items.length ? <>
-            {firms && installations.result ? <FirmRows rows={installations.result.items} names={names} /> : servers.result && <ServerRows rows={servers.result.items} onExpired={onExpired} />}
+            {firms && installations.result ? <FirmRows rows={installations.result.items} names={names} onExpired={onExpired} /> : servers.result && <ServerRows rows={servers.result.items} onExpired={onExpired} />}
             <div className={inventoryStyles.inventoryPager}><Pagination page={page} pageSize={size} itemCount={result.items.length}
               hasNext={result.hasMore} label="Envanter sayfaları" disabled={false} onPageChange={setPage}
               onPageSizeChange={next => { setSize(next); setPage(1) }} /></div>

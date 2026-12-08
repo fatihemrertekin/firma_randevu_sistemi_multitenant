@@ -386,11 +386,18 @@ def credential(raw, tenant, db):
 
 def route(container, tenant, spec):
     db = spec['tenant'][0]
+    production = getattr(STAGING, 'production', False)
+    source = '''(SELECT r."TenantId", r."Slug", r."ServerId", r."DatabaseName", r."PostgresEndpointReference",
+        r."RuntimeSecretReference", r."ObservedSchemaVersion", r."RoutingRevision" FROM control."RoutingTargets" r
+      UNION ALL SELECT i."Id",i."Code",i."ServerId",i."DatabaseName",s."PostgresEndpointReference",
+        i."RuntimeSecretReference", i."ObservedSchemaVersion", i."RoutingRevision"
+      FROM control."Installations" i JOIN control."Servers" s ON s."Id"=i."ServerId"
+      WHERE i."Status"='ReadyForActivation' AND i."RoutingMode"='CentralPath')''' if production else 'control."RoutingTargets"'
     raw = json.loads(one(container, spec['platform'][0], f"""
 SELECT json_build_object('id', r."TenantId", 'slug',r."Slug", 'server',r."ServerId",
  'db',r."DatabaseName", 'endpoint',r."PostgresEndpointReference", 'secret',r."RuntimeSecretReference",
  'schema',r."ObservedSchemaVersion", 'revision',r."RoutingRevision")
-FROM control."RoutingTargets" r WHERE r."TenantId"='{tenant}'::uuid;
+FROM {source} r WHERE r."TenantId"='{tenant}'::uuid;
 """))
     server = STAGING.server_id if getattr(STAGING, 'production', False) else SERVER
     require(raw['id'] == str(tenant) and raw['server'] == server and raw['db'] == db
@@ -457,8 +464,12 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
     operation = operations[0]
     production = getattr(STAGING, 'production', False)
     if production:
-        proof = one(containers['platform'], spec['platform'][0], f'''SELECT "ProvisioningOperation"
-            FROM control."ProductRoutingTargets" WHERE "TenantId"={lit(str(tenant))}::uuid;''')
+        proof = one(containers['platform'], spec['platform'][0], f'''SELECT "ProvisioningOperation"::text
+            FROM control."ProductRoutingTargets" WHERE "TenantId"={lit(str(tenant))}::uuid
+            UNION ALL SELECT a."CorrelationId" FROM control."OperationAuditLogs" a
+            JOIN control."Installations" i ON i."Id"=a."InstallationId"
+            WHERE i."Id"={lit(str(tenant))}::uuid AND i."Status"='ReadyForActivation'
+            AND a."Operation"='MT09BProgress' AND a."Outcome"='Prepared';''')
         require(proof == operation, 'Production tenant kurulum kanıtı DB marker ile uyuşmuyor.')
     tenant_run = ((STAGING.root / 'operations') if STAGING else ROOT / '.local/mt/mt07/operations') / f'{operation}.json'
     # The catalog marker plus verified active route are mandatory. A local operation file also binds this checkout.

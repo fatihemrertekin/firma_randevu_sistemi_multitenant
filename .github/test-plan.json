@@ -1,25 +1,36 @@
 {
   "files": [
     "deploy/mt08a_backup.py",
+    "deploy/operator-control/onboarding.sql",
+    "deploy/production_operations.py",
+    "deploy/production_provision.py",
+    "deploy/staging_backup_schedule.py",
     "src/Operator/Control/OperatorControlEndpoints.cs",
-    "src/Operator/OperatorIdentity.cs",
-    "src/Operator/OperatorManualRecovery.cs",
-    "src/Operator/OperatorProgram.cs",
-    "src/Operator/OperatorSessions.cs",
-    "src/Operator/SubscriptionLedger.cs",
+    "src/Operator/Control/OperatorOnboarding.cs",
+    "src/Server/Features/Identity/ProductionOwnerHandoff.cs",
+    "src/Server/Infrastructure/TenantRouting/LocalTenantProvisioning.cs",
+    "src/Server/Program.cs",
+    "src/Web/src/features/subscription-operator/InstallationOnboarding.tsx",
+    "src/Web/src/features/subscription-operator/OperatorInventory.module.css",
+    "src/Web/src/features/subscription-operator/OperatorInventory.test.tsx",
+    "src/Web/src/features/subscription-operator/OperatorInventory.tsx",
+    "src/Web/src/features/subscription-operator/inventoryApi.ts",
     "tests/Deployment/mt12a_product_http.py",
-    "tests/Deployment/verify_mt12a_production.py",
-    "tests/Server.Tests/OperatorSessionFenceTests.cs"
+    "tests/Deployment/verify_mt09b_onboarding.py",
+    "tests/Deployment/verify_mt12a_production.py"
   ],
-  "reason": "Operatör Identity çerez ve challenge doğrulaması, kurtarma ile platform ve ledger yazma sınırları değişir. Gerçek PostgreSQL yarış ve kimlik regresyonları, Linux production TLS ve kurtarma senaryosu ile staging ve restore yolları seçilmiştir.",
-  "web": [],
+  "reason": "Operatör kurulum isteği, platform yetkileri, tenant migration ve Owner teslimi, mevcut envanter arayüzü ve şifreli yedek kapsamını etkiler. İki tenant Linux production kabulüne ek olarak Operatör oturumu, envanter, kimlik ve staging/backup regresyonları seçilmiştir.",
+  "web": [
+    "src/features/subscription-operator/OperatorInventory.test.tsx",
+    "src/features/subscription-operator/SubscriptionOperator.test.tsx"
+  ],
   "server": [
     "Server.Tests.OperatorControlInventoryTests",
-    "Server.Tests.OperatorCoolifyReadTests",
-    "Server.Tests.OperatorRecoveryTests",
     "Server.Tests.OperatorSessionFenceTests",
+    "Server.Tests.OperatorRecoveryTests",
+    "Server.Tests.SubscriptionOperatorTests",
     "Server.Tests.StagingRoutingTests",
-    "Server.Tests.SubscriptionOperatorTests"
+    "Server.Tests.OwnerMfaTests"
   ],
   "compose": true
 }

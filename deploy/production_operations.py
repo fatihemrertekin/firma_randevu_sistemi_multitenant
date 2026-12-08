@@ -135,6 +135,12 @@ class Production(Staging):
             password = self.read(self.root / directory / name, 66).strip()
             self.verify_tls_role(kind, db, role, password)
 
+    def component(self, command, data=None):
+        require(command == 'stg01-package' and data is None, 'Yalnız çevrimdışı migration paketi gerekli.')
+        return self.docker('exec', '-i', '-e', 'FIRMA_STG01_OPERATIONS=1', '-e', 'DOTNET_ENVIRONMENT=Staging',
+                           '-e', 'ASPNETCORE_ENVIRONMENT=Staging', self.containers['app'], 'dotnet', 'Server.dll', command,
+                           stage='Üretim imajı çevrimdışı migration paketi')
+
     def verify_tls_role(self, kind, db, role, password):
         require(re.fullmatch(rb'[a-f0-9]{64}', password), 'Production credential biçimi uyuşmuyor.')
         address = self.address if kind == 'tenant' else self.identity_address
@@ -205,6 +211,14 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='action', required=True)
+    schema = commands.add_parser('onboarding-schema')
+    schema.add_argument('--profile', required=True, type=Path)
+    provisioning = commands.add_parser('provision')
+    provisioning.add_argument('--profile', required=True, type=Path)
+    provisioning.add_argument('--step', choices=('prepare', 'issue-owner', 'renew-owner', 'complete-owner', 'activate'), required=True)
+    provisioning.add_argument('--tenant', required=True, type=UUID)
+    provisioning.add_argument('--operation', required=True, type=UUID)
+    provisioning.add_argument('--verified-recipient', action='store_true')
     for operation in ('newkey', 'backup', 'daily', 'restore'):
         command = commands.add_parser(operation)
         command.add_argument('--key', required=True, type=UUID)
@@ -221,13 +235,24 @@ def main():
             command.add_argument('--archive', required=True, type=UUID)
     args = parser.parse_args()
     os.umask(0o077)
-    require(args.key.int and not any(os.environ.get(key) for key in
+    require((not hasattr(args, 'key') or args.key.int) and not any(os.environ.get(key) for key in
             ('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH')),
             'Açık anahtar kimliği ve yerel Linux Docker socket gerekli.')
     stage = (Production.offline(args.root, args.postgres_image) if args.action == 'restore' else Production(args.profile))
     backup.STAGING, backup.PRIVATE = stage, stage.backup_root
     with stage.lease():
-        if args.action == 'restore':
+        if args.action in ('provision', 'onboarding-schema'):
+            stage.validate()
+            if args.action == 'onboarding-schema':
+                from mt08b_migration import reviewed_bytes
+                program = reviewed_bytes('deploy/operator-control/onboarding.sql')
+                backup.sql(stage.containers['tenant'], 'firma_randevu_mt_platform', program.decode(), write=True)
+                result = {'onboardingSchema': 'verified'}
+            else:
+                from production_provision import execute
+                args.owner_email = sys.stdin.readline(256).strip() if args.step == 'prepare' and not sys.stdin.isatty() else None
+                result = execute(stage, args)
+        elif args.action == 'restore':
             key = stage.root / 'keys' / f'{args.key.hex}.key'
             encrypted = stage.read(stage.root / 'packages' / f'{args.archive.hex}.frbk', backup.LIMIT + 34)
             manifest, files = backup.read_bundle(args.tenant, args.archive.hex, key, encrypted=encrypted)

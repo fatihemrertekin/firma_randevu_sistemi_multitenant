@@ -213,6 +213,9 @@ def main():
     commands = parser.add_subparsers(dest='action', required=True)
     schema = commands.add_parser('onboarding-schema')
     schema.add_argument('--profile', required=True, type=Path)
+    finance = commands.add_parser('finance-tenant')
+    finance.add_argument('--profile', required=True, type=Path)
+    finance.add_argument('--tenant', required=True, type=UUID)
     provisioning = commands.add_parser('provision')
     provisioning.add_argument('--profile', required=True, type=Path)
     provisioning.add_argument('--step', choices=('prepare', 'issue-owner', 'renew-owner', 'complete-owner', 'activate'), required=True)
@@ -241,13 +244,16 @@ def main():
     stage = (Production.offline(args.root, args.postgres_image) if args.action == 'restore' else Production(args.profile))
     backup.STAGING, backup.PRIVATE = stage, stage.backup_root
     with stage.lease():
-        if args.action in ('provision', 'onboarding-schema'):
+        if args.action in ('provision', 'onboarding-schema', 'finance-tenant'):
             stage.validate()
             if args.action == 'onboarding-schema':
                 from mt08b_migration import reviewed_bytes
                 program = reviewed_bytes('deploy/operator-control/onboarding.sql')
                 backup.sql(stage.containers['tenant'], 'firma_randevu_mt_platform', program.decode(), write=True)
                 result = {'onboardingSchema': 'verified'}
+            elif args.action == 'finance-tenant':
+                from production_finance import upgrade
+                result = upgrade(stage, args.tenant)
             else:
                 from production_provision import execute
                 args.owner_email = sys.stdin.readline(256).strip() if args.step == 'prepare' and not sys.stdin.isatty() else None

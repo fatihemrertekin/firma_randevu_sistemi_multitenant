@@ -57,6 +57,11 @@ public sealed class OperatorProgram
         builder.Services.AddProblemDetails();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<SubscriptionTargets>();
+        if (staging?.Production == true)
+        {
+            builder.Services.AddSingleton(staging);
+            builder.Services.AddScoped<ProductionSubscriptionTargets>();
+        }
         if (staging is null)
             builder.Services.AddSingleton(s => s.GetRequiredService<SubscriptionTargets>().Single ?? throw new InvalidOperationException("Açık firma seçimi gerekli."));
         builder.Services.AddRateLimiter(o =>
@@ -127,9 +132,9 @@ public sealed class OperatorProgram
         if (controlEnabled) app.UseRequestTimeouts();
         app.UseRateLimiter(); app.UseAuthentication(); app.UseAuthorization();
         app.MapOperatorIdentity();
-        if (staging is null)
+        if (staging is null || staging.Production)
         {
-            app.MapSubscriptionLedger();
+            app.MapSubscriptionLedger(staging?.Production != true);
             targets.MapEndpoints(app);
         }
         if (controlEnabled) app.MapOperatorControl(staging?.ProductionPlatformAddress);

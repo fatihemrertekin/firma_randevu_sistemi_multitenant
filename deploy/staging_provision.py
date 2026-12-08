@@ -105,6 +105,7 @@ def database(container, args, spec, credential):
     migrator = next(name for name in roles if 'migrator' in name)
     password = credential['Password']
     marker_operation = f'app.mt07_operation_id={args.operation}'
+    extra = [name for name in roles if name.startswith('mt09_finance_')]
     backup.sql(container, 'postgres', f"""
 BEGIN;
 SELECT pg_advisory_xact_lock(70407,2);
@@ -136,7 +137,8 @@ DO $db$ BEGIN
     OR (d.datallowconn AND EXISTS (SELECT FROM pg_db_role_setting s WHERE s.setdatabase=d.oid AND s.setrole=0
          AND s.setconfig @> ARRAY['{marker}','{marker_operation}'] AND cardinality(s.setconfig)=2)
      AND NOT EXISTS (SELECT FROM aclexplode(COALESCE(d.datacl,acldefault('d',d.datdba))) a
-          WHERE a.grantee NOT IN (d.datdba,'{migrator}'::regrole,'{runtime}'::regrole)))))
+          WHERE a.grantee NOT IN (d.datdba,'{migrator}'::regrole,'{runtime}'::regrole)
+             AND a.grantee::regrole::text <> ALL (ARRAY[{','.join(map(lit, extra))}]::text[])))))
  THEN RAISE EXCEPTION 'Staging DB identity mismatch'; END IF;
 END $db$;
 SELECT NOT datallowconn AS closed FROM pg_database WHERE datname='{db}'

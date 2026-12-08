@@ -82,7 +82,7 @@ export default function SubscriptionOperator({ active = true, targetId, onBack, 
         body = editor.kind === 'reverse' ? { ...target, reason } : editor.kind === 'correct' ? { ...target, paidOn: paid, amountTry: parsed, reason } : { ...target, paidOn: paid, amountTry: parsed, reference }
         path = ledgerPath(targetId) + (editor.kind === 'payment' ? '/payments' : `/payments/${editor.payment?.id}/${editor.kind}`)
       }
-      savedRequest.current = { path, body }
+      savedRequest.current = { path: data.routingRevision ? path + '?routingRevision=' + data.routingRevision : path, body }
     }
     pending.current = true; setBusy(true)
     try {
@@ -118,6 +118,11 @@ export default function SubscriptionOperator({ active = true, targetId, onBack, 
       {selected && <button className={styles.primary} disabled={loading || !!editor || selected.outstandingTry === '0.00'} onClick={() => open('payment')}>Ödeme kaydet</button>}
     </div></div>
     {data?.summary && <p className={styles.accessSummary} role="status">{data.summary.restrictionsApplied ? 'Erişim: salt okunur.' : 'Erişim: normal.'} Toplam gecikmiş borç: {money(data.summary.overdueOutstandingTry)} ({data.summary.overduePeriodCount} dönem). Bu özet bütün başlamış dönemleri kapsar.</p>}
+    {data?.startedTotals && <dl className={styles.facts} aria-label="Başlamış dönemlerin toplamı">
+      <div><dt>Toplam dönem bedeli</dt><dd>{money(data.startedTotals.amountTry)}</dd></div>
+      <div><dt>Toplam tahsilat</dt><dd>{money(data.startedTotals.paidTry)}</dd></div>
+      <div><dt>Toplam kalan borç</dt><dd>{money(data.startedTotals.outstandingTry)}</dd></div>
+    </dl>}
     {notice && <p role="status">{notice}</p>}
     {loading ? <p role="status">Abonelik kayıtları yükleniyor…</p> : error ? <><p role="alert">{error}</p><button onClick={() => void load()}>Yeniden dene</button></> : data && !data.total ? <p>Bu firma için henüz abonelik dönemi kaydedilmedi. İlk dönemi ekleyin.</p> : data && <>
       <label htmlFor="subscription-period">Dönem</label><select id="subscription-period" value={data.selectedPeriodId ?? ''} disabled={!!editor} onChange={e => void load(data.page, e.target.value)}>

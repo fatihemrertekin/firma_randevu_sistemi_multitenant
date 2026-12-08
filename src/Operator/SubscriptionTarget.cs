@@ -9,7 +9,17 @@ public sealed class SubscriptionTarget
 {
     public string Id { get; }
     public string Name { get; }
-    private readonly string connectionString;
+    private readonly string? connectionString;
+    private readonly Func<CancellationToken, Task<AppDbContext>>? verifiedOpen;
+    internal long? RoutingRevision { get; }
+
+    internal SubscriptionTarget(string id, string name, long revision, Func<CancellationToken, Task<AppDbContext>> open)
+    {
+        Id = id;
+        Name = name;
+        RoutingRevision = revision;
+        verifiedOpen = open;
+    }
 
     public SubscriptionTarget(IConfiguration config) : this(config["SubscriptionTarget:InstanceId"], config["SubscriptionTarget:Name"],
         config.GetConnectionString("SubscriptionTarget"), config.GetConnectionString("OperatorIdentity"))
@@ -43,6 +53,7 @@ public sealed class SubscriptionTarget
 
     public async Task<AppDbContext> OpenAsync(CancellationToken token)
     {
+        if (verifiedOpen is not null) return await verifiedOpen(token);
         var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options);
         try
         {

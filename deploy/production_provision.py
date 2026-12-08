@@ -8,6 +8,7 @@ import sys
 
 import mt08a_backup as backup
 import mt08b_migration as reviewed
+import production_finance
 from mt08a_backup import lit, packed, require, sha
 from staging_provision import CONTROL, database, owned_private_directory, pending_file
 
@@ -156,9 +157,7 @@ def execute(stage, args):
             state = transition(stage, args, state, 'Provisioning', 'Started', actor)
         require(event(state, 'Started') == actor, 'Kurulumun başlangıç kaydı bu işlemle eşleşmiyor.')
         try:
-            install(stage, args, state, spec['tenant'], credential, history, package, grants)
-            backup.metadata(container, 'tenant', spec['tenant'], str(args.operation), history)
-            backup.access_rights(container, 'tenant', db, spec['tenant'][2])
+            install(stage, args, state, backup.specs(args.tenant, finance=True)['tenant'], credential, history, package, grants)
             stage.runtime_proof(container, args.tenant, db, credential)
             owned_private_directory(stage, stage.app_keys / 'tenants' / args.tenant.hex)
             pending = stage.app_config / 'pending' / live.name
@@ -167,6 +166,7 @@ def execute(stage, args):
                 os.rename(pending, live)
             require(stage.read(live, 8192) == raw, 'Production runtime credential uyuşmuyor.')
             component(stage, 'prepare', args, state, email)
+            production_finance.install(stage, args.tenant, args.operation)
         except (RuntimeError, OSError):
             if not event(state, 'NeedsReview'):
                 transition(stage, args, state, 'Provisioning', 'NeedsReview', actor)
@@ -176,8 +176,10 @@ def execute(stage, args):
     require(state['status'] in ('Provisioning', 'Active') and state['schema'] == history[-1] and
             state['mode'] == 'CentralPath' and state['db'] == db and event(state, 'Prepared') == actor and
             stage.read(live, 8192) == raw, 'Tamamlanmış ve doğrulanmış kurulum gerekli.')
-    backup.metadata(container, 'tenant', spec['tenant'], str(args.operation), history)
-    backup.access_rights(container, 'tenant', db, spec['tenant'][2])
+    finance = (stage.root / 'operator-config' / f'finance-{args.tenant.hex}').exists()
+    tenant_spec = backup.specs(args.tenant, finance=finance)['tenant']
+    backup.metadata(container, 'tenant', tenant_spec, str(args.operation), history)
+    backup.access_rights(container, 'tenant', db, tenant_spec[2])
     stage.runtime_proof(container, args.tenant, db, credential)
 
     handoff = stage.root / 'owner-passwords' / f'{args.operation.hex}.handoff.json'

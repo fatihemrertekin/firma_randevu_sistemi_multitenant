@@ -20,7 +20,7 @@ def hold_transaction(run, database, cluster, lock):
                '-d',database,'-v','ON_ERROR_STOP=1']
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as holder:
         try:
-            holder.stdin.write(f'BEGIN;\n\\o /dev/null\n{lock}\n\\o\nSELECT pg_backend_pid();\n'.encode())
+            holder.stdin.write(f"BEGIN;\nSET LOCAL lock_timeout='4s';\n\\o /dev/null\n{lock}\n\\o\nSELECT pg_backend_pid();\n".encode())
             holder.stdin.flush()
             output = holder.stdout.readline().strip()
             require(output.isdigit(), 'Fixture lock owner was not established.')
@@ -117,14 +117,14 @@ def verify(run, tenants, cli, command):
         ledger(a, status=503)
     finally:
         run.sql('postgres', f"ALTER DATABASE {db} SET app.tenant_id='{a}';")
-    server = tenants[0]['serverId']
-    run.sql(PLATFORM, f'''SET ROLE operator_control_owner; UPDATE control."Servers"
-        SET "PostgresEndpointReference"='wrong-endpoint' WHERE "Id"='{server}';''')
+    duplicate_server = uuid4()
+    run.sql(PLATFORM, f'''SET ROLE operator_control_owner; INSERT INTO control."Servers"
+        ("Id","Code","DisplayName","PostgresEndpointReference","EnabledForProvisioning","CreatedAt","UpdatedAt","Version")
+        VALUES ('{duplicate_server}','fixture-endpoint','Belirsiz sentetik hedef','mt-production',false,now(),now(),gen_random_uuid());''')
     try:
         ledger(a, status=404)
     finally:
-        run.sql(PLATFORM, f'''SET ROLE operator_control_owner; UPDATE control."Servers"
-            SET "PostgresEndpointReference"='mt-production' WHERE "Id"='{server}';''')
+        run.sql(PLATFORM, f'''SET ROLE operator_control_owner; DELETE FROM control."Servers" WHERE "Id"='{duplicate_server}';''')
     run.sql(db, f'GRANT SELECT ON public."AspNetUsers" TO {role};')
     try:
         ledger(a, status=503)

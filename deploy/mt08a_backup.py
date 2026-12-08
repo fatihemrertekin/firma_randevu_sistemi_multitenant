@@ -4,6 +4,7 @@ import base64
 from contextlib import contextmanager, ExitStack
 from datetime import datetime, timezone
 import hashlib
+import hmac
 import io
 import json
 import os
@@ -216,7 +217,7 @@ def specs(tenant, *, finance=False):
     production = getattr(STAGING, 'production', False)
     endpoint = 'mt-production' if production else 'mt-local'
     instance = 'production' if production else 'staging'
-    return {
+    result = {
         'tenant': (f'firma_randevu_mt_tenant_{suffix}', f'mt07_owner_{suffix}',
                    {f'mt07_migrator_{suffix}': True, f'mt07_owner_{suffix}': False, f'mt07_runtime_{suffix}': True,
                     **({finance_role(tenant): True} if finance else {})},
@@ -230,6 +231,9 @@ def specs(tenant, *, finance=False):
                      f'app.operator_identity=firma-randevu-{instance}-operator' if STAGING else
                      'app.operator_identity=firma-randevu-mt-operator', 'public', 'mt-operator-identity'),
     }
+    if production and tenant.int == 0:
+        del result['tenant']
+    return result
 
 
 def migration_contract(kind, revision='HEAD'):
@@ -341,7 +345,8 @@ def fingerprint(container, kind, db):
     require(not plans, f'{kind}: beklenmeyen CHECK planı.')
     rows = [json.loads(row) for row in sql(container, db, ROWS_SQL)]
     tables = {row[0] for row in rows}
-    require(TABLES[kind] <= tables and (kind == 'tenant' or tables == TABLES[kind]),
+    optional = {'control.LifecycleEvents'} if kind == 'platform' and getattr(STAGING, 'production', False) else set()
+    require(TABLES[kind] <= tables and (kind == 'tenant' or tables <= TABLES[kind] | optional),
             f'{kind}: beklenen tablo sözleşmesi uyuşmuyor.')
     sequences = [json.loads(row) for row in sql(container, db, SEQUENCES_SQL)]
     return dict(ddl=sha(packed([schema, check_outputs])), tables=len(tables), rows=sha(packed(rows)),
@@ -355,9 +360,10 @@ def key_ring(files):
     return packed({name: base64.b64encode(raw).decode() for name, raw in files.items()})
 
 
-def file_keys(directory):
+def file_keys(directory, *, allow_empty=False):
     no_links(directory)
-    return key_ring({file.name: secret_bytes(file, 65536) for file in directory.iterdir()})
+    entries = {file.name: secret_bytes(file, 65536) for file in directory.iterdir()} if directory.exists() else {}
+    return packed({}) if allow_empty and not entries else key_ring(entries)
 
 
 def operator_keys(container):
@@ -392,17 +398,16 @@ def credential(raw, tenant, db):
 def route(container, tenant, spec):
     db = spec['tenant'][0]
     production = getattr(STAGING, 'production', False)
-    source = '''(SELECT r."TenantId", r."Slug", r."ServerId", r."DatabaseName", r."PostgresEndpointReference",
-        r."RuntimeSecretReference", r."ObservedSchemaVersion", r."RoutingRevision" FROM control."RoutingTargets" r
-      UNION ALL SELECT i."Id",i."Code",i."ServerId",i."DatabaseName",s."PostgresEndpointReference",
-        i."RuntimeSecretReference", i."ObservedSchemaVersion", i."RoutingRevision"
-      FROM control."Installations" i JOIN control."Servers" s ON s."Id"=i."ServerId"
-      WHERE i."Status"='Provisioning' AND i."RoutingMode"='CentralPath' AND i."ObservedSchemaVersion" IS NOT NULL)''' if production else 'control."RoutingTargets"'
-    raw = json.loads(one(container, spec['platform'][0], f"""
+    if production:
+        targets = production_backup_targets(container, tenant)
+        require(len(targets) == 1, 'Production yedek hedefi tekil ve doğrulanmış olmalı.')
+        raw = targets[0]
+    else:
+        raw = json.loads(one(container, spec['platform'][0], f"""
 SELECT json_build_object('id', r."TenantId", 'slug',r."Slug", 'server',r."ServerId",
  'db',r."DatabaseName", 'endpoint',r."PostgresEndpointReference", 'secret',r."RuntimeSecretReference",
  'schema',r."ObservedSchemaVersion", 'revision',r."RoutingRevision")
-FROM {source} r WHERE r."TenantId"='{tenant}'::uuid;
+FROM control."RoutingTargets" r WHERE r."TenantId"='{tenant}'::uuid;
 """))
     server = STAGING.server_id if getattr(STAGING, 'production', False) else SERVER
     require(raw['id'] == str(tenant) and raw['server'] == server and raw['db'] == db
@@ -410,6 +415,50 @@ FROM {source} r WHERE r."TenantId"='{tenant}'::uuid;
             and raw['schema'] == migration_contract('tenant')[-1] and raw['revision'] > 0
             and re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', raw['slug']), 'Platform routing kimliği uyuşmuyor.')
     return raw
+
+
+def production_backup_targets(container, tenant=None):
+    platform = 'firma_randevu_mt_platform'
+    suspended = one(container, platform, """SELECT to_regclass('control."SuspendedFinanceTargets"') IS NOT NULL;""") == 't'
+    closed_source = '''WHEN i."Status"='Suspended' THEN ARRAY(SELECT p."ProvisioningOperation"::text
+       FROM control."SuspendedFinanceTargets" p WHERE p."TenantId"=i."Id")''' if suspended else ''
+    scope = '' if tenant is None else f'AND i."Id"={lit(str(tenant))}::uuid'
+    rows = sql(container, platform, f'''
+SELECT json_build_object('id',i."Id",'slug',i."Code",'server',i."ServerId",'db',i."DatabaseName",
+ 'endpoint',s."PostgresEndpointReference",'secret',i."RuntimeSecretReference",'schema',i."ObservedSchemaVersion",
+ 'revision',i."RoutingRevision",'status',i."Status",'proof',CASE
+ WHEN i."Status"='Active' THEN ARRAY(SELECT p."ProvisioningOperation"::text
+   FROM control."ProductRoutingTargets" p WHERE p."TenantId"=i."Id")
+ {closed_source}
+ WHEN i."Status"='Maintenance' THEN ARRAY(SELECT a."CorrelationId" FROM control."OperationAuditLogs" a
+   WHERE a."InstallationId"=i."Id" AND a."Operation"='MT07Provision' AND a."Outcome"='Verified'
+     AND a."ProofRevision" < i."RoutingRevision")
+ WHEN i."Status"='Provisioning' THEN ARRAY(SELECT a."CorrelationId" FROM control."OperationAuditLogs" a
+   WHERE a."InstallationId"=i."Id" AND a."Operation"='MT09BProgress' AND a."Outcome"='Prepared') END)
+FROM control."Installations" i JOIN control."Servers" s ON s."Id"=i."ServerId"
+WHERE (i."Status" IN ('Active','Suspended','Maintenance') OR
+      (i."Status"='Provisioning' AND i."ObservedSchemaVersion" IS NOT NULL)) {scope}
+ORDER BY i."Id";
+''')
+    results = []
+    for row in map(json.loads, rows):
+        proof = row.pop('proof')
+        require(proof is not None and len(proof) == 1 and UUID(proof[0]).int and UUID(row['id']).int
+                and row['revision'] > 0, 'Saklanan tenant için tek doğrulanmış kurulum gerekli.')
+        row['operation'] = proof[0]
+        results.append(row)
+    return results
+
+
+def verify_closed_runtime(container, role, password):
+    raw = one(container, 'postgres', f'SELECT rolpassword FROM pg_authid WHERE rolname={lit(role)} AND rolconnlimit=0;')
+    match = re.fullmatch(r'SCRAM-SHA-256\$(\d+):([^$]+)\$([^:]+):(.+)', raw)
+    require(match is not None and 4096 <= int(match[1]) <= 1000000, 'Bakım runtime rolü kapalı ve SCRAM olmalı.')
+    secret = hashlib.pbkdf2_hmac('sha256', password.encode(), base64.b64decode(match[2], validate=True), int(match[1]))
+    client = hashlib.sha256(hmac.digest(secret, b'Client Key', 'sha256')).digest()
+    server = hmac.digest(secret, b'Server Key', 'sha256')
+    require(hmac.compare_digest(client, base64.b64decode(match[3], validate=True)) and
+            hmac.compare_digest(server, base64.b64decode(match[4], validate=True)), 'Bakım runtime credential uyuşmuyor.')
 
 
 def endpoint_address(container):
@@ -442,7 +491,8 @@ def runtime_proof(container, tenant, db, current):
 def key_proof(private, tenant, files, samples=None):
     # File-based .NET 10 app uses the shared framework only and receives keys through stdin.
     message = {'tenant': str(tenant), 'root': str(private), 'samples': samples,
-               'rings': {kind: json.loads(files[f'{kind}-keys.json']) for kind in ('tenant', 'panel', 'operator')}}
+               'rings': {kind: ring for kind in ('tenant', 'panel', 'operator')
+                         if (ring := json.loads(files.get(f'{kind}-keys.json', b'{}')))}}
     if getattr(STAGING, 'production', False):
         return STAGING.prove_keys(message, files['production-material.json'])
     if STAGING is not None:
@@ -459,41 +509,45 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
     clusters = {name: cluster_identity(containers[name]) for name in ('tenant', 'operator')}
     require(len(set(clusters.values())) == 2, 'Operatör Identity ve tenant kaynak instance kimlikleri uyuşmuyor.')
     production = getattr(STAGING, 'production', False)
-    finance_path = STAGING.root / 'operator-config' / f'finance-{tenant.hex}' if production else None
+    central = production and tenant.int == 0
+    finance_path = STAGING.root / 'operator-config' / f'finance-{tenant.hex}' if production and not central else None
     has_finance = finance_path is not None and finance_path.exists()
     spec = specs(tenant, finance=has_finance)
     require((maintenance is None) == (read_maintenance is None), 'Bakım yedeği yetkisi eksik.')
-    read_route = read_maintenance or (lambda: route(containers['platform'], tenant, spec))
+    if central:
+        def read_route():
+            require(not production_backup_targets(containers['platform']), 'Merkezi set sırasında tenant kapsamı değişti.')
+            return None
+    else:
+        read_route = read_maintenance or (lambda: route(containers['platform'], tenant, spec))
     routing = read_route()
     history = maintenance['source'] if maintenance else None
-    marker = json.loads(one(containers['tenant'], spec['tenant'][0], DB_SQL))['settings']
-    operations = [item.split('=', 1)[1] for item in marker if item.startswith('app.mt07_operation_id=')]
-    require(len(operations) == 1 and str(UUID(operations[0])) == operations[0], 'MT07 kalıcı işlem marker eksik.')
-    operation = operations[0]
-    if production:
-        proof = one(containers['platform'], spec['platform'][0], f'''SELECT "ProvisioningOperation"::text
-            FROM control."ProductRoutingTargets" WHERE "TenantId"={lit(str(tenant))}::uuid
-            UNION ALL SELECT a."CorrelationId" FROM control."OperationAuditLogs" a
-            JOIN control."Installations" i ON i."Id"=a."InstallationId"
-            WHERE i."Id"={lit(str(tenant))}::uuid AND i."Status"='Provisioning'
-            AND a."Operation"='MT09BProgress' AND a."Outcome"='Prepared';''')
-        require(proof == operation, 'Production tenant kurulum kanıtı DB marker ile uyuşmuyor.')
-    tenant_run = ((STAGING.root / 'operations') if STAGING else ROOT / '.local/mt/mt07/operations') / f'{operation}.json'
-    # The catalog marker plus verified active route are mandatory. A local operation file also binds this checkout.
-    intent = json.loads(secret_bytes(tenant_run, 8192))
-    require(intent['TenantId'] == str(tenant) and intent['OperationId'] == operation,
-            'MT07 yerel kurulum kaydı uyuşmuyor.')
-    files = {'tenant-credential.json': secret_bytes(tenant_credential_path(tenant), 8192)}
-    current = credential(files['tenant-credential.json'], tenant, spec['tenant'][0])
-    if maintenance is None:
-        runtime_proof(containers['tenant'], tenant, spec['tenant'][0], current)
-    else:
-        require(maintenance['credentialSha'] == sha(files['tenant-credential.json']),
-                'Bakım öncesi doğrulanan runtime credential değişmiş.')
     keys = STAGING.app_keys if STAGING else ROOT / '.local/mt/mt04b/keys'
-    files['tenant-keys.json'] = file_keys(keys / 'tenants' / tenant.hex)
-    files['panel-keys.json'] = file_keys(keys / 'panel')
-    files['operator-keys.json'] = (file_keys(STAGING.operator_keys) if STAGING else operator_keys(containers['operator_app']))
+    files = {}
+    operation = None
+    if not central:
+        marker = json.loads(one(containers['tenant'], spec['tenant'][0], DB_SQL))['settings']
+        operations = [item.split('=', 1)[1] for item in marker if item.startswith('app.mt07_operation_id=')]
+        require(len(operations) == 1 and str(UUID(operations[0])) == operations[0], 'MT07 kalıcı işlem marker eksik.')
+        operation = operations[0]
+        if production:
+            require(routing['operation'] == operation, 'Production tenant kurulum kanıtı DB marker ile uyuşmuyor.')
+        tenant_run = ((STAGING.root / 'operations') if STAGING else ROOT / '.local/mt/mt07/operations') / f'{operation}.json'
+        intent = json.loads(secret_bytes(tenant_run, 8192))
+        require(intent['TenantId'] == str(tenant) and intent['OperationId'] == operation, 'MT07 yerel kurulum kaydı uyuşmuyor.')
+        files['tenant-credential.json'] = secret_bytes(tenant_credential_path(tenant), 8192)
+        current = credential(files['tenant-credential.json'], tenant, spec['tenant'][0])
+        if maintenance is not None:
+            require(maintenance['credentialSha'] == sha(files['tenant-credential.json']),
+                    'Bakım öncesi doğrulanan runtime credential değişmiş.')
+        elif production and routing['status'] == 'Maintenance' and one(containers['tenant'], 'postgres',
+                f"SELECT rolconnlimit FROM pg_roles WHERE rolname={lit(current['Role'])};") == '0':
+            verify_closed_runtime(containers['tenant'], current['Role'], current['Password'])
+        else:
+            runtime_proof(containers['tenant'], tenant, spec['tenant'][0], current)
+        files['tenant-keys.json'] = file_keys(keys / 'tenants' / tenant.hex)
+    files['panel-keys.json'] = file_keys(keys / 'panel', allow_empty=central)
+    files['operator-keys.json'] = (file_keys(STAGING.operator_keys, allow_empty=central) if STAGING else operator_keys(containers['operator_app']))
     if production:
         files['production-material.json'] = STAGING.recovery_credentials()
         if has_finance:
@@ -507,7 +561,7 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
         access_rights(containers[kind], kind, spec[kind][0], spec[kind][2])
     require(sum(value['bytes'] for value in sources.values()) < 192 * 1024**2, 'Sentetik DB bütçesi aşıldı.')
     if args.action == 'plan':
-        return {'result': 'validated', 'sources': sources, 'tenant': str(tenant), 'routingRevision': routing['revision']}
+        return {'result': 'validated', 'sources': sources, 'tenant': str(tenant), 'routingRevision': routing['revision'] if routing else None}
     capture = datetime.now(timezone.utc).isoformat()
     started = time.monotonic()
     for kind, source in sources.items():
@@ -526,7 +580,8 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
     head = binary(['git', 'rev-parse', 'HEAD', 'HEAD^{tree}'], stage='Git sürümü').decode().splitlines()
     samples = key_proof(PRIVATE, tenant, files)
     sdk = binary(['dotnet', '--version'], stage='SDK sürümü').decode().strip()
-    manifest = dict(format='mt12b-1' if production else 'mt08a-1', status='complete', backupId=backup_id,
+    manifest = dict(format='mt12b-central-1' if central else 'mt12b-1' if production else 'mt08a-1',
+                    status='complete', backupId=backup_id,
                     utc=capture,
                     commit=head[0], tree=head[1], application={'sourceRevision': head[0], 'dotnetSdk': sdk},
                     postgres=VERSION, clusters=clusters, tenant=str(tenant),
@@ -559,16 +614,20 @@ def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
         encrypted = secret_bytes(PRIVATE / 'packages' / f'{backup_id}.frbk', LIMIT + 34)
     raw = (STAGING.crypt if STAGING else crypt)(encrypted, key, 'Decrypt')
     production = getattr(STAGING, 'production', False)
+    central = production and tenant.int == 0
     members = (*MEMBERS, 'production-material.json') if production else (
         (*MEMBERS, 'staging-credentials.json') if STAGING else MEMBERS)
+    if central:
+        members = tuple(name for name in members if not name.startswith('tenant'))
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         entries = archive.infolist()
-        if production and 'finance-password' in archive.namelist():
+        if production and not central and 'finance-password' in archive.namelist():
             members = (*members, 'finance-password')
         require(sorted(entry.filename for entry in entries) == sorted((*members, 'manifest.json'))
                 and sum(entry.file_size for entry in entries) <= LIMIT, 'Eksik veya geçersiz paket üyeleri.')
         manifest = json.loads(archive.read('manifest.json'))
-        expected_format = 'mt12b-1' if production else ('mt08b-1' if maintenance is not None else 'mt08a-1')
+        expected_format = ('mt12b-central-1' if central else 'mt12b-1') if production else (
+            'mt08b-1' if maintenance is not None else 'mt08a-1')
         require(manifest['format'] == expected_format and manifest['status'] == 'complete'
                 and manifest['backupId'] == backup_id and manifest['tenant'] == str(tenant)
                 and manifest['postgres'] == VERSION and manifest.get('maintenance') == maintenance,
@@ -578,11 +637,12 @@ def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
             'Paket üyesi SHA-256 veya boyut uyuşmazlığı.')
     finance = files.get('finance-password')
     expected = specs(tenant, finance=finance is not None)
-    if production:
+    if production and not central:
         require((finance is None or re.fullmatch(rb'[a-f0-9]{64}', finance)) and
                 (finance_role(tenant) in {row[0] for row in manifest['sources']['tenant']['roles']}) == (finance is not None),
                 'Mali rol ve şifreli credential üyeliği uyuşmuyor.')
-    require(set(manifest['sources']) == set(expected), 'Üç bağımsız DB kapsamı gerekli.')
+    require(set(manifest['sources']) == set(expected) and
+            (not central or manifest['operation'] is None and manifest['routing'] is None), 'Arşiv DB kapsamı uyuşmuyor.')
     for kind, source in manifest['sources'].items():
         if maintenance is not None:
             history = maintenance['source'] if kind == 'tenant' else migration_contract(kind, maintenance['targetCommit'])
@@ -595,14 +655,16 @@ def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
                 (expected[kind][0], expected[kind][1], expected[kind][-1])
                 and matches_migration_contract(kind, source['migrations'], history), 'Manifest DB veya migration sözleşmesi uyuşmuyor.')
         require(files[f'{kind}.dump'].startswith(b'PGDMP'), 'PostgreSQL custom arşivi gerekli.')
-    credential(files['tenant-credential.json'], tenant, expected['tenant'][0])
+    if not central:
+        credential(files['tenant-credential.json'], tenant, expected['tenant'][0])
     if production:
         STAGING.validate_recovery_credentials(files['production-material.json'])
     elif STAGING:
         STAGING.validate_recovery_credentials(files['staging-credentials.json'])
-    for kind in ('tenant', 'panel', 'operator'):
+    for kind in ('panel', 'operator') if central else ('tenant', 'panel', 'operator'):
         entries = json.loads(files[f'{kind}-keys.json'])
-        key_ring({name: base64.b64decode(raw, validate=True) for name, raw in entries.items()})
+        if not central or entries != {}:
+            key_ring({name: base64.b64decode(raw, validate=True) for name, raw in entries.items()})
     return manifest, files
 
 
@@ -851,7 +913,7 @@ def restore_bundle(tenant, manifest, files, *, replay=None, tenant_only=False):
     spec = specs(tenant, finance='finance-password' in files)
     operator = {'operator': spec.pop('operator')} if production and not tenant_only else None
     if tenant_only:
-        require(production and replay is None, 'Tek tenant kapsamı production yedek provası gerektirir.')
+        require(production and tenant.int and replay is None, 'Tek tenant kapsamı production yedek provası gerektirir.')
         spec = {'tenant': spec['tenant']}
     source_clusters = list(manifest['clusters'].values())
     with ExitStack() as stack:
@@ -862,7 +924,13 @@ def restore_bundle(tenant, manifest, files, *, replay=None, tenant_only=False):
             result.update(restore_cluster(identity, identity_run, image, operator, manifest, files, replay))
         previous = time.monotonic()
         keys = key_proof(PRIVATE, tenant, files, manifest['keyProof'])
-        require(keys == {'tenant': True, 'panel': True, 'operator': True, 'wrongTenant': True, 'crossScope': True},
+        expected_keys = {'panel': True, 'operator': True, 'crossScope': True}
+        if tenant.int:
+            expected_keys.update(tenant=True, wrongTenant=True)
+        else:
+            expected_keys = {kind: True for kind in ('panel','operator') if json.loads(files[f'{kind}-keys.json'])}
+            expected_keys['crossScope'] = len(expected_keys) == 2
+        require(keys == expected_keys,
                 'Data Protection anahtar sürekliliği doğrulanamadı.')
         key_elapsed = round(time.monotonic() - previous, 3)
     report = {'result': 'verified-quarantined-removed', 'backupId': backup_id, 'run': run, 'tenant': str(tenant),

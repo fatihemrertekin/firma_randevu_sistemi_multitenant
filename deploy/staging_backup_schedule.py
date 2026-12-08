@@ -50,18 +50,15 @@ def save(path, value):
 
 def active_targets(backup, stage):
     production = getattr(stage, 'production', False)
-    pending = '''WHEN i."Status"='Provisioning' THEN ARRAY(SELECT a."CorrelationId"::text
-        FROM control."OperationAuditLogs" a WHERE a."InstallationId"=i."Id"
-        AND a."Operation"='MT09BProgress' AND a."Outcome"='Prepared')''' if production else ''
-    include_ready = '''OR (i."Status"='Provisioning' AND i."ObservedSchemaVersion" IS NOT NULL AND
-        EXISTS (SELECT FROM control."OperationAuditLogs" a WHERE a."InstallationId"=i."Id"
-                AND a."Operation"='MT09BProgress' AND a."Outcome"='Prepared'))''' if production else ''
+    if production:
+        return [dict(tenant=row['id'], revision=row['revision'], operation=row['operation'])
+                for row in backup.production_backup_targets(stage.containers['tenant'])]
     rows = backup.sql(stage.containers['tenant'], 'firma_randevu_mt_platform', f'''
-SELECT json_build_array(i."Id", i."RoutingRevision", CASE {pending} WHEN i."Status"='Active' THEN ARRAY(
-    SELECT p."ProvisioningOperation"::text FROM control."ProductRoutingTargets" p WHERE p."TenantId"=i."Id") END,
+SELECT json_build_array(i."Id", i."RoutingRevision", ARRAY(
+    SELECT p."ProvisioningOperation"::text FROM control."ProductRoutingTargets" p WHERE p."TenantId"=i."Id"),
     i."Code", ARRAY(SELECT a."CorrelationId" FROM control."OperationAuditLogs" a WHERE a."InstallationId"=i."Id"
       AND a."Operation"='STG04Benchmark' AND a."Outcome"='Registered'))
-FROM control."Installations" i WHERE i."Status"='Active' {include_ready}
+FROM control."Installations" i WHERE i."Status"='Active'
 ORDER BY i."Id";
 ''')
     targets = []
@@ -188,7 +185,9 @@ def run_set(stage, backup, run_backup, drive, root, key, today, namespace='stg03
         for entry in result['entries']:
             drive.verify(entry)
     else:
-        targets = active_targets(backup, stage)
+        def current_targets():
+            return active_targets(backup, stage) or [dict(tenant=str(UUID(int=0)), revision=0, operation=None)]
+        targets = current_targets()
         # A retry on the same Istanbul calendar day reuses exactly the same archive IDs.
         track = pending / f'{today}.json'
         result = (read_receipt(track, complete=False, namespace=namespace)[1] if track.exists() else
@@ -209,7 +208,8 @@ def run_set(stage, backup, run_backup, drive, root, key, today, namespace='stg03
                 require(run_backup(stage, args)['result'] == 'complete', 'FRBK01 oluşturulamadı.')
             args.action = 'verify'
             proof = run_backup(stage, args)
-            require(proof['result'] == 'integrity-verified' and set(proof['databases']) == {'tenant', 'platform', 'operator'},
+            required_databases = {'tenant', 'platform', 'operator'} if args.tenant.int else {'platform', 'operator'}
+            require(proof['result'] == 'integrity-verified' and set(proof['databases']) == required_databases,
                     'FRBK01 kapsamı veya bütünlüğü uyuşmuyor.')
             with private_file(artifact).open('rb') as stream:
                 checksum = hashlib.file_digest(stream, 'sha256').hexdigest()
@@ -223,13 +223,13 @@ def run_set(stage, backup, run_backup, drive, root, key, today, namespace='stg03
             entry['driveId'] = drive.upload(artifact, entry)
             result['entries'].append(entry)
             save(track, result)
-        require(active_targets(backup, stage) == targets, 'Yedek sırasında aktif tenant envanteri değişti.')
+        require(current_targets() == targets, 'Yedek sırasında tenant envanteri değişti.')
         result['complete'] = True
         save(receipt, result)
         track.unlink()
     cleanup_local(stage.backup_root / 'packages', result['entries'])
     expired = expire(drive, receipts, retired, today, namespace)
-    report = dict(result='verified', date=str(today), tenants=len(result['entries']), expiredSets=expired,
+    report = dict(result='verified', date=str(today), tenants=sum(bool(UUID(entry['tenant']).int) for entry in result['entries']), expiredSets=expired,
                   remoteFiles=[{key: entry[key] for key in ('driveId', 'size', 'sha256')} for entry in result['entries']])
     if namespace == 'mt12b':
         report['utc'] = min(entry['capturedUtc'] for entry in result['entries'])

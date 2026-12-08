@@ -27,7 +27,7 @@ internal static class OperatorControlEndpoints
 
     private sealed record InstallationDto(Guid Id, string Code, string DisplayName, Guid ServerId, string? Domain, string Status,
         string? SubscriptionTargetId, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, Guid Version, string RoutingMode,
-        bool OnboardingAvailable = false);
+        bool OnboardingAvailable = false, bool LifecycleAvailable = false);
 
     internal static void AddOperatorControl(this WebApplicationBuilder builder)
     {
@@ -93,7 +93,11 @@ internal static class OperatorControlEndpoints
         group.MapGet("/installations", (HttpRequest request, OperatorControlDb db, CancellationToken token) =>
             ListInstallationsAsync(request, db, productionAddress is not null, token));
         group.MapPost("/installations", CreateDraftAsync).Accepts<DraftInput>("application/json");
-        if (productionAddress is not null) OperatorOnboarding.Map(group);
+        if (productionAddress is not null)
+        {
+            OperatorOnboarding.Map(group);
+            OperatorLifecycle.Map(group);
+        }
     }
 
     private static async ValueTask<object?> CheckDatabaseAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next,
@@ -146,10 +150,12 @@ internal static class OperatorControlEndpoints
         var onboarding = production && await db.Database.SqlQueryRaw<bool>("""
             SELECT COALESCE(has_table_privilege(to_regclass('control."OnboardingHistory"'),'SELECT'), false) AS "Value"
             """).SingleAsync(token);
+        var lifecycle = production && await OperatorLifecycle.AvailableAsync(db, token);
         var items = await db.Installations.OrderBy(row => row.Code).Skip((page - 1) * pageSize).Take(pageSize + 1)
             .Select(row => new InstallationDto(row.Id, row.Code, row.DisplayName, row.ServerId, row.Domain,
                 onboarding && row.Status == "Provisioning" && row.ObservedSchemaVersion != null ? "ReadyForActivation" : row.Status,
-                row.SubscriptionTargetId, row.CreatedAt, row.UpdatedAt, row.Version, row.RoutingMode, onboarding)).ToArrayAsync(token);
+                row.SubscriptionTargetId, row.CreatedAt, row.UpdatedAt, row.Version, row.RoutingMode, onboarding,
+                lifecycle && row.RoutingMode == "CentralPath" && (row.Status == "Active" || row.Status == "Suspended"))).ToArrayAsync(token);
         return Page(items, page, pageSize);
     }
 

@@ -201,8 +201,14 @@ internal sealed class TenantTicketFormat(TenantIdentityKeys keys, IHttpContextAc
     : ISecureDataFormat<AuthenticationTicket>
 {
     private TicketDataFormat? Current => context.HttpContext?.RequestServices.GetRequiredService<TenantRequest>().BoundRoute is { } route
-        ? new TicketDataFormat(keys.ForTenant(route.TenantId).CreateProtector("FirmaRandevu.TenantCookie.v1", scheme))
+        ? new TicketDataFormat(Protector(route))
         : null;
+
+    private IDataProtector Protector(TenantRoute route)
+    {
+        var protector = keys.ForTenant(route.TenantId).CreateProtector("FirmaRandevu.TenantCookie.v1", scheme);
+        return route.SessionEpoch == 0 ? protector : protector.CreateProtector(route.SessionEpoch.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
 
     public string Protect(AuthenticationTicket data) => Protect(data, null);
     public string Protect(AuthenticationTicket data, string? purpose) =>

@@ -20,7 +20,7 @@ public static class ProductionRuntime
     public static string SubscriptionSchema => TenantDatabaseVerification.TenantMigrations[^1];
 
     public static async Task<AppDbContext> OpenSubscriptionDatabaseAsync(IPAddress address, Guid tenant, Guid provisioning,
-        CancellationToken token)
+        CancellationToken token, bool exclusiveAdmission = false)
     {
         if (!OperatingSystem.IsLinux() || !ReverseProxyExtensions.IsStagingPrivateAddress(address) || tenant == Guid.Empty ||
             provisioning == Guid.Empty) throw new InvalidOperationException("Mali PostgreSQL hedefi doğrulanamadı.");
@@ -41,7 +41,7 @@ public static class ProductionRuntime
             await connection.OpenAsync(token);
             await TenantDatabaseVerification.VerifyAsync(connection, endpoint, database, role, tenant, token, provisioning);
             await using (var guard = new NpgsqlCommand("""
-                SELECT pg_try_advisory_lock_shared(70808, 1)
+                SELECT CASE WHEN $1 THEN pg_try_advisory_lock(70808, 1) ELSE pg_try_advisory_lock_shared(70808, 1) END
                     AND has_table_privilege('public."SubscriptionPeriods"', 'SELECT')
                     AND has_table_privilege('public."SubscriptionPeriods"', 'INSERT')
                     AND has_column_privilege('public."SubscriptionPeriods"', 'Version', 'UPDATE')
@@ -58,7 +58,10 @@ public static class ProductionRuntime
                            (has_any_column_privilege(c.oid, 'INSERT,UPDATE,REFERENCES') OR
                             c.relname <> '__EFMigrationsHistory' AND has_any_column_privilege(c.oid, 'SELECT'))))
                 """, connection))
+            {
+                guard.Parameters.AddWithValue(exclusiveAdmission);
                 if (await guard.ExecuteScalarAsync(token) is not true) throw new TenantTargetException();
+            }
             return new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection, contextOwnsConnection: true).Options);
         }
         catch (Exception error)

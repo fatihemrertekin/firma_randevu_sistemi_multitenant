@@ -6,6 +6,7 @@ import { readInstallations, readServers, type Installation, type Server } from '
 import { useInstallationNames, useInventoryPage } from './inventoryQueries'
 import ServerConnection from './ServerConnection'
 import InstallationOnboarding from './InstallationOnboarding'
+import InstallationLifecycle from './InstallationLifecycle'
 import inventoryStyles from './OperatorInventory.module.css'
 
 const date = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeZone: 'Europe/Istanbul' })
@@ -31,7 +32,8 @@ function FirmRows({ rows, names, onExpired }: { rows: Installation[]; names: Ret
       <th scope="row" role="rowheader"><strong>{row.displayName}</strong><small>{row.code}</small></th>
       <Cell label="Alan adı">{row.domain || <span className={inventoryStyles.subtle}>Tanımlanmamış</span>}</Cell>
       <Cell label="Sunucu">{names?.servers.get(row.serverId) ?? row.serverId}</Cell>
-      <Cell label="Durum" className={inventoryStyles.rowStatus}><span className={`${inventoryStyles.inventoryPill} ${row.status === 'Active' ? inventoryStyles.allowed : inventoryStyles.draft}`}>{status[row.status]}</span>
+      <Cell label="Durum" className={inventoryStyles.rowStatus}>{row.lifecycleAvailable ? <InstallationLifecycle row={row} onExpired={onExpired} /> :
+        <span className={`${inventoryStyles.inventoryPill} ${row.status === 'Active' ? inventoryStyles.allowed : inventoryStyles.draft}`}>{status[row.status]}</span>}
         {row.onboardingAvailable && <InstallationOnboarding row={row} onExpired={onExpired} />}
       </Cell>
       <Cell label="Abonelik hedefi">{row.subscriptionTargetId ? names?.targets.get(row.subscriptionTargetId) ?? row.subscriptionTargetId : <span className={inventoryStyles.subtle}>Eşlenmemiş</span>}</Cell>

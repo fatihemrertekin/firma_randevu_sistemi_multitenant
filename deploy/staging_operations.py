@@ -291,7 +291,7 @@ def run_backup(stage, args):
     if args.action == 'newkey':
         backup.atomic(key, os.urandom(32))
         return {'keyId': args.key.hex}
-    require(args.tenant is not None and args.tenant.int and args.backup is not None and args.backup.int,
+    require(args.tenant is not None and (args.tenant.int or stage.production) and args.backup is not None and args.backup.int,
             'TenantId ve BackupId gerekli.')
     backup_id = args.backup.hex
     if args.action in ('plan', 'backup'):

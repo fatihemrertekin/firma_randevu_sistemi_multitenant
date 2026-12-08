@@ -442,7 +442,7 @@ jobs:
             deploy/Dockerfile deploy/Dockerfile.operator deploy/app-user-grants.sql \
             src/Server/Program.cs src/Server/Infrastructure/TenantRouting \
             src/Server/Infrastructure/StagingFiles.cs src/Server/Infrastructure/ReverseProxyExtensions.cs \
-            src/Operator/OperatorStaging.cs src/Operator/OperatorProgram.cs src/Operator/OperatorIdentity.cs tests/Deployment/verify_stg01_compose.py \
+            src/Operator/OperatorStaging.cs src/Operator/OperatorProgram.cs src/Operator/OperatorIdentity.cs src/Operator/OperatorSessions.cs src/Operator/OperatorManualRecovery.cs tests/Deployment/verify_stg01_compose.py \
             tests/Deployment/verify_mt12a_production.py tests/Deployment/mt12a_product_http.py \
             tests/Deployment/verify_stg01_linux.py tests/Deployment/stg01_product_http.py \
             tests/Deployment/verify_stg03_compose.py tests/Deployment/test_stg03_backup_schedule.py \
@@ -478,7 +478,7 @@ jobs:
           digest="$(docker image inspect postgres:18.6-trixie --format '{{index .RepoDigests 0}}')"
           sudo -n env "PATH=$PATH" python3 -B tests/Deployment/verify_mt12a_production.py \
             --revision "$revision" --app "fr-stg01-app:$revision" --operator "fr-stg01-operator:$revision" \
-            --postgres-digest "${digest##*@sha256:}"
+            --postgres-digest "${digest##*@sha256:}" --operator-security
 
       - name: İzole MT production kurtarma ve alarm zinciri
         if: steps.staging.outputs.needed == 'true'

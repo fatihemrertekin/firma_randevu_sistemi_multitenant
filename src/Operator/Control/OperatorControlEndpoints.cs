@@ -85,7 +85,8 @@ internal static class OperatorControlEndpoints
     {
         var group = app.MapGroup("/api/control");
         group.RequireAuthorization("Operator").RequireRateLimiting("control")
-            .WithRequestTimeout("control").AddEndpointFilter((context, next) => CheckDatabaseAsync(context, next, productionAddress));
+            .WithRequestTimeout("control").AddEndpointFilter((context, next) => CheckDatabaseAsync(context, next, productionAddress))
+            .AddEndpointFilter(OperatorSessions.FenceWriteAsync);
         group.MapGet("/servers", ListServersAsync);
         group.MapGet("/servers/{serverId:guid}/connection", ReadServerConnectionAsync);
         group.MapGet("/installations", ListInstallationsAsync);

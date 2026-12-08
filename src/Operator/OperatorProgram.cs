@@ -15,6 +15,11 @@ public sealed class OperatorProgram
 {
     public static async Task Main(string[] args)
     {
+        if (args is ["recover-operator", ..])
+        {
+            Environment.ExitCode = await OperatorManualRecovery.RunAsync(args);
+            return;
+        }
         var app = Build(args);
         if (args is ["initialize-operator"])
         {
@@ -138,7 +143,10 @@ public sealed class OperatorProgram
                     await DatabaseInstance.ReadAsync(identity, "app.operator_identity", timeout.Token) != app.Configuration["Operator:InstanceId"] ||
                     staging?.Production == true && !await OperatorIdentity.VerifyProductionRoleAsync(identity,
                         app.Configuration["MultiTenantProduction:IdentityAddress"], timeout.Token) ||
-                    !await identity.Database.SqlQueryRaw<bool>("SELECT to_regclass('public.\"AspNetUsers\"') IS NOT NULL AS \"Value\"").SingleAsync(timeout.Token)) return Results.StatusCode(503);
+                    !await identity.Database.SqlQueryRaw<bool>("""
+                        SELECT (to_regclass('public."AspNetUsers"') IS NOT NULL AND
+                                to_regclass('public."AspNetUserTokens"') IS NOT NULL) AS "Value"
+                        """).SingleAsync(timeout.Token)) return Results.StatusCode(503);
                 // Çok firmada bir hedefin kesintisi merkez panelin tamamını sağlıksız yapmaz.
                 if (targets.Single is { } target) { await using var connection = await target.OpenAsync(timeout.Token); }
                 if (controlEnabled)

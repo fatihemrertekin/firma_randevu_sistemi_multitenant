@@ -7,7 +7,7 @@ import re
 import secrets
 import sys
 import tempfile
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import verify_stg01_linux as linux
 from verify_stg01_compose import ComposeRun, IDENTITY, LABEL, PLATFORM, ROOT, SERVER, require, required, wait
@@ -161,7 +161,7 @@ exec dotnet Server.dll bootstrap-owner
             status=re.search(rb'RuntimeError: (/[a-zA-Z0-9/_-]+: HTTP \d{3}, expected \d{3})',result.stderr)
             raise RuntimeError(status[1].decode() if status else 'MT12-A synthetic product assertion failed.')
 
-    def verify_runtime(self):
+    def verify_runtime(self, operator_security=False):
         panel,booking,operator=self.hosts
         self.https(panel,'/health/ready',200,revision=True)
         self.https(panel,'/giris',200)
@@ -199,9 +199,64 @@ head -n 1 <&3""",'probe',panel if kind=='app' else operator)
         self.compose('restart','app','operator')
         self.healthy('app')
         self.healthy('operator')
-        self.product_http('after-restart')
+        self.product_http('check-tenant-sessions' if operator_security else 'after-restart')
         self.database_negative_controls(owners[0]['slug'])
         self.operator_platform_controls()
+        if operator_security:
+            self.verify_operator_sessions()
+
+    def verify_operator_sessions(self):
+        # Reset only the disposable Operator's limiter, then prove its unchanged ticket survives restart.
+        self.compose('restart','operator')
+        self.healthy('operator')
+        self.product_http('operator-revoke', data=json.dumps({'operator':self.operator_password}).encode())
+        actor = self.sql(IDENTITY, 'SELECT "Id" FROM "AspNetUsers";', cluster='identity')
+        require(str(UUID(actor)) == actor, 'Synthetic operator identity differs.')
+        operation = uuid4()
+        path = f'/tmp/mt09a-operator-{operation.hex}.grant'
+
+        def recover(action, *, address=None, user=actor, data=None, success=True, extra=()):
+            args = [*self.engine, 'exec', '-i', *extra, self.proof('operator'), 'dotnet', 'Operator.dll', 'recover-operator',
+                    action, user, str(operation), address or self.identity_ip+'.4']
+            result = linux.shell(args, data=data, timeout=40)
+            require((result.returncode == 0) == success, f'Recovery {action} gate differs (exit {result.returncode}).')
+            return result.stdout
+
+        recover('issue', address=self.identity_ip+'.5', success=False)
+        recover('issue', address=self.identity_ip+'.5',
+                extra=('-e', 'MultiTenantProduction__IdentityAddress='+self.identity_ip+'.5'), success=False)
+        recover('issue', user=str(uuid4()), success=False)
+        recover('issue', extra=('-e', 'ConnectionStrings__OperatorIdentity=Host=wrong.invalid'), success=False)
+        marker = "ALTER DATABASE firma_randevu_mt_operator SET app.operator_identity="
+        self.sql(IDENTITY, marker + "'wrong-operator';", cluster='identity')
+        try:
+            recover('issue', success=False)
+        finally:
+            self.sql(IDENTITY, marker + "'firma-randevu-production-operator';", cluster='identity')
+        self.sql(IDENTITY, 'GRANT TEMP ON DATABASE firma_randevu_mt_operator TO operator_identity_user;', cluster='identity')
+        try:
+            recover('issue', success=False)
+        finally:
+            self.sql(IDENTITY, 'REVOKE TEMP ON DATABASE firma_randevu_mt_operator FROM operator_identity_user;', cluster='identity')
+        result = recover('issue')
+        require(self.exec('operator','stat','-c','%a',path).strip() == b'600', 'Recovery handoff permissions differ.')
+        secret = self.exec('operator','cat',path).strip()
+        require(re.fullmatch(rb'[A-F0-9]{64}',secret) and secret not in result, 'Recovery handoff content or output differs.')
+        try:
+            self.product_http('operator-recovery-pending', data=json.dumps({'operator':self.operator_password}).encode())
+            password='Aa!9'+secrets.token_hex(20)
+            data=b'\n'.join((secret,password.encode(),b''))
+            recover('complete', data=b'A'*64+b'\n'+password.encode()+b'\n', success=False)
+            response = recover('complete', data=data)
+            require(secret not in response and password.encode() not in response, 'Recovery exposed a credential.')
+            recover('complete', data=data, success=False)
+        finally:
+            self.exec('operator','rm','--',path)
+        # Renew the test limiter between phases. Only new MFA grants operator access after the password change.
+        self.compose('restart','operator')
+        self.healthy('operator')
+        self.product_http('operator-login', data=json.dumps({'operator':password}).encode())
+        self.product_http('after-restart')
 
     def operator_platform_controls(self):
         host=self.hosts[2]
@@ -360,6 +415,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--openssl',default='openssl')
     parser.add_argument('--operator-platform-only',action='store_true')
+    parser.add_argument('--operator-security',action='store_true')
     parser.add_argument('--recovery-only', action='store_true')
     parser.add_argument('--local-linux-tools')
     for name in ('revision','app','operator','postgres-digest'):
@@ -393,11 +449,12 @@ def main():
                 run.product_http('operator-login',data=json.dumps({'operator':run.operator_password}).encode())
                 run.operator_platform_controls()
             else:
-                run.verify_runtime()
+                run.verify_runtime(options.operator_security)
             print(json.dumps({'ok':True,'revision':options.revision,'run':run.run,
                               'operatorPlatformGuard':True,'tenantCount':0 if options.operator_platform_only else 2,
                               'linuxProduction':True,'tlsAndProfileNegatives':not options.operator_platform_only,
-                              'productAndSessionRestart':not options.operator_platform_only}))
+                              'productAndSessionRestart':not options.operator_platform_only,
+                              'operatorSessionAndRecovery': options.operator_security}))
         finally:
             run.cleanup()
 

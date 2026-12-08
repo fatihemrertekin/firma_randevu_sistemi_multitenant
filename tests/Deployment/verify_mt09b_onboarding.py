@@ -162,6 +162,12 @@ production_operations.main()
         phase(item,'activate',expected=False)
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         api_request(item,'activate',202)
+        if item is a:
+            run.sql(IDENTITY,'''UPDATE "AspNetUsers" SET "LockoutEnabled"=true,"LockoutEnd"=now()+interval '5 minutes';''',cluster='identity')
+            try:
+                phase(item,'activate',expected=False)
+            finally:
+                run.sql(IDENTITY,'''UPDATE "AspNetUsers" SET "LockoutEnd"=NULL;''',cluster='identity')
         active=phase(item,'activate')
         require(active['status']=='Active' and phase(item,'activate')==active,'Activation was not idempotent.')
         state=api(f"/{item['id']}/onboarding",200)

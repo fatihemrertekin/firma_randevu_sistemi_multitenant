@@ -32,6 +32,16 @@ def event(state, outcome):
     return values[0] if values else None
 
 
+def require_operator(stage, actor):
+    require(actor and backup.one(stage.containers['identity'], 'firma_randevu_mt_operator', f'''
+SELECT EXISTS (SELECT FROM public."AspNetUsers" u
+ JOIN public."AspNetUserRoles" ur ON ur."UserId"=u."Id"
+ JOIN public."AspNetRoles" r ON r."Id"=ur."RoleId" WHERE u."Id"={lit(actor)}::uuid
+ AND u."EmailConfirmed" AND u."TwoFactorEnabled" AND u."PasswordHash" IS NOT NULL
+ AND (NOT u."LockoutEnabled" OR u."LockoutEnd" IS NULL OR u."LockoutEnd" <= now())
+ AND r."NormalizedName"='OPERATOR');''') == 't', 'Kurulum onayı etkin ve MFA doğrulanmış Operatör hesabı gerektirir.')
+
+
 def progress(args, kind, actor, *, proof=None):
     name, outcome = ('MT07Provision', 'Verified') if proof else ('MT09BProgress', kind)
     return f'''INSERT INTO control."OperationAuditLogs"
@@ -104,6 +114,7 @@ def execute(stage, args):
     actor = event(state, 'Provision')
     require(actor and state['server'] == stage.server_id and state['endpoint'] == 'mt-production' and state['enabled'] and
             not state['domain'] and not state['billing'], 'Operatör onayı veya production yerleşimi uyuşmuyor.')
+    require_operator(stage, actor)
     require(state['status'] in ('Draft', 'Provisioning', 'ReadyForActivation', 'Active'), 'Kurulum durumu kapalı.')
     intent_path = stage.root / 'operations' / f'{args.operation}.json'
     history = backup.migration_contract('tenant')
@@ -132,7 +143,7 @@ def execute(stage, args):
     backup.credential(raw, args.tenant, db)
     live = backup.tenant_credential_path(args.tenant)
 
-    if args.step == 'prepare' and state['status'] in ('Draft', 'Provisioning'):
+    if args.step == 'prepare' and state['status'] in ('Draft', 'Provisioning') and not event(state, 'Prepared'):
         package = stage.package('stg01-package')
         program = package['Sql'].encode()
         grants = reviewed.reviewed_bytes('deploy/app-user-grants.sql')
@@ -143,6 +154,7 @@ def execute(stage, args):
                 'İncelenmiş production migration veya grant paketi uyuşmuyor.')
         if state['status'] == 'Draft':
             state = transition(stage, args, state, 'Provisioning', 'Started', actor)
+        require(event(state, 'Started') == actor, 'Kurulumun başlangıç kaydı bu işlemle eşleşmiyor.')
         try:
             install(stage, args, state, spec['tenant'], credential, history, package, grants)
             backup.metadata(container, 'tenant', spec['tenant'], str(args.operation), history)
@@ -159,9 +171,9 @@ def execute(stage, args):
             if not event(state, 'NeedsReview'):
                 transition(stage, args, state, 'Provisioning', 'NeedsReview', actor)
             raise
-        state = transition(stage, args, state, 'ReadyForActivation', 'Prepared', actor, schema=history[-1])
+        state = transition(stage, args, state, 'Provisioning', 'Prepared', actor, schema=history[-1])
 
-    require(state['status'] in ('ReadyForActivation', 'Active') and state['schema'] == history[-1] and
+    require(state['status'] in ('Provisioning', 'Active') and state['schema'] == history[-1] and
             state['mode'] == 'CentralPath' and state['db'] == db and event(state, 'Prepared') == actor and
             stage.read(live, 8192) == raw, 'Tamamlanmış ve doğrulanmış kurulum gerekli.')
     backup.metadata(container, 'tenant', spec['tenant'], str(args.operation), history)
@@ -170,7 +182,7 @@ def execute(stage, args):
 
     handoff = stage.root / 'owner-passwords' / f'{args.operation.hex}.handoff.json'
     if args.step in ('issue-owner', 'renew-owner', 'complete-owner'):
-        require(state['status'] == 'ReadyForActivation' and args.verified_recipient, 'Owner teslimi bağımsız kimlik doğrulaması gerektirir.')
+        require(state['status'] == 'Provisioning' and args.verified_recipient, 'Owner teslimi bağımsız kimlik doğrulaması gerektirir.')
         if args.step in ('issue-owner', 'renew-owner'):
             require(not event(state, 'OwnerReady'), 'Owner teslimi tamamlanmış.')
             renew = args.step == 'renew-owner'
@@ -208,10 +220,12 @@ def execute(stage, args):
     if args.step == 'activate':
         approved = event(state, 'Activate')
         require(approved and event(state, 'OwnerReady'), 'Açık Operatör aktivasyonu ve Owner teslimi gerekli.')
+        require_operator(stage, approved)
         component(stage, 'verify', args, state, email)
-        if state['status'] == 'ReadyForActivation':
+        if state['status'] == 'Provisioning':
             state = transition(stage, args, state, 'Active', 'Activated', approved, schema=history[-1], ready_proof=True)
         require(event(state, 'Activated') == approved, 'Aktivasyon işlem kaydı uyuşmuyor.')
         require(backup.one(container, CONTROL, f'''SELECT "ProvisioningOperation" FROM control."ProductRoutingTargets"
                          WHERE "TenantId"='{args.tenant}';''') == str(args.operation), 'Aktif routing kanıtı uyuşmuyor.')
-    return dict(tenant=str(args.tenant), operation=str(args.operation), status=state['status'], routingRevision=state['revision'])
+    status = 'ReadyForActivation' if state['status'] == 'Provisioning' else state['status']
+    return dict(tenant=str(args.tenant), operation=str(args.operation), status=status, routingRevision=state['revision'])

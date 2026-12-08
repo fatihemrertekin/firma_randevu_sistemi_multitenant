@@ -26,7 +26,9 @@ internal static class OperatorOnboarding
         var installation = await db.Installations.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id, token);
         if (installation is null) return Results.NotFound();
         var events = await Entries(db, id).OrderByDescending(row => row.OccurredAt).Take(32).ToArrayAsync(token);
-        return Results.Ok(new { installation.Status, installation.Version, installation.RoutingRevision, events });
+        var status = installation.Status == "Provisioning" && events.Any(row => row.Outcome == "Prepared")
+            ? "ReadyForActivation" : installation.Status;
+        return Results.Ok(new { status, installation.Version, installation.RoutingRevision, events });
     }
 
     private static async Task<IResult> RequestAsync(Guid id, Request request, HttpContext http, OperatorControlDb db,
@@ -43,7 +45,7 @@ internal static class OperatorOnboarding
         var events = await Entries(db, id).ToArrayAsync(token);
         if (events.Any(row => row.Outcome == outcome && row.CorrelationId == operation)) return Results.Accepted();
         if (installation.Version != request.Version || events.Any(row => row.Outcome == outcome) ||
-            activation && (installation.Status != "ReadyForActivation" || !events.Any(row => row.Outcome == "OwnerReady" && row.CorrelationId == operation)) ||
+            activation && (installation.Status != "Provisioning" || !events.Any(row => row.Outcome == "OwnerReady" && row.CorrelationId == operation)) ||
             !activation && (installation.Status != "Draft" || installation.Domain is not null || installation.SubscriptionTargetId is not null ||
                 !await db.Servers.AnyAsync(row => row.Id == installation.ServerId && row.EnabledForProvisioning &&
                     row.PostgresEndpointReference == "mt-production", token))) return Results.Conflict();

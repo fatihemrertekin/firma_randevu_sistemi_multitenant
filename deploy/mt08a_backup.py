@@ -392,7 +392,7 @@ def route(container, tenant, spec):
       UNION ALL SELECT i."Id",i."Code",i."ServerId",i."DatabaseName",s."PostgresEndpointReference",
         i."RuntimeSecretReference", i."ObservedSchemaVersion", i."RoutingRevision"
       FROM control."Installations" i JOIN control."Servers" s ON s."Id"=i."ServerId"
-      WHERE i."Status"='ReadyForActivation' AND i."RoutingMode"='CentralPath')''' if production else 'control."RoutingTargets"'
+      WHERE i."Status"='Provisioning' AND i."RoutingMode"='CentralPath' AND i."ObservedSchemaVersion" IS NOT NULL)''' if production else 'control."RoutingTargets"'
     raw = json.loads(one(container, spec['platform'][0], f"""
 SELECT json_build_object('id', r."TenantId", 'slug',r."Slug", 'server',r."ServerId",
  'db',r."DatabaseName", 'endpoint',r."PostgresEndpointReference", 'secret',r."RuntimeSecretReference",
@@ -468,7 +468,7 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
             FROM control."ProductRoutingTargets" WHERE "TenantId"={lit(str(tenant))}::uuid
             UNION ALL SELECT a."CorrelationId" FROM control."OperationAuditLogs" a
             JOIN control."Installations" i ON i."Id"=a."InstallationId"
-            WHERE i."Id"={lit(str(tenant))}::uuid AND i."Status"='ReadyForActivation'
+            WHERE i."Id"={lit(str(tenant))}::uuid AND i."Status"='Provisioning'
             AND a."Operation"='MT09BProgress' AND a."Outcome"='Prepared';''')
         require(proof == operation, 'Production tenant kurulum kanıtı DB marker ile uyuşmuyor.')
     tenant_run = ((STAGING.root / 'operations') if STAGING else ROOT / '.local/mt/mt07/operations') / f'{operation}.json'

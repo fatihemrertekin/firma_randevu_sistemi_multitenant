@@ -147,7 +147,8 @@ internal static class OperatorControlEndpoints
             SELECT COALESCE(has_table_privilege(to_regclass('control."OnboardingHistory"'),'SELECT'), false) AS "Value"
             """).SingleAsync(token);
         var items = await db.Installations.OrderBy(row => row.Code).Skip((page - 1) * pageSize).Take(pageSize + 1)
-            .Select(row => new InstallationDto(row.Id, row.Code, row.DisplayName, row.ServerId, row.Domain, row.Status,
+            .Select(row => new InstallationDto(row.Id, row.Code, row.DisplayName, row.ServerId, row.Domain,
+                onboarding && row.Status == "Provisioning" && row.ObservedSchemaVersion != null ? "ReadyForActivation" : row.Status,
                 row.SubscriptionTargetId, row.CreatedAt, row.UpdatedAt, row.Version, row.RoutingMode, onboarding)).ToArrayAsync(token);
         return Page(items, page, pageSize);
     }

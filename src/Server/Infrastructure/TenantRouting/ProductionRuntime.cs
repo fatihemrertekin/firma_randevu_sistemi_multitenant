@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Server.Infrastructure;
@@ -16,6 +17,57 @@ public static class ProductionRuntime
     public const string BookingHost = "randevu.firmarandevu.com";
     public const string OperatorHost = "operator.firmarandevu.com";
     internal const string EndpointReference = "mt-production";
+    public static string SubscriptionSchema => TenantDatabaseVerification.TenantMigrations[^1];
+
+    public static async Task<AppDbContext> OpenSubscriptionDatabaseAsync(IPAddress address, Guid tenant, Guid provisioning,
+        CancellationToken token)
+    {
+        if (!OperatingSystem.IsLinux() || !ReverseProxyExtensions.IsStagingPrivateAddress(address) || tenant == Guid.Empty ||
+            provisioning == Guid.Empty) throw new InvalidOperationException("Mali PostgreSQL hedefi doğrulanamadı.");
+        var suffix = tenant.ToString("N");
+        var database = "firma_randevu_mt_tenant_" + suffix;
+        var role = "mt09_finance_" + suffix;
+        var endpoint = new TenantEndpoint
+        {
+            LoopbackPort = 5432,
+            ServerAddress = address.ToString(),
+            TlsHost = TenantDatabaseHost,
+            RootCertificate = StagingFiles.PrivateFile(ConfigurationRoot, "postgres-ca.crt")
+        };
+        var password = StagingFiles.ReadPassword(ConfigurationRoot, "finance-" + suffix);
+        var connection = endpoint.Openable(database, role, password);
+        try
+        {
+            await connection.OpenAsync(token);
+            await TenantDatabaseVerification.VerifyAsync(connection, endpoint, database, role, tenant, token, provisioning);
+            await using (var guard = new NpgsqlCommand("""
+                SELECT pg_try_advisory_lock_shared(70808, 1)
+                    AND has_table_privilege('public."SubscriptionPeriods"', 'SELECT')
+                    AND has_table_privilege('public."SubscriptionPeriods"', 'INSERT')
+                    AND has_column_privilege('public."SubscriptionPeriods"', 'Version', 'UPDATE')
+                    AND has_table_privilege('public."SubscriptionPayments"', 'SELECT')
+                    AND has_table_privilege('public."SubscriptionPayments"', 'INSERT')
+                    AND NOT has_any_column_privilege('public."SubscriptionPayments"', 'UPDATE')
+                    AND NOT EXISTS (SELECT FROM pg_attribute a
+                        WHERE a.attrelid = 'public."SubscriptionPeriods"'::regclass AND a.attnum > 0
+                          AND NOT a.attisdropped AND a.attname <> 'Version' AND has_column_privilege(a.attrelid, a.attnum, 'UPDATE'))
+                    AND NOT EXISTS (SELECT FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
+                        WHERE s.nspname = 'public' AND c.relkind IN ('r','p','v','m','f') AND
+                          (has_table_privilege(c.oid, 'DELETE,TRUNCATE,TRIGGER,REFERENCES,MAINTAIN') OR
+                           c.relname NOT IN ('SubscriptionPeriods','SubscriptionPayments') AND
+                           (has_any_column_privilege(c.oid, 'INSERT,UPDATE,REFERENCES') OR
+                            c.relname <> '__EFMigrationsHistory' AND has_any_column_privilege(c.oid, 'SELECT'))))
+                """, connection))
+                if (await guard.ExecuteScalarAsync(token) is not true) throw new TenantTargetException();
+            return new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection, contextOwnsConnection: true).Options);
+        }
+        catch (Exception error)
+        {
+            await connection.DisposeAsync();
+            if (error is TenantTargetException) throw new InvalidOperationException("Mali PostgreSQL hedefi doğrulanamadı.");
+            throw;
+        }
+    }
 
     public static void ObserveResponses(WebApplication app)
     {

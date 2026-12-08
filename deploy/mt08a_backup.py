@@ -207,14 +207,19 @@ def lit(value):
     return "'" + value.replace("'", "''") + "'"
 
 
-def specs(tenant):
+def finance_role(tenant):
+    return f'mt09_finance_{tenant.hex}'
+
+
+def specs(tenant, *, finance=False):
     suffix = tenant.hex
     production = getattr(STAGING, 'production', False)
     endpoint = 'mt-production' if production else 'mt-local'
     instance = 'production' if production else 'staging'
     return {
         'tenant': (f'firma_randevu_mt_tenant_{suffix}', f'mt07_owner_{suffix}',
-                   {f'mt07_migrator_{suffix}': True, f'mt07_owner_{suffix}': False, f'mt07_runtime_{suffix}': True},
+                   {f'mt07_migrator_{suffix}': True, f'mt07_owner_{suffix}': False, f'mt07_runtime_{suffix}': True,
+                    **({finance_role(tenant): True} if finance else {})},
                    f'app.tenant_id={tenant}', 'public', endpoint),
         'platform': ('firma_randevu_mt_platform', 'operator_control_owner',
                      {'operator_control_migrator': True, 'operator_control_owner': False,
@@ -453,7 +458,10 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
         check_tools(containers[name])
     clusters = {name: cluster_identity(containers[name]) for name in ('tenant', 'operator')}
     require(len(set(clusters.values())) == 2, 'Operatör Identity ve tenant kaynak instance kimlikleri uyuşmuyor.')
-    spec = specs(tenant)
+    production = getattr(STAGING, 'production', False)
+    finance_path = STAGING.root / 'operator-config' / f'finance-{tenant.hex}' if production else None
+    has_finance = finance_path is not None and finance_path.exists()
+    spec = specs(tenant, finance=has_finance)
     require((maintenance is None) == (read_maintenance is None), 'Bakım yedeği yetkisi eksik.')
     read_route = read_maintenance or (lambda: route(containers['platform'], tenant, spec))
     routing = read_route()
@@ -462,7 +470,6 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
     operations = [item.split('=', 1)[1] for item in marker if item.startswith('app.mt07_operation_id=')]
     require(len(operations) == 1 and str(UUID(operations[0])) == operations[0], 'MT07 kalıcı işlem marker eksik.')
     operation = operations[0]
-    production = getattr(STAGING, 'production', False)
     if production:
         proof = one(containers['platform'], spec['platform'][0], f'''SELECT "ProvisioningOperation"::text
             FROM control."ProductRoutingTargets" WHERE "TenantId"={lit(str(tenant))}::uuid
@@ -489,6 +496,9 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
     files['operator-keys.json'] = (file_keys(STAGING.operator_keys) if STAGING else operator_keys(containers['operator_app']))
     if production:
         files['production-material.json'] = STAGING.recovery_credentials()
+        if has_finance:
+            files['finance-password'] = STAGING.read(finance_path, 66)
+            STAGING.verify_tls_role('tenant', spec['tenant'][0], finance_role(tenant), files['finance-password'])
     elif STAGING:
         files['staging-credentials.json'] = STAGING.recovery_credentials()
     sources = {kind: metadata(containers[kind], kind, entry, operation, history if kind == 'tenant' else None)
@@ -553,6 +563,8 @@ def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
         (*MEMBERS, 'staging-credentials.json') if STAGING else MEMBERS)
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         entries = archive.infolist()
+        if production and 'finance-password' in archive.namelist():
+            members = (*members, 'finance-password')
         require(sorted(entry.filename for entry in entries) == sorted((*members, 'manifest.json'))
                 and sum(entry.file_size for entry in entries) <= LIMIT, 'Eksik veya geçersiz paket üyeleri.')
         manifest = json.loads(archive.read('manifest.json'))
@@ -564,7 +576,12 @@ def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
         files = {name: archive.read(name) for name in members}
     require(manifest['files'] == {name: {'bytes': len(value), 'sha256': sha(value)} for name, value in files.items()},
             'Paket üyesi SHA-256 veya boyut uyuşmazlığı.')
-    expected = specs(tenant)
+    finance = files.get('finance-password')
+    expected = specs(tenant, finance=finance is not None)
+    if production:
+        require((finance is None or re.fullmatch(rb'[a-f0-9]{64}', finance)) and
+                (finance_role(tenant) in {row[0] for row in manifest['sources']['tenant']['roles']}) == (finance is not None),
+                'Mali rol ve şifreli credential üyeliği uyuşmuyor.')
     require(set(manifest['sources']) == set(expected), 'Üç bağımsız DB kapsamı gerekli.')
     for kind, source in manifest['sources'].items():
         if maintenance is not None:
@@ -637,6 +654,19 @@ SELECT has_table_privilege('operator_identity_user','public."AspNetUsers"','SELE
   AND NOT has_schema_privilege('operator_identity_user','public','CREATE');
 """
     require(one(container, db, query) == 't', f'{kind}: restore nesne yetkileri uyuşmuyor.')
+    finance = next((role for role in roles if role.startswith('mt09_finance_')), None)
+    if finance:
+        require(one(container, db, f"""
+SELECT has_table_privilege('{finance}', 'public."SubscriptionPeriods"', 'SELECT')
+  AND has_table_privilege('{finance}', 'public."SubscriptionPeriods"', 'INSERT')
+  AND has_table_privilege('{finance}', 'public."SubscriptionPayments"', 'SELECT')
+  AND has_table_privilege('{finance}', 'public."SubscriptionPayments"', 'INSERT')
+  AND has_column_privilege('{finance}', 'public."SubscriptionPeriods"', 'Version','UPDATE')
+  AND NOT has_any_column_privilege('{finance}', 'public."SubscriptionPayments"', 'UPDATE')
+  AND NOT has_any_column_privilege('{finance}', 'public."AspNetUsers"', 'SELECT,INSERT,UPDATE')
+  AND NOT has_any_column_privilege('{finance}', 'public."Appointments"', 'SELECT,INSERT,UPDATE')
+  AND NOT has_database_privilege('{finance}', current_database(), 'CREATE,TEMP');
+""") == 't', 'Mali rolün geri yüklenen yetkileri uyuşmuyor.')
 
 
 def confirm_closed(container, database):
@@ -786,6 +816,15 @@ def restore_cluster(container, run, image, spec, manifest, files, replay):
     commands += [f'GRANT {id_sql(role)} TO {id_sql(member)} WITH INHERIT FALSE, SET TRUE;'
                  for kind in spec for role, member, *_ in manifest['sources'][kind]['memberships']]
     sql(container, 'postgres', '\n'.join(commands), write=True)
+    if 'tenant' in spec and 'finance-password' in files:
+        tenant = UUID(manifest['tenant'])
+        password = files['finance-password']
+        require(re.fullmatch(rb'[a-f0-9]{64}', password) and finance_role(tenant) in roles,
+                'Restore mali credential kapsamı uyuşmuyor.')
+        role = finance_role(tenant)
+        sql(container, 'postgres', f"ALTER ROLE {id_sql(role)} PASSWORD {lit(password.decode())};", write=True)
+        require(one(container, 'postgres', f"SELECT rolpassword LIKE 'SCRAM-SHA-256$%' FROM pg_authid WHERE rolname={lit(role)};") == 't',
+                'Restore mali rol SCRAM credential doğrulanamadı.')
     result = {kind: restore_database(container, kind, item, manifest['sources'][kind], manifest['operation'],
                                      files[f'{kind}.dump'], run, image, replay=replay)
               for kind, item in spec.items()}
@@ -809,7 +848,7 @@ def restore_bundle(tenant, manifest, files, *, replay=None, tenant_only=False):
     image = docker('image', 'inspect', image_ref, '--format', '{{.Id}}', stage='Yerel PostgreSQL imajı').decode().strip()
     require(re.fullmatch(r'sha256:[a-f0-9]{64}', image), 'Yerel PostgreSQL imaj kimliği doğrulanamadı.')
     production = getattr(STAGING, 'production', False)
-    spec = specs(tenant)
+    spec = specs(tenant, finance='finance-password' in files)
     operator = {'operator': spec.pop('operator')} if production and not tenant_only else None
     if tenant_only:
         require(production and replay is None, 'Tek tenant kapsamı production yedek provası gerektirir.')

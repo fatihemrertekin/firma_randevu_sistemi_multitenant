@@ -440,6 +440,8 @@ jobs:
             deploy/mt08a_backup.py deploy/mt08b_migration.py deploy/Mt08aKeyProof.cs \
             deploy/production_operations.py deploy/production_monitor.py tests/Deployment/verify_mt12b_operations.py \
             deploy/production_provision.py deploy/operator-control/onboarding.sql src/Operator/Control/OperatorOnboarding.cs \
+            deploy/production_finance.py src/Operator/ProductionSubscriptionTargets.cs src/Operator/SubscriptionLedger.cs \
+            src/Operator/SubscriptionTargets.cs src/Operator/SubscriptionTarget.cs tests/Deployment/verify_mt09c_finance.py \
             src/Server/Features/Identity/ProductionOwnerHandoff.cs tests/Deployment/verify_mt09b_onboarding.py \
             deploy/Dockerfile deploy/Dockerfile.operator deploy/app-user-grants.sql \
             src/Server/Program.cs src/Server/Infrastructure/TenantRouting \
@@ -500,7 +502,7 @@ jobs:
               --postgres-digest "${digest##*@sha256:}"
           fi
 
-      - name: İzole MT production işletme kurulumu ve Owner teslimi
+      - name: İzole MT production işletme kurulumu ve mali kabul
         if: steps.staging.outputs.needed == 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -509,11 +511,17 @@ jobs:
           changes="$(git diff --name-only "$BASE_SHA" HEAD -- deploy/production_provision.py deploy/production_operations.py \
             deploy/operator-control/onboarding.sql src/Operator/Control/OperatorOnboarding.cs \
             src/Server/Features/Identity/ProductionOwnerHandoff.cs tests/Deployment/verify_mt09b_onboarding.py)"
-          if [[ -n "$changes" ]]; then
+          finance="$(git diff --name-only "$BASE_SHA" HEAD -- deploy/production_finance.py deploy/mt08a_backup.py \
+            src/Operator/ProductionSubscriptionTargets.cs src/Operator/SubscriptionLedger.cs src/Operator/SubscriptionTarget.cs \
+            src/Operator/SubscriptionTargets.cs src/Server/Infrastructure/TenantRouting/ProductionRuntime.cs \
+            tests/Deployment/verify_mt09c_finance.py)"
+          if [[ -n "$changes" || -n "$finance" ]]; then
             revision="$(git rev-parse HEAD)"
             digest="$(docker image inspect postgres:18.6-trixie --format '{{index .RepoDigests 0}}')"
+            mode=--onboarding-only
+            if [[ -n "$finance" ]]; then mode=--finance-only; fi
             sudo -n env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" GIT_OPTIONAL_LOCKS=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory "GIT_CONFIG_VALUE_0=$PWD" \
-              python3 -B tests/Deployment/verify_mt12a_production.py --onboarding-only \
+              python3 -B tests/Deployment/verify_mt12a_production.py "$mode" \
               --revision "$revision" --app "fr-stg01-app:$revision" --operator "fr-stg01-operator:$revision" \
               --postgres-digest "${digest##*@sha256:}"
           fi

@@ -169,7 +169,7 @@ exec dotnet Server.dll bootstrap-owner
         self.https(booking,'/not-present/api/public-booking/catalog',404)
         self.https(operator,'/health/ready',200)
         self.https(operator,'/api/control/installations',401)
-        self.https(operator,'/api/targets',404)
+        self.https(operator,'/api/targets',401)
         wrong_host="""import http.client, socket, ssl, sys
 host=sys.argv[1]
 context=ssl.create_default_context(cafile='/tmp/http-ca.crt')
@@ -419,6 +419,7 @@ def main():
     parser.add_argument('--operator-security',action='store_true')
     parser.add_argument('--recovery-only', action='store_true')
     parser.add_argument('--onboarding-only', action='store_true')
+    parser.add_argument('--finance-only', action='store_true')
     parser.add_argument('--local-linux-tools')
     for name in ('revision','app','operator','postgres-digest'):
         parser.add_argument('--'+name,required=True)
@@ -442,9 +443,9 @@ def main():
         run=ProductionRun(Path(scratch),options)
         try:
             run.setup()
-            if options.onboarding_only:
+            if options.onboarding_only or options.finance_only:
                 from verify_mt09b_onboarding import verify
-                print(json.dumps(verify(run, options.local_linux_tools), ensure_ascii=True), flush=True)
+                print(json.dumps(verify(run, options.local_linux_tools, finance=options.finance_only), ensure_ascii=True), flush=True)
                 return
             if options.recovery_only:
                 print(json.dumps(run.verify_recovery(options.local_linux_tools), ensure_ascii=True), flush=True)

@@ -19,7 +19,7 @@ def otp(key):
     return str((struct.unpack('>I', mac[offset:offset + 4])[0] & 0x7fffffff) % 1_000_000).zfill(6)
 
 
-def verify(run, tools_image):
+def verify(run, tools_image, *, finance=False):
     run.copy('proxy', ROOT/'tests/Deployment/stg01_product_http.py', '/tmp/stg01_product_http.py')
     run.copy('proxy', ROOT/'tests/Deployment/mt12a_product_http.py', '/tmp/mt12a_product_http.py')
     run.product_http('operator-login', data=json.dumps({'operator': run.operator_password}).encode())
@@ -36,13 +36,13 @@ def verify(run, tools_image):
     run.exec('inputs','chmod','600','/proof/operations.json')
     command = [sys.executable,'-B',str(ROOT/'deploy/production_operations.py')]
     if os.name=='nt':
-        require(tools_image=='fr-mt09b-acceptance:local', 'Explicit Linux fixture image required.')
+        require(tools_image in ('fr-mt09b-acceptance:local','fr-mt09c-acceptance:local'), 'Explicit Linux fixture image required.')
         run.start('admin',tools_image,15,'mt09b-admin','896m',
                   '--mount','type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock',
                   '--mount',f'type=volume,source={run.volume},target={run.volume_path}')
         bundle=run.work/'onboarding.bundle'
         head=required(['git','symbolic-ref','HEAD'],name='Fixture checkout ref').decode().strip()
-        require(head.startswith('refs/heads/codex/mt09b-'), 'Expected local MT09-B fixture branch.')
+        require(head.startswith(('refs/heads/codex/mt09b-', 'refs/heads/codex/mt09c-')), 'Expected local MT09 fixture branch.')
         required(['git','bundle','create',str(bundle),head],name='Fixture checkout history',timeout=90)
         run.copy('admin',bundle,'/tmp/onboarding.bundle')
         run.exec('admin','sh','-ec','''git init -q /proof-checkout
@@ -182,4 +182,8 @@ production_operations.main()
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",200)
         db='firma_randevu_mt_tenant_'+UUID(item['id']).hex
         require(run.sql(db,'SELECT count(*) FROM "Appointments";')=='1','Tenant booking count differs.')
-    return {'ok':True,'run':run.run,'tenantCount':2,'operatorProvisioning':True,'ownerMfa':True,'isolatedBookings':True}
+    billing = {}
+    if finance:
+        from verify_mt09c_finance import verify as verify_finance
+        billing = verify_finance(run, items, cli, command)
+    return {'ok':True,'run':run.run,'tenantCount':2,'operatorProvisioning':True,'ownerMfa':True,'isolatedBookings':True,**billing}

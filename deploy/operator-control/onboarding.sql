@@ -21,6 +21,7 @@ CREATE OR REPLACE VIEW control."OnboardingHistory" WITH (security_barrier=true) 
     WHERE "Operation" IN ('MT09BRequest','MT09BProgress');
 REVOKE ALL ON control."OnboardingHistory" FROM PUBLIC,operator_control_router;
 GRANT SELECT ON control."OnboardingHistory" TO operator_control_user;
+GRANT SELECT ON control."ProductRoutingTargets" TO operator_control_user;
 CREATE OR REPLACE FUNCTION control.require_trusted_onboarding() RETURNS trigger
 LANGUAGE plpgsql SET search_path=pg_catalog AS $gate$
 BEGIN

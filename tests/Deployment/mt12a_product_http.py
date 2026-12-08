@@ -27,7 +27,7 @@ def operator_login(password):
     post('/login',login,202)
     post('/mfa/login',{'value':product.otp(key)},204)
     operator.call('/api/control/installations',200)
-    operator.call('/api/targets',404)
+    operator.call('/api/targets',503)
     OPERATOR_SESSION.write_text(json.dumps(operator.cookies))
     OPERATOR_MFA.write_text(json.dumps({'key':key,'recovery':recovery}))
     return operator
@@ -40,7 +40,7 @@ elif sys.argv[1:]==['operator-onboarding']:
     browser=product.BrowserSession('operator.firmarandevu.com')
     if request.get('authenticated',True):
         browser.cookies=json.loads(OPERATOR_SESSION.read_text())
-    csrf=browser.call('/api/auth/csrf',200)['token'] if 'body' in request else None
+    csrf=browser.call('/api/auth/csrf',200)['token'] if 'body' in request and request.get('csrf',True) else None
     result=browser.call(request['path'],request['status'],request.get('body'),csrf)
     print(json.dumps(result))
 elif sys.argv[1:]==['onboarded-owner']:

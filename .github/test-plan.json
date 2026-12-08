@@ -2,35 +2,36 @@
   "files": [
     "deploy/mt08a_backup.py",
     "deploy/operator-control/onboarding.sql",
+    "deploy/production_finance.py",
     "deploy/production_operations.py",
     "deploy/production_provision.py",
-    "deploy/staging_backup_schedule.py",
-    "src/Operator/Control/OperatorControlEndpoints.cs",
-    "src/Operator/Control/OperatorOnboarding.cs",
-    "src/Server/Features/Identity/ProductionOwnerHandoff.cs",
-    "src/Server/Infrastructure/TenantRouting/LocalTenantProvisioning.cs",
-    "src/Server/Program.cs",
-    "src/Web/src/features/subscription-operator/InstallationOnboarding.tsx",
-    "src/Web/src/features/subscription-operator/OperatorInventory.module.css",
-    "src/Web/src/features/subscription-operator/OperatorInventory.test.tsx",
-    "src/Web/src/features/subscription-operator/OperatorInventory.tsx",
-    "src/Web/src/features/subscription-operator/inventoryApi.ts",
+    "deploy/staging_provision.py",
+    "src/Operator/OperatorProgram.cs",
+    "src/Operator/ProductionSubscriptionTargets.cs",
+    "src/Operator/SubscriptionLedger.cs",
+    "src/Operator/SubscriptionTarget.cs",
+    "src/Operator/SubscriptionTargets.cs",
+    "src/Server/Infrastructure/TenantRouting/ProductionRuntime.cs",
+    "src/Web/src/features/subscription-operator/operatorApi.ts",
+    "src/Web/src/features/subscription-operator/SubscriptionOperator.test.tsx",
+    "src/Web/src/features/subscription-operator/SubscriptionOperator.tsx",
     "tests/Deployment/mt12a_product_http.py",
     "tests/Deployment/verify_mt09b_onboarding.py",
+    "tests/Deployment/verify_mt09c_finance.py",
     "tests/Deployment/verify_mt12a_production.py"
   ],
-  "reason": "Operatör kurulum isteği, platform yetkileri, tenant migration ve Owner teslimi, mevcut envanter arayüzü ve şifreli yedek kapsamını etkiler. İki tenant Linux production kabulüne ek olarak Operatör oturumu, envanter, kimlik ve staging/backup regresyonları seçilmiştir.",
+  "reason": "Dinamik mali hedef, önceki abonelik akışını ve Operatör oturum kilidini kullanır. İki tenant Linux HTTPS ve şifreli restore provası, hedefli UI ve PostgreSQL regresyonları ile birlikte çalışır.",
   "web": [
     "src/features/subscription-operator/OperatorInventory.test.tsx",
     "src/features/subscription-operator/SubscriptionOperator.test.tsx"
   ],
   "server": [
-    "Server.Tests.OperatorControlInventoryTests",
-    "Server.Tests.OperatorSessionFenceTests",
-    "Server.Tests.OperatorRecoveryTests",
+    "Server.Tests.SubscriptionLedgerTests",
+    "Server.Tests.SubscriptionTargetsTests",
     "Server.Tests.SubscriptionOperatorTests",
-    "Server.Tests.StagingRoutingTests",
-    "Server.Tests.OwnerMfaTests"
+    "Server.Tests.OperatorSessionFenceTests",
+    "Server.Tests.OperatorControlInventoryTests",
+    "Server.Tests.StagingRoutingTests"
   ],
   "compose": true
 }

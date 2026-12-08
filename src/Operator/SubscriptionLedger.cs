@@ -30,9 +30,9 @@ internal static class SubscriptionLedger
         extensions: new Dictionary<string, object?> { ["code"] = "subscription_target_required" });
     private static IResult Invalid(string title) => Results.Problem(statusCode: 400, title: title);
 
-    internal static void MapSubscriptionLedger(this WebApplication app)
+    internal static void MapSubscriptionLedger(this WebApplication app, bool allowSingle = true)
     {
-        MapLedger(app.MapGroup("/api/subscription"));
+        if (allowSingle) MapLedger(app.MapGroup("/api/subscription"));
         MapLedger(app.MapGroup("/api/targets/{targetId}/subscription"));
     }
 
@@ -54,14 +54,14 @@ internal static class SubscriptionLedger
         int page = 1, Guid? periodId = null, int paymentsPage = 1)
     {
         var routeTarget = c.Request.RouteValues["targetId"] as string;
-        var target = routeTarget is null ? targets.Single : targets.Find(routeTarget);
-        if (target is null) return routeTarget is null ? TargetRequired() : Results.NotFound();
         if (page is < 1 or > 1000000 || paymentsPage is < 1 or > 1000000 || c.Request.Query.Keys.Any(k => k is not ("page" or "periodId" or "paymentsPage"))) return Invalid("Sayfa bilgilerini kontrol edin.");
         var checkedAt = clock.GetUtcNow();
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(checkedAt, TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul")).DateTime);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted); timeout.CancelAfter(TimeSpan.FromSeconds(15));
         try
         {
+            var target = await targets.ResolveAsync(c.RequestServices, routeTarget, timeout.Token);
+            if (target is null) return routeTarget is null ? TargetRequired() : Results.NotFound();
             await using var db = await target.OpenAsync(timeout.Token);
             await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, timeout.Token);
             await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", timeout.Token);
@@ -76,6 +76,9 @@ internal static class SubscriptionLedger
                 Paid = db.SubscriptionPayments.Where(x => x.PeriodId == p.Id).Sum(x => (decimal?)x.AmountTry) ?? 0m
             });
             var summary = await SubscriptionSummary.ReadAsync(db, today, timeout.Token);
+            var totals = await balances.Where(p => p.StartsOn <= today).GroupBy(_ => 1)
+                .Select(group => new { Amount = group.Sum(p => p.AmountTry), Paid = group.Sum(p => p.Paid) })
+                .SingleOrDefaultAsync(timeout.Token);
             var total = await db.SubscriptionPeriods.CountAsync(timeout.Token);
             page = Math.Min(page, Math.Max(1, (total + 11) / 12));
             if (periodId is { } requestedId)
@@ -108,11 +111,18 @@ internal static class SubscriptionLedger
             {
                 targetId = target.Id,
                 targetName = target.Name,
+                routingRevision = target.RoutingRevision?.ToString(CultureInfo.InvariantCulture),
                 asOf = today,
                 checkedAt,
                 timeZone = "Europe/Istanbul",
                 currency = "TRY",
                 summary,
+                startedTotals = new
+                {
+                    amountTry = Money(totals?.Amount ?? 0m),
+                    paidTry = Money(totals?.Paid ?? 0m),
+                    outstandingTry = Money((totals?.Amount ?? 0m) - (totals?.Paid ?? 0m))
+                },
                 page,
                 total,
                 selectedPeriodId = selected,
@@ -131,13 +141,18 @@ internal static class SubscriptionLedger
     {
         if (!await OperatorIdentity.Csrf(c, a)) return OperatorIdentity.InvalidCsrf();
         var routeTarget = c.Request.RouteValues["targetId"] as string;
-        var target = routeTarget is null ? targets.Single : targets.Find(routeTarget);
-        if (target is null) return routeTarget is null ? TargetRequired() : Results.NotFound();
-        if (targetId != target.Id) return Results.NotFound();
+        if (routeTarget is not null && targetId != routeTarget) return Results.NotFound();
         if (!Guid.TryParse(users.GetUserId(c.User), out var actor) || actor == Guid.Empty) return Results.Unauthorized();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted); timeout.CancelAfter(TimeSpan.FromSeconds(15));
         try
         {
+            var target = await targets.ResolveAsync(c.RequestServices, routeTarget, timeout.Token);
+            if (target is null) return routeTarget is null ? TargetRequired() : Results.NotFound();
+            if (targetId != target.Id) return Results.NotFound();
+            if (target.RoutingRevision is { } revision &&
+                (c.Request.Query.Count != 1 || c.Request.Query["routingRevision"].Count != 1 ||
+                 c.Request.Query["routingRevision"][0] != revision.ToString(CultureInfo.InvariantCulture)))
+                return Conflict("İşletmenin bağlantı sürümü değişti. Güncel firma kayıtlarını yükleyin.");
             await using var db = await target.OpenAsync(timeout.Token);
             await using var transaction = await db.Database.BeginTransactionAsync(timeout.Token);
             // Düşük hacimli tek firma mali işlemleri aynı kilidi alır; DB trigger'ları diğer yazıcıları da korur.

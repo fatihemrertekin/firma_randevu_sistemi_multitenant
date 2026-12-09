@@ -75,6 +75,12 @@ internal static class OperatorLifecycle
                 """).SingleAsync(token);
             if (!applied) return Results.Conflict();
             await transaction.CommitAsync(token);
+            // Finishing the client connection can precede PostgreSQL clearing a session lock.
+            // Confirm release on the same connection before reporting that the tenant is open.
+            if (drain is not null && !await drain.Database.SqlQueryRaw<bool>("""
+                    SELECT pg_advisory_unlock(70808,1) AS "Value"
+                    """).SingleAsync(token))
+                throw new InvalidOperationException("İşletme bakım kilidinin bırakıldığı doğrulanamadı.");
             return Results.NoContent();
         }
         finally

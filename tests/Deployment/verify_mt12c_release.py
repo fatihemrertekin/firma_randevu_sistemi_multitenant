@@ -115,7 +115,8 @@ def exercise(cli_path, profile, key, first, second, package):
     import mt08b_migration as migration
     import mt12c_release as release
     from production_operations import Production
-    stage=Production(Path(profile))
+    old=json.loads(package)
+    stage=Production(Path(profile), old['sourceCommit'])
     if not stage.test_hosts or not stage.project.startswith('firma-randevu-mt12a-'):
         raise RuntimeError('Only the assigned synthetic Compose fixture may exercise the synthetic SQL.')
     backup.STAGING,backup.PRIVATE=stage,stage.backup_root
@@ -128,7 +129,6 @@ def exercise(cli_path, profile, key, first, second, package):
     fixture='20990101000000_Mt12cForwardFixture'
     sql=f'''CREATE TABLE public."Mt12cForwardFixture" ("Id" integer PRIMARY KEY);
 INSERT INTO public."__EFMigrationsHistory" VALUES ('{fixture}','10.0.12');'''
-    old=json.loads(package)
     manifest={**old,'target':[*history,fixture],'targetLast':fixture,'sql':backup.sha(sql.encode())}
     manifest['packageSha']=backup.sha(backup.packed({k:v for k,v in manifest.items() if k!='packageSha'}))
     reviewed=(manifest,sql,migration.reviewed_bytes(release.GRANTS).decode())

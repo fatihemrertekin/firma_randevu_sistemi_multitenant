@@ -111,6 +111,7 @@ internal static class SubscriptionLedger
             {
                 targetId = target.Id,
                 targetName = target.Name,
+                lifecycleStatus = target.LifecycleStatus,
                 routingRevision = target.RoutingRevision?.ToString(CultureInfo.InvariantCulture),
                 asOf = today,
                 checkedAt,

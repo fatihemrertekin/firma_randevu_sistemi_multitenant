@@ -61,6 +61,47 @@ async function select(selector: string, value: string) {
 async function render() { await act(async () => root.render(<OperatorApplication />)) }
 
 describe('Merkezi Operatör envanteri', () => {
+  it('askı gerekçesi ve onayı ister, belirsiz sonuçta aynı işlemi tekrarlar ve denetim sonucunu gösterir', async () => {
+    const path = `/api/control/installations/${id(100)}/lifecycle`
+    const sent: unknown[] = []
+    let suspended = false
+    transport((url, init) => {
+      if (url.pathname === path + '/suspend' && init?.method === 'POST') {
+        sent.push(JSON.parse(String(init.body)))
+        if (sent.length === 1) return new Response(null, { status: 503 })
+        suspended = true
+        return new Response(null, { status: 204 })
+      }
+      if (url.pathname === path) return Response.json({ status: suspended ? 'Suspended' : 'Active',
+        version: suspended ? id(1001) : base.version, events: suspended ? [{ operationId: id(5), operatorId: id(80),
+          outcome: 'Suspended', reason: 'Sentetik gerekçe', occurredAt: base.createdAt }] : [] })
+      if (url.pathname.endsWith('/servers')) return list([server(51)], 1, 50)
+      if (url.pathname.endsWith('/installations')) return list([{ ...installation(), status: 'Active',
+        routingMode: 'CentralPath', lifecycleAvailable: true }])
+      return new Response(null, { status: 404 })
+    })
+    await render()
+    const details = container.querySelector('details')!
+    await act(async () => { details.open = true; details.dispatchEvent(new Event('toggle')) })
+    expect(button('Askıya al').disabled).toBe(true)
+    const reason = container.querySelector('textarea')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(reason, 'Sentetik gerekçe')
+      reason.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(button('Askıya al').disabled).toBe(true)
+    await act(async () => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click())
+    await click('Askıya al')
+    expect(sent).toHaveLength(1)
+    expect(reason.disabled).toBe(true)
+    await click('Aynı işlemi yeniden dene')
+    expect(sent[1]).toEqual(sent[0])
+    expect(sent[0]).toMatchObject({ version: base.version, reason: 'Sentetik gerekçe', confirmed: true })
+    expect(container.textContent).toContain('İşletme askıya alındı.')
+    expect(container.textContent).toContain(id(80))
+    expect(button('Yeniden etkinleştir').disabled).toBe(true)
+  })
+
   it('Owner hazır kaydını gösterir ve ikinci onaydan sonra sürüme bağlı aktivasyon talebi gönderir', async () => {
     const path = `/api/control/installations/${id(100)}/onboarding`
     const requests = transport((url, init) => {

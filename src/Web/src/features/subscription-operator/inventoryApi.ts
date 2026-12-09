@@ -5,9 +5,12 @@ type RecordDto = { id: string; code: string; displayName: string; version: strin
 export type Server = RecordDto & { coolifyServerUuid: string | null; enabledForProvisioning: boolean }
 export type DraftInput = { code: string; displayName: string; serverId: string; domain: string | null; subscriptionTargetId: string | null }
 const installationStatuses = ['Draft', 'Provisioning', 'ReadyForActivation', 'Active', 'Maintenance', 'Suspended', 'Archived', 'Failed'] as const
-export type Installation = RecordDto & DraftInput & { status: typeof installationStatuses[number]; routingMode?: 'Domain' | 'CentralPath'; onboardingAvailable?: boolean }
+export type Installation = RecordDto & DraftInput & { status: typeof installationStatuses[number]; routingMode?: 'Domain' | 'CentralPath'; onboardingAvailable?: boolean; lifecycleAvailable?: boolean }
 type OnboardingEvent = { operatorId: string; outcome: 'Provision' | 'Started' | 'Prepared' | 'NeedsReview' | 'OwnerIssued' | 'OwnerReady' | 'Activate' | 'Activated'; occurredAt: string; correlationId: string }
 export type OnboardingStatus = { status: Installation['status']; version: string; routingRevision: number; events: OnboardingEvent[] }
+export type LifecycleChange = { action: 'suspend' | 'reactivate'; operationId: string; version: string; reason: string; confirmed: boolean }
+type LifecycleEvent = { operationId: string; operatorId: string; outcome: 'Suspended' | 'Reactivated'; reason: string; occurredAt: string }
+export type LifecycleState = { status: Installation['status']; version: string; events: LifecycleEvent[] }
 export type InventoryPage<T> = { page: number; pageSize: number; hasMore: boolean; items: T[] }
 export type DraftField = keyof DraftInput
 
@@ -42,7 +45,8 @@ const isInstallation = (value: unknown): value is Installation => base(value) &&
   (value.routingMode === undefined || value.routingMode === 'Domain' || value.routingMode === 'CentralPath') &&
   (value.status !== 'Active' || value.domain !== null || value.routingMode === 'CentralPath') &&
   (value.subscriptionTargetId === null || matches(value.subscriptionTargetId, targetPattern)) &&
-  (value.onboardingAvailable === undefined || typeof value.onboardingAvailable === 'boolean')
+  (value.onboardingAvailable === undefined || typeof value.onboardingAvailable === 'boolean') &&
+  (value.lifecycleAvailable === undefined || typeof value.lifecycleAvailable === 'boolean')
 const isTarget = (value: unknown): value is CatalogItem => object(value) && matches(value.id, targetPattern) && text(value.name, 160)
 
 type Failure = 'validation' | 'session' | 'forbidden' | 'missing' | 'conflict' | 'limited' | 'unavailable' | 'network' | 'invalid' | 'uncertain'
@@ -133,6 +137,29 @@ export async function requestOnboarding(id: string, action: 'provision' | 'activ
   catch { throw new InventoryError('uncertain', 'İşlem sonucu alınamadı. Yeniden göndermeden önce kurulum kaydını yenileyin.') }
   if (!response.ok) throw await responseError(response)
   if (response.status !== 202) throw new InventoryError('invalid')
+}
+
+export async function readLifecycle(id: string, signal: AbortSignal): Promise<LifecycleState> {
+  const value = await read(`/api/control/installations/${id}/lifecycle`, signal)
+  if (!object(value) || !installationStatuses.some(status => status === value.status) || !matches(value.version, uuid) ||
+    !Array.isArray(value.events) || value.events.length > 20 || !value.events.every(event => object(event) &&
+      matches(event.operationId, uuid) && matches(event.operatorId, uuid) && instant(event.occurredAt) &&
+      (event.outcome === 'Suspended' || event.outcome === 'Reactivated') && text(event.reason, 300))) throw new InventoryError('invalid')
+  return value as LifecycleState
+}
+
+export async function changeLifecycle(id: string, change: LifecycleChange) {
+  const { action, ...input } = change
+  let response: Response
+  try { response = await postWithCsrf(`/api/control/installations/${id}/lifecycle/${action}`, input) }
+  catch (error) {
+    if (error instanceof RequestVerificationError) throw new InventoryError('validation', error.message)
+    throw new InventoryError('uncertain', 'İşlem sonucu alınamadı. Aynı işlem kimliğiyle yeniden deneyin.')
+  }
+  if (response.status === 409) throw new InventoryError('conflict', 'İşletme durumu değişti. Kaydı yenileyin.')
+  if (response.status >= 500) throw new InventoryError('uncertain', 'İşlem doğrulanamadı. Kaydı kontrol edin veya aynı işlemle yeniden deneyin.')
+  if (!response.ok) throw await responseError(response)
+  if (response.status !== 204) throw new InventoryError('uncertain')
 }
 
 export async function readServerConnection(serverId: string, signal: AbortSignal): Promise<ServerConnection> {

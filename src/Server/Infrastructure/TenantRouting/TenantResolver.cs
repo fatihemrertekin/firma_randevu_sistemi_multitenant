@@ -118,7 +118,7 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
                 using var timing = settings.Performance.Measure("routing.before_bind");
                 await ConfirmRoutingAsync(token);
             }
-            await scope.BindAsync(new TenantRoute(surface, slug, target.Id, target.Revision), destination, access, token,
+            await scope.BindAsync(new TenantRoute(surface, slug, target.Id, target.Revision, target.SessionEpoch), destination, access, token,
                 async cancellation =>
                 {
                     using var timing = settings.Performance.Measure("routing.revalidate");
@@ -191,12 +191,13 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
             SELECT r."TenantId", r."ServerId", r."PostgresEndpointReference", r."DatabaseName", r."RuntimeSecretReference",
                 r."ObservedSchemaVersion", r."RoutingRevision",
             """;
-        var readiness = product
-            ? """
-               p."ProvisioningOperation" FROM control."RoutingTargets" r
-               LEFT JOIN control."ProductRoutingTargets" p ON p."TenantId" = r."TenantId"
-               """
-            : """NULL::uuid FROM control."RoutingTargets" r""";
+        // CSRF probes need the same cookie purpose as product requests, even though they do not require a product proof.
+        var readiness = product || settings.ProvisionedEndpointReference == ProductionRuntime.EndpointReference
+            ? (product ? """p."ProvisioningOperation",""" : "NULL::uuid,") + """
+                COALESCE((to_jsonb(p)->>'SessionEpoch')::bigint,0) FROM control."RoutingTargets" r
+                LEFT JOIN control."ProductRoutingTargets" p ON p."TenantId" = r."TenantId"
+                """
+            : """NULL::uuid, 0::bigint FROM control."RoutingTargets" r""";
         using var timing = settings.Performance.Measure("platform.routing");
         await using var command = new NpgsqlCommand(routingSql + "\n" + readiness +
             """ WHERE $1 IS NULL OR r."Slug" = $1 LIMIT 2""", connection, transaction);
@@ -208,7 +209,7 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
             return null;
         }
         var target = new Target(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), reader.GetString(3),
-            reader.GetString(4), reader.GetString(5), reader.GetInt64(6), reader.IsDBNull(7) ? null : reader.GetGuid(7));
+            reader.GetString(4), reader.GetString(5), reader.GetInt64(6), reader.IsDBNull(7) ? null : reader.GetGuid(7), reader.GetInt64(8));
         if (await reader.ReadAsync(token)) throw new TenantTargetException();
         platform.EnsureCurrent();
         return target;
@@ -285,5 +286,5 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
     }
 
     private sealed record Target(Guid Id, Guid ServerId, string EndpointReference, string Database, string SecretReference,
-        string Schema, long Revision, Guid? Provisioning);
+        string Schema, long Revision, Guid? Provisioning, long SessionEpoch);
 }

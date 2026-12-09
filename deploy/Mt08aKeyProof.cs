@@ -25,6 +25,9 @@ var applications = new Dictionary<string, string>
     ["operator"] = production ? "subscription-operator:firma-randevu-production-operator" :
         staging ? "subscription-operator:firma-randevu-staging-operator" : "subscription-operator:firma-randevu-mt-operator",
 };
+if (production && input.Tenant == Guid.Empty)
+    foreach (var scope in applications.Keys.Where(scope => !input.Rings.ContainsKey(scope)).ToArray())
+        applications.Remove(scope);
 var expectedRoot = new DirectoryInfo(Path.GetFullPath(input.Root));
 var repository = expectedRoot.Parent?.Parent?.Parent;
 if (staging ? expectedRoot.Name != "backup" || input.Certificates is null :
@@ -60,7 +63,7 @@ try
         DataProtectionProvider.Create(location, builder =>
         {
             builder.SetApplicationName(application).DisableAutomaticKeyGeneration();
-            var certificate = application == applications["operator"] ? operatorCertificate : appCertificate;
+            var certificate = application == applications.GetValueOrDefault("operator") ? operatorCertificate : appCertificate;
             if (certificate is not null) builder.UnprotectKeysWithAnyCertificate(certificate);
         }).CreateProtector(purpose);
 
@@ -99,27 +102,30 @@ try
 
         var results = loaded.ToDictionary(entry => entry.Key,
             entry => entry.Value.Unprotect(input.Samples[entry.Key]) == challenge);
-        var otherApplication = $"FirmaRandevu.MT04B.Tenant.{Guid.NewGuid():D}";
-        var differentTenant = Protector(tenantDirectory!, otherApplication);
-        var otherRing = proofDirectory.CreateSubdirectory("other-tenant");
-        directories.Add(otherRing);
-        try
+        if (tenantDirectory is not null)
         {
-            var otherProvider = DataProtectionProvider.Create(otherRing, builder =>
+            var otherApplication = $"FirmaRandevu.MT04B.Tenant.{Guid.NewGuid():D}";
+            var differentTenant = Protector(tenantDirectory, otherApplication);
+            var otherRing = proofDirectory.CreateSubdirectory("other-tenant");
+            directories.Add(otherRing);
+            try
             {
-                builder.SetApplicationName(otherApplication);
-                if (OperatingSystem.IsWindows()) builder.ProtectKeysWithDpapi();
-                if (appCertificate is not null) builder.ProtectKeysWithCertificate(appCertificate);
-            });
-            _ = otherProvider.CreateProtector(purpose).Protect("other synthetic tenant");
+                var otherProvider = DataProtectionProvider.Create(otherRing, builder =>
+                {
+                    builder.SetApplicationName(otherApplication);
+                    if (OperatingSystem.IsWindows()) builder.ProtectKeysWithDpapi();
+                    if (appCertificate is not null) builder.ProtectKeysWithCertificate(appCertificate);
+                });
+                _ = otherProvider.CreateProtector(purpose).Protect("other synthetic tenant");
+            }
+            finally
+            {
+                created.AddRange(otherRing.EnumerateFiles("key-*.xml"));
+            }
+            results["wrongTenant"] = Rejects(differentTenant, input.Samples["tenant"]) &&
+                Rejects(Protector(otherRing, applications["tenant"]), input.Samples["tenant"]);
         }
-        finally
-        {
-            created.AddRange(otherRing.EnumerateFiles("key-*.xml"));
-        }
-        results["wrongTenant"] = Rejects(differentTenant, input.Samples["tenant"]) &&
-            Rejects(Protector(otherRing, applications["tenant"]), input.Samples["tenant"]);
-        results["crossScope"] = loaded.All(entry => input.Samples
+        results["crossScope"] = loaded.Count > 1 && loaded.All(entry => input.Samples
             .Where(sample => sample.Key != entry.Key)
             .All(sample => Rejects(entry.Value, sample.Value)));
         Console.WriteLine(JsonSerializer.Serialize(results));

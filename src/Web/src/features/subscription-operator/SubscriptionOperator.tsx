@@ -117,7 +117,8 @@ export default function SubscriptionOperator({ active = true, targetId, onBack, 
       <button disabled={!data || loading || !!editor} onClick={() => open('period')}>Dönem ekle</button>
       {selected && <button className={styles.primary} disabled={loading || !!editor || selected.outstandingTry === '0.00'} onClick={() => open('payment')}>Ödeme kaydet</button>}
     </div></div>
-    {data?.summary && <p className={styles.accessSummary} role="status">{data.summary.restrictionsApplied ? 'Erişim: salt okunur.' : 'Erişim: normal.'} Toplam gecikmiş borç: {money(data.summary.overdueOutstandingTry)} ({data.summary.overduePeriodCount} dönem). Bu özet bütün başlamış dönemleri kapsar.</p>}
+    {data?.lifecycleStatus === 'Suspended' && <p role="status">İşletme askıda. Panel ve rezervasyon kapalı, mali işlemler açık.</p>}
+    {data?.summary && <p className={styles.accessSummary} role="status">{data.summary.restrictionsApplied ? 'Abonelik kısıtlaması: salt okunur.' : 'Abonelik kısıtlaması: yok.'} Toplam gecikmiş borç: {money(data.summary.overdueOutstandingTry)} ({data.summary.overduePeriodCount} dönem). Bu özet bütün başlamış dönemleri kapsar.</p>}
     {data?.startedTotals && <dl className={styles.facts} aria-label="Başlamış dönemlerin toplamı">
       <div><dt>Toplam dönem bedeli</dt><dd>{money(data.startedTotals.amountTry)}</dd></div>
       <div><dt>Toplam tahsilat</dt><dd>{money(data.startedTotals.paidTry)}</dd></div>

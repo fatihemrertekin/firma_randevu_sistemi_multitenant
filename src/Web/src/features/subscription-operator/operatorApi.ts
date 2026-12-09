@@ -2,7 +2,7 @@ export type Period = { id: string; startsOn: string; endsOn: string; dueOn: stri
 export type Payment = { id: string; paidOn: string; recordedAt: string; amountTry: string; reference: string | null; reason: string | null; reversed: boolean }
 export type Summary = { recorded: boolean; latestStartedPeriod: { id: string; startsOn: string; endsOn: string; dueOn: string; amountTry: string; paidTry: string; outstandingTry: string; paymentState: 'Paid' | 'Partial' | 'Unpaid' } | null; overdueOutstandingTry: string; overduePeriodCount: number; restrictionsApplied: boolean }
 type StartedTotals = { amountTry: string; paidTry: string; outstandingTry: string }
-export type Data = { targetId: string; targetName: string; asOf: string; page: number; total: number; selectedPeriodId: string | null; periods: Period[]; payments: Payment[]; paymentsPage: number; paymentCount: number; summary?: Summary; routingRevision?: string | null; startedTotals?: StartedTotals }
+export type Data = { targetId: string; targetName: string; asOf: string; page: number; total: number; selectedPeriodId: string | null; periods: Period[]; payments: Payment[]; paymentsPage: number; paymentCount: number; summary?: Summary; routingRevision?: string | null; startedTotals?: StartedTotals; lifecycleStatus?: 'Active' | 'Suspended' | null }
 export type Target = { id: string; name: string; status: 'available' | 'unavailable'; summary: Summary | null }
 export type TargetPage = { page: number; pageSize: number; total: number; checkedAt: string; asOf: string; filterScope: 'page'; items: Target[] }
 export class SessionExpired extends Error {}
@@ -32,6 +32,7 @@ export async function readData(targetId?: string, page = 1, periodId?: string, p
     !(value.selectedPeriodId === null || typeof value.selectedPeriodId === 'string') || !Array.isArray(value.periods) || !Array.isArray(value.payments) ||
     (targetId !== undefined || value.summary !== undefined) && !validSummary(value.summary) ||
     value.routingRevision != null && (typeof value.routingRevision !== 'string' || !/^[1-9]\d{0,18}$/.test(value.routingRevision)) ||
+    value.lifecycleStatus != null && value.lifecycleStatus !== 'Active' && value.lifecycleStatus !== 'Suspended' ||
     value.startedTotals !== undefined && (!record(value.startedTotals) || !validMoney(value.startedTotals.amountTry) ||
       !validMoney(value.startedTotals.paidTry) || !validMoney(value.startedTotals.outstandingTry)) ||
     value.periods.some(p => !record(p) || ['id','version'].some(k => typeof p[k] !== 'string') || ['startsOn','endsOn','dueOn'].some(k => !validDate(p[k])) || ['amountTry','paidTry','outstandingTry'].some(k => !validMoney(p[k])) || typeof p.overdue !== 'boolean') ||

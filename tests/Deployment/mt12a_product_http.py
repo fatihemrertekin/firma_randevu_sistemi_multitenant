@@ -53,6 +53,7 @@ elif sys.argv[1:]==['onboarded-owner']:
     post('/auth/login',{'email':owner['email'],'password':owner['password'],'rememberMe':False},202)
     post('/auth/mfa/login',{'code':product.otp(owner['authenticator'])},204)
     assert browser.call(base+'/auth/me',200)['ownerAccess']
+    Path(f"/tmp/session-{owner['slug']}.json").write_text(json.dumps(browser.cookies))
     if owner.get('other'):
         browser.call(f"/isletme/{owner['other']}/api/auth/me",401)
     if owner.get('seed'):
@@ -75,6 +76,32 @@ elif sys.argv[1:]==['onboarded-owner']:
             'serviceVersion':service['version'],'policyVersion':policy['version'],'startsAt':starts,
             'customerName':'Kurulum Sentetik','customerPhone':'05000000001'},csrf)
         assert browser.call(base+'/appointments/'+appointment['id'],200)['status']=='Pending'
+elif sys.argv[1:]==['lifecycle-owner']:
+    request=json.load(sys.stdin)
+    slug=request['slug']
+    browser=product.BrowserSession(product.PANEL)
+    browser.cookies=json.loads(Path(f'/tmp/session-{slug}.json').read_text())
+    base=f'/isletme/{slug}/api'
+    if request['action']=='write':
+        policy=browser.call(base+'/booking-policy/',200)
+        token=browser.call(base+'/auth/csrf',200)['token']
+        browser.call(base+'/booking-policy/',request['status'],{key:policy[key] for key in (
+            'version','leadMinutes','horizonDays','slotMinutes','customerCancellationLeadMinutes','requiresBusinessApproval')},token)
+    elif request['action']=='book':
+        booking=product.BrowserSession(product.BOOKING)
+        path=f'/{slug}/api/public-booking'
+        seal=booking.call(path+'/csrf?intent=true',200)
+        token=seal.pop('token')
+        from datetime import date,timedelta
+        service=browser.call(base+'/services/',200)
+        staff=browser.call(base+'/staff-members/',200)
+        policy=browser.call(base+'/booking-policy/',200)
+        booking.call(path+'/appointments',request['status'],{**seal,'serviceId':service['items'][0]['id'],
+                     'staffMemberId':staff['items'][0]['id'],'serviceVersion':service['items'][0]['version'],
+                     'policyVersion':policy['version'],'startsAt':str(date.today()+timedelta(days=3))+'T11:00:00+03:00',
+                     'customerName':'Yaşam Döngüsü Sentetik','customerPhone':'05000000002'},token)
+    else:
+        browser.call(base+'/auth/me',request['status'])
 elif sys.argv[1:]==['operator-platform-unavailable']:
     operator=product.BrowserSession('operator.firmarandevu.com')
     operator.cookies=json.loads(OPERATOR_SESSION.read_text())

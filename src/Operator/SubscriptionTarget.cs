@@ -12,11 +12,13 @@ public sealed class SubscriptionTarget
     private readonly string? connectionString;
     private readonly Func<CancellationToken, Task<AppDbContext>>? verifiedOpen;
     internal long? RoutingRevision { get; }
+    internal string? LifecycleStatus { get; }
 
-    internal SubscriptionTarget(string id, string name, long revision, Func<CancellationToken, Task<AppDbContext>> open)
+    internal SubscriptionTarget(string id, string name, string status, long revision, Func<CancellationToken, Task<AppDbContext>> open)
     {
         Id = id;
         Name = name;
+        LifecycleStatus = status;
         RoutingRevision = revision;
         verifiedOpen = open;
     }

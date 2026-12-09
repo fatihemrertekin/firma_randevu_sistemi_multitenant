@@ -213,6 +213,8 @@ def main():
     commands = parser.add_subparsers(dest='action', required=True)
     schema = commands.add_parser('onboarding-schema')
     schema.add_argument('--profile', required=True, type=Path)
+    lifecycle = commands.add_parser('lifecycle-schema')
+    lifecycle.add_argument('--profile', required=True, type=Path)
     finance = commands.add_parser('finance-tenant')
     finance.add_argument('--profile', required=True, type=Path)
     finance.add_argument('--tenant', required=True, type=UUID)
@@ -234,9 +236,15 @@ def main():
         if operation == 'daily':
             command.add_argument('--mirror', required=True, type=Path)
         if operation in ('backup', 'restore'):
-            command.add_argument('--tenant', required=True, type=UUID)
+            target = command.add_mutually_exclusive_group(required=True)
+            target.add_argument('--tenant', type=UUID)
+            target.add_argument('--central-only', action='store_true')
             command.add_argument('--archive', required=True, type=UUID)
     args = parser.parse_args()
+    if args.action in ('backup', 'restore'):
+        require(args.central_only or args.tenant.int, 'TenantId gerekli.')
+        if args.central_only:
+            args.tenant = UUID(int=0)
     os.umask(0o077)
     require((not hasattr(args, 'key') or args.key.int) and not any(os.environ.get(key) for key in
             ('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH')),
@@ -244,13 +252,14 @@ def main():
     stage = (Production.offline(args.root, args.postgres_image) if args.action == 'restore' else Production(args.profile))
     backup.STAGING, backup.PRIVATE = stage, stage.backup_root
     with stage.lease():
-        if args.action in ('provision', 'onboarding-schema', 'finance-tenant'):
+        if args.action in ('provision', 'onboarding-schema', 'lifecycle-schema', 'finance-tenant'):
             stage.validate()
-            if args.action == 'onboarding-schema':
+            if args.action in ('onboarding-schema', 'lifecycle-schema'):
                 from mt08b_migration import reviewed_bytes
-                program = reviewed_bytes('deploy/operator-control/onboarding.sql')
+                name = args.action.removesuffix('-schema')
+                program = reviewed_bytes(f'deploy/operator-control/{name}.sql')
                 backup.sql(stage.containers['tenant'], 'firma_randevu_mt_platform', program.decode(), write=True)
-                result = {'onboardingSchema': 'verified'}
+                result = {f'{name}Schema': 'verified'}
             elif args.action == 'finance-tenant':
                 from production_finance import upgrade
                 result = upgrade(stage, args.tenant)

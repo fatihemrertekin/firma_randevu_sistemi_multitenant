@@ -10,6 +10,7 @@ from uuid import UUID
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'deploy'))
 import mt08b_migration as migration
+import mt12c_release as release
 
 
 def cut_apply(container, tenant, operation, key, mode):
@@ -79,6 +80,37 @@ SELECT coalesce(max(pid),0) FROM pg_stat_activity WHERE datname=current_database
 
 
 class MigrationAdmissionTests(unittest.TestCase):
+    def test_central_package_rejects_different_compiled_sql(self):
+        source, target, tree = 'a'*40, 'b'*40, 'c'*40
+        chain = [migration.SOURCE, migration.TARGET]
+        sql = 'SELECT 1;'
+        grants, change = b'reviewed grants', b'reviewed C#'
+        review = {chain[-1]: dict(mode='maintenance', source=migration.sha(change*2),
+                                  sql=migration.sha(sql.encode()), grants=migration.sha(grants))}
+        identity = SimpleNamespace(source=source, target=target, previous=['app-a', 'operator-a'],
+                                   images=['app-b', 'operator-b'])
+        platform = ['platform-start']
+        fixture = SimpleNamespace(engine=lambda *_, **__: json.dumps(dict(Revision=target, Migrations=chain,
+            PlatformMigrations=platform, Ef='10.0.12', Steps=[dict(Id=chain[-1], Sql='SELECT 2;')])).encode())
+
+        def git(operation, *_):
+            return {'rev-parse': target.encode(), 'merge-base': source.encode()}.get(operation, b'')
+
+        def migrations(kind, revision):
+            return [] if kind == 'operator' else platform if kind == 'platform' else chain[:1] if revision == source else chain
+
+        def tracked(path):
+            if path == 'deploy/release-migrations.json':
+                return json.dumps(review).encode()
+            return change if path.endswith('.cs') else grants
+
+        with patch.object(release, 'revision_tree', return_value=tree), \
+             patch.object(release, 'image', side_effect=lambda _, digest, rev: dict(digest=digest, revision=rev)), \
+             patch.object(migration, 'git', side_effect=git), patch.object(migration, 'reviewed_bytes', side_effect=tracked), \
+             patch.object(migration.backup, 'migration_contract', side_effect=migrations):
+            with self.assertRaisesRegex(RuntimeError, 'SQL veya grant hash'):
+                release.package(fixture, identity)
+
     def test_modified_generated_sql_cannot_enter_a_reviewed_package(self):
         revision, tree = 'a' * 40, 'b' * 40
         source, grants = b'migration-partial', b'reviewed grants'
@@ -122,6 +154,41 @@ class MigrationAdmissionTests(unittest.TestCase):
              patch.object(migration, 'apply_sql', side_effect=AssertionError('no proof reached DDL')):
             with self.assertRaisesRegex(RuntimeError, 'izole prova'):
                 migration.apply(args, {}, '', '', 'local', {}, {})
+
+    def test_production_http_is_checked_after_finalized_proof_and_failure_closes_admission(self):
+        args = SimpleNamespace(tenant=UUID(int=1), operation=UUID(int=2), port=443)
+        state = dict(status='Maintenance', revision=7, schema='after', slug='synthetic', db='synthetic',
+                     id=str(args.tenant), server='test', endpoint='test', secret='test', provision='test',
+                     events=['Maintenance', 'SchemaVerified'])
+        drained = {'state': dict(state, revision=6, schema='before', events=['Maintenance'])}
+        manifest = dict(format='mt12c-release-1', targetCommit='target', targetLast='after')
+
+        def transition(_container, previous, _operation, status, schema, event):
+            self.assertEqual(previous, state)
+            state.update(status=status, schema=schema, revision=state['revision']+1,
+                         events=[*state['events'], event])
+
+        def ready(_port, path, **_kwargs):
+            if path != '/health/ready':
+                self.assertEqual(state['events'][-1], 'Finalized')
+                raise RuntimeError('HTTPS denied')
+
+        initial = dict(original=dict(status='Active'), credentialSha='credential')
+        with patch.object(migration, 'load', side_effect=lambda _, key: None if key == 'finalized' else True), \
+             patch.object(migration, 'control_state', side_effect=lambda *_: state.copy()), \
+             patch.object(migration, 'verify_applied'), patch.object(migration, 'routing_proof'), \
+             patch.object(migration, 'transition', side_effect=transition), \
+             patch.object(migration, 'running_release', side_effect=ready), \
+             patch.object(migration, 'credential_file', return_value=({}, 'credential')), \
+             patch.object(migration, 'role_limit', side_effect=lambda *_: 0 if state['status']=='Maintenance' else -1), \
+             patch.object(migration.backup, 'runtime_proof'), patch.object(migration, 'save') as save:
+            with self.assertRaisesRegex(RuntimeError, 'HTTPS denied'):
+                migration.finalize(args, manifest, 'synthetic', initial, drained, state.copy())
+            self.assertEqual(state['events'], ['Maintenance', 'SchemaVerified', 'Activated', 'Finalized', 'HttpBlocked'])
+            self.assertEqual(state['status'], 'Maintenance')
+            with self.assertRaisesRegex(RuntimeError, 'işlem inceleme gerektiriyor'):
+                migration.finalize(args, manifest, 'synthetic', initial, drained, state.copy())
+            save.assert_not_called()
 
     def test_stale_success_cannot_authorize_another_operation_backup(self):
         key = UUID(int=4)

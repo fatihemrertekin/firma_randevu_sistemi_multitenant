@@ -24,7 +24,8 @@ def owner_digest(item, verifier):
     return hashlib.sha256(f"{item['slug']}:{verifier}".encode()).hexdigest().upper().encode() + b'\n'
 
 
-def verify(run, tools_image, *, finance=False, lifecycle=False, owner_access=False, browser=None):
+def verify(run, tools_image, *, finance=False, lifecycle=False, owner_access=False, browser=None,
+           central_release=False, previous_release=None):
     run.copy('proxy', ROOT/'tests/Deployment/stg01_product_http.py', '/tmp/stg01_product_http.py')
     run.copy('proxy', ROOT/'tests/Deployment/mt12a_product_http.py', '/tmp/mt12a_product_http.py')
     run.product_http('operator-login', data=json.dumps({'operator': run.operator_password}).encode())
@@ -41,14 +42,16 @@ def verify(run, tools_image, *, finance=False, lifecycle=False, owner_access=Fal
     run.exec('inputs','chmod','600','/proof/operations.json')
     command = [sys.executable,'-B',str(ROOT/'deploy/production_operations.py')]
     if os.name=='nt':
-        require(tools_image in ('fr-mt09b-acceptance:local','fr-mt09c-acceptance:local','fr-mt09d-acceptance:local','fr-mt09e-acceptance:local'),
+        require(tools_image in ('fr-mt09b-acceptance:local','fr-mt09c-acceptance:local','fr-mt09d-acceptance:local',
+                               'fr-mt09e-acceptance:local','fr-mt12c-acceptance:local'),
                 'Explicit Linux fixture image required.')
         run.start('admin',tools_image,15,'mt09b-admin','896m',
                   '--mount','type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock',
                   '--mount',f'type=volume,source={run.volume},target={run.volume_path}')
         bundle=run.work/'onboarding.bundle'
         head=required(['git','symbolic-ref','HEAD'],name='Fixture checkout ref').decode().strip()
-        require(head.startswith(('refs/heads/codex/mt09b-', 'refs/heads/codex/mt09c-', 'refs/heads/codex/mt09d-', 'refs/heads/codex/mt09e-')),
+        require(head.startswith(('refs/heads/codex/mt09b-', 'refs/heads/codex/mt09c-', 'refs/heads/codex/mt09d-', 'refs/heads/codex/mt09e-',
+                                 'refs/heads/codex/mt12c-')),
                 'Expected local MT09 fixture branch.')
         required(['git','bundle','create',str(bundle),head],name='Fixture checkout history',timeout=90)
         run.copy('admin',bundle,'/tmp/onboarding.bundle')
@@ -72,11 +75,15 @@ git -C /proof-checkout checkout -q --detach FETCH_HEAD''','fixture',head,timeout
         if approval is not None: options_list += ['--verified-recipient','--approval',approval]
         return cli('provision',*options_list,**options)
 
-    cli('onboarding-schema')
-    cli('onboarding-schema')
-    cli('lifecycle-schema')
-    cli('owner-access-schema')
-    cli('owner-access-schema')
+    if central_release:
+        from verify_mt12c_release import prepare_platform
+        release_fixture = prepare_platform(run, cli, previous_release)
+    else:
+        cli('onboarding-schema')
+        cli('onboarding-schema')
+        cli('lifecycle-schema')
+        cli('owner-access-schema')
+        cli('owner-access-schema')
     if lifecycle:
         from verify_mt09d_lifecycle import central
         cli('lifecycle-schema')
@@ -109,7 +116,7 @@ git -C /proof-checkout checkout -q --detach FETCH_HEAD''','fixture',head,timeout
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         run.https(run.hosts[0],f"/isletme/{item['slug']}/api/auth/csrf",404)
         owner=(item['email']+'\n').encode()
-        if item is a:
+        if item is a and not central_release:
             invalid={**data,'clusters':{**data['clusters'],'tenant':'1000000001'}}
             try:
                 run.write('inputs','/proof/operations.json',json.dumps(invalid))
@@ -136,7 +143,7 @@ production_operations.main()
             run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         ready=phase(item,'prepare',body=owner)
         require(ready['status']=='ReadyForActivation' and phase(item,'prepare',body=owner)==ready,'Preparation was not idempotent.')
-        if item is a:
+        if item is a and not central_release:
             key, archive = uuid4(), uuid4()
             cli('newkey', '--key', key)
             captured = cli('backup', '--key', key, '--tenant', item['id'], '--archive', archive)
@@ -158,13 +165,13 @@ production_operations.main()
             from verify_mt09e_browser import initial
             initial(browser, run, item, phase, otp)
         else:
-            prior_completion = prove_initial_http(item, a, phase, run, owner_http, prior_completion)
+            prior_completion = prove_initial_http(item, None if central_release else a, phase, run, owner_http, prior_completion)
         phase(item,'confirm-owner')
         phase(item,'confirm-owner')
         phase(item,'activate',expected=False)
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         api_request(item,'activate',202)
-        if item is a:
+        if item is a and not central_release:
             run.sql(IDENTITY,'''UPDATE "AspNetUsers" SET "LockoutEnabled"=true,"LockoutEnd"=now()+interval '5 minutes';''',cluster='identity')
             try:
                 phase(item,'activate',expected=False)
@@ -188,6 +195,9 @@ production_operations.main()
         from verify_mt09e_owner_access import verify as verify_owner_access
         verify_owner_access(run, a, b, api, cli, command, owner_http, browser)
     billing = {}
+    if central_release:
+        from verify_mt12c_release import verify as verify_release
+        billing = verify_release(run, items, cli, command, profile, data, release_fixture)
     if finance:
         from verify_mt09c_finance import verify as verify_finance
         billing = verify_finance(run, items, cli, command)

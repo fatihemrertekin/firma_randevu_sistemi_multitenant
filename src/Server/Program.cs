@@ -10,7 +10,7 @@ using Server.Features.Subscriptions;
 using Server.Infrastructure;
 using Server.Features.WhatsApp;
 
-if (args is ["mt07-package"] or ["mt07-prepare"] or ["mt08b-package"] or ["stg01-package"] or ["stg01-upgrade-package"] or ["stg01-owner"] or ["mt09b-owner"])
+if (args is ["mt07-package"] or ["mt07-prepare"] or ["mt08b-package"] or ["stg01-package"] or ["stg01-upgrade-package"] or ["stg01-owner"] or ["mt09b-owner"] or ["mt12c-package"])
 {
     Environment.ExitCode = await LocalTenantProvisioning.RunAsync(args[0]);
     return;

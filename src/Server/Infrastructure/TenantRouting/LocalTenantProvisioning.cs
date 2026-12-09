@@ -22,7 +22,7 @@ internal static class LocalTenantProvisioning
         try
         {
             var production = command == "mt09b-owner";
-            var staging = command is "stg01-package" or "stg01-upgrade-package" or "stg01-owner";
+            var staging = command is "stg01-package" or "stg01-upgrade-package" or "stg01-owner" or "mt12c-package";
             var environment = production ? Environments.Production : staging ? Environments.Staging : Environments.Development;
             if ((production || staging ? !OperatingSystem.IsLinux() ||
                     Environment.GetEnvironmentVariable(production ? "FIRMA_MT09B_OPERATIONS" : "FIRMA_STG01_OPERATIONS") != "1"
@@ -31,12 +31,33 @@ internal static class LocalTenantProvisioning
                 Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") != environment)
                 throw new TenantTargetException();
             TenantRoutingSettings.RejectInheritedPostgresSettings();
-            if (command is "mt07-package" or "mt08b-package" or "stg01-package" or "stg01-upgrade-package")
+            if (command is "mt07-package" or "mt08b-package" or "stg01-package" or "stg01-upgrade-package" or "mt12c-package")
             {
                 using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
                     .UseNpgsql("Host=127.0.0.1;Port=1;Database=ef_offline;Username=ef_offline").Options);
                 var migrator = db.GetService<IMigrator>();
                 var history = TenantDatabaseVerification.TenantMigrations;
+                if (command == "mt12c-package")
+                {
+                    using var read = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                    var source = await Console.In.ReadLineAsync(read.Token);
+                    var index = Array.IndexOf(history, source);
+                    if (index < 0) throw new TenantTargetException();
+                    Console.WriteLine(JsonSerializer.Serialize(new
+                    {
+                        Revision,
+                        Migrations = history,
+                        PlatformMigrations = TenantDatabaseVerification.PlatformMigrations.Append(TenantDatabaseVerification.ProductPlatformMigration),
+                        Ef = db.Model.GetProductVersion(),
+                        Steps = history.Skip(index + 1).Select((item, offset) => new
+                        {
+                            Id = item,
+                            Sql = migrator.GenerateScript(history[index + offset], item, MigrationsSqlGenerationOptions.NoTransactions)
+                                .ReplaceLineEndings("\n")
+                        })
+                    }));
+                    return 0;
+                }
                 if (command is "mt08b-package" or "stg01-upgrade-package")
                 {
                     Console.WriteLine(JsonSerializer.Serialize(new

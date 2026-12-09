@@ -215,15 +215,24 @@ def main():
     schema.add_argument('--profile', required=True, type=Path)
     lifecycle = commands.add_parser('lifecycle-schema')
     lifecycle.add_argument('--profile', required=True, type=Path)
+    owner_access = commands.add_parser('owner-access-schema')
+    owner_access.add_argument('--profile', required=True, type=Path)
     finance = commands.add_parser('finance-tenant')
     finance.add_argument('--profile', required=True, type=Path)
     finance.add_argument('--tenant', required=True, type=UUID)
     provisioning = commands.add_parser('provision')
     provisioning.add_argument('--profile', required=True, type=Path)
-    provisioning.add_argument('--step', choices=('prepare', 'issue-owner', 'renew-owner', 'complete-owner', 'activate'), required=True)
+    provisioning.add_argument('--step', choices=('prepare', 'issue-owner', 'renew-owner', 'revoke-owner', 'confirm-owner', 'activate'), required=True)
     provisioning.add_argument('--tenant', required=True, type=UUID)
     provisioning.add_argument('--operation', required=True, type=UUID)
     provisioning.add_argument('--verified-recipient', action='store_true')
+    provisioning.add_argument('--approval', type=UUID)
+    recovery = commands.add_parser('owner-recovery')
+    recovery.add_argument('--profile', required=True, type=Path)
+    recovery.add_argument('--tenant', required=True, type=UUID)
+    recovery.add_argument('--approval', required=True, type=UUID)
+    recovery.add_argument('--verified-recipient', action='store_true')
+    recovery.add_argument('--revoke', action='store_true')
     for operation in ('newkey', 'backup', 'daily', 'restore'):
         command = commands.add_parser(operation)
         command.add_argument('--key', required=True, type=UUID)
@@ -252,9 +261,10 @@ def main():
     stage = (Production.offline(args.root, args.postgres_image) if args.action == 'restore' else Production(args.profile))
     backup.STAGING, backup.PRIVATE = stage, stage.backup_root
     with stage.lease():
-        if args.action in ('provision', 'onboarding-schema', 'lifecycle-schema', 'finance-tenant'):
+        schemas = ('onboarding-schema', 'lifecycle-schema', 'owner-access-schema')
+        if args.action in ('provision', 'finance-tenant', 'owner-recovery', *schemas):
             stage.validate()
-            if args.action in ('onboarding-schema', 'lifecycle-schema'):
+            if args.action in schemas:
                 from mt08b_migration import reviewed_bytes
                 name = args.action.removesuffix('-schema')
                 program = reviewed_bytes(f'deploy/operator-control/{name}.sql')
@@ -263,6 +273,9 @@ def main():
             elif args.action == 'finance-tenant':
                 from production_finance import upgrade
                 result = upgrade(stage, args.tenant)
+            elif args.action == 'owner-recovery':
+                from production_provision import recover
+                result = recover(stage, args)
             else:
                 from production_provision import execute
                 args.owner_email = sys.stdin.readline(256).strip() if args.step == 'prepare' and not sys.stdin.isatty() else None

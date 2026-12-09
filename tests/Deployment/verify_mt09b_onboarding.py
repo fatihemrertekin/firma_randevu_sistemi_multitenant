@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import os
+import secrets
 import struct
 import sys
 import time
@@ -19,7 +20,7 @@ def otp(key):
     return str((struct.unpack('>I', mac[offset:offset + 4])[0] & 0x7fffffff) % 1_000_000).zfill(6)
 
 
-def verify(run, tools_image, *, finance=False, lifecycle=False):
+def verify(run, tools_image, *, finance=False, lifecycle=False, owner_access=False):
     run.copy('proxy', ROOT/'tests/Deployment/stg01_product_http.py', '/tmp/stg01_product_http.py')
     run.copy('proxy', ROOT/'tests/Deployment/mt12a_product_http.py', '/tmp/mt12a_product_http.py')
     run.product_http('operator-login', data=json.dumps({'operator': run.operator_password}).encode())
@@ -36,14 +37,14 @@ def verify(run, tools_image, *, finance=False, lifecycle=False):
     run.exec('inputs','chmod','600','/proof/operations.json')
     command = [sys.executable,'-B',str(ROOT/'deploy/production_operations.py')]
     if os.name=='nt':
-        require(tools_image in ('fr-mt09b-acceptance:local','fr-mt09c-acceptance:local','fr-mt09d-acceptance:local'),
+        require(tools_image in ('fr-mt09b-acceptance:local','fr-mt09c-acceptance:local','fr-mt09d-acceptance:local','fr-mt09e-acceptance:local'),
                 'Explicit Linux fixture image required.')
         run.start('admin',tools_image,15,'mt09b-admin','896m',
                   '--mount','type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock',
                   '--mount',f'type=volume,source={run.volume},target={run.volume_path}')
         bundle=run.work/'onboarding.bundle'
         head=required(['git','symbolic-ref','HEAD'],name='Fixture checkout ref').decode().strip()
-        require(head.startswith(('refs/heads/codex/mt09b-', 'refs/heads/codex/mt09c-', 'refs/heads/codex/mt09d-')),
+        require(head.startswith(('refs/heads/codex/mt09b-', 'refs/heads/codex/mt09c-', 'refs/heads/codex/mt09d-', 'refs/heads/codex/mt09e-')),
                 'Expected local MT09 fixture branch.')
         required(['git','bundle','create',str(bundle),head],name='Fixture checkout history',timeout=90)
         run.copy('admin',bundle,'/tmp/onboarding.bundle')
@@ -62,16 +63,19 @@ git -C /proof-checkout checkout -q --detach FETCH_HEAD''','fixture',head,timeout
         if body is not None: payload['body']=body
         return json.loads(run.product_http('operator-onboarding',data=json.dumps(payload).encode()))
 
-    def phase(item,step,**options):
+    def phase(item,step,*,approval=None,**options):
         options_list=['--step',step,'--tenant',item['id'],'--operation',item['operation']]
-        if step in ('issue-owner','renew-owner','complete-owner'): options_list.append('--verified-recipient')
+        if approval is not None: options_list += ['--verified-recipient','--approval',approval]
         return cli('provision',*options_list,**options)
 
     cli('onboarding-schema')
     cli('onboarding-schema')
+    cli('owner-access-schema')
+    cli('owner-access-schema')
+    if lifecycle or owner_access:
+        cli('lifecycle-schema')
     if lifecycle:
         from verify_mt09d_lifecycle import central
-        cli('lifecycle-schema')
         cli('lifecycle-schema')
         central(run, cli, command)
     items=[]
@@ -93,6 +97,10 @@ git -C /proof-checkout checkout -q --detach FETCH_HEAD''','fixture',head,timeout
     api_request(b,'provision',202)
     api_request(a,'activate',409)
     api_request(a,'activate',401,authenticated=False)
+    def owner_http(item, action, status, verifier, **values):
+        data=dict(slug=item['slug'],action=action,status=status,verifier=verifier,**values)
+        return json.loads(run.product_http('owner-access',data=json.dumps(data).encode()) or b'null')
+
     prior_completion=None
     for item in items:
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
@@ -105,7 +113,8 @@ git -C /proof-checkout checkout -q --detach FETCH_HEAD''','fixture',head,timeout
                 phase(item,'prepare',body=owner,expected=False)
             finally:
                 run.write('inputs','/proof/operations.json',json.dumps(data))
-            interrupt='''import os,sys
+            interrupt='''import os
+import secrets,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(sys.argv[1]).parent))
 del sys.argv[0]
@@ -136,36 +145,47 @@ production_operations.main()
                 changed=json.loads(saved)
                 changed['Password']='0'*64
                 run.write('inputs',credential,json.dumps(changed))
-                phase(item,'issue-owner',expected=False)
+                phase(item,'issue-owner',approval=uuid4(),body=b'D'*64+b'\n',expected=False)
             finally:
                 run.write('inputs',credential,saved)
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         run.https(run.hosts[0],f"/isletme/{item['slug']}/api/auth/csrf",404)
         api_request(item,'activate',409)
-        phase(item,'issue-owner')
-        name=f"/proof/owner-passwords/{UUID(item['operation']).hex}.handoff.json"
-        permit=json.loads(run.exec('inputs','cat',name))
-        require(run.exec('inputs','stat','-c','%a',name).strip()==b'600','Owner handoff must be private.')
-        item['password']='Aa!9'+uuid4().hex
-        item['authenticator']=permit['Authenticator']
-        completion={**permit,'Password':item['password'],'Code':otp(item['authenticator'])}
-        phase(item,'complete-owner',expected=False,body=json.dumps({**completion,'Grant':'0'*64}).encode()+b'\n')
+        approval = uuid4()
+        verifier = secrets.token_hex(32).upper()
+        digest = hashlib.sha256(verifier.encode()).hexdigest().upper().encode() + b'\n'
+        phase(item,'issue-owner',approval=approval,body=digest)
+
         if prior_completion:
-            phase(item,'complete-owner',expected=False,body=json.dumps(prior_completion).encode()+b'\n')
+            owner_http(item,'check',400,prior_completion)
         if item is a:
+            owner_http(item,'check',400,'0'*64)
+            owner_http(item,'check',400,verifier,csrf=False)
             db='firma_randevu_mt_tenant_'+UUID(item['id']).hex
-            run.sql(db,'''UPDATE "AspNetUserTokens" SET "Value"=split_part("Value",':',1)||':1:'||split_part("Value",':',3)
+            run.sql(db,'''UPDATE "AspNetUserTokens" SET "Value"=
+                jsonb_set("Value"::jsonb,'{Expires}','"2000-01-01T00:00:00+00:00"')::text
                 WHERE "LoginProvider"='FirmaRandevu.ProductionOwnerHandoff' AND "Name"='Permit';''')
-            phase(item,'complete-owner',expected=False,body=json.dumps(completion).encode()+b'\n')
-            phase(item,'renew-owner')
-            newer=json.loads(run.exec('inputs','cat',name))
-            require(newer!=permit,'Expired Owner grant was reused.')
-            phase(item,'complete-owner',expected=False,body=json.dumps(completion).encode()+b'\n')
-            item['authenticator']=newer['Authenticator']
-            completion={**newer,'Password':item['password'],'Code':otp(item['authenticator'])}
-        phase(item,'complete-owner',body=json.dumps(completion).encode()+b'\n')
-        prior_completion=completion
-        phase(item,'complete-owner',expected=False,body=json.dumps(completion).encode()+b'\n')
+            owner_http(item,'check',400,verifier)
+            approval = uuid4()
+            verifier = secrets.token_hex(32).upper()
+            digest = hashlib.sha256(verifier.encode()).hexdigest().upper().encode() + b'\n'
+            phase(item,'renew-owner',approval=approval,body=digest)
+            phase(item,'revoke-owner',approval=approval)
+            owner_http(item,'check',400,verifier)
+            approval = uuid4()
+            verifier = secrets.token_hex(32).upper()
+            digest = hashlib.sha256(verifier.encode()).hexdigest().upper().encode() + b'\n'
+            phase(item,'renew-owner',approval=approval,body=digest)
+        phase(item,'confirm-owner',expected=False)
+        item['password']='Aa!9'+uuid4().hex
+        item['authenticator']=owner_http(item,'check',200,verifier)['authenticator']
+        result=owner_http(item,'complete',200,verifier,password=item['password'],authenticator=item['authenticator'])
+        require(len(result['recoveryCodes'])==8 and not result['recovery'],'Owner initial MFA and recovery codes missing.')
+        item['recovery']=result['recoveryCodes'][0]
+        prior_completion=verifier
+        owner_http(item,'check',400,verifier)
+        phase(item,'confirm-owner')
+        phase(item,'confirm-owner')
         phase(item,'activate',expected=False)
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         api_request(item,'activate',202)
@@ -189,6 +209,9 @@ production_operations.main()
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",200)
         db='firma_randevu_mt_tenant_'+UUID(item['id']).hex
         require(run.sql(db,'SELECT count(*) FROM "Appointments";')=='1','Tenant booking count differs.')
+    if owner_access:
+        from verify_mt09e_owner_access import verify as verify_owner_access
+        verify_owner_access(run, a, b, api, cli, command, owner_http)
     billing = {}
     if finance:
         from verify_mt09c_finance import verify as verify_finance
@@ -196,4 +219,5 @@ production_operations.main()
     if lifecycle:
         from verify_mt09d_lifecycle import verify as verify_lifecycle
         billing = verify_lifecycle(run, items, cli, command)
-    return {'ok':True,'run':run.run,'tenantCount':2,'operatorProvisioning':True,'ownerMfa':True,'isolatedBookings':True,**billing}
+    return {'ok':True,'run':run.run,'tenantCount':2,'operatorProvisioning':True,'ownerMfa':True,
+            'isolatedBookings':True,'manualOwnerRecovery':owner_access,**billing}

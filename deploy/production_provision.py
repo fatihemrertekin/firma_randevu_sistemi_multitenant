@@ -1,10 +1,11 @@
 """Operate an approved MT09-B installation from the verified production administration host."""
-import base64
 import json
 import os
 import re
 import secrets
 import sys
+from types import SimpleNamespace
+from uuid import UUID
 
 import mt08a_backup as backup
 import mt08b_migration as reviewed
@@ -77,6 +78,40 @@ def component(stage, action, args, state, email, **payload):
     stage.docker('exec', '-i', '-e', 'FIRMA_MT09B_OPERATIONS=1', stage.containers['app'], 'dotnet', 'Server.dll', 'mt09b-owner',
                  data=packed(dict(Id=str(args.tenant), OperationId=str(args.operation), Slug=state['slug'], Name=state['name'],
                                   Email=email, Action=action, **payload)) + b'\n', stage='Üretim Owner teslimi', timeout=55)
+
+
+def read_digest():
+    require(not sys.stdin.isatty(), 'Yalnız Owner doğrulama kodu gizli stdin üzerinden alınır.')
+    digest = sys.stdin.readline(66).strip()
+    require(re.fullmatch(r'[0-9A-F]{64}', digest), 'Owner doğrulama kodu geçersiz.')
+    return digest
+
+
+def recover(stage, args):
+    require(args.tenant.int and args.approval.int and args.verified_recipient and not sys.stdin.isatty(),
+            'Açık tenant, Operatör kurtarma onayı ve bağımsız kimlik/e-posta doğrulaması gerekli.')
+    container = stage.containers['tenant']
+    spec = backup.specs(args.tenant, finance=True)
+    backup.metadata(container, 'platform', spec['platform'], None, backup.migration_contract('platform'))
+    bound = json.loads(backup.one(container, CONTROL, f'''
+SELECT json_build_object('operation',t."ProvisioningOperation",'actor',a."OperatorId",'revision',i."RoutingRevision",
+   'slug',i."Code",'name',i."DisplayName")
+FROM control."OwnerAccessTargets" t JOIN control."Installations" i ON i."Id"=t."TenantId"
+JOIN control."OwnerRecoveryApprovals" a ON a."InstallationId"=i."Id"
+WHERE t."TenantId"='{args.tenant}' AND t."Recovery" AND i."ServerId"='{stage.server_id}'
+  AND a."CorrelationId"='{args.approval.hex}'||replace(i."Version"::text,'-','')
+  AND ({'true' if args.revoke else '''a."OccurredAt" BETWEEN now()-interval '20 minutes' AND now()'''});'''))
+    require_operator(stage, bound['actor'])
+    email = sys.stdin.readline(256).strip()
+    require(email and len(email) <= 254 and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email) and
+            (not stage.test_hosts or email.lower().endswith('.test')), 'Bağımsız doğrulanan Owner adresi gerekli.')
+    backup.metadata(container, 'tenant', spec['tenant'], bound['operation'], backup.migration_contract('tenant'))
+    backup.access_rights(container, 'tenant', spec['tenant'][0], spec['tenant'][2])
+    component(stage, 'revoke-recovery' if args.revoke else 'recover',
+              SimpleNamespace(tenant=args.tenant, operation=UUID(bound['operation'])), bound, email,
+              Digest=None if args.revoke else read_digest(), ApprovalId=str(args.approval),
+              OperatorId=bound['actor'], Revision=bound['revision'])
+    return dict(tenant=str(args.tenant), approval=str(args.approval), revoked=args.revoke)
 
 
 def install(stage, args, state, spec, credential, history, package, grants):
@@ -182,43 +217,21 @@ def execute(stage, args):
     backup.access_rights(container, 'tenant', db, tenant_spec[2])
     stage.runtime_proof(container, args.tenant, db, credential)
 
-    handoff = stage.root / 'owner-passwords' / f'{args.operation.hex}.handoff.json'
-    if args.step in ('issue-owner', 'renew-owner', 'complete-owner'):
-        require(state['status'] == 'Provisioning' and args.verified_recipient, 'Owner teslimi bağımsız kimlik doğrulaması gerektirir.')
-        if args.step in ('issue-owner', 'renew-owner'):
-            require(not event(state, 'OwnerReady'), 'Owner teslimi tamamlanmış.')
-            renew = args.step == 'renew-owner'
-            pending = handoff.with_suffix('.renew') if renew else handoff
-            require(not renew or event(state, 'OwnerIssued'), 'Yalnız daha önce verilmiş teslim yenilenebilir.')
-            if not pending.exists():
-                backup.atomic(pending, packed(dict(Grant=secrets.token_hex(32).upper(),
-                    Authenticator=base64.b32encode(secrets.token_bytes(20)).decode('ascii'))))
-            permit = json.loads(stage.read(pending, 8192))
-            component(stage, 'renew' if renew else 'issue', args, state, email, **permit)
-            if renew:
-                os.replace(pending, handoff)
-            if not event(state, 'OwnerIssued'):
-                state = transition(stage, args, state, state['status'], 'OwnerIssued', actor, schema=history[-1])
-        elif not event(state, 'OwnerReady'):
-            require(not sys.stdin.isatty(), 'Owner bilgileri yalnız gizli stdin üzerinden alınır.')
-            payload = sys.stdin.buffer.readline(8193)
-            require(0 < len(payload) <= 8192, 'Owner teslim girdisi boyut sınırı dışında.')
-            request = json.loads(payload)
-            require(isinstance(request, dict) and set(request) == {'Grant','Authenticator','Password','Code'} and
-                    all(isinstance(value, str) and value.isascii() for value in (request['Grant'], request['Authenticator'])),
-                    'Owner teslim bilgileri eksik.')
-            pending = json.loads(stage.read(handoff, 8192))
-            require(all(secrets.compare_digest(request[key], pending[key]) for key in ('Grant','Authenticator')),
-                    'Owner teslimi bu işletmeye veya güncel işleme ait değil.')
-            try:
-                component(stage, 'verify', args, state, email)
-            except RuntimeError:
-                component(stage, 'complete', args, state, email, **request)
-                component(stage, 'verify', args, state, email)
-            state = transition(stage, args, state, state['status'], 'OwnerReady', actor, schema=history[-1])
-            handoff.unlink(missing_ok=True)
+    if args.step in ('issue-owner', 'renew-owner', 'revoke-owner', 'confirm-owner'):
+        require(state['status'] == 'Provisioning', 'Owner teslimi yalnız hazırlığı tamamlanmış işletmede mümkündür.')
+        if args.step == 'confirm-owner':
+            component(stage, 'verify', args, state, email)
+            if not event(state, 'OwnerReady'):
+                require(event(state, 'OwnerIssued') == actor, 'Owner teslim kaydı bulunamadı.')
+                state = transition(stage, args, state, state['status'], 'OwnerReady', actor, schema=history[-1])
         else:
-            raise RuntimeError('Owner teslimi daha önce tüketildi.')
+            require(args.verified_recipient and args.approval and args.approval.int and not event(state, 'OwnerReady'),
+                    'Bağımsız kimlik ve e-posta doğrulaması ile tekil onay kimliği gerekli.')
+            action = {'issue-owner': 'issue', 'renew-owner': 'renew', 'revoke-owner': 'revoke-initial'}[args.step]
+            digest = None if action == 'revoke-initial' else read_digest()
+            component(stage, action, args, state, email, Digest=digest, ApprovalId=str(args.approval), OperatorId=actor)
+            if not event(state, 'OwnerIssued') and action != 'revoke-initial':
+                state = transition(stage, args, state, state['status'], 'OwnerIssued', actor, schema=history[-1])
     if args.step == 'activate':
         approved = event(state, 'Activate')
         require(approved and event(state, 'OwnerReady'), 'Açık Operatör aktivasyonu ve Owner teslimi gerekli.')

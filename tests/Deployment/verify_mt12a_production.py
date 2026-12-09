@@ -421,6 +421,7 @@ def main():
     parser.add_argument('--onboarding-only', action='store_true')
     parser.add_argument('--finance-only', action='store_true')
     parser.add_argument('--lifecycle-only', action='store_true')
+    parser.add_argument('--owner-access-only', action='store_true')
     parser.add_argument('--local-linux-tools')
     for name in ('revision','app','operator','postgres-digest'):
         parser.add_argument('--'+name,required=True)
@@ -444,10 +445,11 @@ def main():
         run=ProductionRun(Path(scratch),options)
         try:
             run.setup()
-            if options.onboarding_only or options.finance_only or options.lifecycle_only:
+            if options.onboarding_only or options.finance_only or options.lifecycle_only or options.owner_access_only:
                 from verify_mt09b_onboarding import verify
                 print(json.dumps(verify(run, options.local_linux_tools, finance=options.finance_only,
-                                        lifecycle=options.lifecycle_only), ensure_ascii=True), flush=True)
+                                        lifecycle=options.lifecycle_only, owner_access=options.owner_access_only),
+                                 ensure_ascii=True), flush=True)
                 return
             if options.recovery_only:
                 print(json.dumps(run.verify_recovery(options.local_linux_tools), ensure_ascii=True), flush=True)

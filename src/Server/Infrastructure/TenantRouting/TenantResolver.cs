@@ -47,8 +47,9 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
         {
             http.RequestAborted = token;
             var product = TenantManagementEndpoints.RequiresVerification(http);
+            var ownerAccess = http.GetEndpoint()?.Metadata.GetMetadata<TenantManagementEndpoints>() == TenantManagementEndpoints.OwnerAccess;
             if (!await ExecuteAsync(http.RequestServices, surface.Value, slug!, product, null,
-                _ => next(http), token))
+                _ => next(http), token, ownerAccess))
                 http.Response.StatusCode = 404;
         }
         catch (Exception error) when (!http.Response.HasStarted && IsUnavailable(error, requestAborted))
@@ -59,7 +60,7 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
     }
 
     internal async Task<bool> ExecuteAsync(IServiceProvider services, TenantSurface surface, string slug, bool product,
-        Guid? expectedTenant, Func<CancellationToken, Task> action, CancellationToken token)
+        Guid? expectedTenant, Func<CancellationToken, Task> action, CancellationToken token, bool ownerAccess = false)
     {
         var entered = false;
         RateLimitLease? tenantLease = null;
@@ -71,10 +72,10 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
         }
         try
         {
-            var target = await ReadAsync(slug, token, product);
+            var target = await ReadAsync(slug, token, product, ownerAccess);
             if (target is null) return false;
             if (expectedTenant is not null && target.Id != expectedTenant ||
-                product && (target.Provisioning is null || target.Provisioning == Guid.Empty) ||
+                (product || ownerAccess) && (target.Provisioning is null || target.Provisioning == Guid.Empty) ||
                 target.Id == Guid.Empty || !settings.Endpoints.TryGetValue(target.EndpointReference, out var destination) ||
                 settings.ResolveCredential(target.Id, target.SecretReference) is not { } access ||
                 access.TenantId != target.Id || access.Database != target.Database || access.EndpointReference != target.EndpointReference ||
@@ -118,7 +119,8 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
                 using var timing = settings.Performance.Measure("routing.before_bind");
                 await ConfirmRoutingAsync(token);
             }
-            await scope.BindAsync(new TenantRoute(surface, slug, target.Id, target.Revision, target.SessionEpoch), destination, access, token,
+            await scope.BindAsync(new TenantRoute(surface, slug, target.Id, target.Revision, target.SessionEpoch,
+                target.Provisioning, target.OwnerRecovery), destination, access, token,
                 async cancellation =>
                 {
                     using var timing = settings.Performance.Measure("routing.revalidate");
@@ -130,7 +132,7 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
 
             async Task ConfirmRoutingAsync(CancellationToken cancellation)
             {
-                if (await ReadAsync(slug, cancellation, product) != target ||
+                if (await ReadAsync(slug, cancellation, product, ownerAccess) != target ||
                     settings.ResolveCredential(target.Id, target.SecretReference) is not { } current ||
                     current.TenantId != access.TenantId || current.Database != access.Database ||
                     current.EndpointReference != access.EndpointReference || current.Role != access.Role ||
@@ -179,7 +181,7 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
         exception is TenantTargetException or NpgsqlException or TimeoutException ||
         exception is OperationCanceledException && !requestAborted.IsCancellationRequested;
 
-    private async Task<Target?> ReadAsync(string? slug, CancellationToken token, bool product = false)
+    private async Task<Target?> ReadAsync(string? slug, CancellationToken token, bool product = false, bool ownerAccess = false)
     {
         await using var lease = await OpenPlatformAsync(token);
         var connection = lease.Connection;
@@ -192,12 +194,17 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
                 r."ObservedSchemaVersion", r."RoutingRevision",
             """;
         // CSRF probes need the same cookie purpose as product requests, even though they do not require a product proof.
-        var readiness = product || settings.ProvisionedEndpointReference == ProductionRuntime.EndpointReference
+        var readiness = ownerAccess
+            ? """
+                r."ProvisioningOperation", COALESCE((to_jsonb(p)->>'SessionEpoch')::bigint,0), r."Recovery"
+                FROM control."OwnerAccessTargets" r LEFT JOIN control."ProductRoutingTargets" p ON p."TenantId" = r."TenantId"
+                """
+            : product || settings.ProvisionedEndpointReference == ProductionRuntime.EndpointReference
             ? (product ? """p."ProvisioningOperation",""" : "NULL::uuid,") + """
-                COALESCE((to_jsonb(p)->>'SessionEpoch')::bigint,0) FROM control."RoutingTargets" r
+                COALESCE((to_jsonb(p)->>'SessionEpoch')::bigint,0), false FROM control."RoutingTargets" r
                 LEFT JOIN control."ProductRoutingTargets" p ON p."TenantId" = r."TenantId"
                 """
-            : """NULL::uuid, 0::bigint FROM control."RoutingTargets" r""";
+            : """NULL::uuid, 0::bigint, false FROM control."RoutingTargets" r""";
         using var timing = settings.Performance.Measure("platform.routing");
         await using var command = new NpgsqlCommand(routingSql + "\n" + readiness +
             """ WHERE $1 IS NULL OR r."Slug" = $1 LIMIT 2""", connection, transaction);
@@ -209,7 +216,8 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
             return null;
         }
         var target = new Target(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), reader.GetString(3),
-            reader.GetString(4), reader.GetString(5), reader.GetInt64(6), reader.IsDBNull(7) ? null : reader.GetGuid(7), reader.GetInt64(8));
+            reader.GetString(4), reader.GetString(5), reader.GetInt64(6), reader.IsDBNull(7) ? null : reader.GetGuid(7),
+            reader.GetInt64(8), reader.GetBoolean(9));
         if (await reader.ReadAsync(token)) throw new TenantTargetException();
         platform.EnsureCurrent();
         return target;
@@ -286,5 +294,5 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
     }
 
     private sealed record Target(Guid Id, Guid ServerId, string EndpointReference, string Database, string SecretReference,
-        string Schema, long Revision, Guid? Provisioning, long SessionEpoch);
+        string Schema, long Revision, Guid? Provisioning, long SessionEpoch, bool OwnerRecovery);
 }

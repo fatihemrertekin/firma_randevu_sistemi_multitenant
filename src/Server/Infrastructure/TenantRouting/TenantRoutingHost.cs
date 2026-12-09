@@ -236,6 +236,12 @@ internal static class TenantRoutingHost
         assets.MapGet("/assets/{name}", (string name) => name.IndexOfAny(['/', '\\']) >= 0
             ? Results.NotFound() : Asset($"assets/{name}"));
         var panel = app.MapTenantSurface(TenantSurface.Panel, staging);
+        if (staging?.Production == true)
+        {
+            var ownerAccess = panel.MapGroup("/api/owner-access").WithMetadata(TenantManagementEndpoints.OwnerAccess)
+                .AllowAnonymous();
+            ProductionOwnerHandoff.Map(ownerAccess);
+        }
         var documents = panel.MapGroup("").WithMetadata(TenantManagementEndpoints.Document);
         foreach (var path in new[] { "", "/giris", "/parola-yenile", "/parola-yenile/kod", "/calisan/parola-yenile",
             "/calisan/davet-kabul", "/eposta-dogrula" })

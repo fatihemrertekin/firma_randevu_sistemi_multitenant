@@ -17,7 +17,8 @@ public static class TenantSlug
 internal enum TenantSurface { Panel, Booking }
 internal sealed record TenantSurfaceMetadata(TenantSurface Surface);
 
-internal sealed record TenantRoute(TenantSurface Surface, string Slug, Guid TenantId, long Revision, long SessionEpoch = 0);
+internal sealed record TenantRoute(TenantSurface Surface, string Slug, Guid TenantId, long Revision, long SessionEpoch = 0,
+    Guid? ProvisioningOperation = null, bool OwnerRecovery = false);
 
 internal static class TenantRoutePath
 {

@@ -148,7 +148,10 @@ internal static class ProductionOwnerHandoff
         // All Identity mutations, the audit and consumption roll back together if the TOTP or password is rejected.
         if (!(await users.SetAuthenticationTokenAsync(owner, "[AspNetUserStore]", "AuthenticatorKey", authenticator)).Succeeded ||
             !await users.VerifyTwoFactorTokenAsync(owner, TokenOptions.DefaultAuthenticatorProvider, request.Code))
-            return InvalidProof();
+            return Results.Problem(statusCode: 400, title: "Doğrulama kodu hatalı.", extensions: new Dictionary<string, object?>
+            {
+                ["code"] = "owner_mfa_code_invalid"
+            });
         var password = route.OwnerRecovery
             ? await users.ResetPasswordAsync(owner, await users.GeneratePasswordResetTokenAsync(owner), request.Password)
             : await users.AddPasswordAsync(owner, request.Password);

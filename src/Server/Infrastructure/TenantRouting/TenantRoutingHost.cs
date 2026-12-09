@@ -212,7 +212,7 @@ internal static class TenantRoutingHost
             return Results.Stream(file.CreateReadStream(), contentType);
         }
 
-        async Task<IResult> Document(CancellationToken token)
+        async Task<IResult> Document(HttpContext http, CancellationToken token)
         {
             if (!tenantManagement) return Asset("index.html");
             var file = web.GetFileInfo("index.html");
@@ -220,8 +220,11 @@ internal static class TenantRoutingHost
             using var reader = new StreamReader(file.CreateReadStream());
             var marker = publicBooking ? "data-mt-management data-mt05b" : "data-mt-management";
             if (workers) marker += " data-mt05c";
+            var ownerAccess = http.GetEndpoint()?.Metadata.GetMetadata<TenantManagementEndpoints>() == TenantManagementEndpoints.OwnerAccess;
+            if (ownerAccess) marker += " data-owner-access";
             var html = (await reader.ReadToEndAsync(token))
                 .Replace("<div id=\"root\">", $"<div id=\"root\" {marker}>", StringComparison.Ordinal);
+            if (ownerAccess) html = html.Replace("<head>", "<head><meta name=\"google\" content=\"notranslate\">", StringComparison.Ordinal);
             return Results.Content(html, "text/html; charset=utf-8");
         }
 
@@ -238,6 +241,7 @@ internal static class TenantRoutingHost
         var panel = app.MapTenantSurface(TenantSurface.Panel, staging);
         if (staging?.Production == true)
         {
+            panel.MapGet("/hesap-kurulumu", Document).WithMetadata(TenantManagementEndpoints.OwnerAccess).AllowAnonymous();
             var ownerAccess = panel.MapGroup("/api/owner-access").WithMetadata(TenantManagementEndpoints.OwnerAccess)
                 .AllowAnonymous();
             ProductionOwnerHandoff.Map(ownerAccess);

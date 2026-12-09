@@ -8,7 +8,8 @@ const documentRequests = new AbortController()
 const sessionChannel = 'firma-randevu-mt04b-session'
 let commonChannel: BroadcastChannel | null = null
 
-export const isTenantIdentityHost = () => typeof window !== 'undefined' && panelHosts.has(window.location.hostname)
+export const isTenantIdentityHost = () => typeof window !== 'undefined' && (panelHosts.has(window.location.hostname) ||
+  window.location.hostname === 'panel.firmarandevu.com' && document.getElementById('root')?.hasAttribute('data-mt-management') === true)
 export const isTenantManagement = () => isTenantIdentityHost() && document.getElementById('root')?.hasAttribute('data-mt-management') === true
 export const hasSyntheticDelivery = () => typeof document !== 'undefined' &&
   document.getElementById('root')?.hasAttribute('data-mt05c') === true
@@ -21,6 +22,12 @@ export const tenantPrefix = (slug: string) => {
 export const tenantSlugFromPath = (path: string) => {
   const slug = route.exec(path)?.[1]
   return slug && isTenantSlug(slug) ? slug : undefined
+}
+export const ownerSetupSlug = () => {
+  if (typeof window === 'undefined' || window.location.hostname !== 'panel.firmarandevu.com' ||
+    document.getElementById('root')?.hasAttribute('data-owner-access') !== true) return undefined
+  const slug = tenantSlugFromPath(window.location.pathname)
+  return slug && window.location.pathname === `${tenantPrefix(slug)}/hesap-kurulumu` ? slug : undefined
 }
 const documentSlug = typeof window === 'undefined' ? undefined : tenantSlugFromPath(window.location.pathname)
 export function identityApiUrl(path: string, selectedSlug?: string) {

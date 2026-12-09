@@ -11,13 +11,23 @@
     "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
     "src/Server/Infrastructure/TenantRouting/TenantRoute.cs",
     "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
+    "src/Web/src/features/auth/AuthenticationScreens.module.css",
+    "src/Web/src/features/auth/OwnerAccountSetup.test.tsx",
+    "src/Web/src/features/auth/OwnerAccountSetup.tsx",
+    "src/Web/src/features/auth/tenantIdentityScope.ts",
+    "src/Web/src/main.tsx",
     "tests/Deployment/mt12a_product_http.py",
     "tests/Deployment/verify_mt09b_onboarding.py",
+    "tests/Deployment/verify_mt09e_browser.py",
     "tests/Deployment/verify_mt09e_owner_access.py",
-    "tests/Deployment/verify_mt12a_production.py"
+    "tests/Deployment/verify_mt12a_production.py",
+    "tests/Web.E2E/owner-account-setup.cjs"
   ],
-  "reason": "Owner teslim ve kurtarma, yönlendirme, Operatör onayı, tenant oturum iptali ve restore karantinasını etkiler. İlgili kimlik ve iki sentetik tenant için Linux HTTPS kabulü seçildi.",
-  "web": [],
+  "reason": "Owner teslimi ve kurtarması tenant yönlendirmesi, Operatör onayı, HTTPS ve CSRF, tarayıcı gizliliği, oturum iptali ve restore karantinasını etkiler. İlgili web, kimlik ve Linux kabulü seçildi.",
+  "web": [
+    "src/features/auth/OwnerAccountSetup.test.tsx",
+    "src/app/tenantManagementApi.test.tsx"
+  ],
   "server": [
     "Server.Tests.OperatorSessionFenceTests",
     "Server.Tests.TenantIdentityTests",

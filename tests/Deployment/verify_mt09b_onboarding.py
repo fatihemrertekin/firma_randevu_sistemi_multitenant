@@ -24,7 +24,7 @@ def owner_digest(item, verifier):
     return hashlib.sha256(f"{item['slug']}:{verifier}".encode()).hexdigest().upper().encode() + b'\n'
 
 
-def verify(run, tools_image, *, finance=False, lifecycle=False, owner_access=False):
+def verify(run, tools_image, *, finance=False, lifecycle=False, owner_access=False, browser=None):
     run.copy('proxy', ROOT/'tests/Deployment/stg01_product_http.py', '/tmp/stg01_product_http.py')
     run.copy('proxy', ROOT/'tests/Deployment/mt12a_product_http.py', '/tmp/mt12a_product_http.py')
     run.product_http('operator-login', data=json.dumps({'operator': run.operator_password}).encode())
@@ -154,41 +154,11 @@ production_operations.main()
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         run.https(run.hosts[0],f"/isletme/{item['slug']}/api/auth/csrf",404)
         api_request(item,'activate',409)
-        approval = uuid4()
-        verifier = secrets.token_hex(32).upper()
-        digest = owner_digest(item, verifier)
-        phase(item,'issue-owner',approval=approval,body=digest)
-
-        if prior_completion:
-            owner_http(item,'check',400,prior_completion)
-        if item is a:
-            owner_http(item,'check',400,'0'*64)
-            owner_http(item,'check',400,verifier,csrf=False)
-            db='firma_randevu_mt_tenant_'+UUID(item['id']).hex
-            run.sql(db,'''UPDATE "AspNetUserTokens" SET "Value"=
-                jsonb_set("Value"::jsonb,'{Expires}','"2000-01-01T00:00:00+00:00"')::text
-                WHERE "LoginProvider"='FirmaRandevu.ProductionOwnerHandoff' AND "Name"='Permit';''')
-            owner_http(item,'check',400,verifier)
-            approval = uuid4()
-            verifier = secrets.token_hex(32).upper()
-            digest = owner_digest(item, verifier)
-            phase(item,'renew-owner',approval=approval,body=digest)
-            phase(item,'revoke-owner',approval=approval)
-            owner_http(item,'check',400,verifier)
-            approval = uuid4()
-            verifier = secrets.token_hex(32).upper()
-            digest = owner_digest(item, verifier)
-            phase(item,'renew-owner',approval=approval,body=digest)
-        phase(item,'confirm-owner',expected=False)
-        item['password']='Aa!9'+uuid4().hex
-        proof=owner_http(item,'check',200,verifier)
-        item['authenticator']=proof['authenticator']
-        result=owner_http(item,'complete',200,verifier,password=item['password'],
-                          authenticator=item['authenticator'],challenge=proof['challenge'])
-        require(len(result['recoveryCodes'])==8 and not result['recovery'],'Owner initial MFA and recovery codes missing.')
-        item['recovery']=result['recoveryCodes'][0]
-        prior_completion=verifier
-        owner_http(item,'check',400,verifier)
+        if browser is not None and item is a:
+            from verify_mt09e_browser import initial
+            initial(browser, run, item, phase, otp)
+        else:
+            prior_completion = prove_initial_http(item, a, phase, run, owner_http, prior_completion)
         phase(item,'confirm-owner')
         phase(item,'confirm-owner')
         phase(item,'activate',expected=False)
@@ -216,7 +186,7 @@ production_operations.main()
         require(run.sql(db,'SELECT count(*) FROM "Appointments";')=='1','Tenant booking count differs.')
     if owner_access:
         from verify_mt09e_owner_access import verify as verify_owner_access
-        verify_owner_access(run, a, b, api, cli, command, owner_http)
+        verify_owner_access(run, a, b, api, cli, command, owner_http, browser)
     billing = {}
     if finance:
         from verify_mt09c_finance import verify as verify_finance
@@ -225,4 +195,42 @@ production_operations.main()
         from verify_mt09d_lifecycle import verify as verify_lifecycle
         billing = verify_lifecycle(run, items, cli, command)
     return {'ok':True,'run':run.run,'tenantCount':2,'operatorProvisioning':True,'ownerMfa':True,
-            'isolatedBookings':True,'manualOwnerRecovery':owner_access,**billing}
+            'isolatedBookings':True,'manualOwnerRecovery':owner_access,'chromiumOwnerAccess':browser is not None,**billing}
+
+
+def prove_initial_http(item, a, phase, run, owner_http, prior_completion):
+    approval = uuid4()
+    verifier = secrets.token_hex(32).upper()
+    digest = owner_digest(item, verifier)
+    phase(item,'issue-owner',approval=approval,body=digest)
+
+    if prior_completion:
+        owner_http(item,'check',400,prior_completion)
+    if item is a:
+        owner_http(item,'check',400,'0'*64)
+        owner_http(item,'check',400,verifier,csrf=False)
+        db='firma_randevu_mt_tenant_'+UUID(item['id']).hex
+        run.sql(db,'''UPDATE "AspNetUserTokens" SET "Value"=
+            jsonb_set("Value"::jsonb,'{Expires}','"2000-01-01T00:00:00+00:00"')::text
+            WHERE "LoginProvider"='FirmaRandevu.ProductionOwnerHandoff' AND "Name"='Permit';''')
+        owner_http(item,'check',400,verifier)
+        approval = uuid4()
+        verifier = secrets.token_hex(32).upper()
+        digest = owner_digest(item, verifier)
+        phase(item,'renew-owner',approval=approval,body=digest)
+        phase(item,'revoke-owner',approval=approval)
+        owner_http(item,'check',400,verifier)
+        approval = uuid4()
+        verifier = secrets.token_hex(32).upper()
+        digest = owner_digest(item, verifier)
+        phase(item,'renew-owner',approval=approval,body=digest)
+    phase(item,'confirm-owner',expected=False)
+    item['password']='Aa!9'+uuid4().hex
+    proof=owner_http(item,'check',200,verifier)
+    item['authenticator']=proof['authenticator']
+    result=owner_http(item,'complete',200,verifier,password=item['password'],
+                      authenticator=item['authenticator'],challenge=proof['challenge'])
+    require(len(result['recoveryCodes'])==8 and not result['recovery'],'Owner initial MFA and recovery codes missing.')
+    item['recovery']=result['recoveryCodes'][0]
+    owner_http(item,'check',400,verifier)
+    return verifier

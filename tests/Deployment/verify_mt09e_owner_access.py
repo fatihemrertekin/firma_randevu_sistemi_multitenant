@@ -8,7 +8,7 @@ from verify_mt09d_lifecycle import restore
 from verify_stg01_compose import PLATFORM, require
 
 
-def verify(run, a, b, api, cli, command, owner_http):
+def verify(run, a, b, api, cli, command, owner_http, browser=None):
     aid,bid=a['id'],b['id']
     db='firma_randevu_mt_tenant_'+UUID(aid).hex
 
@@ -19,8 +19,8 @@ def verify(run, a, b, api, cli, command, owner_http):
         payload={'operationId':str(approval),'version':state(tenant)['version'],'verifiedRecipient':verified}
         return api(f'/{tenant}/onboarding/owner-recovery',status,payload,authenticated)
 
-    def provision(tenant, approval, verifier, *, expected=True, revoke=False, email=a['email']):
-        digest=hashlib.sha256(f"{a['slug']}:{verifier}".encode()).hexdigest().upper()
+    def provision(tenant, approval, verifier, *, expected=True, revoke=False, email=a['email'], digest=None):
+        digest=digest or hashlib.sha256(f"{a['slug']}:{verifier}".encode()).hexdigest().upper()
         flags=['--revoke'] if revoke else []
         body=f"{email}\n{digest}\n".encode()
         return cli('owner-recovery','--tenant',tenant,'--approval',approval,'--verified-recipient',
@@ -51,7 +51,11 @@ def verify(run, a, b, api, cli, command, owner_http):
 
     next_approval=uuid4()
     approve(aid,next_approval,202)
-    provision(aid,next_approval,verifier)
+    browser_digest=None
+    if browser is not None:
+        browser.call('open',slug=a['slug'])
+        browser_digest=browser.call('generate',renew=False)
+    provision(aid,next_approval,verifier,digest=browser_digest)
     key,archive=uuid4(),uuid4()
     cli('newkey','--key',key)
     archive_proof=cli('backup','--key',key,'--tenant',aid,'--archive',archive)
@@ -62,19 +66,22 @@ def verify(run, a, b, api, cli, command, owner_http):
     run.compose('restart','app')
     run.healthy('app')
     old_session(b,200)
-    checked=owner_http(a,'check',200,verifier)
-    require(checked['recovery'],'An active Owner must use a recovery permit.')
     new_password='Aa!9'+uuid4().hex
-    owner_http(a,'complete',400,verifier,password=new_password,authenticator=checked['authenticator'],
-               challenge='invalid')
-    owner_http(a,'complete',400,verifier,password=a['password'],authenticator=checked['authenticator'],
-               challenge=checked['challenge'])
-    result=owner_http(a,'complete',200,verifier,password=new_password,authenticator=checked['authenticator'],
-                      challenge=checked['challenge'])
-    require(result['recovery'] and len(result['recoveryCodes'])==8,'Recovery did not issue new MFA recovery codes.')
-    owner_http(a,'complete',400,verifier,password=new_password,authenticator=checked['authenticator'],
-               challenge=checked['challenge'])
-    login_proof(slug=a['slug'],email=a['email'],password=new_password,authenticator=checked['authenticator'],
+    if browser is not None:
+        from verify_mt09b_onboarding import otp
+        authenticator=browser.call('check',rejected=False)
+        browser.call('complete',password=new_password,code=otp(authenticator),recovery=True)
+        browser.call('privacy')
+    else:
+        checked=owner_http(a,'check',200,verifier)
+        require(checked['recovery'],'An active Owner must use a recovery permit.')
+        authenticator=checked['authenticator']
+        owner_http(a,'complete',400,verifier,password=new_password,authenticator=authenticator,challenge='invalid')
+        owner_http(a,'complete',400,verifier,password=a['password'],authenticator=authenticator,challenge=checked['challenge'])
+        result=owner_http(a,'complete',200,verifier,password=new_password,authenticator=authenticator,challenge=checked['challenge'])
+        require(result['recovery'] and len(result['recoveryCodes'])==8,'Recovery did not issue new MFA recovery codes.')
+        owner_http(a,'complete',400,verifier,password=new_password,authenticator=authenticator,challenge=checked['challenge'])
+    login_proof(slug=a['slug'],email=a['email'],password=new_password,authenticator=authenticator,
                 oldPassword=a['password'],oldAuthenticator=a['authenticator'],oldRecovery=a['recovery'])
     old_session(b,200)
     require(run.sql(db,'''SELECT count(*) FROM "OwnerPasswordResetAudits" WHERE "Kind"='ManualCompleted';''')=='2',

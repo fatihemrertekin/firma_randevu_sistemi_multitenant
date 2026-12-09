@@ -46,6 +46,7 @@
 .formContent>form~button { margin-top: var(--space-4); }
 .secret { overflow-wrap: anywhere; padding: var(--space-4); background: var(--ui-surface-subtle); border-radius: var(--radius-md); }
 .secret code { word-break: break-all; }
+.ownerVerification { display: grid; gap: var(--space-4); }
 .codes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-3); padding: var(--space-4); list-style: none; background: var(--ui-surface-subtle); border-radius: var(--radius-md); }
 .codes li { min-width: 0; overflow-wrap: anywhere; }
 .card p[role='alert'] { color: var(--ui-feedback-error-text); background: var(--ui-feedback-error-bg); margin-block: var(--space-4); }

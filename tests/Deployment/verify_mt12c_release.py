@@ -1,6 +1,7 @@
 """Run release and rollback against owned, disposable Linux production-profile databases."""
 from datetime import date, timedelta
 import json
+import os
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -115,6 +116,7 @@ def exercise(cli_path, profile, key, first, second, package):
     import mt08b_migration as migration
     import mt12c_release as release
     from production_operations import Production
+    os.umask(0o077)  # Match the production CLI's private operation journal.
     old=json.loads(package)
     stage=Production(Path(profile), old['sourceCommit'])
     if not stage.test_hosts or not stage.project.startswith('firma-randevu-mt12a-'):
@@ -139,9 +141,9 @@ INSERT INTO public."__EFMigrationsHistory" VALUES ('{fixture}','10.0.12');'''
         args=SimpleNamespace(**(vars(arg)|dict(step=name)|overrides))
         try:
             response=release.execute(stage,args,reviewed)
-        except RuntimeError:
+        except RuntimeError as error:
             if expected:
-                raise
+                raise RuntimeError(f'{name}: {error}') from error
             return None
         if not expected:
             raise RuntimeError('Expected release rejection at '+name)

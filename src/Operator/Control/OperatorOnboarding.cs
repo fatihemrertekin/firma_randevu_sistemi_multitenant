@@ -46,8 +46,13 @@ internal static class OperatorOnboarding
                 ? Results.Accepted() : Results.Conflict();
         db.OperationAuditLogs.Add(new OperationAudit
         {
-            Id = Guid.NewGuid(), InstallationId = id, OperatorId = actor, Operation = "MT09EOwner", Outcome = "Recover",
-            CorrelationId = correlation, OccurredAt = clock.GetUtcNow()
+            Id = Guid.NewGuid(),
+            InstallationId = id,
+            OperatorId = actor,
+            Operation = "MT09EOwner",
+            Outcome = "Recover",
+            CorrelationId = correlation,
+            OccurredAt = clock.GetUtcNow()
         });
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);

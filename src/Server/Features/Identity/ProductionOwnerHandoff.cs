@@ -62,7 +62,7 @@ internal static class ProductionOwnerHandoff
         var receipt = await users.GetAuthenticationTokenAsync(owner, Provider, name);
         if (action == "verify")
             return receipt == CompletionReceipt(operation) && owner is
-                { IsActive: true, EmailConfirmed: true, TwoFactorEnabled: true, PasswordHash: not null } &&
+            { IsActive: true, EmailConfirmed: true, TwoFactorEnabled: true, PasswordHash: not null } &&
                 await users.GetAuthenticatorKeyAsync(owner) is not null;
 
         var previous = Read(receipt);
@@ -183,9 +183,15 @@ internal static class ProductionOwnerHandoff
     private static void AddAudit(AppDbContext db, AppUser owner, Permit permit, string kind, DateTimeOffset now) =>
         db.OwnerPasswordResetAudits.Add(new OwnerPasswordResetAudit
         {
-            Id = Guid.NewGuid(), GrantId = permit.Approval, OwnerId = owner.Id, InstanceId = owner.Id.ToString("D"),
-            OperatorReference = permit.Actor.ToString("D"), RequestReference = $"{permit.Operation:N}{permit.Approval:N}",
-            Kind = kind, OccurredAt = now, ExpiresAt = permit.Expires
+            Id = Guid.NewGuid(),
+            GrantId = permit.Approval,
+            OwnerId = owner.Id,
+            InstanceId = owner.Id.ToString("D"),
+            OperatorReference = permit.Actor.ToString("D"),
+            RequestReference = $"{permit.Operation:N}{permit.Approval:N}",
+            Kind = kind,
+            OccurredAt = now,
+            ExpiresAt = permit.Expires
         });
 
     private static bool ValidHex(string? value) => value is { Length: 64 } && value.All(char.IsAsciiHexDigitUpper);

@@ -887,10 +887,11 @@ def restore_target(image, source_clusters):
         deadline = time.monotonic() + 45
         while True:
             try:
-                # Entrypoint has a temporary initialization server; use PID 1 child readiness only after it exits.
+                # The temporary init server can also be adopted by PID 1. Check the final server's arguments.
                 docker('exec', container, 'sh', '-ec',
                        'pid=$(head -1 "$PGDATA/postmaster.pid"); '
-                       'test "$(awk "/^PPid:/{print \\$2}" "/proc/$pid/status")" = 1 && '
+                       'test "$(tr "\\000" "\\n" < "/proc/$pid/cmdline")" = '
+                       '"$(printf "%s\\n" postgres -c listen_addresses=)" && '
                        'pg_isready -h /var/run/postgresql -U postgres -d postgres',
                        stage='İzole PostgreSQL readiness', timeout=5)
                 break

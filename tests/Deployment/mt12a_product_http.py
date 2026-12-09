@@ -57,7 +57,7 @@ elif sys.argv[1:]==['owner-access']:
         csrf=None
     data={'verifier':request['verifier']}
     if request['action']=='complete':
-        data.update(password=request['password'],authenticator=request['authenticator'],code=product.otp(request['authenticator']))
+        data.update(password=request['password'],challenge=request['challenge'],code=product.otp(request['authenticator']))
     result=browser.call(base+'/'+request['action'],status,data,csrf)
     print(json.dumps(result))
 elif sys.argv[1:]==['owner-recovery-proof']:

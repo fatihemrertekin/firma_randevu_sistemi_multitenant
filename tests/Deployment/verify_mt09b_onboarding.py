@@ -20,6 +20,10 @@ def otp(key):
     return str((struct.unpack('>I', mac[offset:offset + 4])[0] & 0x7fffffff) % 1_000_000).zfill(6)
 
 
+def owner_digest(item, verifier):
+    return hashlib.sha256(f"{item['slug']}:{verifier}".encode()).hexdigest().upper().encode() + b'\n'
+
+
 def verify(run, tools_image, *, finance=False, lifecycle=False, owner_access=False):
     run.copy('proxy', ROOT/'tests/Deployment/stg01_product_http.py', '/tmp/stg01_product_http.py')
     run.copy('proxy', ROOT/'tests/Deployment/mt12a_product_http.py', '/tmp/mt12a_product_http.py')
@@ -70,10 +74,9 @@ git -C /proof-checkout checkout -q --detach FETCH_HEAD''','fixture',head,timeout
 
     cli('onboarding-schema')
     cli('onboarding-schema')
+    cli('lifecycle-schema')
     cli('owner-access-schema')
     cli('owner-access-schema')
-    if lifecycle or owner_access:
-        cli('lifecycle-schema')
     if lifecycle:
         from verify_mt09d_lifecycle import central
         cli('lifecycle-schema')
@@ -153,7 +156,7 @@ production_operations.main()
         api_request(item,'activate',409)
         approval = uuid4()
         verifier = secrets.token_hex(32).upper()
-        digest = hashlib.sha256(verifier.encode()).hexdigest().upper().encode() + b'\n'
+        digest = owner_digest(item, verifier)
         phase(item,'issue-owner',approval=approval,body=digest)
 
         if prior_completion:
@@ -168,18 +171,20 @@ production_operations.main()
             owner_http(item,'check',400,verifier)
             approval = uuid4()
             verifier = secrets.token_hex(32).upper()
-            digest = hashlib.sha256(verifier.encode()).hexdigest().upper().encode() + b'\n'
+            digest = owner_digest(item, verifier)
             phase(item,'renew-owner',approval=approval,body=digest)
             phase(item,'revoke-owner',approval=approval)
             owner_http(item,'check',400,verifier)
             approval = uuid4()
             verifier = secrets.token_hex(32).upper()
-            digest = hashlib.sha256(verifier.encode()).hexdigest().upper().encode() + b'\n'
+            digest = owner_digest(item, verifier)
             phase(item,'renew-owner',approval=approval,body=digest)
         phase(item,'confirm-owner',expected=False)
         item['password']='Aa!9'+uuid4().hex
-        item['authenticator']=owner_http(item,'check',200,verifier)['authenticator']
-        result=owner_http(item,'complete',200,verifier,password=item['password'],authenticator=item['authenticator'])
+        proof=owner_http(item,'check',200,verifier)
+        item['authenticator']=proof['authenticator']
+        result=owner_http(item,'complete',200,verifier,password=item['password'],
+                          authenticator=item['authenticator'],challenge=proof['challenge'])
         require(len(result['recoveryCodes'])==8 and not result['recovery'],'Owner initial MFA and recovery codes missing.')
         item['recovery']=result['recoveryCodes'][0]
         prior_completion=verifier

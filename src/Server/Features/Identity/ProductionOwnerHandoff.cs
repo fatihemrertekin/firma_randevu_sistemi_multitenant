@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Server.Infrastructure;
@@ -20,7 +21,7 @@ internal static class ProductionOwnerHandoff
 
     private sealed record Permit(Guid Operation, Guid Approval, Guid Actor, long Revision, DateTimeOffset Expires, string Digest);
     private sealed record Proof(string? Verifier);
-    private sealed record Completion(string? Verifier, string? Password, string? Authenticator, string? Code);
+    private sealed record Completion(string? Verifier, string? Password, string? Challenge, string? Code);
 
     internal static void Map(RouteGroupBuilder group)
     {
@@ -101,7 +102,7 @@ internal static class ProductionOwnerHandoff
         var services = http.RequestServices;
         if (!await AuthEndpoints.HasValidCsrfAsync(services.GetRequiredService<IAntiforgery>(), http))
             return AuthEndpoints.InvalidCsrf();
-        if (!ValidHex(verifier)) return InvalidProof();
+        if (!http.Request.IsHttps || !ValidHex(verifier)) return InvalidProof();
 
         var tenant = services.GetRequiredService<TenantRequest>();
         var route = tenant.Route;
@@ -121,20 +122,31 @@ internal static class ProductionOwnerHandoff
         if (permit is null || permit.Expires <= now ||
             (route.OwnerRecovery ? !owner.IsActive || !owner.EmailConfirmed || permit.Revision != route.Revision
                 : owner.IsActive || permit.Operation != route.ProvisioningOperation) ||
-            !CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.ASCII.GetBytes(verifier!)), Convert.FromHexString(permit.Digest)))
+            !CryptographicOperations.FixedTimeEquals(
+                SHA256.HashData(Encoding.ASCII.GetBytes($"{route.Slug}:{verifier}")), Convert.FromHexString(permit.Digest)))
             return InvalidProof();
 
+        var protection = services.GetRequiredService<IdentityBoundary>().Protection
+            .CreateProtector("OwnerAccess.Authenticator.v1", permit.Approval.ToString("N"));
         if (request is null)
-            return Results.Ok(new { authenticator = users.GenerateNewAuthenticatorKey(), recovery = route.OwnerRecovery });
+        {
+            var key = users.GenerateNewAuthenticatorKey();
+            return Results.Ok(new { authenticator = key, challenge = protection.Protect(key), recovery = route.OwnerRecovery });
+        }
 
         if (request.Password is not { Length: >= 12 and <= 1024 } ||
-            request.Authenticator is not { Length: 32 } ||
-            !request.Authenticator.All(c => c is >= 'A' and <= 'Z' or >= '2' and <= '7') ||
+            request.Challenge is not { Length: > 0 and <= 512 } ||
             request.Code is not { Length: 6 } || !request.Code.All(char.IsAsciiDigit))
             return InvalidProof();
+        string authenticator;
+        try { authenticator = protection.Unprotect(request.Challenge); }
+        catch (CryptographicException) { return InvalidProof(); }
+        if (route.OwnerRecovery && owner.PasswordHash is { } oldHash &&
+            users.PasswordHasher.VerifyHashedPassword(owner, oldHash, request.Password) != PasswordVerificationResult.Failed)
+            return Results.Problem(statusCode: 400, title: "Önceki paroladan farklı bir parola belirleyin.");
 
         // All Identity mutations, the audit and consumption roll back together if the TOTP or password is rejected.
-        if (!(await users.SetAuthenticationTokenAsync(owner, "[AspNetUserStore]", "AuthenticatorKey", request.Authenticator)).Succeeded ||
+        if (!(await users.SetAuthenticationTokenAsync(owner, "[AspNetUserStore]", "AuthenticatorKey", authenticator)).Succeeded ||
             !await users.VerifyTwoFactorTokenAsync(owner, TokenOptions.DefaultAuthenticatorProvider, request.Code))
             return InvalidProof();
         var password = route.OwnerRecovery

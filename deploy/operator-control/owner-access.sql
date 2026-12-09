@@ -6,7 +6,9 @@ BEGIN
     IF current_database() <> 'firma_randevu_mt_platform' OR NOT EXISTS (
         SELECT FROM pg_db_role_setting s WHERE s.setdatabase=(SELECT oid FROM pg_database WHERE datname=current_database())
         AND s.setrole=0 AND 'app.platform_instance=firma-randevu-production-platform'=ANY(s.setconfig)
-    ) THEN RAISE EXCEPTION 'Production Owner access platform target required'; END IF;
+    ) OR to_regclass('control."LifecycleEvents"') IS NULL
+      OR to_regclass('control."ProductRoutingBaseline"') IS NULL
+    THEN RAISE EXCEPTION 'Production Owner access requires the lifecycle schema'; END IF;
 END $target$;
 
 CREATE OR REPLACE VIEW control."OwnerAccessTargets" WITH (security_barrier=true) AS

@@ -83,7 +83,7 @@ def component(stage, action, args, state, email, **payload):
 def read_digest():
     require(not sys.stdin.isatty(), 'Yalnız Owner doğrulama kodu gizli stdin üzerinden alınır.')
     digest = sys.stdin.readline(66).strip()
-    require(re.fullmatch(r'[0-9A-F]{64}', digest), 'Owner doğrulama kodu geçersiz.')
+    require(re.fullmatch(r'[0-9A-F]{64}', digest) and not sys.stdin.read(1), 'Owner doğrulama kodu geçersiz.')
     return digest
 
 

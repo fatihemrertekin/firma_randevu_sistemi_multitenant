@@ -191,11 +191,12 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
             SELECT r."TenantId", r."ServerId", r."PostgresEndpointReference", r."DatabaseName", r."RuntimeSecretReference",
                 r."ObservedSchemaVersion", r."RoutingRevision",
             """;
-        var readiness = product
-            ? """
-               p."ProvisioningOperation", COALESCE((to_jsonb(p)->>'SessionEpoch')::bigint,0) FROM control."RoutingTargets" r
-               LEFT JOIN control."ProductRoutingTargets" p ON p."TenantId" = r."TenantId"
-               """
+        // CSRF probes need the same cookie purpose as product requests, even though they do not require a product proof.
+        var readiness = product || settings.ProvisionedEndpointReference == ProductionRuntime.EndpointReference
+            ? (product ? """p."ProvisioningOperation",""" : "NULL::uuid,") + """
+                COALESCE((to_jsonb(p)->>'SessionEpoch')::bigint,0) FROM control."RoutingTargets" r
+                LEFT JOIN control."ProductRoutingTargets" p ON p."TenantId" = r."TenantId"
+                """
             : """NULL::uuid, 0::bigint FROM control."RoutingTargets" r""";
         using var timing = settings.Performance.Measure("platform.routing");
         await using var command = new NpgsqlCommand(routingSql + "\n" + readiness +

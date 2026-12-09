@@ -43,6 +43,46 @@ elif sys.argv[1:]==['operator-onboarding']:
     csrf=browser.call('/api/auth/csrf',200)['token'] if 'body' in request and request.get('csrf',True) else None
     result=browser.call(request['path'],request['status'],request.get('body'),csrf)
     print(json.dumps(result))
+elif sys.argv[1:]==['owner-access']:
+    request=json.load(sys.stdin)
+    browser=product.BrowserSession(product.PANEL)
+    base=f"/isletme/{request['slug']}/api/owner-access"
+    status=request['status']
+    if request.get('csrf',True):
+        csrf=browser.call(base+'/csrf',404 if status==404 else 200)
+        if status==404:
+            sys.exit(0)
+        csrf=csrf['token']
+    else:
+        csrf=None
+    data={'verifier':request['verifier']}
+    if request['action']=='complete':
+        data.update(password=request['password'],challenge=request['challenge'],code=product.otp(request['authenticator']))
+    result=browser.call(base+'/'+request['action'],status,data,csrf)
+    print(json.dumps(result))
+elif sys.argv[1:]==['owner-recovery-proof']:
+    request=json.load(sys.stdin)
+    browser=product.BrowserSession(product.PANEL)
+    slug=request['slug']
+    base=f'/isletme/{slug}/api/auth'
+    def auth(path, body, status):
+        csrf=browser.call(base+'/csrf',200)['token']
+        return browser.call(base+path,status,body,csrf)
+    login={'email':request['email'],'password':request['password'],'rememberMe':False}
+    if request.get('challenge'):
+        auth('/login',login,202)
+        Path('/tmp/mt09e-old-challenge.json').write_text(json.dumps(browser.cookies))
+    else:
+        browser.cookies=json.loads(Path(f'/tmp/session-{slug}.json').read_text())
+        browser.call(base+'/me',401)
+        browser.cookies=json.loads(Path('/tmp/mt09e-old-challenge.json').read_text())
+        auth('/mfa/login',{'code':product.otp(request['oldAuthenticator'])},401)
+        browser.cookies.clear()
+        auth('/login',{**login,'password':request['oldPassword']},401)
+        auth('/login',login,202)
+        auth('/mfa/recovery-login',{'code':request['oldRecovery']},401)
+        auth('/mfa/login',{'code':product.otp(request['authenticator'])},204)
+        browser.call(base+'/me',200)
 elif sys.argv[1:]==['onboarded-owner']:
     owner=json.load(sys.stdin)
     browser=product.BrowserSession(product.PANEL)

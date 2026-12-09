@@ -69,6 +69,7 @@ internal static class LocalTenantProvisioning
             if (input is null || input.Id == Guid.Empty || input.OperationId == Guid.Empty || !TenantSlug.IsValid(input.Slug) ||
                 input.Email.Length > 254 || !new EmailAddressAttribute().IsValid(input.Email)
                 || !production && !input.Email.EndsWith(".test", StringComparison.OrdinalIgnoreCase)
+                || production && input.Password is not null
                 || input.Password is { Length: > 1024 })
                 throw new TenantTargetException();
 
@@ -128,7 +129,8 @@ internal static class LocalTenantProvisioning
             SELECT EXISTS (SELECT 1 FROM pg_db_role_setting s
             WHERE s.setdatabase = (SELECT oid FROM pg_database WHERE datname = current_database())
               AND s.setrole = 0 AND {$"app.mt07_operation_id={input.OperationId:D}"} = ANY(s.setconfig))
-              AND EXISTS (SELECT 1 FROM "BusinessProfiles" WHERE "Id" = 1 AND "Name" = {input.Name}) AS "Value"
+              AND ({input.Action is "recover" or "revoke-recovery"}
+                OR EXISTS (SELECT 1 FROM "BusinessProfiles" WHERE "Id" = 1 AND "Name" = {input.Name})) AS "Value"
             """).SingleAsync(token);
         if (!proof) throw new TenantTargetException();
         if (!production && !await BootstrapOwner.CreateAsync(scope.ServiceProvider, input.Email, input.Password, input.Id, token))
@@ -151,10 +153,10 @@ internal static class LocalTenantProvisioning
             }
             var services = scope.ServiceProvider;
             if (!await ProductionOwnerHandoff.ApplyAsync(services, input.Id, input.OperationId, input.Email, input.Action,
-                    input.Grant, input.Authenticator, input.Code, input.Password, token)) throw new TenantTargetException();
+                    input.Digest, input.ApprovalId, input.OperatorId, input.Revision, token)) throw new TenantTargetException();
         }
     }
 
     private sealed record Preparation(Guid Id, Guid OperationId, string Slug, string Name, string Email, string? Password,
-        string? Action, string? Grant, string? Authenticator, string? Code);
+        string? Action, string? Digest, Guid ApprovalId, Guid OperatorId, long Revision);
 }

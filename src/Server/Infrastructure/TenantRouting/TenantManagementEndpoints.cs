@@ -18,6 +18,7 @@ internal sealed class TenantManagementEndpoints
     internal static readonly TenantManagementEndpoints Product = new();
     internal static readonly TenantManagementEndpoints BookingDocument = new();
     internal static readonly TenantManagementEndpoints BookingApi = new();
+    internal static readonly TenantManagementEndpoints OwnerAccess = new();
 
     internal static async Task RequireClassifiedEndpoint(HttpContext context, RequestDelegate next)
     {
@@ -27,7 +28,7 @@ internal sealed class TenantManagementEndpoints
         var classified = surface switch
         {
             null => kind == Common,
-            TenantSurface.Panel => kind == Document || kind == Probe || kind == Product,
+            TenantSurface.Panel => kind == Document || kind == Probe || kind == Product || kind == OwnerAccess,
             TenantSurface.Booking => (kind == BookingDocument || kind == BookingApi) &&
                 context.Request.Path.Value?.Any(char.IsAsciiLetterUpper) != true,
             _ => false

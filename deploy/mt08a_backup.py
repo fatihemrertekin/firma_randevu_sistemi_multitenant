@@ -789,6 +789,7 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS true;
     require(not mismatches, f'{kind}: restore parmak izi uyuşmuyor ({",".join(mismatches)}).')
     access_rights(container, kind, db, roles)
     sessions_invalidated = None
+    owner_access_quarantined = False
     if kind == 'tenant' and TENANT_SESSION_MIGRATION in restored['migrations']:
         session_table = 'public.TenantSessions'
         other_rows = ROWS_SQL.replace('ORDER BY schemaname,tablename',
@@ -801,6 +802,32 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS true;
                 and after['ddl'] == proof['ddl'] and after['sequences'] == proof['sequences']
                 and sql(container, db, other_rows) == before,
                 'Restore oturum iptali diğer tenant verilerini değiştirdi.')
+        if getattr(STAGING, 'production', False):
+            # A backup may predate a manual Owner recovery. Never revive that account's old credentials or permits.
+            owner_id = next(setting.split('=', 1)[1] for setting in source['settings'] if setting.startswith('app.tenant_id='))
+            account = lit(str(UUID(owner_id)))
+            scope = f'''"UserId"={account}::uuid AND (
+                "LoginProvider"='[AspNetUserStore]' AND "Name" IN ('AuthenticatorKey','RecoveryCodes') OR
+                "LoginProvider"='FirmaRandevu.ProductionOwnerHandoff' AND
+                    ("Name"='Recovery' OR "Name"='Permit' AND "Value" NOT LIKE '%:completed'))'''
+            other_security_rows = f'''
+SELECT encode(sha256(convert_to(coalesce(jsonb_agg(to_jsonb(t) ORDER BY "Id")::text,''),'UTF8')),'hex')
+  FROM public."AspNetUsers" t WHERE "Id"<>{account}::uuid;
+SELECT encode(sha256(convert_to(coalesce(jsonb_agg(to_jsonb(t) ORDER BY "UserId","LoginProvider","Name")::text,''),'UTF8')),'hex')
+  FROM public."AspNetUserTokens" t WHERE ({scope}) IS NOT TRUE;
+'''
+            unaffected = sql(container, db, other_security_rows)
+            sql(container, db, f'''BEGIN;
+UPDATE public."AspNetUsers" SET "PasswordHash"=NULL, "TwoFactorEnabled"=false,
+    "SecurityStamp"=gen_random_uuid()::text, "ConcurrencyStamp"=gen_random_uuid()::text WHERE "Id"={account}::uuid;
+DELETE FROM public."AspNetUserTokens" WHERE {scope};
+COMMIT;''', write=True)
+            require(sql(container, db, other_security_rows) == unaffected and one(container, db, f'''
+SELECT NOT EXISTS(SELECT FROM public."AspNetUsers" WHERE "Id"={account}::uuid AND
+        ("PasswordHash" IS NOT NULL OR "TwoFactorEnabled"))
+   AND NOT EXISTS(SELECT FROM public."AspNetUserTokens" WHERE {scope});''') == 't',
+                    'Restore Owner erişim karantinası doğrulanamadı.')
+            owner_access_quarantined = True
     if kind == 'operator' and getattr(STAGING, 'production', False):
         # The dump is verified first. Recovered Operator accounts cannot authenticate until separately re-enrolled.
         sql(container, db, '''BEGIN;
@@ -827,6 +854,7 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS false;""", write=True)
             'rows': sum(proof['counts'].values()), 'migrations': len(restored['migrations']), 'closed': True,
             **({'migration': replay_proof} if replay_proof is not None else {}),
             **({'restoredSessionsInvalidated': sessions_invalidated} if sessions_invalidated is not None else {}),
+            **({'ownerAccessQuarantined': True} if owner_access_quarantined else {}),
             **({'operatorAccessQuarantined': True} if kind == 'operator' and getattr(STAGING, 'production', False) else {})}
 
 

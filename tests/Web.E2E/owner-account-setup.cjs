@@ -53,7 +53,7 @@ async function run() {
     browser = await chromium.launch({
       proxy: { server: 'http://127.0.0.1:' + server.address().port },
       args: [
-        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--disable-background-networking', '--disable-translate',
+        '--host-resolver-rules=MAP panel.firmarandevu.com ~NOTFOUND', '--disable-background-networking', '--disable-translate',
         '--ignore-certificate-errors-spki-list=' + pin,
       ],
     })

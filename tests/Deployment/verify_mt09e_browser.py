@@ -20,7 +20,7 @@ class OwnerBrowser:
         line = self.process.stdout.readline()
         require(line, 'Owner Chromium exited before ' + step)
         result = json.loads(line)
-        require(result['ok'], 'Owner Chromium assertion failed at ' + step)
+        require(result['ok'], 'Owner Chromium assertion failed at ' + step + ' (' + result.get('reason', 'assertion') + ')')
         return result.get('value')
 
     def close(self):

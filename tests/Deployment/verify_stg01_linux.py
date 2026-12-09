@@ -411,7 +411,7 @@ class Proxy(BaseHTTPRequestHandler):
             if not 0 <= size <= 16384:
                 self.send_error(400)
                 return
-            headers = {name: self.headers[name] for name in ("Authorization", "Content-Type", "Cookie", "Origin", "X-CSRF-TOKEN")
+            headers = {name: self.headers[name] for name in ("Authorization", "Content-Type", "Cookie", "Origin", "Sec-Fetch-Site", "X-CSRF-TOKEN")
                        if name in self.headers}
             headers.update({
                 "Host": host, "X-Forwarded-Host": host, "X-Forwarded-Proto": "https",
@@ -423,7 +423,7 @@ class Proxy(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             for name, value in response.getheaders():
                 if name.lower() in ("set-cookie", "content-type", "cache-control", "strict-transport-security",
-                                    "content-security-policy", "x-mt-application-revision"):
+                                    "content-security-policy", "referrer-policy", "x-mt-application-revision"):
                     self.send_header(name, value)
             self.end_headers()
             self.wfile.write(body)

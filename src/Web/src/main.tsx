@@ -12,5 +12,6 @@ if (!root) {
 }
 
 const ownerSlug = ownerSetupSlug()
-createRoot(root).render(ownerSlug ? <OwnerAccountSetup slug={ownerSlug} /> :
-  isTenantIdentityHost() ? <TenantIdentityApp /> : <App />)
+const panel = isTenantIdentityHost() ? <TenantIdentityApp /> : <App />
+const ownerSetup = ownerSlug ? <OwnerAccountSetup slug={ownerSlug} /> : <main>Hesap kurulum adresi geçersiz.</main>
+createRoot(root).render(root.hasAttribute('data-owner-access') ? ownerSetup : panel)

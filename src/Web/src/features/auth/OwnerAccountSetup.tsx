@@ -56,8 +56,8 @@ export default function OwnerAccountSetup({ slug }: { slug: string }) {
   }, [])
 
   useEffect(() => {
-    if (setup || receipt || error) heading.current?.focus()
-  }, [setup, receipt, error])
+    if (setup || receipt) heading.current?.focus()
+  }, [setup, receipt])
 
   async function run(work: (signal: AbortSignal) => Promise<void>) {
     if (pending.current) return

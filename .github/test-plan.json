@@ -21,6 +21,7 @@
     "tests/Deployment/verify_mt09e_browser.py",
     "tests/Deployment/verify_mt09e_owner_access.py",
     "tests/Deployment/verify_mt12a_production.py",
+    "tests/Deployment/verify_stg01_linux.py",
     "tests/Web.E2E/owner-account-setup.cjs"
   ],
   "reason": "Owner teslimi ve kurtarması tenant yönlendirmesi, Operatör onayı, HTTPS ve CSRF, tarayıcı gizliliği, oturum iptali ve restore karantinasını etkiler. İlgili web, kimlik ve Linux kabulü seçildi.",

@@ -1,7 +1,7 @@
 const { chromium } = require('playwright')
 const { X509Certificate } = require('node:crypto')
 const { spawn } = require('node:child_process')
-const { createServer } = require('node:net')
+const { createServer } = require('node:http')
 const { readFileSync, mkdirSync } = require('node:fs')
 const { join } = require('node:path')
 const { createInterface } = require('node:readline')
@@ -9,7 +9,7 @@ const { createInterface } = require('node:readline')
 const [proxy, certificate, evidence] = process.argv.slice(2)
 const host = 'panel.firmarandevu.com'
 const origin = 'https://' + host
-const assert = (ok) => { if (!ok) throw new Error('Browser assertion failed') }
+const assert = (ok, reason = 'assertion') => { if (!ok) throw new Error(reason) }
 const pipe = `
 import os,select,socket
 s=socket.create_connection(("127.0.0.1",443),timeout=10)
@@ -27,7 +27,12 @@ while True:
 async function run() {
   assert(/^[a-f0-9]{64}$/.test(proxy))
   const connections = new Set()
-  const server = createServer(socket => {
+  const server = createServer((_request, response) => { response.writeHead(403).end() })
+  server.on('connect', (request, socket, head) => {
+    if (socket.remoteAddress !== '127.0.0.1' || request.url !== host + ':443') {
+      socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
+      return
+    }
     const docker = process.platform === 'win32' ? ['--context', 'desktop-linux'] : ['--host', 'unix:///var/run/docker.sock']
     const child = spawn('docker', [...docker, 'exec', '-i', proxy, 'python', '-u', '-c', pipe], { stdio: ['pipe', 'pipe', 'ignore'] })
     connections.add(socket)
@@ -35,6 +40,8 @@ async function run() {
     child.on('error', () => socket.destroy())
     child.stdin.on('error', () => socket.destroy())
     socket.on('close', () => { child.kill(); connections.delete(socket) })
+    socket.write('HTTP/1.1 200 Connection Established\r\n\r\n')
+    if (head.length) child.stdin.write(head)
     child.stdout.pipe(socket)
     socket.pipe(child.stdin)
   })
@@ -44,9 +51,9 @@ async function run() {
   let browser
   try {
     browser = await chromium.launch({
+      proxy: { server: 'http://127.0.0.1:' + server.address().port },
       args: [
-        '--host-resolver-rules=MAP ' + host + ' 127.0.0.1:' + server.address().port + ', MAP * ~NOTFOUND',
-        '--no-proxy-server', '--disable-background-networking', '--disable-translate',
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--disable-background-networking', '--disable-translate',
         '--ignore-certificate-errors-spki-list=' + pin,
       ],
     })
@@ -64,7 +71,17 @@ async function run() {
     })
     page.on('pageerror', () => consoleErrors.push(true))
     await context.route('**/*', route => {
-      if (new URL(route.request().url()).origin === origin) return route.continue()
+      const request = route.request()
+      const url = new URL(request.url())
+      if (url.origin === origin) {
+        if (request.method() === 'POST' && /\/api\/owner-access\/(?:check|complete)$/.test(url.pathname)) {
+          const body = request.postDataJSON()
+          for (const value of [body.verifier, body.challenge, body.password]) {
+            if (typeof value === 'string') sensitive.add(value)
+          }
+        }
+        return route.continue()
+      }
       external = true
       return route.abort()
     })
@@ -72,8 +89,9 @@ async function run() {
       async open({ slug }) {
         assert(/^[a-z0-9-]+$/.test(slug))
         const response = await page.goto(origin + '/isletme/' + slug + '/hesap-kurulumu', { waitUntil: 'domcontentloaded' })
-        assert(response.status() === 200 && response.headers()['cache-control'].includes('no-store'))
-        assert(response.headers()['referrer-policy'] === 'no-referrer')
+        assert(response.status() === 200, 'document-http-status')
+        assert(response.headers()['cache-control']?.includes('no-store'), 'document-cache-policy')
+        assert(response.headers()['referrer-policy'] === 'no-referrer', 'document-referrer-policy')
         await page.getByRole('heading', { name: 'Hesabınızı kurun' }).waitFor()
       },
       async generate({ renew }) {
@@ -125,18 +143,20 @@ async function run() {
         mkdirSync(evidence, { recursive: true })
         for (const width of [320, 390, 768, 1280]) {
           await page.setViewportSize({ width, height: 860 })
-          assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'viewport-overflow')
           const controls = await page.getByRole('button').all()
           for (const control of controls) {
             const box = await control.boundingBox()
-            assert(box && (width > 390 || box.height >= 44))
+            assert(box && (width > 390 || box.height >= 44), 'touch-target')
           }
           await page.screenshot({ path: join(evidence, 'owner-' + stage + '-' + width + '.png'), fullPage: true, mask: masks })
         }
         await page.setViewportSize({ width: 390, height: 844 })
       },
       async privacy() {
-        assert(await page.evaluate(() => localStorage.length === 0 && sessionStorage.length === 0 && !location.hash && !location.search))
+        const state = await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), location.href]))
+        assert(![...sensitive].some(value => state.includes(value)))
+        assert(await page.evaluate(() => !location.hash && !location.search))
         assert(!external && !consoleErrors.length && !consoleLeaks.length)
       },
     }
@@ -146,8 +166,12 @@ async function run() {
         assert(Object.hasOwn(command, input.command))
         const result = await command[input.command](input)
         process.stdout.write(JSON.stringify({ ok: true, value: result }) + '\n')
-      } catch {
-        process.stdout.write(JSON.stringify({ ok: false, step: input.command }) + '\n')
+      } catch (error) {
+        const reason = ['document-http-status', 'document-cache-policy', 'document-referrer-policy', 'viewport-overflow', 'touch-target']
+          .find(value => value === error.message)
+        const transport = error.message.match(/net::ERR_[A-Z_]+/)?.[0]
+        process.stdout.write(JSON.stringify({ ok: false, step: input.command,
+          reason: reason ?? transport ?? (error.name === 'TimeoutError' ? 'timeout' : 'assertion') }) + '\n')
       }
     }
   } finally {

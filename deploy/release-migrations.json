@@ -3,42 +3,42 @@
     "mode": "maintenance",
     "source": "4761bfcbf668e1f317bc4fb4456f97146af29476ddec656335174b88edbda276",
     "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
-    "sql": "fd814d4a50170172322847b2a6feea367fcb060ae8fee3a55ddb767696d24204",
+    "sql": "df3e4c16c2dc11a3ab6cdeedbf816c1d944766f9d3d2051098784e27dbc062c3",
     "reason": "Yedi SMS tablosundaki verileri ve tarihçe fonksiyonunu siler. Down desteklenmez. Eski yazıcılar kapalıyken provası yapılmış yedek ve açık onay gerekir."
   },
   "20261119051909_StaffAccountPermissions": {
     "mode": "maintenance",
     "source": "2d8d004a326431b4c0a44bc351486292ffd7c3374c652c32c2548b014447876f",
     "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
-    "sql": "e6f621e417ea7b573bf65c1d2843d19f31551790a4ffda6a4b5130642a9eb0a5",
+    "sql": "2357968168dd46468ce255800339097c743a21783ee3a807e4e10367b8262280",
     "reason": "Mevcut davetleri korur ve yeni izinleri sıfırdan başlatır. Eski imaj yeni davet izinlerini ve personel MFA davranışını uygulayamaz. Yazıcılar bakımda durur ve dağıtım sonrası şema 39 imajına dönüşe izin verilmez."
   },
   "20261119224344_StaffAppointmentCreationAudit": {
     "mode": "maintenance",
     "source": "d7f3e9358e8acb04b664ea2f5f28bae72f8f00c029f40ac42fe975e8cbb21ad4",
     "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
-    "sql": "08cb3e70602f1a309ab935f42031ad53c31e1929c5028900fe62025f1f352b2b",
+    "sql": "e12b9f3d3bc326481ed3b430432e26cd6af8023e30e4c0cd99c0dfe2fa15fd11",
     "reason": "Denetim CHECK kısıtı çalışan randevu oluşturma kaydını kabul edecek şekilde genişler. Tablo kilidi ve eski imajın yeni kayıtları eksik göstermesi nedeniyle bakım gerekir."
   },
   "20261119234422_StaffAppointmentStatusAudit": {
     "mode": "maintenance",
     "source": "fb52c0b56dd0325b651018845a78b878bfe392c44d21af1880b4991f2a3a1f3c",
     "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
-    "sql": "dcb22c618f2c7a2103bb66216f3ae6cf4f836f6d3cfc6fbc4d648ae56acc5fb6",
+    "sql": "302a8ceab8a0d68a24cc725f21ff1f85621d34fb52151f249cc6fb9be65d269e",
     "reason": "Denetim CHECK kısıtı çalışan onay, iptal, tamamlandı ve gelmedi kayıtlarını kabul eder. Eski imaj yeni kayıtları eksik gösterir. DDL kilidi ve birikmiş geçiş bakım gerektirir."
   },
   "20261120005532_StaffAppointmentMoveAudit": {
     "mode": "maintenance",
     "source": "45e714a770755d24ddb7a467f8ec1aefaacae8240721e39d85fd0a53c7fa2f02",
     "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
-    "sql": "790dacb32d25f2e05bc73f05eb9fc2f2caec585e26e5859a0c9de4ace3db1580",
+    "sql": "a075a01f293b276dc6009ec215610cc1c22a815d7bc4a0e92a2a9911daee4e9b",
     "reason": "Eski satırlar korunur ve yeni taşıma snapshot alanları boş kalır. Taşıma CHECK, benzersiz kısmi indeks ve StaffMoved audit türü eklenir. DDL kilidi, eski imajın denetim davranışı ve yeni snapshot varsa Down engeli bakım gerektirir."
   },
   "20261201203123_TenantServerSessions": {
     "mode": "maintenance",
     "source": "a7e39680dcf92a301d66665a47c800623b18ed1c898b0b77aed8600775af3c24",
     "grants": "c62c203305f6599ca0506034185c926538c1871afd96c87eaa417586650777aa",
-    "sql": "aedfbab065f2a714ff18b2b7fd6ba247152f0121ecd1e7b127a09ff8d745093f",
+    "sql": "7659f8552690b76e7a1c6ccf86a99bcc8b00c2739f761f087d2f21c3fb8fe66b",
     "reason": "Tenant oturum tablosu iş ve mali satırları değiştirmeden eklenir. Çalışan uygulama tam şema zincirini doğrular ve eski tenant oturumlarını reddeder. Geçiş, yedek ve izole prova ile bakımda yapılır."
   }
 }

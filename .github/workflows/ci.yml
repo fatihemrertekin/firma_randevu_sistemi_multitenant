@@ -72,7 +72,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         if: steps.scope.outputs.server == 'true' || steps.scope.outputs.compose == 'true'
         with:
-          dotnet-version: 10.0.401
+          global-json-file: global.json
           cache: true
           cache-dependency-path: |
             src/Server/packages.lock.json
@@ -469,7 +469,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         if: steps.staging.outputs.needed == 'true'
         with:
-          dotnet-version: 10.0.401
+          global-json-file: global.json
 
       - uses: actions/setup-node@v4
         if: steps.staging.outputs.owner_browser == 'true'

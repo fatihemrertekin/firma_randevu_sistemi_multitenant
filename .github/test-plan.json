@@ -1,23 +1,26 @@
 {
   "files": [
-    "deploy/mt08a_backup.py",
-    "deploy/mt08b_migration.py",
-    "deploy/mt12c_release.py",
-    "deploy/operator-control/release-routing.sql",
-    "deploy/production_operations.py",
-    "deploy/production_provision.py",
-    "deploy/staging_operations.py",
-    "src/Server/Infrastructure/TenantRouting/LocalTenantProvisioning.cs",
-    "src/Server/Program.cs",
-    "tests/Deployment/test_mt08b_migration.py",
-    "tests/Deployment/verify_mt09b_onboarding.py",
-    "tests/Deployment/verify_mt12a_production.py",
-    "tests/Deployment/verify_mt12c_release.py"
+    "deploy/Dockerfile",
+    "deploy/Dockerfile.operator",
+    "deploy/release-migrations.json",
+    "dotnet-tools.json",
+    "global.json",
+    "src/Operator/Operator.csproj",
+    "src/Operator/packages.lock.json",
+    "src/Server/Server.csproj",
+    "src/Server/packages.lock.json",
+    "tests/Server.Tests/Server.Tests.csproj",
+    "tests/Server.Tests/packages.lock.json"
   ],
-  "reason": "Merkezi release, mevcut migration ve kurtarma araçlarını, provisioning ve doğrulanmış tenant yönlendirmesini etkiler. İlgili sunucu testleri ile iki sentetik tenant kullanan Linux/PostgreSQL release ve rollback kabulü seçildi.",
+  "reason": "Ortak ASP.NET ve EF güvenlik güncellemesi tenant ve Operatör kimliğini, oturumları, provisioning ve incelenmiş migration SQL paketini etkiler. İlgili sunucu testleri ve gerçek PostgreSQL içeren Compose kabulü seçildi.",
   "web": [],
   "server": [
-    "Server.Tests.StagingRoutingTests",
+    "Server.Tests.AuthReadinessTests",
+    "Server.Tests.OperatorRecoveryTests",
+    "Server.Tests.OperatorSessionFenceTests",
+    "Server.Tests.OwnerMfaRecoveryTests",
+    "Server.Tests.OwnerPasswordResetTests",
+    "Server.Tests.TenantIdentityTests",
     "Server.Tests.TenantProvisioningTests"
   ],
   "compose": true

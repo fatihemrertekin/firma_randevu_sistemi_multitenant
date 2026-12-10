@@ -70,7 +70,7 @@ Kayıt/OTP/iptal ucu veya müşteri ekranı bu adımda yoktur; saat sorgusu rand
 
 ## Gerekenler
 
-- .NET SDK 10.0.401 (`global.json`)
+- .NET SDK 10.0.405 (`global.json`)
 - Node.js 24 LTS (`.node-version`; CI 24.21.0 kullanır)
 - Docker Desktop / Docker Compose
 

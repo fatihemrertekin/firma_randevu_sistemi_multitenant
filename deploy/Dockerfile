@@ -7,7 +7,7 @@ COPY src/Web/ ./
 COPY assets/plates/salon-background-neutral-*.webp /workspace/assets/plates/
 RUN npm run build
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0.401 AS server-build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS server-build
 WORKDIR /workspace
 COPY global.json Directory.Build.props ./
 COPY src/Server/Server.csproj src/Server/packages.lock.json src/Server/
@@ -17,7 +17,7 @@ COPY --from=web-build /workspace/src/Server/wwwroot/ src/Server/wwwroot/
 ARG SOURCE_COMMIT
 RUN dotnet publish src/Server/Server.csproj --no-restore -c Release -o /out -p:SourceRevisionId="$SOURCE_COMMIT"
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.12 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime
 WORKDIR /app
 
 # Coolify healthcheck icin curl kurulumu

@@ -183,7 +183,7 @@ def execute(stage, args):
         package = stage.package('stg01-package')
         program = package['Sql'].encode()
         grants = reviewed.reviewed_bytes('deploy/app-user-grants.sql')
-        require(len(history) == 44 and len(platform) == 4 and package['Migrations'] == history and
+        require(package['Migrations'] == history and
                 package['PlatformMigrations'] + [package['ProductPlatformMigration']] == platform and
                 package['Sha256'].lower() == sha(program) and not re.search(rb'(?m)^\s*\\', program) and
                 json.loads(reviewed.git('show', 'HEAD:deploy/release-migrations.json'))[history[-1]]['grants'] == sha(grants),

@@ -9,6 +9,7 @@ import os
 import re
 import sys
 import time
+from types import SimpleNamespace
 from uuid import UUID, uuid4
 import zipfile
 
@@ -98,9 +99,21 @@ def load(operation, stage):
     return json.loads(backup.secret_bytes(path, 256 * 1024)) if path.exists() else None
 
 
+def bind_private(path):
+    global PRIVATE
+    PRIVATE = path
+
+
+def tenant_spec(tenant):
+    stage = backup.STAGING
+    finance = getattr(stage, 'production', False) and (stage.root / 'operator-config' / f'finance-{tenant.hex}').exists()
+    return backup.specs(tenant, finance=finance)['tenant']
+
+
 def control_state(container, tenant, operation, *, audit=AUDIT):
-    spec = backup.specs(tenant)
-    platform = backup.metadata(container, 'platform', spec['platform'], None)
+    spec = tenant_spec(tenant)
+    production = getattr(backup.STAGING, 'production', False)
+    platform = backup.metadata(container, 'platform', backup.specs(tenant)['platform'], None)
     state = json.loads(one(container, CONTROL, f"""
 SELECT json_build_object('id',i."Id",'slug',i."Code",'db',i."DatabaseName",
  'server',i."ServerId",'endpoint',s."PostgresEndpointReference",'secret',i."RuntimeSecretReference",
@@ -112,12 +125,13 @@ SELECT json_build_object('id',i."Id",'slug',i."Code",'db',i."DatabaseName",
 FROM control."Installations" i JOIN control."Servers" s ON s."Id"=i."ServerId"
 WHERE i."Id"='{tenant}' AND i."RoutingMode"='CentralPath';
 """))
-    require(state['id'] == str(tenant) and state['server'] == backup.SERVER and state['endpoint'] == 'mt-local'
-            and state['db'] == spec['tenant'][0] and state['secret'] == f'mt07-{tenant.hex}'
+    require(state['id'] == str(tenant) and state['server'] == (backup.STAGING.server_id if production else backup.SERVER)
+            and state['endpoint'] == ('mt-production' if production else 'mt-local')
+            and state['db'] == spec[0] and state['secret'] == f'mt07-{tenant.hex}'
             and isinstance(state['provision'], str) and UUID(state['provision']).int
             and UUID(state['version']).int and state['revision'] > 0
             and re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', state['slug']), 'Tenant platform envanteri uyuşmuyor.')
-    state['productProof'] = platform['migrations'][-1] == backup.PRODUCT_PLATFORM_MIGRATION
+    state['productProof'] = backup.PRODUCT_PLATFORM_MIGRATION in platform['migrations']
     return state
 
 
@@ -168,11 +182,11 @@ SELECT 1;
     require(result == ['', '1'], 'Platform Version/RoutingRevision geçişi uygulanamadı.')
 
 
-def identity(container, tenant, state, history):
-    spec = backup.specs(tenant)['tenant']
+def identity(container, tenant, state, history, *, historical=True):
+    spec = tenant_spec(tenant)
     proof = backup.metadata(container, 'tenant', spec, state['provision'], history)
     backup.access_rights(container, 'tenant', state['db'], spec[2])
-    if history[-1] != TARGET:
+    if historical and history[-1] != TARGET:
         require(one(container, state['db'], """
 SELECT to_regclass('public."TenantSessions"') IS NULL
  AND to_regclass('public."IX_AppointmentMoveCommands_AuditSnapshot"') IS NOT NULL
@@ -211,7 +225,25 @@ SELECT pg_try_advisory_xact_lock({LOCK}) AND NOT EXISTS (
         time.sleep(.25)
 
 
-def no_other_operation(container, operation, pilot, tenant):
+def no_other_operation(container, operation, pilot, tenant, manifest=None):
+    if manifest is not None:
+        pending = sql(container, CONTROL, f"""
+SELECT json_build_array(a."CorrelationId",a."InstallationId")::text FROM control."OperationAuditLogs" a
+ WHERE a."Operation"='{AUDIT}' AND a."Outcome"='Maintenance' AND a."CorrelationId"<>'{operation}'
+ AND NOT EXISTS (SELECT FROM control."OperationAuditLogs" z WHERE z."Operation"=a."Operation"
+       AND z."CorrelationId"=a."CorrelationId" AND z."InstallationId"=a."InstallationId" AND z."Outcome"='Finalized');
+""")
+        for entry in pending:
+            prior, id = map(UUID, json.loads(entry))
+            saved = load(prior, 'intent')
+            proof = load(prior, 'proved')
+            drained = load(prior, 'drained')
+            require(id != tenant and saved and proof and drained and load(prior, 'applied') and
+                    saved['packageSha'] == manifest['packageSha'], 'Önceki migration doğrulanmadı. Yeni hedef durduruldu.')
+            state = require_maintenance(container, id, prior, drained)
+            verify_applied(container, SimpleNamespace(tenant=id), manifest, state, saved, proof)
+        require(not pilot.int, 'Merkezi release hedefleri sıralı doğrulanır.')
+        return None
     require(one(container, CONTROL, f"""
 SELECT NOT EXISTS (SELECT FROM control."OperationAuditLogs" a
  WHERE a."Operation"='{AUDIT}' AND a."Outcome"='Maintenance' AND a."CorrelationId"<>'{operation}'
@@ -229,6 +261,18 @@ SELECT EXISTS (SELECT FROM control."OperationAuditLogs" WHERE "Operation"='{AUDI
     return None
 
 
+def check_initial_version(args, state):
+    require(state['version'] == str(args.version) and state['revision'] == args.routing_revision,
+            'Onaylı Version veya RoutingRevision uyuşmuyor.')
+
+
+def routing_proof(container, state):
+    view = 'SuspendedFinanceTargets' if state['status'] == 'Suspended' else 'ProductRoutingTargets'
+    result = sql(container, CONTROL, f'''SELECT "ProvisioningOperation"::text FROM control."{view}"
+WHERE "TenantId"={lit(state['id'])};''')
+    require(result == [state['provision']], 'Mevcut tenant yaşam döngüsü yetkisi doğrulanamadı.')
+
+
 def projected_data(container, database):
     # The reviewed step adds a new empty security table. All existing rows remain in the projection.
     query = backup.ROWS_SQL.replace("WHERE schemaname IN ('public','control')",
@@ -236,8 +280,30 @@ def projected_data(container, database):
     return sha(packed([sql(container, database, query), sql(container, database, backup.SEQUENCES_SQL)]))
 
 
+def preserved_data(container, database, contract=None):
+    if contract is None:
+        contract = sql(container, database, """
+SELECT json_build_array(table_name,array_agg(column_name ORDER BY ordinal_position))::text
+FROM information_schema.columns WHERE table_schema='public'
+AND table_name <> '__EFMigrationsHistory' AND table_name IN
+ (SELECT tablename FROM pg_tables WHERE schemaname='public')
+GROUP BY table_name ORDER BY table_name COLLATE "C";
+""")
+    expressions = []
+    for entry in contract:
+        table, columns = json.loads(entry)
+        quoted = lambda value: '"' + value.replace('"', '""') + '"'
+        fields = ','.join('t.' + quoted(column) for column in columns)
+        expressions.append(f"""SELECT encode(sha256(convert_to(coalesce(string_agg(row_hash,'' ORDER BY row_hash),''),'UTF8')),'hex')
+FROM (SELECT encode(sha256(convert_to(row_to_json(p)::text,'UTF8')),'hex') AS row_hash
+      FROM public.{quoted(table)} t CROSS JOIN LATERAL (SELECT {fields}) p) rows;""")
+    sequence_proof = sql(container, database, backup.SEQUENCES_SQL)
+    return {'columns': contract, 'rows': sha(packed(sql(container, database, '\n'.join(expressions)))),
+            'sequences': sequence_proof}
+
+
 def apply_sql(container, tenant, database, provision, oid, source, target, script, grants, *, isolated):
-    spec = backup.specs(tenant)['tenant']
+    spec = tenant_spec(tenant)
     migrator = f'mt07_migrator_{tenant.hex}'
     owner = spec[1]
     role = runtime_role(tenant)
@@ -269,6 +335,12 @@ COMMIT;
 
 
 def target_proof(container, tenant, state, manifest, old_data):
+    if manifest['format'] == 'mt12c-release-1':
+        identity(container, tenant, state, manifest['target'], historical=False)
+        actual = preserved_data(container, state['db'], old_data['columns'])
+        require(actual['rows'] == old_data['rows'] and set(old_data['sequences']) <= set(actual['sequences']),
+                'İş, Identity, oturum veya mali veriler önceki şema projeksiyonuyla uyuşmuyor.')
+        return backup.fingerprint(container, 'tenant', state['db'])
     identity(container, tenant, state, manifest['target'])
     result = backup.fingerprint(container, 'tenant', state['db'])
     role = runtime_role(tenant)
@@ -303,12 +375,17 @@ def running_release(port, path, *, revision=None):
 def prepare(args, manifest, state, container, initial):
     operation, tenant = args.operation, args.tenant
     require(state['schema'] == manifest['sourceLast'], 'Platform kaynak şema sürümü uyuşmuyor.')
-    raw = identity(container, tenant, state, manifest['source'])
+    central = manifest['format'] == 'mt12c-release-1'
+    raw = identity(container, tenant, state, manifest['source'], historical=not central)
     credential, credential_sha = credential_file(tenant, state['db'])
     if initial is None:
-        require(state['status'] == 'Active' and not state['events'] and role_limit(container, tenant) == ADMITTED,
-                'Yeni Op için doğrulanmış Active kaynak gerekli.')
-        pilot = no_other_operation(container, operation, args.pilot, tenant)
+        require(state['status'] in (('Active','Suspended') if central else ('Active',)) and
+                not state['events'] and role_limit(container, tenant) == ADMITTED,
+                'Yeni işlem için doğrulanmış erişim durumu gerekli.')
+        if central:
+            check_initial_version(args, state)
+            routing_proof(container, state)
+        pilot = no_other_operation(container, operation, args.pilot, tenant, manifest if central else None)
         require(not pilot or pilot['packageSha'] == manifest['packageSha'], 'Pilot farklı migration paketine ait.')
         backup.runtime_proof(container, tenant, state['db'], credential)
         initial = dict(tenant=str(tenant), operation=str(operation), oid=raw['oid'], original=state,
@@ -317,7 +394,7 @@ def prepare(args, manifest, state, container, initial):
         save(operation, 'intent', initial)
     require(raw['oid'] == initial['oid'] and credential_sha == initial['credentialSha'],
             'Bakım sırasında DB ya da credential değişmiş.')
-    if state['status'] == 'Active':
+    if state['status'] == initial['original']['status']:
         require(state == initial['original'] and role_limit(container, tenant) == ADMITTED,
                 'Başlangıç platform kaydı değişti.')
         transition(container, state, operation, 'Maintenance', state['schema'], 'Maintenance')
@@ -389,11 +466,12 @@ def make_proof(args, manifest, script, grants, container, initial, drained):
     source = restored['sources']['tenant']
     require(backup.fingerprint(container, 'tenant', current['db']) == source['proof'],
             'Yedek sonrası kaynak veri veya şema değişti.')
-    old_data = projected_data(container, current['db'])
+    central = manifest['format'] == 'mt12c-release-1'
+    old_data = preserved_data(container, current['db']) if central else projected_data(container, current['db'])
 
     def replay(isolated, database):
         started = time.monotonic()
-        oid = identity(isolated, tenant, current, manifest['source'])['oid']
+        oid = identity(isolated, tenant, current, manifest['source'], historical=not central)['oid']
         apply_sql(isolated, tenant, database, current['provision'], oid, manifest['source'], manifest['target'],
                   script, grants, isolated=True)
         proof = target_proof(isolated, tenant, current, manifest, old_data)
@@ -403,7 +481,7 @@ def make_proof(args, manifest, script, grants, container, initial, drained):
     require(require_maintenance(container, tenant, operation, drained) == current
             and backup.fingerprint(container, 'tenant', current['db']) == source['proof'],
             'Prova sırasında kaynak veya routing değişti.')
-    proof = dict(binding=binding, encryptedSha=digest, sourceProof=source['proof'],
+    proof = dict(binding=binding, bindingSha=backup.sha(backup.packed(binding)), encryptedSha=digest, sourceProof=source['proof'],
                  business=old_data, target=report['databases']['tenant']['migration']['proof'],
                  backupResult=backup_result, restoreResult=report)
     save(operation, 'proved', proof)
@@ -423,7 +501,7 @@ def apply(args, manifest, script, grants, container, initial, drained):
     started = time.monotonic()
     sql_seconds = None
     if history == manifest['source']:
-        require(identity(container, tenant, state, history)['oid'] == initial['oid']
+        require(identity(container, tenant, state, history, historical=manifest['format'] != 'mt12c-release-1')['oid'] == initial['oid']
                 and backup.fingerprint(container, 'tenant', state['db']) == proof['sourceProof'],
                 'Yedek sonrası kaynak veri veya şema değişti.')
         if intent is None:
@@ -447,19 +525,23 @@ def apply(args, manifest, script, grants, container, initial, drained):
 
 def verify_applied(container, args, manifest, state, initial, proof):
     tenant = args.tenant
-    require(identity(container, tenant, state, manifest['target'])['oid'] == initial['oid']
+    require(identity(container, tenant, state, manifest['target'], historical=manifest['format'] != 'mt12c-release-1')['oid'] == initial['oid']
             and target_proof(container, tenant, state, manifest, proof['business']) == proof['target'],
             'Uygulanan şema, prova veya DB kimliğiyle uyuşmuyor.')
 
 
 def finalize(args, manifest, container, initial, drained, state):
     tenant, operation = args.tenant, args.operation
+    original_status = initial['original']['status']
+    central = manifest['format'] == 'mt12c-release-1'
     completed = load(operation, 'finalized')
     if completed is not None:
-        require(state['status'] == 'Active' and 'Finalized' in state['events'], 'Tamamlanan işlem kaydı değişmiş.')
+        require(state['status'] == original_status and 'Finalized' in state['events'], 'Tamamlanan işlem kaydı değişmiş.')
         return completed
     proof = load(operation, 'proved')
     require(proof and load(operation, 'applied'), 'Doğrulanmış migration kaydı gerekli.')
+    require(not central or state['status'] != 'Maintenance' or 'Finalized' not in state['events'],
+            'Son HTTPS doğrulaması başarısız. Bakım korunuyor ve işlem inceleme gerektiriyor.')
     started = time.monotonic()
     if state['status'] == 'Maintenance':
         running_release(args.port, '/health/ready', revision=manifest['targetCommit'])
@@ -477,27 +559,38 @@ def finalize(args, manifest, container, initial, drained, state):
     if state['status'] == 'Maintenance':
         require(state['events'][-1] in ('SchemaVerified','HttpBlocked'), 'Bakım audit zinciri ayrışmış.')
         require(role_limit(container, tenant) == BLOCKED, 'Bakım runtime girişini kapatmamış.')
-        transition(container, state, operation, 'Active', manifest['targetLast'], 'Activated')
+        transition(container, state, operation, original_status, manifest['targetLast'], 'Activated')
         state = control_state(container, tenant, operation)
-    require(state['status'] == 'Active' and 'Activated' in state['events']
+    require(state['status'] == original_status and 'Activated' in state['events']
             and role_limit(container, tenant) == ADMITTED, 'Aktivasyon hedefi uyuşmuyor.')
     try:
         running_release(args.port, '/health/ready', revision=manifest['targetCommit'])
         backup.runtime_proof(container, tenant, state['db'], credential)
-        running_release(args.port, f"/isletme/{state['slug']}/api/auth/csrf")
+        if original_status == 'Active' and not central:
+            running_release(args.port, f"/isletme/{state['slug']}/api/auth/csrf")
     except (RuntimeError, OSError, http.client.HTTPException):
-        if 'Finalized' not in state['events']:
+        if central or 'Finalized' not in state['events']:
             transition(container, state, operation, 'Maintenance', manifest['targetLast'], 'HttpBlocked')
         raise
     if 'Finalized' not in state['events']:
-        transition(container, state, operation, 'Active', manifest['targetLast'], 'Finalized')
-    result = {'result': 'active', 'tenant': str(tenant), 'packageSha': manifest['packageSha'],
+        transition(container, state, operation, original_status, manifest['targetLast'], 'Finalized')
+        state = control_state(container, tenant, operation)
+    if central:
+        try:
+            # The production routing view requires the Finalized proof before admitting a request.
+            routing_proof(container, state)
+            if original_status == 'Active':
+                running_release(args.port, f"/isletme/{state['slug']}/api/auth/csrf")
+        except (RuntimeError, OSError, http.client.HTTPException):
+            transition(container, state, operation, 'Maintenance', manifest['targetLast'], 'HttpBlocked')
+            raise
+    result = {'result': original_status.lower(), 'tenant': str(tenant), 'packageSha': manifest['packageSha'],
               'seconds': round(time.monotonic() - started, 3)}
     save(operation, 'finalized', result)
     return result
 
 
-def execute(args):
+def execute(args, *, reviewed=None):
     tenant, operation = args.tenant, args.operation
     require(tenant.int and operation.int and len(set(args.sources)) == 3
             and all(re.fullmatch(r'[a-f0-9]{64}', item) for item in args.sources), 'Açık tenant ve MT hedefleri gerekli.')
@@ -505,7 +598,7 @@ def execute(args):
     backup.check_tools(container)
     backup.endpoint_address(container)
     cluster = backup.cluster_identity(container)
-    manifest, script, grants = migration_package()
+    manifest, script, grants = reviewed if reviewed is not None else migration_package()
     state = control_state(container, tenant, operation)
     initial = load(operation, 'intent')
     drained = load(operation, 'drained')
@@ -513,13 +606,19 @@ def execute(args):
         require(initial['tenant'] == str(tenant) and initial['operation'] == str(operation)
                 and initial['packageSha'] == manifest['packageSha'] and initial['cluster'] == cluster,
                 'OperationId farklı tenant, PostgreSQL veya pakete ait.')
+        if reviewed is not None:
+            check_initial_version(args, initial['original'])
     if args.action in ('plan', 'status'):
         history = sql(container, state['db'], HISTORY)
         require(history in (manifest['source'], manifest['target']), 'DB geçmişi kaynak/hedef zinciriyle uyuşmuyor.')
-        identity(container, tenant, state, history)
+        identity(container, tenant, state, history, historical=reviewed is None)
         if args.action == 'plan':
             require(history == manifest['source'] and state['schema'] == manifest['sourceLast']
-                    and state['status'] == 'Active', 'Plan için ileri geçişe hazır kaynak gerekli.')
+                    and state['status'] in (('Active','Suspended') if reviewed is not None else ('Active',)),
+                    'Plan için ileri geçişe hazır kaynak gerekli.')
+            if reviewed is not None:
+                check_initial_version(args, state)
+                routing_proof(container, state)
             backup.runtime_proof(container, tenant, state['db'], credential_file(tenant, state['db'])[0])
         return {'result': args.action, 'manifest': manifest, 'state': state, 'runtimeLimit': role_limit(container, tenant),
                 'history': history, 'proved': load(operation, 'proved') is not None,

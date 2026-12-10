@@ -423,6 +423,8 @@ def main():
     parser.add_argument('--finance-only', action='store_true')
     parser.add_argument('--lifecycle-only', action='store_true')
     parser.add_argument('--owner-access-only', action='store_true')
+    parser.add_argument('--central-release-only', action='store_true')
+    parser.add_argument('--previous-release-images', nargs=3, metavar=('REVISION','APP','OPERATOR'))
     parser.add_argument('--owner-browser-evidence',type=Path)
     parser.add_argument('--local-linux-tools')
     for name in ('revision','app','operator','postgres-digest'):
@@ -447,7 +449,7 @@ def main():
         run=ProductionRun(Path(scratch),options)
         try:
             run.setup()
-            if options.onboarding_only or options.finance_only or options.lifecycle_only or options.owner_access_only:
+            if options.onboarding_only or options.finance_only or options.lifecycle_only or options.owner_access_only or options.central_release_only:
                 from verify_mt09b_onboarding import verify
                 browser = nullcontext()
                 if options.owner_browser_evidence is not None:
@@ -456,7 +458,9 @@ def main():
                     browser = closing(OwnerBrowser(run, options.owner_browser_evidence))
                 with browser as driver:
                     result = verify(run, options.local_linux_tools, finance=options.finance_only,
-                                    lifecycle=options.lifecycle_only, owner_access=options.owner_access_only, browser=driver)
+                                    lifecycle=options.lifecycle_only, owner_access=options.owner_access_only, browser=driver,
+                                    central_release=options.central_release_only,
+                                    previous_release=options.previous_release_images)
                 print(json.dumps(result, ensure_ascii=True), flush=True)
                 return
             if options.recovery_only:

@@ -1,40 +1,24 @@
 {
   "files": [
     "deploy/mt08a_backup.py",
-    "deploy/operator-control/owner-access.sql",
+    "deploy/mt08b_migration.py",
+    "deploy/mt12c_release.py",
+    "deploy/operator-control/release-routing.sql",
     "deploy/production_operations.py",
     "deploy/production_provision.py",
-    "src/Operator/Control/OperatorOnboarding.cs",
-    "src/Server/Features/Identity/ProductionOwnerHandoff.cs",
+    "deploy/staging_operations.py",
     "src/Server/Infrastructure/TenantRouting/LocalTenantProvisioning.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantManagementEndpoints.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantRoute.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
-    "src/Web/src/features/auth/AuthenticationScreens.module.css",
-    "src/Web/src/features/auth/OwnerAccountSetup.test.tsx",
-    "src/Web/src/features/auth/OwnerAccountSetup.tsx",
-    "src/Web/src/features/auth/tenantIdentityScope.ts",
-    "src/Web/src/main.tsx",
-    "tests/Deployment/mt12a_product_http.py",
+    "src/Server/Program.cs",
+    "tests/Deployment/test_mt08b_migration.py",
     "tests/Deployment/verify_mt09b_onboarding.py",
-    "tests/Deployment/verify_mt09e_browser.py",
-    "tests/Deployment/verify_mt09e_owner_access.py",
     "tests/Deployment/verify_mt12a_production.py",
-    "tests/Deployment/verify_stg01_linux.py",
-    "tests/Web.E2E/owner-account-setup.cjs"
+    "tests/Deployment/verify_mt12c_release.py"
   ],
-  "reason": "Owner teslimi ve kurtarması tenant yönlendirmesi, Operatör onayı, HTTPS ve CSRF, tarayıcı gizliliği, oturum iptali ve restore karantinasını etkiler. İlgili web, kimlik ve Linux kabulü seçildi.",
-  "web": [
-    "src/features/auth/OwnerAccountSetup.test.tsx",
-    "src/app/tenantManagementApi.test.tsx"
-  ],
+  "reason": "Merkezi release, mevcut migration ve kurtarma araçlarını, provisioning ve doğrulanmış tenant yönlendirmesini etkiler. İlgili sunucu testleri ile iki sentetik tenant kullanan Linux/PostgreSQL release ve rollback kabulü seçildi.",
+  "web": [],
   "server": [
-    "Server.Tests.OperatorSessionFenceTests",
-    "Server.Tests.TenantIdentityTests",
-    "Server.Tests.OwnerPasswordResetTests",
-    "Server.Tests.OwnerMfaRecoveryTests",
-    "Server.Tests.StagingRoutingTests"
+    "Server.Tests.StagingRoutingTests",
+    "Server.Tests.TenantProvisioningTests"
   ],
   "compose": true
 }

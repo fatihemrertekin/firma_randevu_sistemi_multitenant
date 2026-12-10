@@ -514,14 +514,14 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
     has_finance = finance_path is not None and finance_path.exists()
     spec = specs(tenant, finance=has_finance)
     require((maintenance is None) == (read_maintenance is None), 'Bakım yedeği yetkisi eksik.')
-    if central:
+    if central and maintenance is None:
         def read_route():
             require(not production_backup_targets(containers['platform']), 'Merkezi set sırasında tenant kapsamı değişti.')
             return None
     else:
         read_route = read_maintenance or (lambda: route(containers['platform'], tenant, spec))
     routing = read_route()
-    history = maintenance['source'] if maintenance else None
+    history = maintenance.get('source') if maintenance else None
     keys = STAGING.app_keys if STAGING else ROOT / '.local/mt/mt04b/keys'
     files = {}
     operation = None
@@ -531,7 +531,8 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
         require(len(operations) == 1 and str(UUID(operations[0])) == operations[0], 'MT07 kalıcı işlem marker eksik.')
         operation = operations[0]
         if production:
-            require(routing['operation'] == operation, 'Production tenant kurulum kanıtı DB marker ile uyuşmuyor.')
+            require(routing.get('operation', routing.get('provision')) == operation,
+                    'Production tenant kurulum kanıtı DB marker ile uyuşmuyor.')
         tenant_run = ((STAGING.root / 'operations') if STAGING else ROOT / '.local/mt/mt07/operations') / f'{operation}.json'
         intent = json.loads(secret_bytes(tenant_run, 8192))
         require(intent['TenantId'] == str(tenant) and intent['OperationId'] == operation, 'MT07 yerel kurulum kaydı uyuşmuyor.')
@@ -555,7 +556,12 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
             STAGING.verify_tls_role('tenant', spec['tenant'][0], finance_role(tenant), files['finance-password'])
     elif STAGING:
         files['staging-credentials.json'] = STAGING.recovery_credentials()
-    sources = {kind: metadata(containers[kind], kind, entry, operation, history if kind == 'tenant' else None)
+    def expected_history(kind):
+        if kind == 'tenant':
+            return history
+        return maintenance.get('sourcePlatform') if kind == 'platform' and maintenance is not None else None
+
+    sources = {kind: metadata(containers[kind], kind, entry, operation, expected_history(kind))
                for kind, entry in spec.items()}
     for kind in spec if production else ('tenant', 'platform'):
         access_rights(containers[kind], kind, spec[kind][0], spec[kind][2])
@@ -572,7 +578,7 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
         source['dumpSeconds'] = round(time.monotonic() - now, 3)
         after = fingerprint(container, kind, db)
         require(before == after, f'{kind}: yedek aralığında içerik değişti.')
-        stable = metadata(container, kind, spec[kind], operation, history if kind == 'tenant' else None)
+        stable = metadata(container, kind, spec[kind], operation, expected_history(kind))
         require({k: v for k, v in source.items() if k not in ('bytes', 'dumpSeconds')}
                 == {k: v for k, v in stable.items() if k != 'bytes'}, f'{kind}: yedek aralığında DB kimliği değişti.')
         source['proof'] = before
@@ -589,7 +595,8 @@ def source_backup(args, tenant, backup_id, key, *, maintenance=None, read_mainte
                     backupSeconds=round(time.monotonic() - started, 3),
                     files={name: {'bytes': len(raw), 'sha256': sha(raw)} for name, raw in files.items()})
     if maintenance is not None:
-        manifest.update(format='mt08b-1', maintenance=maintenance)
+        manifest.update(format='mt12c-central-1' if central else 'mt12c-tenant-1' if production else 'mt08b-1',
+                        maintenance=maintenance)
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as output:
         for name, value in {**files, 'manifest.json': packed(manifest)}.items():
@@ -626,7 +633,8 @@ def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
         require(sorted(entry.filename for entry in entries) == sorted((*members, 'manifest.json'))
                 and sum(entry.file_size for entry in entries) <= LIMIT, 'Eksik veya geçersiz paket üyeleri.')
         manifest = json.loads(archive.read('manifest.json'))
-        expected_format = ('mt12b-central-1' if central else 'mt12b-1') if production else (
+        expected_format = (('mt12c-central-1' if central else 'mt12c-tenant-1') if maintenance is not None else
+                           ('mt12b-central-1' if central else 'mt12b-1')) if production else (
             'mt08b-1' if maintenance is not None else 'mt08a-1')
         require(manifest['format'] == expected_format and manifest['status'] == 'complete'
                 and manifest['backupId'] == backup_id and manifest['tenant'] == str(tenant)
@@ -645,7 +653,9 @@ def read_bundle(tenant, backup_id, key, *, maintenance=None, encrypted=None):
             (not central or manifest['operation'] is None and manifest['routing'] is None), 'Arşiv DB kapsamı uyuşmuyor.')
     for kind, source in manifest['sources'].items():
         if maintenance is not None:
-            history = maintenance['source'] if kind == 'tenant' else migration_contract(kind, maintenance['targetCommit'])
+            history = (maintenance['source'] if kind == 'tenant' else
+                       maintenance['sourcePlatform'] if kind == 'platform' and 'sourcePlatform' in maintenance else
+                       migration_contract(kind, maintenance['targetCommit']))
         else:
             # Legacy v1 packages carry their source commit. Its tracked chain remains verifiable after an upgrade.
             revision = manifest.get('commit', '7d4a21f552b283d291408e61862fdb3f306c5744')
@@ -788,9 +798,12 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS true;
     mismatches = sorted(name for name in proof if proof[name] != source['proof'][name])
     require(not mismatches, f'{kind}: restore parmak izi uyuşmuyor ({",".join(mismatches)}).')
     access_rights(container, kind, db, roles)
+    replay_step = replay.get(kind) if isinstance(replay, dict) else replay if kind == 'tenant' else None
+    # The network-less migration rehearsal compares original rows. The ordinary restore still quarantines access.
+    replay_proof = replay_step(container, db) if replay_step is not None else None
     sessions_invalidated = None
     owner_access_quarantined = False
-    if kind == 'tenant' and TENANT_SESSION_MIGRATION in restored['migrations']:
+    if kind == 'tenant' and TENANT_SESSION_MIGRATION in restored['migrations'] and replay_step is None:
         session_table = 'public.TenantSessions'
         other_rows = ROWS_SQL.replace('ORDER BY schemaname,tablename',
                                       "AND NOT (schemaname='public' AND tablename='TenantSessions') ORDER BY schemaname,tablename")
@@ -844,7 +857,6 @@ COMMIT;''', write=True)
             AND NOT EXISTS (SELECT FROM public."AspNetUserTokens" WHERE NOT (
                 "LoginProvider"='FirmaRandevu.OperatorAccess' AND "Name" LIKE 'recovery:audit:%'));''') == 't',
                 'Kurtarılan Operatör erişimi karantinaya alınamadı.')
-    replay_proof = replay(container, db) if replay is not None and kind == 'tenant' else None
     sql(container, 'postgres', f"""
 ALTER DATABASE {quoted} SET app.mt08a_restore_run={lit(run)};
 ALTER DATABASE {quoted} ALLOW_CONNECTIONS false;""", write=True)
@@ -875,10 +887,11 @@ def restore_target(image, source_clusters):
         deadline = time.monotonic() + 45
         while True:
             try:
-                # Entrypoint has a temporary initialization server; use PID 1 child readiness only after it exits.
+                # The temporary init server can also be adopted by PID 1. Check the final server's arguments.
                 docker('exec', container, 'sh', '-ec',
                        'pid=$(head -1 "$PGDATA/postmaster.pid"); '
-                       'test "$(awk "/^PPid:/{print \\$2}" "/proc/$pid/status")" = 1 && '
+                       'test "$(tr "\\000" "\\n" < "/proc/$pid/cmdline")" = '
+                       '"$(printf "%s\\n" postgres -c listen_addresses=)" && '
                        'pg_isready -h /var/run/postgresql -U postgres -d postgres',
                        stage='İzole PostgreSQL readiness', timeout=5)
                 break
@@ -941,7 +954,8 @@ def restore_bundle(tenant, manifest, files, *, replay=None, tenant_only=False):
     spec = specs(tenant, finance='finance-password' in files)
     operator = {'operator': spec.pop('operator')} if production and not tenant_only else None
     if tenant_only:
-        require(production and tenant.int and replay is None, 'Tek tenant kapsamı production yedek provası gerektirir.')
+        require(production and tenant.int and (replay is None or callable(replay)),
+                'Tek tenant kapsamı production yedek provası gerektirir.')
         spec = {'tenant': spec['tenant']}
     source_clusters = list(manifest['clusters'].values())
     with ExitStack() as stack:

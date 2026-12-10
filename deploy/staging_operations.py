@@ -43,7 +43,7 @@ class Staging:
     profile_fields = {'project', 'containers', 'clusters', 'tenantAddress', 'proxyAddress',
                       'ingressNetwork', 'testHosts', 'revision'}
 
-    def __init__(self, profile):
+    def __init__(self, profile, previous_revision=None):
         require(sys.platform == 'linux' and os.geteuid() == 0, 'Ayrı Linux staging yönetim hesabı gerekli.')
         require(not any(os.environ.get(key) for key in ('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG',
                                                         'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH')),
@@ -69,8 +69,8 @@ class Staging:
         self.ingress = config['ingressNetwork']
         require(re.fullmatch(r'[a-f0-9]{64}', self.ingress), 'Tam ingress ağ kimliği gerekli.')
         self.revision = config['revision']
-        require(re.fullmatch(r'[a-f0-9]{40}', self.revision) and
-                self.revision == backup.binary(['git', 'rev-parse', 'HEAD'], stage='Staging checkout').decode().strip(),
+        require(re.fullmatch(r'[a-f0-9]{40}', self.revision) and self.revision in (
+                backup.binary(['git', 'rev-parse', 'HEAD'], stage='Staging checkout').decode().strip(), previous_revision),
                 'İncelenen staging checkout ile profil revision uyuşmuyor.')
         self.app_config = self.root / 'app-config'
         self.operator_config = self.root / 'operator-config'
@@ -228,10 +228,11 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
                 any(value['IPv4Address'].partition('/')[0] == self.proxy and key not in self.containers.values()
                     for key, value in peers.items()), 'Özel staging ingress ve proxy peer doğrulanamadı.')
 
-    def ready(self, path, *, revision=None, status=200, booking=False):
+    def ready(self, path, *, revision=None, status=200, booking=False, operator=False):
         self.verify_proxy()
         suffix = 'firma.test' if self.test_hosts else 'firmarandevu.com'
-        host = ('randevu-staging.' if booking else 'panel-staging.') + suffix
+        surface = 'operator' if operator else 'randevu' if booking else 'panel'
+        host = f'{surface}.firmarandevu.com' if self.production else f'{surface}-staging.{suffix}'
         context = ssl.create_default_context(cadata=self.read(self.root / 'ingress-ca.crt', 65536).decode())
         with socket.create_connection((self.proxy, 443), timeout=6) as transport:
             with context.wrap_socket(transport, server_hostname=host) as tls:

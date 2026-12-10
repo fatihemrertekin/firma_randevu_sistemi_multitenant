@@ -103,8 +103,8 @@ class Production(Staging):
     platform_marker = 'firma-randevu-production-platform'
     identity_marker = 'firma-randevu-production-operator'
 
-    def __init__(self, profile):
-        super().__init__(profile)
+    def __init__(self, profile, previous_revision=None):
+        super().__init__(profile, previous_revision)
         config = json.loads(self.read(profile, 8192))
         expected = Path('/var/lib/docker/volumes') / f'{self.project}-inputs' / '_data'
         require(self.root == (expected if self.test_hosts else PRODUCTION_ROOT) and
@@ -233,6 +233,19 @@ def main():
     recovery.add_argument('--approval', required=True, type=UUID)
     recovery.add_argument('--verified-recipient', action='store_true')
     recovery.add_argument('--revoke', action='store_true')
+    release = commands.add_parser('release')
+    release.add_argument('--profile', required=True, type=Path)
+    release.add_argument('--step', choices=('package', 'plan', 'prepare', 'prove', 'apply', 'resume', 'status',
+                                            'finalize', 'platform-plan', 'platform-apply', 'cutover-check', 'rollback-check'), required=True)
+    for name in ('source', 'target', 'approval'):
+        release.add_argument(f'--{name}', required=name != 'approval')
+    for name in ('images', 'previous'):
+        release.add_argument(f'--{name}', nargs=2, required=True, metavar=('APP', 'OPERATOR'))
+    for name in ('tenant', 'operation', 'key', 'version'):
+        release.add_argument(f'--{name}', type=UUID)
+    release.add_argument('--routing-revision', type=int)
+    release.add_argument('--targets', nargs='+', type=UUID)
+    release.add_argument('--pilot', type=UUID, default=UUID(int=0))
     for operation in ('newkey', 'backup', 'daily', 'restore'):
         command = commands.add_parser(operation)
         command.add_argument('--key', required=True, type=UUID)
@@ -242,6 +255,7 @@ def main():
             command.add_argument('--root', required=True, type=Path)
             command.add_argument('--postgres-image', required=True)
             command.add_argument('--tenant-only', action='store_true')
+            command.add_argument('--release-binding-sha')
         if operation == 'daily':
             command.add_argument('--mirror', required=True, type=Path)
         if operation in ('backup', 'restore'):
@@ -255,14 +269,25 @@ def main():
         if args.central_only:
             args.tenant = UUID(int=0)
     os.umask(0o077)
-    require((not hasattr(args, 'key') or args.key.int) and not any(os.environ.get(key) for key in
+    require((getattr(args, 'key', None) is None or args.key.int) and not any(os.environ.get(key) for key in
             ('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH')),
             'Açık anahtar kimliği ve yerel Linux Docker socket gerekli.')
-    stage = (Production.offline(args.root, args.postgres_image) if args.action == 'restore' else Production(args.profile))
+    reviewed = None
+    if args.action == 'release':
+        import mt12c_release
+        require(sys.platform == 'linux' and os.geteuid() == 0, 'Yetkili Linux release hesabı gerekli.')
+        reviewed = mt12c_release.package(Production, args)
+    stage = (Production.offline(args.root, args.postgres_image) if args.action == 'restore' else
+             Production(args.profile, reviewed[0]['sourceCommit'] if reviewed else None))
     backup.STAGING, backup.PRIVATE = stage, stage.backup_root
     with stage.lease():
         schemas = ('onboarding-schema', 'lifecycle-schema', 'owner-access-schema')
-        if args.action in ('provision', 'finance-tenant', 'owner-recovery', *schemas):
+        if args.action == 'release':
+            stage.validate()
+            from mt08b_migration import bind_private
+            bind_private(stage.backup_root)
+            result = mt12c_release.execute(stage, args, reviewed)
+        elif args.action in ('provision', 'finance-tenant', 'owner-recovery', *schemas):
             stage.validate()
             if args.action in schemas:
                 from mt08b_migration import reviewed_bytes
@@ -283,7 +308,14 @@ def main():
         elif args.action == 'restore':
             key = stage.root / 'keys' / f'{args.key.hex}.key'
             encrypted = stage.read(stage.root / 'packages' / f'{args.archive.hex}.frbk', backup.LIMIT + 34)
-            manifest, files = backup.read_bundle(args.tenant, args.archive.hex, key, encrypted=encrypted)
+            binding = None
+            if args.release_binding_sha:
+                raw = stage.read(stage.root / 'release-binding.json', 256 * 1024)
+                require(hashlib.sha256(raw).hexdigest() == args.release_binding_sha, 'Release yedek bağı hash uyuşmuyor.')
+                binding = json.loads(raw)
+                require(binding['backupId'] == args.archive.hex and binding['keyId'] == str(args.key),
+                        'Release yedek bağı arşiv veya anahtarla uyuşmuyor.')
+            manifest, files = backup.read_bundle(args.tenant, args.archive.hex, key, maintenance=binding, encrypted=encrypted)
             sample = (datetime.now(timezone.utc) - datetime.fromisoformat(manifest['utc'])).total_seconds()
             require(0 <= sample, 'Arşiv tarihi gelecekte.')
             result = backup.restore_bundle(args.tenant, manifest, files, tenant_only=args.tenant_only)

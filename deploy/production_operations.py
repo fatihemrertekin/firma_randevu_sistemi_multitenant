@@ -117,6 +117,9 @@ class Production(Staging):
 
     def validate(self):
         super().validate()
+        configured_server = self.read(self.app_config / 'server-id', 38).rstrip(b'\r\n')
+        require(configured_server == self.server_id.encode('ascii'),
+                'Production yönlendirme sunucu kimliği operasyon profiliyle uyuşmuyor.')
         identity = self.containers['identity']
         group = self.project + '_identity-db'
         peers = self.engine('inspect', '--format',

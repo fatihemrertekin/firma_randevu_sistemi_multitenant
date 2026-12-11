@@ -15,6 +15,7 @@ internal sealed class TenantRoutingSettings
     public required Dictionary<string, TenantCredential> Credentials { get; init; }
     internal string? ProvisionedCredentialsDirectory { get; set; }
     internal string ProvisionedEndpointReference { get; init; } = ProvisionedTenantCredential.LocalEndpoint;
+    internal Guid ProvisionedServerId { get; init; } = ProvisionedTenantCredential.LocalServerId;
     internal bool ManagementMode { get; set; }
     internal bool RunDeliveryWorkers { get; init; } = true;
     internal TenantPerformance Performance { get; set; } = TenantPerformance.Disabled;

@@ -82,7 +82,7 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
                 !DatabaseFormat.IsMatch(target.Database) || target.ServerId == Guid.Empty ||
                 (target.SecretReference.StartsWith("mt07-", StringComparison.Ordinal)
                     ? target.Database != ProvisionedTenantCredential.Database(target.Id) ||
-                      access.Role != ProvisionedTenantCredential.Runtime(target.Id) || target.ServerId != ProvisionedTenantCredential.LocalServerId
+                      access.Role != ProvisionedTenantCredential.Runtime(target.Id) || target.ServerId != settings.ProvisionedServerId
                     : !RoleFormat.IsMatch(access.Role)) ||
                 target.Revision < 1 || target.Schema != TenantDatabaseVerification.TenantMigrations.LastOrDefault())
                 throw new TenantTargetException();

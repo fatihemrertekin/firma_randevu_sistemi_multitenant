@@ -1,5 +1,6 @@
 {
   "files": [
+    "deploy/mt08b_migration.py",
     "deploy/mt12c_release.py",
     "deploy/production_operations.py",
     "deploy/production_provision.py",

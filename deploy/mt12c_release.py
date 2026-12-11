@@ -254,8 +254,10 @@ def prepared_check(stage, tenant, state, manifest, revision):
     actor = provision.prepared_actor(prepared)
     require(backup.one(container, migration.CONTROL, f'''
 SELECT NOT EXISTS (SELECT FROM control."OwnerAccessTargets" WHERE "TenantId"='{tenant}')
-   AND NOT EXISTS (SELECT FROM control."ProductRoutingTargets" WHERE "TenantId"='{tenant}');''') == 't',
-            'Hazırlanmış tenant için Owner ve ürün rotaları kapalı olmalı.')
+   AND NOT EXISTS (SELECT FROM control."ProductRoutingTargets" WHERE "TenantId"='{tenant}')
+   AND NOT EXISTS (SELECT FROM control."OperationAuditLogs" WHERE "InstallationId"='{tenant}'
+                   AND "Operation"='MT07Provision' AND "Outcome"='Verified');''') == 't',
+            'Hazırlanmış tenant için aktivasyon kanıtı ve erişim rotaları bulunmamalı.')
     saved = provision.read_intent(stage, tenant, operation, prepared, actor, allow_forward=True)
     provision.verify_prepared_revision(prepared, actor, saved['revision'], revision)
     credential, _ = migration.credential_file(tenant, state['db'])
@@ -291,7 +293,7 @@ WHERE a."InstallationId"='{tenant}' AND a."Operation"='MT08BMigration' AND a."Ou
 AND NOT EXISTS (SELECT FROM control."OperationAuditLogs" z WHERE z."InstallationId"=a."InstallationId"
 AND z."Operation"=a."Operation" AND z."CorrelationId"=a."CorrelationId" AND z."Outcome"='Finalized');""")
         if manifest['source'] == manifest['target']:
-            state = migration.control_state(container, tenant, UUID(int=0))
+            state = migration.control_state(container, tenant, UUID(int=0), prepared=True)
             require(state['status'] in ('Active', 'Suspended', 'Provisioning') and state['schema'] == manifest['targetLast'],
                     'Tenant mevcut şema cutover koşulunu karşılamıyor.')
             if state['status'] == 'Provisioning':
@@ -321,7 +323,7 @@ def rollback_check(stage, args, manifest):
     assert_schema(stage, manifest, previous=True)
     require(args.tenant and args.tenant.int, 'Rollback kanıtı için açık tenant gerekli.')
     container = stage.containers['tenant']
-    state = migration.control_state(container, args.tenant, UUID(int=0))
+    state = migration.control_state(container, args.tenant, UUID(int=0), prepared=True)
     require(state['status'] in ('Active', 'Suspended', 'Provisioning') and state['schema'] == manifest['sourceLast'],
             'Önceki imajla tenant şeması uyuşmuyor.')
     if state['status'] == 'Provisioning':

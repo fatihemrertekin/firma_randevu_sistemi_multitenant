@@ -110,16 +110,20 @@ def tenant_spec(tenant):
     return backup.specs(tenant, finance=finance)['tenant']
 
 
-def control_state(container, tenant, operation, *, audit=AUDIT):
+def control_state(container, tenant, operation, *, audit=AUDIT, prepared=False):
     spec = tenant_spec(tenant)
     production = getattr(backup.STAGING, 'production', False)
     platform = backup.metadata(container, 'platform', backup.specs(tenant)['platform'], None)
+    provisioning_proof = '''CASE WHEN i."Status"='Provisioning' THEN
+       a."Operation"='MT09BProgress' AND a."Outcome"='Prepared'
+       ELSE a."Operation"='MT07Provision' AND a."Outcome"='Verified' END''' if production and prepared else (
+        '''a."Operation"='MT07Provision' AND a."Outcome"='Verified' ''')
     state = json.loads(one(container, CONTROL, f"""
 SELECT json_build_object('id',i."Id",'slug',i."Code",'db',i."DatabaseName",
  'server',i."ServerId",'endpoint',s."PostgresEndpointReference",'secret',i."RuntimeSecretReference",
  'status',i."Status",'version',i."Version",'revision',i."RoutingRevision",'schema',i."ObservedSchemaVersion",
  'provision', (SELECT a."CorrelationId" FROM control."OperationAuditLogs" a
-    WHERE a."InstallationId"=i."Id" AND a."Operation"='MT07Provision' AND a."Outcome"='Verified'),
+    WHERE a."InstallationId"=i."Id" AND ({provisioning_proof})),
  'events', ARRAY(SELECT a."Outcome" FROM control."OperationAuditLogs" a WHERE a."InstallationId"=i."Id"
     AND a."Operation"={lit(audit)} AND a."CorrelationId"='{operation}' ORDER BY a."OccurredAt",a."Id"))
 FROM control."Installations" i JOIN control."Servers" s ON s."Id"=i."ServerId"

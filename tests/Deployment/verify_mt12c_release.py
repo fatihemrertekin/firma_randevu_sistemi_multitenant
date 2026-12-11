@@ -5,6 +5,98 @@ import os
 from pathlib import Path
 from uuid import UUID, uuid4
 
+def switch_images(run, images, revision, settings):
+    rendered = json.loads(run.fixture.read_text(encoding='ascii'))
+    for name, image in zip(('app', 'operator'), images, strict=True):
+        rendered['services'][name]['image'] = image
+    run.fixture.write_text(json.dumps(rendered), encoding='ascii')
+    run.up('app', 'operator')
+    run.healthy('app')
+    run.healthy('operator')
+    run.write('inputs', '/proof/operations.json', json.dumps({**settings, 'revision': revision, 'containers': {
+        **settings['containers'], 'app': run.proof('app'), 'operator': run.proof('operator')}}))
+
+
+def verify_prepared(run, a, b, cli, settings, prepared):
+    import hashlib
+    from verify_stg01_compose import PLATFORM, require
+
+    package, release, key, forward, source, old_images = prepared
+    approval = ('--approval', package['packageSha'])
+    tenant = UUID(b['id'])
+    op = UUID(b['operation'])
+    archive = uuid4()
+    capture = cli('backup', '--tenant', tenant, '--key', key, '--archive', archive)
+    encrypted = run.exec('inputs', 'cat', f'/proof/backup/packages/{archive.hex}.frbk')
+    require(capture['result'] == 'complete' and encrypted.startswith(b'FRBK01') and
+            capture['archiveSha256'] == hashlib.sha256(encrypted).hexdigest(),
+            'Prepared tenant encrypted backup was not verified.')
+    intent_file = f'/proof/operations/{op}.json'
+    intent = json.loads(run.exec('inputs', 'cat', intent_file))
+    # Model the immutable journal created by the source release before the upgrade.
+    prior_intent = json.dumps({**intent, 'revision': source})
+    run.write('inputs', intent_file, prior_intent)
+    scope = f'''WHERE "InstallationId"='{tenant}' AND "CorrelationId"='{op}' AND "Operation"='MT09BProgress' '''
+    check = f'''SELECT "Status"||'|'||"Version"::text||'|'||"RoutingRevision" FROM control."Installations"
+WHERE "Id"='{tenant}';'''
+    baseline = run.sql(PLATFORM, check)
+    provisioning = f'''SET ROLE operator_control_owner; UPDATE control."Servers"
+SET "EnabledForProvisioning"={{enabled}} WHERE "Id"='{run.server_id}';'''
+    switch_images(run, old_images, source, settings)
+    try:
+        targets = (*approval, '--targets', a['id'], b['id'])
+        release('cutover-check', *targets, expected=False)
+        run.sql(PLATFORM, provisioning.format(enabled='false'))
+        root_file = '/proof/server-id'
+        run.write('inputs', root_file, run.server_id + '\n')
+        run.exec('inputs', 'chmod', '600', root_file)
+        run.exec('inputs', 'mv', '/proof/app-config/server-id', '/proof/app-config/server-id.saved')
+        try:
+            release('prepare-server-id', '--approval', '0'*64, expected=False)
+            forged = str(uuid4())
+            run.write('inputs', root_file, forged + '\n')
+            release('prepare-server-id', *approval, expected=False)
+            profile = run.exec('inputs', 'cat', '/proof/operations.json')
+            run.write('inputs', '/proof/operations.json', json.dumps({**json.loads(profile), 'serverId': forged}))
+            try:
+                release('prepare-server-id', *approval, expected=False)
+            finally:
+                run.write('inputs', '/proof/operations.json', profile)
+            run.write('inputs', root_file, run.server_id + '\n')
+            require(release('prepare-server-id', *approval)['result'] == 'server-id-verified',
+                    'Could not materialize server-id from the scoped source and inventory.')
+            require(run.exec('inputs', 'stat', '-c', '%u:%g:%a', '/proof/app-config/server-id').strip() == b'1654:1654:600',
+                    'Published server-id mode or ownership differs.')
+            release('prepare-server-id', *approval)
+            run.exec('inputs', 'chmod', '640', '/proof/app-config/server-id')
+            release('prepare-server-id', *approval, expected=False)
+        finally:
+            run.exec('inputs', 'mv', '-f', '/proof/app-config/server-id.saved', '/proof/app-config/server-id')
+        release('cutover-check', *approval, '--targets', a['id'], expected=False)
+        require(release('cutover-check', *targets)['preparedClosed'] == [str(tenant)],
+                'Closed and fully prepared tenant was omitted.')
+        run.sql(PLATFORM, f'''SET ROLE operator_control_owner;
+UPDATE control."OperationAuditLogs" SET "Outcome"='NeedsReview' {scope} AND "Outcome"='Prepared';''')
+        try:
+            release('cutover-check', *targets, expected=False)
+        finally:
+            run.sql(PLATFORM, f'''SET ROLE operator_control_owner;
+UPDATE control."OperationAuditLogs" SET "Outcome"='Prepared' {scope} AND "Outcome"='NeedsReview';''')
+        run.write('inputs', intent_file, json.dumps({**intent, 'revision': source, 'server': str(uuid4())}))
+        try:
+            release('cutover-check', *targets, expected=False)
+        finally:
+            run.write('inputs', intent_file, prior_intent)
+        require(release('rollback-check', *approval, '--tenant', b['id'])['revision'] == source and
+                run.sql(PLATFORM, check) == baseline, 'Rollback or cutover changed the prepared tenant.')
+        switch_images(run, forward, run.revision, settings)
+        run.https(run.hosts[0], f"/isletme/{b['slug']}/hesap-kurulumu", 404)
+        run.https(run.hosts[1], f"/{b['slug']}/api/public-booking/catalog", 404)
+    finally:
+        run.sql(PLATFORM, provisioning.format(enabled='true'))
+    return intent_file, prior_intent
+
+
 def prepare_platform(run, cli, previous):
     from verify_stg01_compose import require
 
@@ -69,18 +161,7 @@ def verify(run, tenants, cli, command, profile, settings, prepared):
                                       reason='MT12-C sentetik bakım kanıtı', confirmed=True),204)
     require(operator(lifecycle)['status']=='Suspended','Second tenant must remain suspended.')
 
-    def switch(images, revision):
-        rendered=json.loads(run.fixture.read_text(encoding='ascii'))
-        for name,image in zip(('app','operator'),images,strict=True):
-            rendered['services'][name]['image']=image
-        run.fixture.write_text(json.dumps(rendered),encoding='ascii')
-        run.up('app','operator')
-        run.healthy('app')
-        run.healthy('operator')
-        run.write('inputs','/proof/operations.json',json.dumps({**settings,'revision':revision,'containers':{
-            **settings['containers'],'app':run.proof('app'),'operator':run.proof('operator')}}))
-
-    switch(old_images, source)
+    switch_images(run, old_images, source, settings)
     release('cutover-check',*approval,'--targets',a['id'],expected=False)
     result=release('cutover-check',*approval,'--targets',a['id'],b['id'])
     require(result['result']=='cutover-ready','Full approved cohort was not recognized.')
@@ -100,7 +181,7 @@ def verify(run, tenants, cli, command, profile, settings, prepared):
     require(result.returncode==0,'MT12-C fixture failed: '+result.stderr.decode(errors='replace').splitlines()[-1][:240]
             if result.stderr else 'MT12-C fixture exited before evidence.')
     require(json.loads(result.stdout)['resume'],'Missing resume evidence.')
-    switch(forward, run.revision)
+    switch_images(run, forward, run.revision, settings)
     run.https(run.hosts[1],f"/{a['slug']}/api/public-booking/catalog",404)
     run.https(run.hosts[1],f"/{b['slug']}/api/public-booking/catalog",200)
     return dict(reviewedRelease=True,releaseDdlOrder=True,releaseRollback=True,releaseResume=True,

@@ -148,6 +148,7 @@ git -C /proof-checkout checkout -q --detach FETCH_HEAD''','fixture',head,timeout
         return json.loads(run.product_http('owner-access',data=json.dumps(data).encode()) or b'null')
 
     prior_completion=None
+    retained_intent = None
     for item in items:
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         run.https(run.hosts[0],f"/isletme/{item['slug']}/api/auth/csrf",404)
@@ -179,6 +180,9 @@ production_operations.main()
             run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         ready=phase(item,'prepare',body=owner)
         require(ready['status']=='ReadyForActivation' and phase(item,'prepare',body=owner)==ready,'Preparation was not idempotent.')
+        if item is b and central_release:
+            from verify_mt12c_release import verify_prepared
+            retained_intent = verify_prepared(run, a, b, cli, data, release_fixture)
         if item is a and not central_release:
             key, archive = uuid4(), uuid4()
             cli('newkey', '--key', key)
@@ -218,6 +222,9 @@ production_operations.main()
                 run.sql(IDENTITY,'''UPDATE "AspNetUsers" SET "LockoutEnd"=NULL;''',cluster='identity')
         active=phase(item,'activate')
         require(active['status']=='Active' and phase(item,'activate')==active,'Activation was not idempotent.')
+        if item is b and retained_intent:
+            path, original = retained_intent
+            require(run.exec('inputs', 'cat', path).decode() == original, 'The source provisioning intent was rewritten.')
         state=api(f"/{item['id']}/onboarding",200)
         require({event['outcome'] for event in state['events']}=={'Provision','Prepared','Started','OwnerIssued','OwnerReady','Activate','Activated'},
                 'Onboarding audit does not match the installation.')
@@ -237,6 +244,7 @@ production_operations.main()
     if central_release:
         from verify_mt12c_release import verify as verify_release
         billing = verify_release(run, items, cli, command, profile, data, release_fixture)
+        billing['preparedTenantCutover'] = retained_intent is not None
     if finance:
         from verify_mt09c_finance import verify as verify_finance
         billing = verify_finance(run, items, cli, command)

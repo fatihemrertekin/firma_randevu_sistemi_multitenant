@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 import mt08a_backup as backup
 import mt08b_migration as migration
+import production_provision as provision
 from mt08a_backup import lit, packed, require, sha
 from production_release import guard, transaction_sql
 
@@ -215,6 +216,10 @@ def execute(stage, args, reviewed):
     if args.step == 'package':
         return manifest
     require(args.approval == manifest['packageSha'], 'Açık incelenmiş release paket SHA-256 gerekli.')
+    if args.step == 'prepare-server-id':
+        verify_images(stage, manifest, previous=True)
+        stage.prepare_server_id()
+        return {'result': 'server-id-verified', 'packageSha': manifest['packageSha']}
     if args.step == 'rollback-check':
         return rollback_check(stage, args, manifest)
     if args.step in ('platform-plan', 'platform-apply'):
@@ -234,6 +239,36 @@ def execute(stage, args, reviewed):
     return migration.execute(args, reviewed=reviewed)
 
 
+def prepared_check(stage, tenant, state, manifest, revision):
+    require(manifest['source'] == manifest['target'] and manifest['sourcePlatform'] == manifest['platform'],
+            'Hazırlanmış tenant yalnız şema değişikliği olmayan release ile taşınabilir.')
+    container = stage.containers['tenant']
+    target = backup.route(container, tenant, backup.specs(tenant))
+    require(target['operation'] == state['provision'] and target['revision'] == state['revision'],
+            'Hazırlık ve yedek envanteri aynı provisioning işlemine bağlı olmalı.')
+    operation = UUID(target['operation'])
+    prepared = provision.load(stage, tenant, operation)
+    require(prepared['status'] == 'Provisioning' and prepared['version'] == state['version'] and
+            not prepared['enabled'] and not prepared['domain'] and not prepared['billing'],
+            'Hazırlanmış tenant için provisioning ve genel erişim kapalı olmalı.')
+    actor = provision.prepared_actor(prepared)
+    require(backup.one(container, migration.CONTROL, f'''
+SELECT NOT EXISTS (SELECT FROM control."OwnerAccessTargets" WHERE "TenantId"='{tenant}')
+   AND NOT EXISTS (SELECT FROM control."ProductRoutingTargets" WHERE "TenantId"='{tenant}');''') == 't',
+            'Hazırlanmış tenant için Owner ve ürün rotaları kapalı olmalı.')
+    saved = provision.read_intent(stage, tenant, operation, prepared, actor, allow_forward=True)
+    provision.verify_prepared_revision(prepared, actor, saved['revision'], revision)
+    credential, _ = migration.credential_file(tenant, state['db'])
+    require(credential == provision.runtime_credential(tenant, state['db'], saved),
+            'Hazırlık ve canlı credential uyuşmuyor.')
+    spec = backup.specs(tenant, finance=True)['tenant']
+    backup.metadata(container, 'tenant', spec, state['provision'], manifest['target'])
+    backup.access_rights(container, 'tenant', state['db'], spec[2])
+    stage.runtime_proof(container, tenant, state['db'], credential)
+    finance = stage.read(stage.root / 'operator-config' / f'finance-{tenant.hex}', 66).strip()
+    stage.verify_tls_role('tenant', state['db'], backup.finance_role(tenant), finance)
+
+
 def cutover_check(stage, args, manifest):
     assert_schema(stage, manifest)
     verify_images(stage, manifest, previous=True)
@@ -242,10 +277,13 @@ def cutover_check(stage, args, manifest):
             'Cutover için bir ila üç benzersiz tenant kimliği gerekli.')
     container = stage.containers['tenant']
     actual = backup.sql(container, migration.CONTROL, """
-SELECT "Id" FROM control."Installations" WHERE "Status" IN ('Active','Suspended','Maintenance','Provisioning','ReadyForActivation')
-AND "DatabaseName" IS NOT NULL ORDER BY "Id";""")
+SELECT "Id" FROM control."Installations"
+WHERE "Status" IN ('Active','Suspended','Maintenance','Provisioning','ReadyForActivation')
+   OR ("Status"='Failed' AND "DatabaseName" IS NOT NULL)
+ORDER BY "Id";""")
     require(set(actual) == set(map(str, requested)), 'Cutover seçimi mevcut hazırlanmış tenant kümesiyle eşleşmiyor.')
     operations = {}
+    prepared = []
     for tenant in requested:
         candidates = backup.sql(container, migration.CONTROL, f"""
 SELECT a."CorrelationId" FROM control."OperationAuditLogs" a
@@ -254,10 +292,15 @@ AND NOT EXISTS (SELECT FROM control."OperationAuditLogs" z WHERE z."Installation
 AND z."Operation"=a."Operation" AND z."CorrelationId"=a."CorrelationId" AND z."Outcome"='Finalized');""")
         if manifest['source'] == manifest['target']:
             state = migration.control_state(container, tenant, UUID(int=0))
-            require(state['status'] in ('Active','Suspended') and state['schema'] == manifest['targetLast'],
+            require(state['status'] in ('Active', 'Suspended', 'Provisioning') and state['schema'] == manifest['targetLast'],
                     'Tenant mevcut şema cutover koşulunu karşılamıyor.')
-            migration.identity(container, tenant, state, manifest['target'], historical=False)
-            migration.routing_proof(container, state)
+            if state['status'] == 'Provisioning':
+                require(not candidates, 'Hazırlanmış tenant için bitmemiş migration işlemi var.')
+                prepared_check(stage, tenant, state, manifest, manifest['targetCommit'])
+                prepared.append(str(tenant))
+            else:
+                migration.identity(container, tenant, state, manifest['target'], historical=False)
+                migration.routing_proof(container, state)
         else:
             require(len(candidates) == 1, 'Bir tenant için devam eden release işlemi bulunamadı.')
             operation = UUID(candidates[0])
@@ -268,7 +311,8 @@ AND z."Operation"=a."Operation" AND z."CorrelationId"=a."CorrelationId" AND z."O
             migration.verify_applied(container, SimpleNamespace(tenant=tenant), manifest, state, saved, proof)
             operations[str(tenant)] = str(operation)
     return {'result': 'cutover-ready', 'packageSha': manifest['packageSha'],
-            'targets': [str(item) for item in requested], 'maintenanceOperations': operations}
+            'targets': [str(item) for item in requested], 'maintenanceOperations': operations,
+            'preparedClosed': prepared}
 
 
 def rollback_check(stage, args, manifest):
@@ -278,13 +322,19 @@ def rollback_check(stage, args, manifest):
     require(args.tenant and args.tenant.int, 'Rollback kanıtı için açık tenant gerekli.')
     container = stage.containers['tenant']
     state = migration.control_state(container, args.tenant, UUID(int=0))
-    require(state['status'] in ('Active', 'Suspended') and state['schema'] == manifest['sourceLast'],
+    require(state['status'] in ('Active', 'Suspended', 'Provisioning') and state['schema'] == manifest['sourceLast'],
             'Önceki imajla tenant şeması uyuşmuyor.')
-    migration.identity(container, args.tenant, state, manifest['source'], historical=False)
-    migration.routing_proof(container, state)
+    if state['status'] == 'Provisioning':
+        prepared_check(stage, args.tenant, state, manifest, manifest['sourceCommit'])
+    else:
+        migration.identity(container, args.tenant, state, manifest['source'], historical=False)
+        migration.routing_proof(container, state)
     verify_images(stage, manifest, previous=True)
     stage.ready('/health/ready', revision=manifest['sourceCommit'])
     stage.ready('/health/ready', operator=True)
     if state['status'] == 'Active':
         stage.ready(f"/{state['slug']}/api/public-booking/catalog", booking=True)
+    if state['status'] == 'Provisioning':
+        stage.ready(f"/isletme/{state['slug']}/hesap-kurulumu", status=404)
+        stage.ready(f"/{state['slug']}/api/public-booking/catalog", booking=True, status=404)
     return {'result': 'rollback-compatible', 'tenant': str(args.tenant), 'revision': stage.revision}

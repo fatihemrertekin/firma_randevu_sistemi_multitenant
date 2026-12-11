@@ -1,15 +1,18 @@
 {
   "files": [
+    "deploy/mt12c_release.py",
     "deploy/production_operations.py",
+    "deploy/production_provision.py",
     "src/Server/Infrastructure/TenantRouting/ProductionRuntime.cs",
     "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
     "src/Server/Infrastructure/TenantRouting/TenantRoutingSettings.cs",
     "tests/Deployment/mt12a_product_http.py",
     "tests/Deployment/verify_mt09b_onboarding.py",
     "tests/Deployment/verify_mt12a_production.py",
+    "tests/Deployment/verify_mt12c_release.py",
     "tests/Deployment/verify_stg01_linux.py"
   ],
-  "reason": "Sunucu kimliği tenant isteklerine ve worker'a ortak doğrulamada uygulanıyor. Yerel ve staging sözleşmeleri ile gerçek PostgreSQL üzerinde production Owner, ürün, worker ve operasyon profili kontrolleri seçildi.",
+  "reason": "Production sunucu kimliği Owner, ürün ve worker rotalarında doğrulanıyor. Kimlik dosyası, hazırlık kanıtı, kapalı cutover ve rollback senaryoları izole Linux/PostgreSQL release fixture kapsamına alındı.",
   "web": [],
   "server": [
     "Server.Tests.StagingRoutingTests",

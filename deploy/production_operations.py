@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import ssl
+import stat
 import sys
 import tempfile
 import traceback
@@ -19,11 +20,18 @@ import zipfile
 
 import mt08a_backup as backup
 from staging_backup_schedule import private_file, run_set, save
-from staging_operations import CREDENTIALS, Staging, packed, require, run_backup
+from staging_operations import APP_UID, CREDENTIALS, Staging, packed, require, run_backup
 
 
 PRODUCTION_ROOT = Path('/var/lib/firma-randevu-mt-production')
 IMAGE = r'postgres:18\.6-trixie@sha256:[0-9a-f]{64}'
+
+
+def server_id_bytes(source, profile):
+    expected = str(UUID(profile['serverId']))
+    require(UUID(expected).int and source.rstrip(b'\r\n') == expected.encode('ascii'),
+            'Production sunucu kimliği kaynak ve operasyon profilinde aynı olmalı.')
+    return expected.encode('ascii') + b'\n'
 
 
 class Mirror:
@@ -115,8 +123,10 @@ class Production(Staging):
         self.server_id = str(UUID(config['serverId']))
         require(UUID(self.server_id).int, 'Platform sunucu kimliği gerekli.')
 
-    def validate(self):
+    def validate(self, *, require_server_id=True):
         super().validate()
+        if require_server_id or os.path.lexists(self.app_config / 'server-id'):
+            self.verify_server_id()
         identity = self.containers['identity']
         group = self.project + '_identity-db'
         peers = self.engine('inspect', '--format',
@@ -134,6 +144,35 @@ class Production(Staging):
             directory, name = CREDENTIALS[credential]
             password = self.read(self.root / directory / name, 66).strip()
             self.verify_tls_role(kind, db, role, password)
+
+    def verify_server_id(self):
+        path = self.app_config / 'server-id'
+        entry = path.lstat()
+        require(stat.S_IMODE(entry.st_mode) == 0o600 and entry.st_uid == entry.st_gid == APP_UID,
+                'Production server-id dosyası 1654:1654 ve 0600 olmalı.')
+        server_id_bytes(self.read(path, 38), {'serverId': self.server_id})
+
+    def prepare_server_id(self):
+        inventory = backup.sql(self.containers['tenant'], 'firma_randevu_mt_platform', '''
+SELECT "Id" FROM control."Servers" WHERE "PostgresEndpointReference"='mt-production';''')
+        raw = server_id_bytes(self.read(self.root / 'server-id', 38), {'serverId': self.server_id})
+        require(inventory == [self.server_id], 'Production sunucu envanteri operasyon profiliyle uyuşmuyor.')
+        self.directory(self.app_config, APP_UID)
+        path = self.app_config / 'server-id'
+        if not os.path.lexists(path):
+            with tempfile.NamedTemporaryFile(dir=self.app_config, prefix='.server-id-') as output:
+                os.fchown(output.fileno(), APP_UID, APP_UID)
+                os.fchmod(output.fileno(), 0o600)
+                output.write(raw)
+                output.flush()
+                os.fsync(output.fileno())
+                os.link(output.name, path)
+            fd = os.open(self.app_config, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        self.verify_server_id()
 
     def component(self, command, data=None):
         require(command == 'stg01-package' and data is None, 'Yalnız çevrimdışı migration paketi gerekli.')
@@ -236,7 +275,8 @@ def main():
     release = commands.add_parser('release')
     release.add_argument('--profile', required=True, type=Path)
     release.add_argument('--step', choices=('package', 'plan', 'prepare', 'prove', 'apply', 'resume', 'status',
-                                            'finalize', 'platform-plan', 'platform-apply', 'cutover-check', 'rollback-check'), required=True)
+                                            'finalize', 'platform-plan', 'platform-apply', 'prepare-server-id',
+                                            'cutover-check', 'rollback-check'), required=True)
     for name in ('source', 'target', 'approval'):
         release.add_argument(f'--{name}', required=name != 'approval')
     for name in ('images', 'previous'):
@@ -283,7 +323,7 @@ def main():
     with stage.lease():
         schemas = ('onboarding-schema', 'lifecycle-schema', 'owner-access-schema')
         if args.action == 'release':
-            stage.validate()
+            stage.validate(require_server_id=args.step not in ('package', 'prepare-server-id'))
             from mt08b_migration import bind_private
             bind_private(stage.backup_root)
             result = mt12c_release.execute(stage, args, reviewed)

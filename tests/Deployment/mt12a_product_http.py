@@ -150,7 +150,7 @@ elif sys.argv[1:]==['operator-platform-unavailable']:
     operator.call('/api/control/installations',503)
     operator.call('/api/control/installations',503,
                   {'code':'fixture-rejected-draft','displayName':'Fixture rejected draft',
-                   'serverId':'3d010824-71b6-4d35-9258-eb166eca4e2a'},csrf)
+                   'serverId':json.load(sys.stdin)['serverId']},csrf)
 elif sys.argv[1:]==['operator-platform-ready']:
     operator=product.BrowserSession('operator.firmarandevu.com')
     operator.cookies=json.loads(OPERATOR_SESSION.read_text())

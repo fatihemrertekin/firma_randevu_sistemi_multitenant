@@ -49,6 +49,7 @@ def wait(check, message, seconds=30):
 
 
 class Fixture:
+    server_id = SERVER
     def __init__(self, work, openssl):
         self.work = work
         self.openssl = openssl
@@ -166,7 +167,7 @@ ALTER DATABASE {PLATFORM} ALLOW_CONNECTIONS true;
 """, name="Geçici platform rol ve DB kurulumu")
         control = ROOT / "deploy/operator-control"
         guard, migrations = ((control / name).read_text(encoding="utf-8-sig") for name in ("check-target.sql", "migrations.sql"))
-        variables = tuple(part for item in (f"database_name={PLATFORM}", f"instance_id={MARKER}", f"server_id={SERVER}",
+        variables = tuple(part for item in (f"database_name={PLATFORM}", f"instance_id={MARKER}", f"server_id={self.server_id}",
                                              "code=staging-local", "display_name=STG01 sentetik",
                                              f"postgres_endpoint_reference={endpoint_reference}") for part in ("-v", item))
         for name in ("install.sql", "bootstrap-server.sql"):
@@ -299,7 +300,7 @@ BEGIN;
 SET LOCAL ROLE operator_control_owner;
 INSERT INTO control."Installations" ("Id","Code","DisplayName","ServerId","Status","RoutingMode",
  "DatabaseName","RuntimeSecretReference","RoutingRevision","ObservedSchemaVersion","CreatedAt","UpdatedAt","Version")
-VALUES ('{tenant}','{slug}','{profile}','{SERVER}','Active','CentralPath','{database}','mt07-{tenant.hex}',1,
+VALUES ('{tenant}','{slug}','{profile}','{self.server_id}','Active','CentralPath','{database}','mt07-{tenant.hex}',1,
  '{package['Migrations'][-1]}',now(),now(),gen_random_uuid());
 INSERT INTO control."OperationAuditLogs" ("Id","OperatorId","InstallationId","Operation","Outcome","OccurredAt","CorrelationId","ProofRevision")
 VALUES (gen_random_uuid(),'00000000-0000-0000-0000-000000000000','{tenant}','MT07Provision','Verified',now(),'{op}',1);

@@ -156,6 +156,11 @@ internal sealed record TenantDeployment(string PanelHost, string BookingHost, IP
 
         var root = ProductionRuntime.ConfigurationRoot;
         if (!OperatingSystem.IsLinux()) throw new InvalidOperationException("MT production yalnız Linux ortamında çalışır.");
+        var serverIdPath = StagingFiles.PrivateFile(root, "server-id");
+        var serverIdValue = new FileInfo(serverIdPath).Length <= 38 ? File.ReadAllText(serverIdPath).TrimEnd('\r', '\n') : "";
+        if (!Guid.TryParseExact(serverIdValue, "D", out var serverId) || serverId == Guid.Empty ||
+            serverIdValue != serverId.ToString("D"))
+            throw new InvalidOperationException("MT production doğrulanmış sunucu kimliği gerektirir.");
         var credentials = StagingFiles.PrivateDirectory(Path.Combine(root, "credentials"));
         var ca = StagingFiles.PrivateFile(root, "postgres-ca.crt");
         using var caCertificate = System.Security.Cryptography.X509Certificates.X509Certificate2.CreateFromPem(File.ReadAllText(ca));
@@ -177,6 +182,7 @@ internal sealed record TenantDeployment(string PanelHost, string BookingHost, IP
                 Credentials = new(),
                 ProvisionedCredentialsDirectory = credentials,
                 ProvisionedEndpointReference = ProductionRuntime.EndpointReference,
+                ProvisionedServerId = serverId,
                 RunDeliveryWorkers = false,
                 ManagementMode = true
             }, Production: true);

@@ -1,27 +1,24 @@
 {
   "files": [
-    "deploy/Dockerfile",
-    "deploy/Dockerfile.operator",
-    "deploy/release-migrations.json",
-    "dotnet-tools.json",
-    "global.json",
-    "src/Operator/Operator.csproj",
-    "src/Operator/packages.lock.json",
-    "src/Server/Server.csproj",
-    "src/Server/packages.lock.json",
-    "tests/Server.Tests/Server.Tests.csproj",
-    "tests/Server.Tests/packages.lock.json"
+    "deploy/mt08b_migration.py",
+    "deploy/mt12c_release.py",
+    "deploy/production_operations.py",
+    "deploy/production_provision.py",
+    "src/Server/Infrastructure/TenantRouting/ProductionRuntime.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantRoutingSettings.cs",
+    "tests/Deployment/mt12a_product_http.py",
+    "tests/Deployment/verify_mt09b_onboarding.py",
+    "tests/Deployment/verify_mt12a_production.py",
+    "tests/Deployment/verify_mt12c_release.py",
+    "tests/Deployment/verify_stg01_linux.py"
   ],
-  "reason": "Ortak ASP.NET ve EF güvenlik güncellemesi tenant ve Operatör kimliğini, oturumları, provisioning ve incelenmiş migration SQL paketini etkiler. İlgili sunucu testleri ve gerçek PostgreSQL içeren Compose kabulü seçildi.",
+  "reason": "Production sunucu kimliği Owner, ürün ve worker rotalarında doğrulanıyor. Kimlik dosyası, hazırlık kanıtı, kapalı cutover ve rollback senaryoları izole Linux/PostgreSQL release fixture kapsamına alındı.",
   "web": [],
   "server": [
-    "Server.Tests.AuthReadinessTests",
-    "Server.Tests.OperatorRecoveryTests",
-    "Server.Tests.OperatorSessionFenceTests",
-    "Server.Tests.OwnerMfaRecoveryTests",
-    "Server.Tests.OwnerPasswordResetTests",
-    "Server.Tests.TenantIdentityTests",
-    "Server.Tests.TenantProvisioningTests"
+    "Server.Tests.StagingRoutingTests",
+    "Server.Tests.TenantProvisioningTests",
+    "Server.Tests.TenantRoutingTests"
   ],
   "compose": true
 }

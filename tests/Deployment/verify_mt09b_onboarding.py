@@ -11,7 +11,7 @@ import time
 from uuid import UUID, uuid4
 
 import verify_stg01_linux as linux
-from verify_stg01_compose import IDENTITY, PLATFORM, ROOT, SERVER, require, required
+from verify_stg01_compose import IDENTITY, PLATFORM, ROOT, SERVER, require, required, wait
 
 
 def otp(key):
@@ -24,18 +24,54 @@ def owner_digest(item, verifier):
     return hashlib.sha256(f"{item['slug']}:{verifier}".encode()).hexdigest().upper().encode() + b'\n'
 
 
+def verify_server_binding(run, active, prepared, cli):
+    tenant = UUID(active['id'])
+    database = 'firma_randevu_mt_tenant_' + tenant.hex
+    session_id = uuid4()
+    session = f'''SELECT count(*) FROM "TenantSessions" WHERE "SessionId"='{session_id}';'''
+    product_path = f"/{active['slug']}/api/public-booking/catalog"
+    owner_path = f"/isletme/{prepared['slug']}/hesap-kurulumu"
+    file = 'app-config/server-id'
+
+    run.compose('stop', 'app')
+    run.sql(database, f'''INSERT INTO "TenantSessions"
+        ("TenantId","FamilyId","IsChallenge","SessionId","UserId","ProofHash","Version","IssuedAt","ExpiresAt")
+        VALUES ('{tenant}','{uuid4()}',false,'{session_id}','{tenant}',repeat('A',64),1,
+                now()-interval '2 hours',now()-interval '1 hour');''')
+    run.private_write(file, (SERVER if run.server_id != SERVER else str(uuid4())) + '\n')
+    try:
+        run.up('app')
+        run.healthy('app')
+        run.https(run.hosts[1], product_path, 503)
+        run.https(run.hosts[0], owner_path, 503)
+        cli('onboarding-schema', expected=False)
+        cid = run.proof('app')
+        started = run.docker('inspect', '--format', '{{.State.StartedAt}}', cid).decode().strip()
+        wait(lambda: b'Bir tenant i' in run.docker('logs', '--since', started, cid),
+             'Worker did not exercise the mismatched server route.', seconds=25)
+        require(run.sql(database, session) == '1', 'Worker wrote to a tenant with the wrong server ID.')
+    finally:
+        run.private_write(file, run.server_id + '\n')
+        run.compose('restart', 'app')
+        run.healthy('app')
+    run.https(run.hosts[1], product_path, 200)
+    run.https(run.hosts[0], owner_path, 200)
+    wait(lambda: run.sql(database, session) == '0',
+         'Worker did not purge the expired tenant session under the approved server ID.', seconds=25)
+
+
 def verify(run, tools_image, *, finance=False, lifecycle=False, owner_access=False, browser=None,
            central_release=False, previous_release=None):
     run.copy('proxy', ROOT/'tests/Deployment/stg01_product_http.py', '/tmp/stg01_product_http.py')
     run.copy('proxy', ROOT/'tests/Deployment/mt12a_product_http.py', '/tmp/mt12a_product_http.py')
     run.product_http('operator-login', data=json.dumps({'operator': run.operator_password}).encode())
     run.sql(PLATFORM, f'''SET ROLE operator_control_owner; UPDATE control."Servers"
-        SET "EnabledForProvisioning"=true WHERE "Id"='{SERVER}';''')
+        SET "EnabledForProvisioning"=true WHERE "Id"='{run.server_id}';''')
     data = {'project':run.project,'containers':{'tenant':run.proof('pg'),'identity':run.proof('identity'),
             'app':run.proof('app'),'operator':run.proof('operator')},'clusters':{
             'tenant':run.sql('postgres','SELECT system_identifier FROM pg_control_system();'),
             'identity':run.sql('postgres','SELECT system_identifier FROM pg_control_system();',cluster='identity')},
-            'tenantAddress':run.database_ip+'.4','identityAddress':run.identity_ip+'.4','serverId':SERVER,
+            'tenantAddress':run.database_ip+'.4','identityAddress':run.identity_ip+'.4','serverId':run.server_id,
             'proxyAddress':run.address+'.6','ingressNetwork':run.network,'testHosts':True,'revision':run.revision}
     profile = run.volume_path+'/operations.json'
     run.write('inputs','/proof/operations.json',json.dumps(data))
@@ -51,7 +87,7 @@ def verify(run, tools_image, *, finance=False, lifecycle=False, owner_access=Fal
         bundle=run.work/'onboarding.bundle'
         head=required(['git','symbolic-ref','HEAD'],name='Fixture checkout ref').decode().strip()
         require(head.startswith(('refs/heads/codex/mt09b-', 'refs/heads/codex/mt09c-', 'refs/heads/codex/mt09d-', 'refs/heads/codex/mt09e-',
-                                 'refs/heads/codex/mt12c-')),
+                                 'refs/heads/codex/mt12c-', 'refs/heads/codex/mt12d-')),
                 'Expected local MT09 fixture branch.')
         required(['git','bundle','create',str(bundle),head],name='Fixture checkout history',timeout=90)
         run.copy('admin',bundle,'/tmp/onboarding.bundle')
@@ -90,7 +126,7 @@ git -C /proof-checkout checkout -q --detach FETCH_HEAD''','fixture',head,timeout
         central(run, cli, command)
     items=[]
     for code in ('onboarding-a','onboarding-b'):
-        draft=dict(code=code,displayName=f'Sentetik {code}',serverId=SERVER,domain=None,subscriptionTargetId=None)
+        draft=dict(code=code,displayName=f'Sentetik {code}',serverId=run.server_id,domain=None,subscriptionTargetId=None)
         row=api('',201,draft)
         api('',409,draft)
         row.update(slug=code,operation=str(uuid4()),email=f'{code}@fixture.test')
@@ -112,6 +148,7 @@ git -C /proof-checkout checkout -q --detach FETCH_HEAD''','fixture',head,timeout
         return json.loads(run.product_http('owner-access',data=json.dumps(data).encode()) or b'null')
 
     prior_completion=None
+    retained_intent = None
     for item in items:
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         run.https(run.hosts[0],f"/isletme/{item['slug']}/api/auth/csrf",404)
@@ -143,6 +180,9 @@ production_operations.main()
             run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         ready=phase(item,'prepare',body=owner)
         require(ready['status']=='ReadyForActivation' and phase(item,'prepare',body=owner)==ready,'Preparation was not idempotent.')
+        if item is b and central_release:
+            from verify_mt12c_release import verify_prepared
+            retained_intent = verify_prepared(run, a, b, cli, data, release_fixture)
         if item is a and not central_release:
             key, archive = uuid4(), uuid4()
             cli('newkey', '--key', key)
@@ -160,6 +200,9 @@ production_operations.main()
                 run.write('inputs',credential,saved)
         run.https(run.hosts[1],f"/{item['slug']}/api/public-booking/catalog",404)
         run.https(run.hosts[0],f"/isletme/{item['slug']}/api/auth/csrf",404)
+        run.https(run.hosts[0],f"/isletme/{item['slug']}/hesap-kurulumu",200)
+        if item is b:
+            verify_server_binding(run, a, b, cli)
         api_request(item,'activate',409)
         if browser is not None and item is a:
             from verify_mt09e_browser import initial
@@ -179,6 +222,9 @@ production_operations.main()
                 run.sql(IDENTITY,'''UPDATE "AspNetUsers" SET "LockoutEnd"=NULL;''',cluster='identity')
         active=phase(item,'activate')
         require(active['status']=='Active' and phase(item,'activate')==active,'Activation was not idempotent.')
+        if item is b and retained_intent:
+            path, original = retained_intent
+            require(run.exec('inputs', 'cat', path).decode() == original, 'The source provisioning intent was rewritten.')
         state=api(f"/{item['id']}/onboarding",200)
         require({event['outcome'] for event in state['events']}=={'Provision','Prepared','Started','OwnerIssued','OwnerReady','Activate','Activated'},
                 'Onboarding audit does not match the installation.')
@@ -198,6 +244,7 @@ production_operations.main()
     if central_release:
         from verify_mt12c_release import verify as verify_release
         billing = verify_release(run, items, cli, command, profile, data, release_fixture)
+        billing['preparedTenantCutover'] = retained_intent is not None
     if finance:
         from verify_mt09c_finance import verify as verify_finance
         billing = verify_finance(run, items, cli, command)
@@ -205,7 +252,8 @@ production_operations.main()
         from verify_mt09d_lifecycle import verify as verify_lifecycle
         billing = verify_lifecycle(run, items, cli, command)
     return {'ok':True,'run':run.run,'tenantCount':2,'operatorProvisioning':True,'ownerMfa':True,
-            'isolatedBookings':True,'manualOwnerRecovery':owner_access,'chromiumOwnerAccess':browser is not None,**billing}
+            'isolatedBookings':True,'serverScopedOwnerProductAndWorker':True,
+            'manualOwnerRecovery':owner_access,'chromiumOwnerAccess':browser is not None,**billing}
 
 
 def prove_initial_http(item, a, phase, run, owner_http, prior_completion):

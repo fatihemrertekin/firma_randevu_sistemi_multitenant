@@ -34,6 +34,49 @@ def event(state, outcome):
     return values[0] if values else None
 
 
+def prepared_actor(state):
+    chain = state['events']
+    actors = [[actor for name, actor in chain if name == outcome]
+              for outcome in ('Provision', 'Started', 'Prepared')]
+    require(actors[0] and actors[0][0] and actors == [actors[0]] * 3 and len(actors[0]) == 1,
+            'Tekil ve aynı Operatöre bağlı hazırlık kanıtı gerekli.')
+    progress_events = [name for name, _ in chain if name in ('Provision', 'Started', 'Prepared', 'NeedsReview')]
+    require(progress_events[:2] == ['Provision', 'Started'] and progress_events[-1] == 'Prepared',
+            'Tamamlanmamış veya inceleme bekleyen provisioning işlemi.')
+    return actors[0][0]
+
+
+def verify_prepared_revision(state, actor, source, target):
+    if source == target:
+        return
+    require(isinstance(source, str) and re.fullmatch(r'[a-f0-9]{40}', source) and
+            prepared_actor(state) == actor and reviewed.git('merge-base', source, target).decode().strip() == source,
+            'Kurulum revision değişikliği doğrulanamadı.')
+    require(all(backup.migration_contract(kind, source) == backup.migration_contract(kind, target)
+                for kind in ('tenant', 'platform', 'operator')) and
+            not reviewed.git('diff', '--name-only', source, target, '--',
+                             'deploy/operator-control', 'deploy/app-user-grants.sql'),
+            'Hazırlık sonrası release şema veya rol sözleşmesini değiştirmiş.')
+
+
+def read_intent(stage, tenant, operation, state, actor, *, allow_forward=False):
+    path = stage.root / 'operations' / f'{operation}.json'
+    saved = json.loads(stage.read(path, 8192))
+    expected = dict(TenantId=str(tenant), OperationId=str(operation), actor=actor,
+                    server=stage.server_id, cluster=stage.clusters['tenant'], slug=state['slug'], name=state['name'])
+    require(all(saved.get(key) == value for key, value in expected.items()),
+            'Kurulum işlemi farklı kimliğe veya hedefe bağlı.')
+    source = saved.get('revision')
+    require(source == stage.revision or allow_forward, 'Provisioning hazırlığı aynı revision ile sürdürülmeli.')
+    verify_prepared_revision(state, actor, source, stage.revision)
+    return saved
+
+
+def runtime_credential(tenant, db, saved):
+    return dict(TenantId=str(tenant), Database=db, Role=f'mt07_runtime_{tenant.hex}',
+                EndpointReference='mt-production', Password=saved['password'])
+
+
 def require_operator(stage, actor):
     require(actor and backup.one(stage.containers['identity'], 'firma_randevu_mt_operator', f'''
 SELECT EXISTS (SELECT FROM public."AspNetUsers" u
@@ -167,14 +210,10 @@ def execute(stage, args):
         backup.atomic(intent_path, packed(dict(TenantId=str(args.tenant), OperationId=str(args.operation),
             email=email, actor=actor, revision=stage.revision, server=stage.server_id, cluster=stage.clusters['tenant'],
             slug=state['slug'], name=state['name'], password=secrets.token_hex(32))))
-    saved = json.loads(stage.read(intent_path, 8192))
-    expected = dict(TenantId=str(args.tenant), OperationId=str(args.operation), actor=actor, revision=stage.revision,
-                    server=stage.server_id, cluster=stage.clusters['tenant'], slug=state['slug'], name=state['name'])
-    require(all(saved.get(key) == value for key, value in expected.items()) and
-            (not args.owner_email or args.owner_email == saved['email']), 'Kurulum işlemi farklı kimliğe, hedefe veya sürüme bağlı.')
+    saved = read_intent(stage, args.tenant, args.operation, state, actor, allow_forward=args.step != 'prepare')
+    require(not args.owner_email or args.owner_email == saved['email'], 'Owner adresi kurulum işlemiyle uyuşmuyor.')
     email = saved['email']
-    credential = dict(TenantId=str(args.tenant), Database=db, Role=f'mt07_runtime_{args.tenant.hex}',
-                      EndpointReference='mt-production', Password=saved['password'])
+    credential = runtime_credential(args.tenant, db, saved)
     raw = packed(credential)
     backup.credential(raw, args.tenant, db)
     live = backup.tenant_credential_path(args.tenant)

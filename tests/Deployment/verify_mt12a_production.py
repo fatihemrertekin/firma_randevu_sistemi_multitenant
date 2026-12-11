@@ -24,6 +24,9 @@ class ProductionRun(ComposeRun):
 
     def __init__(self, scratch, options):
         super().__init__(scratch, options)
+        # The historical rollback image understands only the legacy ID. All current routing
+        # acceptance uses an independently assigned ID, as the real deployment does.
+        self.server_id = SERVER if options.central_release_only and options.previous_release_images else str(uuid4())
         self.project = 'firma-randevu-mt12a-' + self.run
         self.volume = self.project + '-inputs'
         self.fixture = scratch / 'production.compose.json'
@@ -93,6 +96,7 @@ class ProductionRun(ComposeRun):
                                   ('operator-config','platform-password',self.control),
                                   ('operator-config','identity-password',self.identity_password)):
             self.private_write(folder+'/'+name,value)
+        self.private_write('app-config/server-id', self.server_id + '\n')
         self.up('app','operator')
         self.healthy('app')
         self.healthy('operator')
@@ -137,6 +141,13 @@ exec dotnet Server.dll bootstrap-owner
                      data=('\n'.join([conn,owner['Email'],owner['Password']])+'\n').encode())
 
     def startup_negatives(self):
+        def rejects(service, flags=()):
+            args=['compose','--project-name',self.project,'--env-file',os.devnull,'-f',str(self.fixture),
+                  'run','--rm','--no-deps','-T',*sum((['-e',item] for item in flags),[]),service]
+            result=linux.shell([*self.engine,*args],timeout=20)
+            require(result.returncode!=0 and b'InvalidOperationException' in result.stderr,
+                    'Production startup did not fail closed.')
+
         for service,flags in (
             ('app',('MultiTenantProduction__ConfigurationDirectory=/run/staging-config',)),
             ('app',('TenantRouting__Mode=SingleTenant',)),
@@ -147,12 +158,16 @@ exec dotnet Server.dll bootstrap-owner
             ('app',('ConnectionStrings__AppDatabase=Host=127.0.0.1',)),
             ('operator',('SubscriptionTargets__0__ConnectionString=Host=127.0.0.1',))
         ):
-            # A misconfigured process must exit, without a restart policy or exposed ports.
-            args=['compose','--project-name',self.project,'--env-file',os.devnull,'-f',str(self.fixture),
-                  'run','--rm','--no-deps','-T',*sum((['-e',item] for item in flags),[]),service]
-            result=linux.shell([*self.engine,*args],timeout=20)
-            require(result.returncode!=0 and b'InvalidOperationException' in result.stderr,
-                    'Production startup did not fail closed.')
+            rejects(service, flags)
+        configured = '/proof/app-config/server-id'
+        self.exec('inputs','mv',configured,configured+'.saved')
+        try:
+            rejects('app')
+            for value in ('\n', str(UUID(int=0)), 'not-a-server-id'):
+                self.private_write('app-config/server-id', value)
+                rejects('app')
+        finally:
+            self.exec('inputs','mv','-f',configured+'.saved',configured)
 
     def product_http(self, *args, data=None):
         command=[*self.engine,'exec','-i',self.proof('proxy'),'python','/tmp/mt12a_product_http.py',*args]
@@ -267,7 +282,7 @@ head -n 1 <&3""",'probe',panel if kind=='app' else operator)
 
         def expect_unavailable():
             self.https(host,'/health/ready',503)
-            self.product_http('operator-platform-unavailable')
+            self.product_http('operator-platform-unavailable', data=json.dumps({'serverId': self.server_id}).encode())
             require(self.sql(PLATFORM,inventory)==before,'Rejected operator request changed inventory or audit.')
 
         original=self.fixture.read_text(encoding='ascii')
@@ -342,7 +357,7 @@ head -n 1 <&3""",'probe',panel if kind=='app' else operator)
                 'app': self.proof('app'), 'operator': self.proof('operator')}, 'clusters': {
             'tenant': self.sql('postgres', 'SELECT system_identifier FROM pg_control_system();'),
             'identity': self.sql('postgres', 'SELECT system_identifier FROM pg_control_system();', cluster='identity')},
-            'tenantAddress': self.database_ip+'.4', 'identityAddress': self.identity_ip+'.4', 'serverId': SERVER,
+            'tenantAddress': self.database_ip+'.4', 'identityAddress': self.identity_ip+'.4', 'serverId': self.server_id,
             'proxyAddress': self.address+'.6', 'ingressNetwork': self.network, 'testHosts': True, 'revision': self.revision}
         self.write('inputs', '/proof/operations.json', json.dumps(data))
         self.exec('inputs', 'chmod', '600', '/proof/operations.json')

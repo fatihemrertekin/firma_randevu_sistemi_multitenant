@@ -4,7 +4,8 @@ const bookingHosts = new Set(['randevu.firma.test', 'randevu-staging.firma.test'
 const bookingApi = /^\/api\/public-booking\/(?:catalog|staff|availability|csrf|appointments(?:\/[0-9a-f-]{36}(?:\/(?:access|cancel))?)?)$/u
 const requests = new AbortController()
 
-export const isTenantBookingHost = () => typeof window !== 'undefined' && bookingHosts.has(window.location.hostname)
+export const isTenantBookingHost = () => typeof window !== 'undefined' && (bookingHosts.has(window.location.hostname) ||
+  window.location.hostname === 'randevu.firmarandevu.com' && document.getElementById('root')?.hasAttribute('data-mt-management') === true)
 const documentSlug = isTenantBookingHost() ? window.location.pathname.split('/')[1] : undefined
 
 export function bookingBase(path: string): string | null {

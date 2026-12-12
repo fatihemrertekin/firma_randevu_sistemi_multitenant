@@ -43,6 +43,27 @@ async function throughContact(onCreated = vi.fn()) {
 }
 async function verified(onCreated = vi.fn()) { return throughContact(onCreated) }
 
+it.each([
+  ['randevu.firmarandevu.com', true, true],
+  ['randevu.firmarandevu.com', false, false],
+  ['randevu.firmarandevu.com.invalid', true, false],
+  ['panel.firmarandevu.com', true, false],
+  ['randevu.firma.test', false, true],
+  ['randevu-staging.firma.test', false, true],
+  ['randevu-staging.firmarandevu.com', false, true],
+  ['localhost', false, false],
+] as const)('rezervasyon host kapsamı %s (MT işareti: %s)', (hostname, marker, expected) => {
+  container.id = 'root'
+  container.toggleAttribute('data-mt-management', marker)
+  const browserWindow = window
+  vi.stubGlobal('window', { location: { hostname } })
+  try {
+    expect(bookingScope.isTenantBookingHost()).toBe(expected)
+  } finally {
+    vi.stubGlobal('window', browserWindow)
+  }
+})
+
 it('kamu rotası Owner oturumu sorgulamadan katalog açar', async () => {
   window.history.replaceState(null, '', '/randevu'); await act(async () => root.render(<App/>))
   expect(container.textContent).toContain('Sentetik işletme'); expect(container.textContent).toContain('Randevu alın'); expect(calls.some(c => c.url === '/api/auth/me')).toBe(false)

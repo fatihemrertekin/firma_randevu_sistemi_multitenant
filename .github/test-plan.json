@@ -1,24 +1,12 @@
 {
   "files": [
-    "deploy/mt08b_migration.py",
-    "deploy/mt12c_release.py",
-    "deploy/production_operations.py",
-    "deploy/production_provision.py",
-    "src/Server/Infrastructure/TenantRouting/ProductionRuntime.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantRoutingSettings.cs",
-    "tests/Deployment/mt12a_product_http.py",
-    "tests/Deployment/verify_mt09b_onboarding.py",
-    "tests/Deployment/verify_mt12a_production.py",
-    "tests/Deployment/verify_mt12c_release.py",
-    "tests/Deployment/verify_stg01_linux.py"
+    "src/Web/src/features/public-booking/PublicBooking.test.tsx",
+    "src/Web/src/features/public-booking/bookingScope.ts",
+    "tests/Deployment/verify_mt12_production_booking.py",
+    "tests/Web.E2E/production-booking.cjs"
   ],
-  "reason": "Production sunucu kimliği Owner, ürün ve worker rotalarında doğrulanıyor. Kimlik dosyası, hazırlık kanıtı, kapalı cutover ve rollback senaryoları izole Linux/PostgreSQL release fixture kapsamına alındı.",
-  "web": [],
-  "server": [
-    "Server.Tests.StagingRoutingTests",
-    "Server.Tests.TenantProvisioningTests",
-    "Server.Tests.TenantRoutingTests"
-  ],
-  "compose": true
+  "reason": "Rezervasyon host seçimi App yönlendirmesini, tenant API önekini ve rezervasyon işlem iznini etkiler. İlgili web testleri mevcut kapsamı korur. İki tenant ile Linux/PostgreSQL ve Chrome production hostname provası yerelde ayrı çalıştırılır.",
+  "web": ["src/features/public-booking/PublicBooking.test.tsx"],
+  "server": [],
+  "compose": false
 }

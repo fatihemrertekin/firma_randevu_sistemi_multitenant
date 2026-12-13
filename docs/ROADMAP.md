@@ -163,6 +163,20 @@ Pilot kapsamı [PRODUCT](PRODUCT.md#2-ürün-kararları) ile kararlaştırıldı
 - Rakibin konuşmalı rezervasyonu kayıtlıdır; mevcut AI'sız kapsamı genişletme yetkisi değildir. Kullanıcı ayrıca isterse arayarak alma/teyit/taşıma, maliyet/izin/aktarım ve insana devir planlanır.
 - Geçiş koşulu: Açık ürün kararı ve bütçe; dar yetkili araç, müşteri doğrulama/onayı, çakışma ve harcama kontrolü, yanlış anlamada güvenli duruş testleri. DB'ye serbest erişim yok; çağrı kaydı varsayılan kapalı.
 
+### MultiTenantProduction işletim kapısı
+
+MT12 altyapı çalışmaları kabul edildi. Production `3b9afa98` sürümünde. B yöntemi, bağımsız şifreli kurtarma, otomatik yedek ve harici alarm işletimde. İki mevcut sentetik işletme, hesapları ve verileri manuel kullanıcı kabulü için saklanır. Sonraki iş proje sahibinin masaüstü ve mobil ürün testleri. Hazır işletmede Operatör aktivasyon arayüzü açık bir manuel kontrol. İlk gerçek müşteri ve kalıcı temizlik ayrı onaya bağlı. [MT12 altyapı kapanışı](plans/MT12.md#mt12-altyapı-kapanışı)
+
+**Domain ve dış erişim.** Panel ve randevu genel HTTPS üzerinden çalışıyor, Operatör özel erişimde. P0 müşteri randevusu ve 13 Aralık yapılandırma yedeği kabul edildi. Dış IPv6 istemcisiyle uçtan uca kontrol açık. [Domain ve dış erişim kaydı](plans/MT12.md#domain-dns-tls-ve-dış-erişim)
+
+**Sonraki geliştirmeler.** Gerçek WhatsApp production entegrasyonu, Operatör panelinden denetimli otomatik tenant kurulumu ve ayrı müşteri yönetimi ayrı geliştirme kapsamlarında ele alınır. WhatsApp production’da kapalı. İlk pilotta randevuya kaydedilen müşteri adı ve telefon bilgisi, işletme kurulumu için de mevcut yetkili CLI akışı kullanılır.
+
+**İsteğe bağlı release iyileştirmesi.** App-only dağıtım daha sonra değerlendirilecek. Mevcut MT12-C B yöntemi App ve Operator imajlarını birlikte günceller ve PostgreSQL’i korur. App-only yöntemine geçilirse her servisin imaj kimliği, release paketi, yedek, bağımsız restore ve geri dönüş birlikte doğrulanır.
+
+### G00 — Abonelik Paketleri ve Modül Yetkilendirmesi
+
+**Açık iş.** Merkezi Operatör panelinden işletmeye abonelik paketi atama ve paket değişikliklerini denetleme, işletme bazlı özellik yetkileri ve bu yetkilerin backend'de varsayılan reddetme ilkesiyle uygulanması. Panel görünürlüğü sunucu yetkisiyle uyumlu olmalı. Yetkisiz doğrudan API çağrısı, paket değişimi ve tenant ayrımı kabulde sınanacak. Mevcut abonelik borcu ve askı politikalarıyla birleşim kuralları G00 planında belirlenecek.
+
 ## 4. Kaynaklar
 
 Resmi kaynaklar; sürüm, tarife ve mevzuat uygulama zamanında yeniden doğrulanır:

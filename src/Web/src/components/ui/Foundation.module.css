@@ -98,6 +98,15 @@
 .pageHeader p { margin: var(--space-2) 0 0; max-inline-size: var(--prose-max); }
 .card { container-type: inline-size; min-inline-size: 0; padding: var(--panel-padding); border: var(--button-rule) solid var(--ui-border); border-radius: var(--radius-card); background: var(--ui-surface); color: var(--ui-text-primary); }
 .card > :first-child { margin-block-start: 0; }
+.detailList {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  align-items: baseline;
+  margin: 0;
+}
+.detailList dt { color: var(--ui-text-secondary); }
+.detailList dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .section { min-inline-size: 0; display: grid; gap: var(--space-6); }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); min-inline-size: 0; align-items: stretch; }
 .grid > * { min-inline-size: 0; }

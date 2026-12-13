@@ -1,7 +1,7 @@
 import { getApi, RequestVerificationError, requestErrorMessage } from '../../app/api'
 import { useCallback, useEffect, useRef, useState, type Ref } from 'react'
 import Button from '../../components/ui/Button'
-import { Card, PageHeader } from '../../components/ui/Layout'
+import { Card, DetailList, PageHeader } from '../../components/ui/Layout'
 import ErrorMessage from '../../components/ErrorMessage'
 import StaffMemberEditor from './StaffMemberEditor'
 import StaffServicesEditor from './StaffServicesEditor'
@@ -92,10 +92,13 @@ export default function StaffMemberDetail({ headingRef, memberId, task, listPath
         to={personnelPath(memberId, item.id) + pageSearch(readPage(location.search), readPageSize(location.search))}
         aria-current={task === item.id ? 'page' : undefined} aria-controls="personnel-task" disabled={blocked || confirmStatus}
         onClick={event => { if (task !== item.id) { if (!discard()) event.preventDefault(); else { setNotice(''); refresh() } } }}>{item.label}</NavigationLink>)}</nav>
-      <div id="personnel-task" className={styles.task} data-task={confirmStatus ? 'confirmation' : task} aria-busy={blocked}>
+      <div id="personnel-task" className={styles.task} data-task={confirmStatus ? 'confirmation' : task}
+        data-view-only={viewOnly || undefined} aria-busy={blocked}>
         {!loading && !confirmStatus && <>
-          {viewOnly && task === 'information' && <Card><h2>Personel bilgileri</h2><dl><dt>Ad soyad</dt><dd className={styles.identity}>{member.name}</dd>
-            <dt>Durum</dt><dd>{member.isActive ? 'Aktif' : 'Pasif'}</dd></dl></Card>}
+          {viewOnly && task === 'information' && <Card><h2>Personel bilgileri</h2><DetailList>
+            <dt>Ad soyad</dt><dd>{member.name}</dd>
+            <dt>Durum</dt><dd>{member.isActive ? 'Aktif' : 'Pasif'}</dd>
+          </DetailList></Card>}
           {!viewOnly && task === 'information' && <StaffMemberEditor key={revision} member={member} embedded post={post}
             onDirtyChange={reportDirty} onBusyChange={setPaneBusy} onMemberRead={setMember}
             onCancel={resetTask} onSaved={() => saved('Personel kaydedildi.')} />}

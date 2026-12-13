@@ -9,7 +9,7 @@ import ErrorMessage from '../../components/ErrorMessage'
 import { readService, ServiceRequestError, serviceFailure, type Service, type ServicePost } from './servicesApi'
 import styles from './Services.module.css'
 import Button from '../../components/ui/Button'
-import { Card } from '../../components/ui/Layout'
+import { Card, DetailList } from '../../components/ui/Layout'
 import { formatTryPrice } from '../../app/money'
 
 type Props = { id?: string; viewOnly?: boolean; onUnauthorized?: () => void; post: ServicePost; onSaved: () => void; onCancel: () => void; onDeleted: (message: string) => void;
@@ -54,9 +54,12 @@ export default function ServiceRouteEditor({ id, viewOnly = false, onUnauthorize
     {loading ? <div className={styles.stateSurface}><p role="status">Hizmet bilgileri yükleniyor…</p><div className={styles.skeleton} aria-hidden="true" /></div> : id && !service ? <div className={styles.stateSurface}>
       <ErrorMessage message={error} />
       <Button onClick={() => { setLoading(true); setService(null); setError(''); setRevision(value => value + 1) }}>Güncel hizmeti yükle</Button>
-    </div> : viewOnly && service ? <div className={styles.formLayout}><Card><h2>Hizmet bilgileri</h2>
-      <dl><dt>Süre</dt><dd>{service.durationMinutes} dk</dd><dt>Ücret</dt><dd>{formatTryPrice(service.price)}</dd>
-        <dt>Durum</dt><dd>{service.isActive ? 'Aktif' : 'Pasif'}</dd></dl></Card></div> : <>
+    </div> : viewOnly && service ? <Card className={styles.readOnlyDetail}><h2>Hizmet bilgileri</h2>
+      <DetailList>
+        <dt>Süre</dt><dd>{service.durationMinutes} dk</dd>
+        <dt>Ücret</dt><dd>{formatTryPrice(service.price)}</dd>
+        <dt>Durum</dt><dd>{service.isActive ? 'Aktif' : 'Pasif'}</dd>
+      </DetailList></Card> : <>
       {notice && <p role="status">{notice}</p>}
       <div className={styles.formLayout}>
       <ServiceEditor key={`editor-${editorRevision}`} service={service} post={post} onSaved={onSaved} onCancel={onCancel}

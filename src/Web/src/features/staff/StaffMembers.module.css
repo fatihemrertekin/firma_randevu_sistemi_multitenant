@@ -27,6 +27,7 @@
 .surface .tasks a[data-navigation]:hover:not([aria-disabled='true']) { color: var(--brand-burgundy); background: var(--ui-surface-subtle); }
 .task { min-width: 0; }
 .task[data-task='information'],.formLayout { display: grid; grid-template-columns: minmax(0,var(--service-form-main)) minmax(0,var(--service-helper-width)); gap: var(--space-6); align-items: start; }
+.task[data-task='information'][data-view-only] { display: block; max-inline-size: var(--quality-dialog-width); }
 .taskForm { display: grid; gap: 0; width: 100%; margin: 0; padding: 0; }
 .formSection,.helper,.stateSection { padding: var(--space-6); }
 .formSection h2,.helper h2,.stateSection h2 { font-size: var(--section-title-size); line-height: var(--prose-line); margin: 0 0 var(--space-4); }

@@ -52,6 +52,19 @@ ul.fields { list-style: none; }
 .businessHelp { margin-top: var(--space-5); color: var(--ui-text-secondary); font-size: var(--helper-font-size); line-height: var(--prose-line); }
 .businessHelp summary { display: list-item; align-content: center; min-height: var(--target-min); cursor: pointer; color: var(--ui-text-link); }
 .businessHelp p { margin: var(--space-2) 0 0; }
+.editor[data-view-only] { max-inline-size: var(--quality-dialog-width); }
+.readOnlyWeek { display: grid; grid-template-columns: auto minmax(0, 1fr); list-style: none; padding: 0; margin: 0; }
+.readOnlyWeek li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: var(--space-4);
+  align-items: baseline;
+  padding-block: var(--space-2);
+  border-bottom: var(--button-rule) solid var(--ui-border);
+}
+.readOnlyWeek li:last-child { border-bottom: 0; }
+.timeRange { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); font-variant-numeric: tabular-nums; }
 @container management-content (max-width: 38rem) { .business { padding: var(--space-4); } }
 @container weekly-hours (max-width: 42rem) {
   .columns { display: none; }

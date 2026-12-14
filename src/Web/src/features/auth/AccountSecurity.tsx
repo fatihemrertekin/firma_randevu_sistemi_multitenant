@@ -31,7 +31,8 @@ export default function AccountSecurity({ account, auth, owner, onStaffMfaSetup,
     auth.setNotice('Eski MFA kurtarma kodları geçersiz. Yeni kodları saklayıp yeniden giriş yapın.')
   }
 
-  return <div className={styles.page}>
+  return <div className={styles.page} data-staff={account.staffAccess || undefined}
+    data-staff-mfa={account.staffAccess && account.mfaEnabled || undefined}>
     <PageHeader title="Hesap ve Güvenlik" description="Hesabınızı ve giriş güvenliğinizi yönetin." headingRef={headingRef} />
     <Card aria-label="Güvenlik durumu" className={styles.summary}>
       {owner && <OwnerRecoveryEmail post={post} disabled={disabled} />}
@@ -45,7 +46,7 @@ export default function AccountSecurity({ account, auth, owner, onStaffMfaSetup,
             <Button type="button" disabled={disabled} onClick={onStaffMfaSetup}>İki aşamalı girişi kur</Button>}
         </div>
       </section>
-      {recoveryAvailable && <section aria-labelledby="recovery-count-title">
+      {owner && <section aria-labelledby="recovery-count-title">
         <h2 id="recovery-count-title">Kurtarma kodları</h2>
         <span className={styles.badge} role="status">
           {remaining === undefined ? 'Kontrol ediliyor…' : remaining === null ? 'Sayı alınamadı' : `${remaining} kullanılmamış kod`}

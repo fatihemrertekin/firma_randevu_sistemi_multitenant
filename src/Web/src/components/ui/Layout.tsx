@@ -16,6 +16,10 @@ export function Card({ className = '', ...props }: ComponentProps<'section'>) {
   return <section {...props} className={`${styles.card} ${className}`} data-ui-card />
 }
 
+export function DetailList({ children }: { children: ReactNode }) {
+  return <dl className={styles.detailList}>{children}</dl>
+}
+
 export function ContentSection({ className = '', ...props }: ComponentProps<'section'>) {
   return <section {...props} className={`${styles.section} ${className}`} />
 }

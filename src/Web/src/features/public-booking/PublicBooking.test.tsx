@@ -37,11 +37,48 @@ async function click(text: string) { const button = [...container.querySelectorA
 async function radio(name: string) { const input = container.querySelector<HTMLInputElement>(`input[name="${name}"]`); if (!input) throw new Error(name); await act(async () => input.click()) }
 async function input(id: string, value: string) { const el = container.querySelector<HTMLInputElement>('#' + id)!; await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })) }) }
 async function submit() { await act(async () => container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))) }
-async function throughContact(onCreated = vi.fn()) {
+async function openContact(onCreated: () => void) {
   await mount(<BookingWizard onCreated={onCreated} onBusiness={() => {}}/>); await radio('service'); await click('Devam et'); await radio('member'); await click('Devam et'); await radio('time'); await click('Devam et')
-  await input('booking-customerName', 'Sentetik müşteri'); await input('booking-customerPhone', '05000000001'); await submit(); return onCreated
+  await input('booking-customerName', 'Sentetik müşteri')
+}
+async function throughContact(onCreated = vi.fn()) {
+  await openContact(onCreated)
+  await input('booking-customerPhone', '05000000001'); await submit(); return onCreated
 }
 async function verified(onCreated = vi.fn()) { return throughContact(onCreated) }
+
+it.each(['', '123', '0212 555 00 01', '+44 500 000 00 01', '+05000000001', '0500.000.00.01'])(
+  'geçersiz cep telefonu (%s) için iletişim adımında kalır ve alanı odaklar', async value => {
+    await openContact(vi.fn())
+    await input('booking-customerPhone', value)
+    await click('Devam et')
+    const field = container.querySelector<HTMLInputElement>('#booking-customerPhone')!
+    expect(document.activeElement).toBe(field)
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect(field.getAttribute('aria-describedby')).toContain('booking-customerPhone-error')
+    expect(container.querySelector('#booking-customerPhone-error')?.textContent).toBe('Geçerli bir Türkiye cep telefonu numarası girin.')
+    expect(container.querySelector('#booking-step')?.textContent).toBe('İletişim bilgileriniz')
+    expect(container.querySelector<HTMLInputElement>('#booking-customerName')?.value).toBe('Sentetik müşteri')
+    expect(field.value).toBe(value)
+    expect(calls.some(call => call.url.endsWith('/appointments'))).toBe(false)
+
+    await input('booking-customerPhone', '+90 (500) 000-00-01')
+    expect(container.querySelector('#booking-customerPhone-error')).toBeNull()
+    await click('Devam et')
+    expect(container.querySelector('#booking-step')?.textContent).toBe('Son kontrol')
+    expect(container.textContent).toContain('Sentetik müşteri')
+    expect(container.textContent).toContain('+90 (500) 000-00-01')
+  },
+)
+
+it.each(['5000000001', '(0500) 000-00-01', '90 500 000 00 01', ' +90 (500) 000-00-01 '])(
+  'sunucuyla uyumlu cep telefonu (%s) yazımını kabul eder', async value => {
+    await openContact(vi.fn())
+    await input('booking-customerPhone', value)
+    await click('Devam et')
+    expect(container.querySelector('#booking-step')?.textContent).toBe('Son kontrol')
+  },
+)
 
 it.each([
   ['randevu.firmarandevu.com', true, true],

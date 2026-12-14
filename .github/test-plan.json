@@ -1,12 +1,29 @@
 {
   "files": [
+    "src/Web/src/components/WeeklyHoursEditor.module.css",
+    "src/Web/src/components/WeeklyHoursEditor.tsx",
+    "src/Web/src/components/ui/Foundation.module.css",
+    "src/Web/src/components/ui/Layout.tsx",
+    "src/Web/src/features/auth/AccountSecurity.module.css",
+    "src/Web/src/features/auth/AccountSecurity.tsx",
+    "src/Web/src/features/public-booking/BookingWizard.tsx",
     "src/Web/src/features/public-booking/PublicBooking.test.tsx",
-    "src/Web/src/features/public-booking/bookingScope.ts",
-    "tests/Deployment/verify_mt12_production_booking.py",
-    "tests/Web.E2E/production-booking.cjs"
+    "src/Web/src/features/services/ServiceRouteEditor.tsx",
+    "src/Web/src/features/services/Services.module.css",
+    "src/Web/src/features/staff/StaffMemberDetail.tsx",
+    "src/Web/src/features/staff/StaffMembers.module.css"
   ],
-  "reason": "Rezervasyon host seçimi App yönlendirmesini, tenant API önekini ve rezervasyon işlem iznini etkiler. İlgili web testleri mevcut kapsamı korur. İki tenant ile Linux/PostgreSQL ve Chrome production hostname provası yerelde ayrı çalıştırılır.",
-  "web": ["src/features/public-booking/PublicBooking.test.tsx"],
+  "reason": "MT12 ürün Faz 1 telefon doğrulaması için rezervasyon adımları ve alan odağı, Staff yerleşimleri için hesap ve parola, rol ve alt rota davranışı, hizmet ve personel ayrıntıları ve ortak saat editörünün Owner davranışı doğrulanır.",
+  "web": [
+    "src/app/ManagementLayout.test.tsx",
+    "src/features/auth/OwnerRecoveryEmail.test.tsx",
+    "src/features/auth/PasswordChange.test.tsx",
+    "src/features/business/BusinessHours.test.tsx",
+    "src/features/public-booking/PublicBooking.test.tsx",
+    "src/features/services/Services.test.tsx",
+    "src/features/staff/StaffHoursEditor.test.tsx",
+    "src/features/staff/StaffMembers.test.tsx"
+  ],
   "server": [],
   "compose": false
 }

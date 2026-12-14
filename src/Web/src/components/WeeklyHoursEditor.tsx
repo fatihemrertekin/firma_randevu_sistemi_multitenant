@@ -95,7 +95,8 @@ export default function WeeklyHoursEditor({ endpoint, heading, formLabel, subjec
   const TimeInput = compactLayout ? Input : 'input', Action = compactLayout ? Button : 'button'
   const loadingSchedule = compactLayout && loading && !snapshot && (embedded || !onCancel)
   const guidance = 'Randevu ve hizmetin öncesine/sonrasına ayrılan ek süreler hem işletmenin hem çalışanın mesaisine sığmalı. İşletme saatlerini değiştirmek çalışan saatlerini değiştirmez; çalışan mesaisini Personel → Saatler bölümünden ayrıca düzenleyin.'
-  return <section className={`${styles.editor} ${compactLayout ? styles.business : ''}`} aria-labelledby="hours-title">
+  return <section className={`${styles.editor} ${compactLayout ? styles.business : ''}`}
+    data-view-only={viewOnly || undefined} aria-labelledby="hours-title">
     <Heading id="hours-title" className={compactLayout ? styles.businessHeading : onCancel && !embedded ? styles.heading : styles.screenReaderOnly}>{heading}</Heading>
     {compactLayout && !viewOnly && <p className={styles.businessIntro}>Her gün için tek {startLabel.toLocaleLowerCase('tr-TR')} ve {endLabel.toLocaleLowerCase('tr-TR')} aralığı belirleyin.</p>}
     {snapshot?.caption && !embedded && <p className={styles.identity}><strong>{snapshot.caption}</strong></p>}
@@ -114,12 +115,11 @@ export default function WeeklyHoursEditor({ endpoint, heading, formLabel, subjec
       </div>)}
     </div>}
     {snapshot && viewOnly && (snapshot.isConfigured
-      ? <ul className={styles.fields} aria-label="Haftalık çalışma planı">{days.map(day => <li key={day.day} className={styles.day}>
-        <div className={styles.dayHeading}><strong>{weekDays[day.day]}</strong>{day.isClosed && <span>{closedLabel}</span>}</div>
-        {!day.isClosed && <div className={styles.times}>
-          <div><span>{startLabel} </span><time>{day.opensAt}</time></div>
-          <div><span>{endLabel} </span><time>{day.closesAt}</time></div>
-        </div>}
+      ? <ul className={styles.readOnlyWeek} aria-label="Haftalık çalışma planı">{days.map(day => <li key={day.day}>
+        <strong>{weekDays[day.day]}</strong>
+        {day.isClosed ? <span className={styles.closedDay}>{closedLabel}</span> : <span className={styles.timeRange}>
+          <time>{day.opensAt}</time>–<time>{day.closesAt}</time>
+        </span>}
       </li>)}</ul>
       : <p>Saatler henüz belirlenmedi.</p>)}
     {snapshot && !viewOnly && <form id="weekly-hours-form" ref={form} className={styles.form} aria-label={formLabel} aria-busy={busy || loading} noValidate onSubmit={event => { void save(event) }}>

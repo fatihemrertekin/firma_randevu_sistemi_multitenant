@@ -24,10 +24,22 @@ export function useClock(active = true) {
   return now
 }
 type Props = { onCreated: (value: Result, receipt: Receipt) => void; onBusiness: (value: Catalog['business']) => void }
+const invalidPhone = 'Geçerli bir Türkiye cep telefonu numarası girin.'
+
+function isTurkishMobile(input: string) {
+  // Keep the accepted characters and prefixes aligned with TurkishPhone.TryNormalize.
+  const phone = input.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
+  if (phone.length > 32 || !/^\+?[0-9 ()-]+$/u.test(phone)) return false
+  const digits = phone.replace(/[^0-9]/gu, '')
+  return phone.startsWith('+') ? /^905[0-9]{9}$/u.test(digits) : /^(?:0|90)?5[0-9]{9}$/u.test(digits)
+}
+
 export default function BookingWizard({ onCreated, onBusiness }: Props) {
   const [step, setStep] = useState(1), [page, setPage] = useState(1), [memberPage, setMemberPage] = useState(1), [size, setSize] = useState(20), [revision, setRevision] = useState(0)
   const [service, setService] = useState<Service | null>(null), [member, setMember] = useState<Member | null>(null), [day, setDay] = useState(businessDay), [start, setStart] = useState('')
   const [name, setName] = useState(''), [phone, setPhone] = useState('')
+  const [phoneError, setPhoneError] = useState(false)
+  const phoneInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState<unknown>(null), [uncertain, setUncertain] = useState(false), [retryAt, setRetryAt] = useState(0)
   const pending = useRef(false), request = useRef<Intent | null>(null)
   const guard = useRef({ dirty: false, profileDirty: false, busy: false }), heading = useRef<HTMLHeadingElement>(null)
@@ -47,6 +59,10 @@ export default function BookingWizard({ onCreated, onBusiness }: Props) {
     if (field) document.getElementById(`booking-${field}`)?.focus()
   }, [shownError])
   function invalidate() { request.current = null; setFailure(null) }
+  function rejectPhone() {
+    setPhoneError(true)
+    phoneInput.current?.focus()
+  }
   function changeStep(value: number) { if (busy || uncertain) return; invalidate(); setStep(value) }
   async function run(action: () => Promise<void>) {
     if (pending.current || Date.now() < retryAt) return
@@ -160,12 +176,20 @@ export default function BookingWizard({ onCreated, onBusiness }: Props) {
             </fieldset>)}
           {navigation(2, 4, !!start && !!availability?.data?.startsAt.includes(start))}
         </>}
-        {step === 4 && <form onSubmit={event => { event.preventDefault(); setStep(5) }}>
+        {step === 4 && <form onSubmit={event => {
+          event.preventDefault()
+          if (!isTurkishMobile(phone)) { rejectPhone(); return }
+          setPhoneError(false)
+          setStep(5)
+        }}>
           <FormField id="booking-customerName" label="Adınız ve soyadınız" error={fields.customerName}>
             <Input autoComplete="name" required minLength={2} maxLength={100} value={name} disabled={waiting} onChange={event => { invalidate(); setName(event.target.value) }}/>
           </FormField>
-          <FormField id="booking-customerPhone" label="Cep telefonu" error={fields.customerPhone} hint="İşletme bu numaradan size ulaşabilir. Numaranın size ait olup olmadığı doğrulanmaz.">
-            <Input type="tel" inputMode="tel" autoComplete="tel" required maxLength={32} value={phone} disabled={waiting} onChange={event => { invalidate(); setPhone(event.target.value) }}/>
+          <FormField id="booking-customerPhone" label="Cep telefonu" error={phoneError ? invalidPhone : fields.customerPhone}
+            hint={phoneError || fields.customerPhone ? undefined : 'İşletme bu numaradan size ulaşabilir. Numaranın size ait olup olmadığı doğrulanmaz.'}>
+            <Input ref={phoneInput} type="tel" inputMode="tel" autoComplete="tel" required maxLength={32} value={phone} disabled={waiting}
+              onInvalid={event => { event.preventDefault(); rejectPhone() }}
+              onChange={event => { invalidate(); setPhoneError(false); setPhone(event.target.value) }} />
           </FormField>
           <div className={styles.actions}><Button disabled={waiting} onClick={() => changeStep(3)}>Geri</Button><Button variant="primary" type="submit" disabled={waiting}>Devam et</Button></div>
         </form>}

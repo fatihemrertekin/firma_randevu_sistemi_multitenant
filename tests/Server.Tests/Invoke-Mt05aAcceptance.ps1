@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','SessionAuthority','Booking','BookingMaintenance','BookingLedger','BookingGrant','StaffLeave','Workers','WorkersThree','Routing','WorkerSafety','Identity','IdentityBrowser','Integrated','Migration','MigrationCli')]
+    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','SessionAuthority','Booking','BookingMaintenance','BookingLedger','BookingGrant','StaffLeave','OwnerEmail','Workers','WorkersThree','Routing','WorkerSafety','Identity','IdentityBrowser','Integrated','Migration','MigrationCli')]
     [string]$Scenario = 'Products',
     [switch]$CaptureScreenshots,
     [switch]$CompareTraffic,
@@ -31,6 +31,7 @@ $routing = $Scenario -ceq 'Routing'
 $identityTests = $Scenario -in @('Identity','IdentityBrowser')
 $legacy = $routing -or $identityTests
 $workerSafety = $Scenario -ceq 'WorkerSafety'
+$ownerEmail = $Scenario -ceq 'OwnerEmail'
 $workersThree = $Scenario -ceq 'WorkersThree'
 $workers = $Scenario -ceq 'Workers' -or $workersThree -or $workerSafety
 $integrated = $Scenario -ceq 'Integrated'
@@ -46,7 +47,7 @@ if ($LeaveLayoutOnly -and $Scenario -cne 'StaffLeave') { throw 'İzin yerleşimi
 $testAssembly = 'tests/Server.Tests/bin/Release/net10.0/Server.Tests.dll'
 $requiredFiles = @('src/Server/bin/Release/net10.0/Server.dll')
 if (!$legacy -and !$workerSafety -or $Scenario -ceq 'IdentityBrowser') { $requiredFiles += 'src/Server/wwwroot/index.html' }
-$requiredFiles += if ($grant -or $workers -or $legacy) { $testAssembly } else { 'tests/Web.E2E/node_modules/playwright/package.json' }
+$requiredFiles += if ($grant -or $workers -or $legacy -or $ownerEmail) { $testAssembly } else { 'tests/Web.E2E/node_modules/playwright/package.json' }
 if ($Scenario -ceq 'IdentityBrowser') { $requiredFiles += 'tests/Web.E2E/node_modules/playwright/package.json' }
 if ($workers -and $CaptureScreenshots) { $requiredFiles += 'tests/Web.E2E/node_modules/playwright/package.json' }
 foreach ($file in $requiredFiles) {
@@ -98,7 +99,7 @@ try {
     $networkId=docker --context desktop-linux network create --driver bridge --opt com.docker.network.bridge.enable_ip_masquerade=false --opt com.docker.network.bridge.host_binding_ipv4=127.0.0.1 --label "$label=$run" $network
     if ($LASTEXITCODE -or $networkId -cnotmatch '^[a-f0-9]{64}$') { throw 'Geçici ağ oluşturulamadı.' }
     $env:POSTGRES_PASSWORD=Secret
-    if ($grant -or $workers) { $fixtureAdminPassword=$env:POSTGRES_PASSWORD }
+    if ($grant -or $workers -or $ownerEmail) { $fixtureAdminPassword=$env:POSTGRES_PASSWORD }
     $container=docker --context desktop-linux run -d --pull never --rm --name $name --label "$label=$run" --network $network -p 127.0.0.1::5432 --memory 768m --cpus 2 --tmpfs /var/lib/postgresql:rw,nosuid,nodev,size=384m -e POSTGRES_PASSWORD -e POSTGRES_INITDB_ARGS=--locale=en_US.utf8 $image
     Remove-Item Env:POSTGRES_PASSWORD
     if ($container -cnotmatch '^[a-f0-9]{64}$') { throw 'Geçici PG kurulamadı.' }
@@ -156,6 +157,12 @@ ALTER DATABASE firma_randevu_mt SET app.mt_local='firma-randevu-mt-local';
     $dbArgs=@('--context','desktop-linux','exec',$container,'psql','-X','-q','-U','operator_control_migrator','-d',$db,'-v',"database_name=$db",'-v','instance_id=firma-randevu-mt-platform')
     docker @dbArgs -f /tmp/install.sql
     if ($LASTEXITCODE) { throw 'Fixture platform kurulumu.' }
+    if ($ownerEmail) {
+        docker --context desktop-linux cp 'deploy/operator-control/owner-email-quota.sql' ('{0}:/tmp/owner-email-quota.sql' -f $container)
+        if ($LASTEXITCODE) { throw 'Fixture kota SQL kopyası.' }
+        docker @dbArgs -f /tmp/owner-email-quota.sql
+        if ($LASTEXITCODE) { throw 'Fixture Owner e-posta kotası.' }
+    }
     docker @dbArgs -v "server_id=$serverId" -v 'code=mt-local' -v 'display_name=MT05A isolated' -v 'postgres_endpoint_reference=mt-local' -f /tmp/bootstrap-server.sql
     if ($LASTEXITCODE) { throw 'Fixture yerleşimi.' }
     if ($legacy) {
@@ -244,8 +251,8 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
         $tenants+=@{Slug=$slug;Tenant=$synthetic.TenantId;Operation=$operation.ToString('D');Password=$password;Database="firma_randevu_mt_tenant_$(([guid]$synthetic.TenantId).ToString('N'))"}
         "MT07 $key Active, 44 migration, $($synthetic.ElapsedMs) ms"
     }
-    if ($grant -or $workers) {
-        $testClass = if ($workerSafety) { 'Server.Tests.TenantWorkerSafetyTests' } elseif ($workers) { 'Server.Tests.TenantWorkerTests' } else { 'Server.Tests.TenantBookingGrantTests' }
+    if ($grant -or $workers -or $ownerEmail) {
+        $testClass = if ($ownerEmail) { 'Server.Tests.TenantOwnerEmailAcceptanceTests' } elseif ($workerSafety) { 'Server.Tests.TenantWorkerSafetyTests' } elseif ($workers) { 'Server.Tests.TenantWorkerTests' } else { 'Server.Tests.TenantBookingGrantTests' }
         @{
             Run=$run; Container=$container; ImageId=$imageId; Port=$port; PgPort=$pgPort; AdminPassword=$fixtureAdminPassword; Browser=[bool]$CaptureScreenshots
             Tenants=@($tenants | ForEach-Object { @{ Slug=$_.Slug; Tenant=$_.Tenant; Operation=$_.Operation } })

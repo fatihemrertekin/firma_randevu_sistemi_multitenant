@@ -37,7 +37,12 @@ public static class IdentityStartupExtensions
             provisioned: settings.ProvisionedCredentialsDirectory is not null, certificate: staging?.Certificate));
         AddIdentityServices(builder, tenantMode: true);
         builder.Services.AddScoped<TenantSessions>();
-        if (builder.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey))
+        var ownerEmail = TenantOwnerEmailOptions.Load(builder.Configuration, staging?.Production == true);
+        if (ownerEmail is not null)
+        {
+            builder.Services.AddTenantOwnerSmtp(ownerEmail);
+        }
+        else if (builder.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey))
         {
             if (staging is not null) builder.Services.AddSingleton(staging);
             builder.Services.AddSingleton<SyntheticIdentityEmailTransport>();
@@ -108,6 +113,16 @@ public static class IdentityStartupExtensions
     {
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
         AddIdentityServices(builder, tenantMode: false);
+    }
+
+    internal static void AddTenantOwnerSmtp(this IServiceCollection services, TenantOwnerEmailOptions ownerEmail)
+    {
+        services.AddSingleton(ownerEmail);
+        services.AddSingleton(ownerEmail.Smtp);
+        services.AddSingleton<IIdentityEmailTransport, SmtpIdentityEmailTransport>();
+        services.AddScoped<TenantOwnerEmailDelivery>();
+        services.AddScoped<IOwnerEmailVerificationDelivery>(scope => scope.GetRequiredService<TenantOwnerEmailDelivery>());
+        services.AddScoped<IOwnerPasswordResetDelivery>(scope => scope.GetRequiredService<TenantOwnerEmailDelivery>());
     }
 
     private static void AddResetDeliveryServices(WebApplicationBuilder builder)

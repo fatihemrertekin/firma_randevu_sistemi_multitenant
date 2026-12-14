@@ -1,4 +1,5 @@
 using MimeKit;
+using Server.Infrastructure;
 
 namespace Server.Features.Identity;
 
@@ -24,14 +25,7 @@ public sealed class IdentityEmailOptions
         DailyLimit = configuration.GetValue<int>("IdentityEmail:Smtp:DailyLimit", 50);
         InstanceId = configuration["Auth:InstanceId"] ?? "";
         recipients = configuration.GetSection("IdentityEmail:Smtp:AllowedRecipients").Get<string[]>() ?? [];
-        if (string.IsNullOrWhiteSpace(Host) || Host.Length > 253 ||
-            Host.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not '.' and not '-') ||
-            Host.StartsWith('-') || Port is < 1 or > 65535 ||
-            string.IsNullOrWhiteSpace(Username) || Username.Length > 254 || Username.Any(char.IsControl) ||
-            string.IsNullOrWhiteSpace(Password) || Password.Length > 2048 || Password.Any(char.IsControl) ||
-            !IsAddress(FromAddress) || DailyLimit is < 1 or > 500 ||
-            string.IsNullOrWhiteSpace(InstanceId) || InstanceId.Length > 128 || recipients.Any(email => !IsAddress(email)))
-            throw new InvalidOperationException("SMTP ayarları eksik veya geçersiz. Güvenli port, gönderen ve günlük sınırı kontrol edin.");
+        ValidateSmtp();
         if (!string.IsNullOrWhiteSpace(configuration["RecoveryEmail:LocalPickupDirectory"]))
             throw new InvalidOperationException("SMTP ve yerel dosya teslimi birlikte açılamaz.");
         if (!Uri.TryCreate(configuration["IdentityEmail:PublicOrigin"], UriKind.Absolute, out var origin) ||
@@ -43,6 +37,33 @@ public sealed class IdentityEmailOptions
         if (!environment.IsDevelopment() && origin.IsLoopback)
             throw new InvalidOperationException("Üretimde localhost bağlantısı kullanılamaz.");
         PublicOrigin = origin;
+    }
+
+    internal IdentityEmailOptions(string username, string password, string fromAddress, int dailyLimit)
+    {
+        Host = "smtp.gmail.com";
+        Port = 587;
+        Username = username;
+        Password = password;
+        FromAddress = fromAddress;
+        DailyLimit = dailyLimit;
+        InstanceId = "tenant-owner-email";
+        PublicOrigin = new UriBuilder(Uri.UriSchemeHttps, ProductionRuntime.PanelHost).Uri;
+        recipients = [];
+        ValidateSmtp();
+        if (!IsAddress(Username)) throw new InvalidOperationException("Merkezi SMTP kullanıcı adresi geçersiz.");
+    }
+
+    private void ValidateSmtp()
+    {
+        if (string.IsNullOrWhiteSpace(Host) || Host.Length > 253 ||
+            Host.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not '.' and not '-') ||
+            Host.StartsWith('-') || Port is < 1 or > 65535 ||
+            string.IsNullOrWhiteSpace(Username) || Username.Length > 254 || Username.Any(char.IsControl) ||
+            string.IsNullOrWhiteSpace(Password) || Password.Length > 2048 || Password.Any(char.IsControl) ||
+            !IsAddress(FromAddress) || DailyLimit is < 1 or > 500 ||
+            string.IsNullOrWhiteSpace(InstanceId) || InstanceId.Length > 128 || recipients.Any(email => !IsAddress(email)))
+            throw new InvalidOperationException("SMTP ayarları eksik veya geçersiz. Güvenli port, gönderen ve günlük sınırı kontrol edin.");
     }
 
     public static bool IsAddress(string email) => email.Length is > 0 and <= 254 && !email.Any(char.IsControl) &&

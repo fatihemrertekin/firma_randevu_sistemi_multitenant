@@ -14,7 +14,7 @@ public static class OwnerRecoveryEmailEndpoints
     public sealed record StatusResponse(string Email, DateTimeOffset? VerifiedAt, bool DeliveryAvailable);
     public sealed record ConfirmRequest(string Token);
     internal static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
-    private static string TokenHash(string token, IdentityBoundary identity) => Hash(identity.InstanceId + "\n" + token);
+    internal static string TokenHash(string token, IdentityBoundary identity) => Hash(identity.InstanceId + "\n" + token);
     private static bool MatchesEmail(OwnerRecoveryEmail record, AppUser owner) =>
         record.EmailHash == Hash(owner.NormalizedEmail ?? "");
     private static IResult InvalidToken() => Results.Problem(statusCode: 400, title: "Doğrulama bağlantısı geçersiz veya süresi dolmuş.");
@@ -32,7 +32,7 @@ public static class OwnerRecoveryEmailEndpoints
     {
         context.Response.Headers.CacheControl = "no-store";
         var owner = await users.GetUserAsync(context.User);
-        if (owner is null || !owner.TwoFactorEnabled) return Results.Unauthorized();
+        if (owner is not { IsActive: true, TwoFactorEnabled: true }) return Results.Unauthorized();
         var record = await db.OwnerRecoveryEmails.AsNoTracking().SingleOrDefaultAsync(
             entry => entry.OwnerId == owner.Id, context.RequestAborted);
         return Results.Ok(new StatusResponse(owner.Email ?? "", record is not null && MatchesEmail(record, owner)
@@ -57,7 +57,7 @@ public static class OwnerRecoveryEmailEndpoints
         {
             var owner = await db.Users.FromSqlInterpolated($"SELECT * FROM \"AspNetUsers\" WHERE \"Id\" = {id} FOR UPDATE")
                 .SingleOrDefaultAsync(timeout.Token);
-            if (owner is null || !owner.TwoFactorEnabled || !await users.IsInRoleAsync(owner, "Owner") ||
+            if (owner is not { IsActive: true, TwoFactorEnabled: true } || !await users.IsInRoleAsync(owner, "Owner") ||
                 owner.SecurityStamp != context.User.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType))
                 return Results.Unauthorized();
             email = owner.Email ?? "";
@@ -118,7 +118,7 @@ public static class OwnerRecoveryEmailEndpoints
         var owner = await db.Users.FromSqlInterpolated($"SELECT * FROM \"AspNetUsers\" WHERE \"Id\" = {grant.OwnerId} FOR UPDATE")
             .SingleOrDefaultAsync(timeout.Token);
         var record = await db.OwnerRecoveryEmails.SingleAsync(entry => entry.OwnerId == grant.OwnerId, timeout.Token);
-        if (owner is null || !owner.TwoFactorEnabled || !await users.IsInRoleAsync(owner, "Owner") ||
+        if (owner is not { IsActive: true, TwoFactorEnabled: true } || !await users.IsInRoleAsync(owner, "Owner") ||
             !MatchesEmail(record, owner) || record.StampHash != Hash(owner.SecurityStamp ?? "") ||
             record.TokenHash != hash || record.VerifiedAt is not null || clock.GetUtcNow() >= record.ExpiresAt) return InvalidToken();
         record.VerifiedAt = clock.GetUtcNow();

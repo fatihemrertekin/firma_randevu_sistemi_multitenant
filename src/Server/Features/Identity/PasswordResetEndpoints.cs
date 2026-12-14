@@ -58,7 +58,7 @@ public static class PasswordResetEndpoints
         var user = await db.Users.FromSqlInterpolated(
             $"SELECT * FROM \"AspNetUsers\" WHERE \"Id\" = {issued.OwnerId} FOR UPDATE")
             .SingleOrDefaultAsync(timeout.Token);
-        if (user is null || !user.EmailConfirmed || !await users.IsInRoleAsync(user, "Owner") ||
+        if (user is not { IsActive: true, EmailConfirmed: true } || !await users.IsInRoleAsync(user, "Owner") ||
             clock.GetUtcNow() >= issued.ExpiresAt ||
             await db.OwnerPasswordResetAudits.AnyAsync(entry => entry.GrantId == grantId && entry.Kind == "Completed", timeout.Token))
             return InvalidToken();

@@ -152,6 +152,18 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
         }
     }
 
+    internal async Task<bool> ReserveOwnerSmtpAttemptAsync(CancellationToken token)
+    {
+        await using var lease = await OpenPlatformAsync(token);
+        var connection = lease.Connection;
+        await TenantDatabaseVerification.VerifyAsync(connection, settings.Platform, TenantRoutingSettings.PlatformDatabase,
+            TenantRoutingSettings.RouterRole, null, token, productPlatform: true, performance: settings.Performance);
+        await using var command = new NpgsqlCommand("SELECT control.reserve_owner_smtp_attempt()", connection);
+        var reserved = await command.ExecuteScalarAsync(token) is true;
+        platform.EnsureCurrent();
+        return reserved;
+    }
+
     internal async Task<(Guid Id, string Slug)[]> DiscoverAsync(Guid after, CancellationToken token)
     {
         await using var lease = await OpenPlatformAsync(token);

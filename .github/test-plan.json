@@ -1,25 +1,35 @@
 {
   "files": [
-    "src/Web/src/app/routes.ts",
-    "src/Web/src/features/staff/StaffLeave.module.css",
-    "src/Web/src/features/staff/StaffLeave.test.tsx",
-    "src/Web/src/features/staff/StaffLeave.tsx",
-    "src/Web/src/features/staff/staffLeaveApi.ts",
-    "src/Web/src/features/staff/StaffLeaveForm.tsx",
-    "src/Web/src/features/staff/StaffMemberDetail.tsx",
-    "src/Web/src/features/staff/StaffMembers.module.css",
+    "deploy/operator-control/owner-email-quota.sql",
+    "src/Server/Features/Identity/IdentityEmailOptions.cs",
+    "src/Server/Features/Identity/IdentityStartupExtensions.cs",
+    "src/Server/Features/Identity/OwnerRecoveryEmailEndpoints.cs",
+    "src/Server/Features/Identity/OwnerSelfServiceResetFlow.cs",
+    "src/Server/Features/Identity/PasswordResetEndpoints.cs",
+    "src/Server/Features/Identity/TenantOwnerEmailDelivery.cs",
+    "src/Server/Features/Identity/TenantOwnerEmailOptions.cs",
+    "src/Server/Features/Identity/TenantOwnerEmailProof.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
+    "src/Server/Infrastructure/TenantRouting/TenantWorkers.cs",
     "tests/Server.Tests/Invoke-Mt05aAcceptance.ps1",
-    "tests/Web.E2E/tenant-management.cjs",
-    "tests/Web.E2E/tenant-staff-leave.cjs"
+    "tests/Server.Tests/TenantOwnerEmailAcceptanceTests.cs",
+    "tests/Server.Tests/TenantOwnerEmailProofTests.cs"
   ],
-  "reason": "Owner personel izin rotası, ay aralığı dönüşümü ve sürümlü API akışı için ilgili web testleri seçildi. Mevcut PostgreSQL tarih ve izin sözleşmesi ile iki tenant browser kabulü yazma, randevu koruması ve müsaitlik sınırlarını doğrular.",
+  "reason": "Owner e-posta doğrulaması ve parola yenileme çağıranları, tenant kimlik/yönlendirme ve worker sınırları ile yerel TLS SMTP taşıması hedeflendi. Platform kota SQL değişikliği için mevcut Compose kabulü çalışır. İki tenant ve platform kota SQL uçtan uca kabulü yerel OwnerEmail senaryosunda yürütüldü.",
   "web": [
-    "src/app/ManagementLayout.test.tsx",
-    "src/features/staff/StaffLeave.test.tsx",
-    "src/features/staff/StaffMembers.test.tsx"
+    "src/features/auth/OwnerRecoveryEmail.test.tsx",
+    "src/features/auth/OwnerSelfServiceReset.test.tsx",
+    "src/features/auth/PasswordReset.test.tsx"
   ],
   "server": [
-    "Server.Tests.DateCalendarTests"
+    "Server.Tests.IdentitySmtpTests",
+    "Server.Tests.OwnerRecoveryEmailTests",
+    "Server.Tests.OwnerSelfServiceResetTests",
+    "Server.Tests.TenantIdentityTests",
+    "Server.Tests.TenantOwnerEmailAcceptanceTests",
+    "Server.Tests.TenantOwnerEmailProofTests",
+    "Server.Tests.TenantRoutingTests",
+    "Server.Tests.TenantWorkerTests"
   ],
-  "compose": false
+  "compose": true
 }

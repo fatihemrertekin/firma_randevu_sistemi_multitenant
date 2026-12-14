@@ -35,7 +35,7 @@ public sealed class OwnerSelfServiceResetFlow(IConfiguration configuration, IWeb
     }
 
     public static bool Matches(OwnerSelfServiceReset job, AppUser owner, OwnerRecoveryEmail? email) =>
-        owner.EmailConfirmed && owner.TwoFactorEnabled && email?.VerifiedAt is not null &&
+        owner.IsActive && owner.EmailConfirmed && owner.TwoFactorEnabled && email?.VerifiedAt is not null &&
         email.EmailHash == job.EmailHash && job.EmailHash == OwnerRecoveryEmailEndpoints.Hash(owner.NormalizedEmail ?? "") &&
         job.StampHash == OwnerRecoveryEmailEndpoints.Hash(owner.SecurityStamp ?? "");
 
@@ -51,7 +51,7 @@ public sealed class OwnerSelfServiceResetFlow(IConfiguration configuration, IWeb
         var owner = await db.Users.FromSqlInterpolated($"SELECT * FROM \"AspNetUsers\" WHERE \"Id\" = {id.Value} FOR UPDATE")
             .SingleAsync(cancellationToken);
         var email = await db.OwnerRecoveryEmails.SingleOrDefaultAsync(entry => entry.OwnerId == id, cancellationToken);
-        if (!owner.EmailConfirmed || !owner.TwoFactorEnabled || !await users.IsInRoleAsync(owner, "Owner") ||
+        if (!owner.IsActive || !owner.EmailConfirmed || !owner.TwoFactorEnabled || !await users.IsInRoleAsync(owner, "Owner") ||
             email?.VerifiedAt is null || email.EmailHash != OwnerRecoveryEmailEndpoints.Hash(owner.NormalizedEmail ?? "") ||
             owner.NormalizedEmail != normalized || !delivery.CanDeliver(owner.Email ?? "")) return;
         var job = await db.OwnerSelfServiceResets.SingleOrDefaultAsync(entry => entry.OwnerId == id, cancellationToken);

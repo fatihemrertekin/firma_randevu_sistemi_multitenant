@@ -1,0 +1,13 @@
+# Optional B policy overlay. The host guard must provision this external network before cutover.
+services:
+  app:
+    dns: ["${MT_SMTP_DNS_IP:?approved SMTP DNS resolver required}"]
+    networks:
+      smtp-egress:
+        ipv4_address: ${MT_SMTP_APP_IP:?pinned App-only SMTP address required}
+        gw_priority: 100
+
+networks:
+  smtp-egress:
+    external: true
+    name: firma-randevu-mt-production-smtp

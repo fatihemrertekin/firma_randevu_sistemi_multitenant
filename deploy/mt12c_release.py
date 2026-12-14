@@ -8,10 +8,31 @@ import mt08a_backup as backup
 import mt08b_migration as migration
 import production_provision as provision
 from mt08a_backup import lit, packed, require, sha
+from mt12_smtp_runtime import proof as smtp_runtime_proof
 from production_release import guard, transaction_sql
 
 
-SUPPLEMENTAL = ('onboarding', 'lifecycle', 'owner-access', 'release-routing')
+SUPPLEMENTAL = ('onboarding', 'lifecycle', 'owner-access', 'release-routing', 'owner-email-quota')
+QUOTA_SQL = 'deploy/operator-control/owner-email-quota.sql'
+QUOTA_ACL = """
+EXISTS (
+    SELECT FROM pg_class c, pg_proc p
+    WHERE c.oid=to_regclass('control."OwnerSmtpDailyAttempts"') AND c.relkind='r'
+      AND p.oid=to_regprocedure('control.reserve_owner_smtp_attempt()') AND p.prokind='f'
+      AND c.relowner='operator_control_owner'::regrole AND p.proowner=c.relowner
+      AND p.prosecdef AND p.prorettype='boolean'::regtype AND p.proconfig=ARRAY['search_path=pg_catalog']
+      AND has_function_privilege('operator_control_router',p.oid,'EXECUTE')
+      AND NOT EXISTS (SELECT FROM aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a
+          WHERE a.privilege_type='EXECUTE' AND (a.grantee NOT IN (p.proowner,'operator_control_router'::regrole)
+            OR a.grantee='operator_control_router'::regrole AND a.is_grantable))
+      AND NOT EXISTS (SELECT FROM aclexplode(COALESCE(c.relacl,acldefault('r',c.relowner))) a WHERE a.grantee<>c.relowner)
+      AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid=c.oid AND attnum>0 AND NOT attisdropped AND attacl IS NOT NULL)
+      AND NOT EXISTS (SELECT FROM pg_roles r WHERE r.rolname IN ('operator_control_router','operator_control_user')
+        AND (has_table_privilege(r.oid,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
+          OR has_any_column_privilege(r.oid,c.oid,'SELECT,INSERT,UPDATE,REFERENCES')
+          OR (r.rolname='operator_control_user' AND has_function_privilege(r.oid,p.oid,'EXECUTE'))))
+)
+""".strip()
 SCHEMA_CHECK = 'deploy/release-schema-check.sql'
 GRANTS = 'deploy/app-user-grants.sql'
 REV = r'[a-f0-9]{40}'
@@ -87,7 +108,8 @@ def package(stage, args):
                     postgres=backup.VERSION, ef=compiled['Ef'], migrations=hashes,
                     sql=sha('\n'.join(step['Sql'] for step in steps).encode()), grants=sha(grants), aclCheck=sha(acl),
                     platformEf=sha(migration.reviewed_bytes('deploy/operator-control/migrations.sql')),
-                    platformDdl=ddl, compatibility='exact-ordered-schema', rollback='image-only-if-compatible',
+                    platformDdl=ddl, ownerEmailQuotaChanged=bool(migration.git('diff', '--name-only', source, target, '--', QUOTA_SQL)),
+                    compatibility='exact-ordered-schema', rollback='image-only-if-compatible',
                     backup='encrypted-frbk01-and-isolated-restore')
     manifest['packageSha'] = sha(packed(manifest))
     return manifest, '\n'.join(step['Sql'] for step in steps), grants.decode()
@@ -118,6 +140,11 @@ def platform_history(history):
     = ARRAY[{items}]::text[]"""
 
 
+def verify_quota_acl(container):
+    require(backup.one(container, migration.CONTROL, f'SELECT {QUOTA_ACL};') == 't',
+            'Ortak Owner e-posta kotası sahiplik veya erişim sınırı uyuşmuyor.')
+
+
 def platform_sql(manifest):
     ef = migration.reviewed_bytes('deploy/operator-control/migrations.sql').decode()
     require(sha(ef.encode()) == manifest['platformEf'] and not re.search(r'^\s*\\', ef, re.M),
@@ -139,6 +166,7 @@ SELECT pg_advisory_xact_lock(70407,1);
 {transaction_sql(ef)}
 {''.join(supplemental)}
 {guard(platform_history(manifest['platform']), 'Platform target history mismatch')}
+{guard(QUOTA_ACL, 'Owner SMTP quota ACL mismatch')}
 COMMIT;"""
 
 
@@ -162,6 +190,7 @@ def platform(stage, args, manifest):
         require(completed['packageSha'] == manifest['packageSha'] and completed['schemaSha'] == current['ddl'],
                 'Platform tamamlanma kaydı veya şema değişti.')
         assert_schema(stage, manifest)
+        verify_quota_acl(container)
         return completed
     if stage.revision == manifest['sourceCommit']:
         verify_images(stage, manifest, previous=True)
@@ -192,6 +221,7 @@ def platform(stage, args, manifest):
         def replay(isolated, database):
             backup.sql(isolated, database, program, write=True, role='operator_control_migrator')
             backup.metadata(isolated, 'platform', spec['platform'], None, manifest['platform'])
+            verify_quota_acl(isolated)
             return backup.fingerprint(isolated, 'platform', database)
 
         report = backup.restore_bundle(zero, original, files, replay={'platform': replay})
@@ -203,6 +233,7 @@ def platform(stage, args, manifest):
     else:
         require(current == proof['target'], 'Platform yarıda kaldı veya değişti. Yeniden uygulama durduruldu.')
     assert_schema(stage, manifest)
+    verify_quota_acl(container)
     actual = backup.fingerprint(container, 'platform', db)
     require(actual == proof['target'], 'Platform SQL sonucu izole provayla uyuşmuyor.')
     result = dict(result='platform-applied', packageSha=manifest['packageSha'], schemaSha=actual['ddl'],
@@ -274,6 +305,13 @@ SELECT NOT EXISTS (SELECT FROM control."OwnerAccessTargets" WHERE "TenantId"='{t
 def cutover_check(stage, args, manifest):
     assert_schema(stage, manifest)
     verify_images(stage, manifest, previous=True)
+    verify_quota_acl(stage.containers['tenant'])
+    if manifest['ownerEmailQuotaChanged']:
+        require(args.operation and args.operation.int, 'Ortak e-posta kotası platform işlem kimliği gerekli.')
+        applied = migration.load(args.operation, 'platform-applied')
+        require(applied and applied['packageSha'] == manifest['packageSha'] and
+                applied['schemaSha'] == backup.fingerprint(stage.containers['tenant'], 'platform', migration.CONTROL)['ddl'],
+                'Bu release için FRBK01 prova ve platform uygulama kaydı eksik.')
     requested = args.targets or []
     require(1 <= len(requested) <= 3 and len(set(requested)) == len(requested) and all(item.int for item in requested),
             'Cutover için bir ila üç benzersiz tenant kimliği gerekli.')
@@ -314,13 +352,14 @@ AND z."Operation"=a."Operation" AND z."CorrelationId"=a."CorrelationId" AND z."O
             operations[str(tenant)] = str(operation)
     return {'result': 'cutover-ready', 'packageSha': manifest['packageSha'],
             'targets': [str(item) for item in requested], 'maintenanceOperations': operations,
-            'preparedClosed': prepared}
+            'preparedClosed': prepared, 'ownerSmtpRuntime': smtp_runtime_proof(stage)}
 
 
 def rollback_check(stage, args, manifest):
     require(manifest['sourcePlatform'] == manifest['platform'] and manifest['operatorIdentity']['source'] == [] and
             manifest['source'] == manifest['target'], 'Önceki imaj hedef şemayla uyumsuz. Bakım korunmalı.')
     assert_schema(stage, manifest, previous=True)
+    verify_quota_acl(stage.containers['tenant'])
     require(args.tenant and args.tenant.int, 'Rollback kanıtı için açık tenant gerekli.')
     container = stage.containers['tenant']
     state = migration.control_state(container, args.tenant, UUID(int=0), prepared=True)

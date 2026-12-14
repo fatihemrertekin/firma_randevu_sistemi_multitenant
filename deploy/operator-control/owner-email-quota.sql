@@ -1,16 +1,24 @@
--- Apply after install.sql as operator_control_migrator with database_name and instance_id.
-\set ON_ERROR_STOP on
+-- MT12-C supplemental SQL. The release runner validates the exact profile before entering this transaction.
 BEGIN;
-SET LOCAL lock_timeout = '5s';
-SET LOCAL statement_timeout = '30s';
+SET LOCAL ROLE operator_control_owner;
 SET LOCAL search_path = pg_catalog;
-\ir check-target.sql
+SELECT pg_advisory_xact_lock(70407, 1);
 
 DO $target$
 BEGIN
-    IF current_database() <> 'firma_randevu_mt_platform' OR
-        current_setting('control.expected_instance') NOT IN ('firma-randevu-production-platform', 'firma-randevu-mt-platform') OR
-        to_regclass('control."ProductRoutingTargets"') IS NULL
+    IF session_user <> 'operator_control_migrator' OR current_user <> 'operator_control_owner' OR
+        current_database() <> 'firma_randevu_mt_platform' OR NOT EXISTS (
+            SELECT FROM pg_database d JOIN pg_db_role_setting s ON s.setdatabase=d.oid AND s.setrole=0
+            WHERE d.datname=current_database() AND d.datdba='operator_control_owner'::regrole
+              AND ARRAY(SELECT v FROM unnest(s.setconfig) v WHERE v LIKE 'app.%') IN (
+                  ARRAY['app.platform_instance=firma-randevu-production-platform'],
+                  ARRAY['app.platform_instance=firma-randevu-mt-platform'])
+        ) OR NOT EXISTS (
+            SELECT FROM pg_namespace WHERE nspname='control' AND nspowner='operator_control_owner'::regrole
+        ) OR to_regclass('control."ProductRoutingTargets"') IS NULL OR
+        (SELECT array_agg("MigrationId"::text ORDER BY "MigrationId" COLLATE "C") FROM control."__EFMigrationsHistory")
+            IS DISTINCT FROM ARRAY['20261123014844_InitialOperatorControl','20261127135741_PlatformRoutingInventory',
+                                   '20261127161141_CentralTenantRoutes','20261129204000_TenantProductReadiness']
     THEN RAISE EXCEPTION 'Owner e-posta kotası doğrulanmış ürün platformu gerektirir.'; END IF;
 END $target$;
 

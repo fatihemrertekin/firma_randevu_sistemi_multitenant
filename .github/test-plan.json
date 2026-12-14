@@ -1,35 +1,30 @@
 {
   "files": [
+    "deploy/compose.mt-production.smtp.yaml",
+    "deploy/mt08a_backup.py",
+    "deploy/mt12_smtp_egress.py",
+    "deploy/mt12_smtp_runtime.py",
+    "deploy/mt12c_release.py",
+    "deploy/operator-control/install.sql",
     "deploy/operator-control/owner-email-quota.sql",
-    "src/Server/Features/Identity/IdentityEmailOptions.cs",
-    "src/Server/Features/Identity/IdentityStartupExtensions.cs",
-    "src/Server/Features/Identity/OwnerRecoveryEmailEndpoints.cs",
-    "src/Server/Features/Identity/OwnerSelfServiceResetFlow.cs",
-    "src/Server/Features/Identity/PasswordResetEndpoints.cs",
-    "src/Server/Features/Identity/TenantOwnerEmailDelivery.cs",
+    "deploy/production_operations.py",
+    "deploy/systemd/firma-randevu-mt-smtp-guard.service",
+    "deploy/systemd/firma-randevu-mt-smtp-refresh.service",
+    "deploy/systemd/firma-randevu-mt-smtp-refresh.timer",
     "src/Server/Features/Identity/TenantOwnerEmailOptions.cs",
-    "src/Server/Features/Identity/TenantOwnerEmailProof.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantWorkers.cs",
-    "tests/Server.Tests/Invoke-Mt05aAcceptance.ps1",
-    "tests/Server.Tests/TenantOwnerEmailAcceptanceTests.cs",
-    "tests/Server.Tests/TenantOwnerEmailProofTests.cs"
+    "tests/Deployment/verify_mt09b_onboarding.py",
+    "tests/Deployment/verify_mt09e_browser.py",
+    "tests/Deployment/verify_mt12_smtp_network.py",
+    "tests/Deployment/verify_mt12_smtp_operations.py",
+    "tests/Deployment/verify_mt12a_production.py",
+    "tests/Deployment/verify_mt12c_release.py",
+    "tests/Server.Tests/TenantOwnerEmailRuntimeTests.cs",
+    "tests/Web.E2E/owner-account-setup.cjs"
   ],
-  "reason": "Owner e-posta doğrulaması ve parola yenileme çağıranları, tenant kimlik/yönlendirme ve worker sınırları ile yerel TLS SMTP taşıması hedeflendi. Platform kota SQL değişikliği için mevcut Compose kabulü çalışır. İki tenant ve platform kota SQL uçtan uca kabulü yerel OwnerEmail senaryosunda yürütüldü.",
-  "web": [
-    "src/features/auth/OwnerRecoveryEmail.test.tsx",
-    "src/features/auth/OwnerSelfServiceReset.test.tsx",
-    "src/features/auth/PasswordReset.test.tsx"
-  ],
+  "reason": "App SMTP runtime UTC kapısı ve Compose izolasyonu hedeflendi. B paketindeki platform kota SQL, PostgreSQL restore ve rollback için mevcut izole merkezi release kabulü çalışır. DNS, güvenlik duvarı, FRBK01 ve Chrome ağ sınırı izole yerel kabulde sınandı. B provasına şifreli restore ve rollback boyunca ortak sayaç koruması eklendi. B provası, şifreli restore ve rollback sırasında kota korumasını ve değişen platform sözleşmesinde hazırlık kaydının güvenli reddini doğrular.",
+  "web": [],
   "server": [
-    "Server.Tests.IdentitySmtpTests",
-    "Server.Tests.OwnerRecoveryEmailTests",
-    "Server.Tests.OwnerSelfServiceResetTests",
-    "Server.Tests.TenantIdentityTests",
-    "Server.Tests.TenantOwnerEmailAcceptanceTests",
-    "Server.Tests.TenantOwnerEmailProofTests",
-    "Server.Tests.TenantRoutingTests",
-    "Server.Tests.TenantWorkerTests"
+    "Server.Tests.TenantOwnerEmailRuntimeTests"
   ],
   "compose": true
 }

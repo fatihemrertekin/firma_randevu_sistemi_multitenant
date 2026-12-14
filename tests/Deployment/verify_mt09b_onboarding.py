@@ -96,9 +96,11 @@ git -C /proof-checkout fetch -q /tmp/onboarding.bundle "$1"
 git -C /proof-checkout checkout -q --detach FETCH_HEAD''','fixture',head,timeout=120)
         command=[*run.engine,'exec','-i',run.proof('admin'),'python3','-B','/proof-checkout/deploy/production_operations.py']
 
-    def cli(action,*args,expected=True,body=None,target=profile):
+    def cli(action,*args,expected=True,expected_error=None,body=None,target=profile):
         result=linux.shell([*command,action,'--profile',target,*map(str,args)],data=body,timeout=160)
-        require((result.returncode==0)==expected, (action+': '+result.stderr.decode(errors='replace').strip()[-300:]))
+        error=result.stderr.decode(errors='replace').strip()
+        require((result.returncode==0)==expected and (expected_error is None or expected_error in error),
+                action+': '+error[-300:])
         return json.loads(result.stdout) if expected else None
 
     def api(path,status,body=None,authenticated=True):
@@ -244,7 +246,9 @@ production_operations.main()
     if central_release:
         from verify_mt12c_release import verify as verify_release
         billing = verify_release(run, items, cli, command, profile, data, release_fixture)
-        billing['preparedTenantCutover'] = retained_intent is not None
+        quota_changed = release_fixture[0]['ownerEmailQuotaChanged']
+        billing['preparedTenantCutover'] = retained_intent is not None and not quota_changed
+        billing['preparedTenantCutoverBlockedByQuotaRelease'] = retained_intent is not None and quota_changed
     if finance:
         from verify_mt09c_finance import verify as verify_finance
         billing = verify_finance(run, items, cli, command)

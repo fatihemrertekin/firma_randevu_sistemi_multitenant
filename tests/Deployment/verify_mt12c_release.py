@@ -5,6 +5,10 @@ import os
 from pathlib import Path
 from uuid import UUID, uuid4
 
+
+QUOTA_COUNT = 'SELECT sum("Attempts") FROM control."OwnerSmtpDailyAttempts";'
+
+
 def switch_images(run, images, revision, settings):
     rendered = json.loads(run.fixture.read_text(encoding='ascii'))
     for name, image in zip(('app', 'operator'), images, strict=True):
@@ -32,7 +36,8 @@ def verify_prepared(run, a, b, cli, settings, prepared):
             capture['archiveSha256'] == hashlib.sha256(encrypted).hexdigest(),
             'Prepared tenant encrypted backup was not verified.')
     intent_file = f'/proof/operations/{op}.json'
-    intent = json.loads(run.exec('inputs', 'cat', intent_file))
+    original_intent = run.exec('inputs', 'cat', intent_file).decode()
+    intent = json.loads(original_intent)
     # Model the immutable journal created by the source release before the upgrade.
     prior_intent = json.dumps({**intent, 'revision': source})
     run.write('inputs', intent_file, prior_intent)
@@ -73,8 +78,12 @@ SET "EnabledForProvisioning"={{enabled}} WHERE "Id"='{run.server_id}';'''
         finally:
             run.exec('inputs', 'mv', '-f', '/proof/app-config/server-id.saved', '/proof/app-config/server-id')
         release('cutover-check', *approval, '--targets', a['id'], expected=False)
-        require(release('cutover-check', *targets)['preparedClosed'] == [str(tenant)],
-                'Closed and fully prepared tenant was omitted.')
+        if package['ownerEmailQuotaChanged']:
+            release('cutover-check', *targets, expected=False,
+                    expected_error='Hazırlık sonrası release şema veya rol sözleşmesini değiştirmiş.')
+        else:
+            require(release('cutover-check', *targets)['preparedClosed'] == [str(tenant)],
+                    'Closed and fully prepared tenant was omitted.')
         run.sql(PLATFORM, f'''SET ROLE operator_control_owner;
 UPDATE control."OperationAuditLogs" SET "Outcome"='NeedsReview' {scope} AND "Outcome"='Prepared';''')
         try:
@@ -88,17 +97,22 @@ UPDATE control."OperationAuditLogs" SET "Outcome"='Prepared' {scope} AND "Outcom
         finally:
             run.write('inputs', intent_file, prior_intent)
         require(release('rollback-check', *approval, '--tenant', b['id'])['revision'] == source and
-                run.sql(PLATFORM, check) == baseline, 'Rollback or cutover changed the prepared tenant.')
+                run.sql(PLATFORM, check) == baseline and
+                run.exec('inputs', 'cat', intent_file).decode() == prior_intent,
+                'Rollback or cutover changed the prepared tenant.')
+        if package['ownerEmailQuotaChanged']:
+            # Restore the actual target-revision fixture intent after proving that a source intent cannot cross the DDL change.
+            run.write('inputs', intent_file, original_intent)
         switch_images(run, forward, run.revision, settings)
         run.https(run.hosts[0], f"/isletme/{b['slug']}/hesap-kurulumu", 404)
         run.https(run.hosts[1], f"/{b['slug']}/api/public-booking/catalog", 404)
     finally:
         run.sql(PLATFORM, provisioning.format(enabled='true'))
-    return intent_file, prior_intent
+    return intent_file, original_intent if package['ownerEmailQuotaChanged'] else prior_intent
 
 
 def prepare_platform(run, cli, previous):
-    from verify_stg01_compose import require
+    from verify_stg01_compose import PLATFORM, require
 
     forward = (run.app_image, run.op_image)
     previous = previous or (run.revision, *forward)
@@ -107,8 +121,11 @@ def prepare_platform(run, cli, previous):
         return [run.docker('image','inspect','--format','{{.Id}}',image).decode().strip() for image in images]
     common = ('--source',source,'--target',run.revision,'--images',*image_ids(forward),
               '--previous',*image_ids(old_images))
-    def release(step,*flags,expected=True):
-        return cli('release','--step',step,*common,*flags,expected=expected)
+    operation = None
+    def release(step,*flags,expected=True,expected_error=None):
+        if step == 'cutover-check' and operation is not None and '--operation' not in flags:
+            flags = (*flags, '--operation', operation)
+        return cli('release','--step',step,*common,*flags,expected=expected,expected_error=expected_error)
 
     package = release('package')
     require(len(package['target']) == 44 and len(package['platform']) == 4 and
@@ -123,13 +140,16 @@ def prepare_platform(run, cli, previous):
     platform = release('platform-apply',*flags)
     require(platform['result']=='platform-applied' and release('platform-apply',*flags)==platform,
             'Supplemental DDL and its repeat contract differ.')
+    require(run.sql(PLATFORM, 'SET ROLE operator_control_router; SELECT control.reserve_owner_smtp_attempt();') == 't',
+            'The fixture router could not reserve the first shared SMTP attempt.')
     repeated = release('platform-apply','--key',key,'--operation',uuid4(),*approval)
-    require(repeated['schemaSha']==platform['schemaSha'],'Reapplying ordered DDL changed the platform schema.')
+    require(repeated['schemaSha']==platform['schemaSha'] and run.sql(PLATFORM, QUOTA_COUNT) == '1',
+            'Reapplying ordered DDL changed the platform schema or the shared SMTP counter.')
     return package, release, key, forward, source, old_images
 
 
 def verify(run, tenants, cli, command, profile, settings, prepared):
-    from verify_stg01_compose import require
+    from verify_stg01_compose import PLATFORM, require
     import verify_stg01_linux as linux
 
     a, b = tenants
@@ -168,6 +188,7 @@ def verify(run, tenants, cli, command, profile, settings, prepared):
     result=release('rollback-check',*approval,'--tenant',a['id'])
     require(result['result']=='rollback-compatible' and result['revision']==source,
             'Previous image did not pass compatibility and real HTTPS.')
+    require(run.sql(PLATFORM, QUOTA_COUNT) == '1', 'Image rollback changed the shared SMTP counter.')
     run.https(run.hosts[2],'/health/ready',200)
     suspended = operator(lifecycle)
     require(suspended['status']=='Suspended','Rollback changed sibling suspension.')

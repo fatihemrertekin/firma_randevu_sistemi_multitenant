@@ -7,10 +7,10 @@ from verify_stg01_compose import ROOT, require
 
 
 class OwnerBrowser:
-    def __init__(self, run, evidence):
+    def __init__(self, run, evidence, *, local_chrome=False):
         self.process = subprocess.Popen(
             ['node', str(ROOT / 'tests/Web.E2E/owner-account-setup.cjs'), run.proof('proxy'),
-             str(run.work / 'fixture-proxy.crt'), str(evidence)],
+             str(run.work / 'fixture-proxy.crt'), str(evidence), *(['local-chrome'] if local_chrome else [])],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             encoding='utf-8', cwd=ROOT)
 

@@ -286,6 +286,12 @@ def main():
     release.add_argument('--routing-revision', type=int)
     release.add_argument('--targets', nargs='+', type=UUID)
     release.add_argument('--pilot', type=UUID, default=UUID(int=0))
+    smtp_kit = commands.add_parser('smtp-kit')
+    smtp_kit.add_argument('--profile', required=True, type=Path)
+    smtp_kit.add_argument('--output', required=True, type=Path)
+    smtp_runtime = commands.add_parser('smtp-runtime-check')
+    smtp_runtime.add_argument('--profile', required=True, type=Path)
+    smtp_runtime.add_argument('--expected', required=True)
     for operation in ('newkey', 'backup', 'daily', 'restore'):
         command = commands.add_parser(operation)
         command.add_argument('--key', required=True, type=UUID)
@@ -327,6 +333,16 @@ def main():
             from mt08b_migration import bind_private
             bind_private(stage.backup_root)
             result = mt12c_release.execute(stage, args, reviewed)
+        elif args.action == 'smtp-kit':
+            from mt08b_migration import reviewed_bytes
+            from mt12_smtp_runtime import recovery_fragment
+            stage.validate()
+            result = recovery_fragment(stage, args.output, reviewed_bytes)
+        elif args.action == 'smtp-runtime-check':
+            from mt12_smtp_runtime import proof
+            stage.validate()
+            result = proof(stage)
+            require(args.expected == (result['sha256'] or 'absent'), 'SMTP runtime ayar özeti B cutover ile uyuşmuyor.')
         elif args.action in ('provision', 'finance-tenant', 'owner-recovery', *schemas):
             stage.validate()
             if args.action in schemas:

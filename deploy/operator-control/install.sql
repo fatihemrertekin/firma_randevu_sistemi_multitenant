@@ -6,6 +6,7 @@ SET LOCAL statement_timeout = '30s';
 SET LOCAL search_path = pg_catalog;
 SET LOCAL standard_conforming_strings = on;
 \ir check-target.sql
+SELECT pg_advisory_xact_lock(70407, 1);
 
 DO $roles$
 BEGIN
@@ -73,4 +74,18 @@ GRANT SELECT ("MigrationId") ON control."__EFMigrationsHistory" TO operator_cont
 GRANT SELECT ("MigrationId") ON control."__EFMigrationsHistory" TO operator_control_router;
 GRANT SELECT ON control."RoutingTargets" TO operator_control_router;
 GRANT SELECT ON control."ProductRoutingTargets" TO operator_control_router;
+
+-- Preserve the already installed quota contract when the base grants are reapplied.
+DO $quota_acl$
+DECLARE
+    quota regprocedure := to_regprocedure('control.reserve_owner_smtp_attempt()');
+    counter regclass := to_regclass('control."OwnerSmtpDailyAttempts"');
+BEGIN
+    IF quota IS NULL AND counter IS NULL THEN RETURN; END IF;
+    IF NOT EXISTS (SELECT FROM pg_class WHERE oid=counter AND relkind='r' AND relowner=current_user::regrole)
+       OR NOT EXISTS (SELECT FROM pg_proc WHERE oid=quota AND proowner=current_user::regrole
+            AND prosecdef AND prorettype='boolean'::regtype AND proconfig=ARRAY['search_path=pg_catalog'])
+    THEN RAISE EXCEPTION 'Owner e-posta kota nesnesi doğrulanamadı.'; END IF;
+    GRANT EXECUTE ON FUNCTION control.reserve_owner_smtp_attempt() TO operator_control_router;
+END $quota_acl$;
 COMMIT;

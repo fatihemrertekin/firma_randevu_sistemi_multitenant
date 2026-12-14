@@ -1,6 +1,7 @@
 {
   "files": [
     "deploy/compose.mt-production.smtp.yaml",
+    "deploy/mt08a_backup.py",
     "deploy/mt12_smtp_egress.py",
     "deploy/mt12_smtp_runtime.py",
     "deploy/mt12c_release.py",
@@ -12,14 +13,14 @@
     "deploy/systemd/firma-randevu-mt-smtp-refresh.timer",
     "src/Server/Features/Identity/TenantOwnerEmailOptions.cs",
     "tests/Deployment/verify_mt09e_browser.py",
-    "tests/Deployment/verify_mt12a_production.py",
-    "tests/Deployment/verify_mt12c_release.py",
     "tests/Deployment/verify_mt12_smtp_network.py",
     "tests/Deployment/verify_mt12_smtp_operations.py",
+    "tests/Deployment/verify_mt12a_production.py",
+    "tests/Deployment/verify_mt12c_release.py",
     "tests/Server.Tests/TenantOwnerEmailRuntimeTests.cs",
     "tests/Web.E2E/owner-account-setup.cjs"
   ],
-  "reason": "App SMTP runtime UTC kapısı ve Compose izolasyonu hedeflendi. B paketindeki platform kota SQL, PostgreSQL restore ve rollback için mevcut izole merkezi release kabulü çalışır. DNS, güvenlik duvarı, FRBK01 ve Chrome ağ sınırı izole yerel kabulde sınandı.",
+  "reason": "App SMTP runtime UTC kapısı ve Compose izolasyonu hedeflendi. B paketindeki platform kota SQL, PostgreSQL restore ve rollback için mevcut izole merkezi release kabulü çalışır. DNS, güvenlik duvarı, FRBK01 ve Chrome ağ sınırı izole yerel kabulde sınandı. B provasına şifreli restore ve rollback boyunca ortak sayaç koruması eklendi.",
   "web": [],
   "server": [
     "Server.Tests.TenantOwnerEmailRuntimeTests"

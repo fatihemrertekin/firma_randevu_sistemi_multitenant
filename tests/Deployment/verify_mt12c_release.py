@@ -5,6 +5,10 @@ import os
 from pathlib import Path
 from uuid import UUID, uuid4
 
+
+QUOTA_COUNT = 'SELECT sum("Attempts") FROM control."OwnerSmtpDailyAttempts";'
+
+
 def switch_images(run, images, revision, settings):
     rendered = json.loads(run.fixture.read_text(encoding='ascii'))
     for name, image in zip(('app', 'operator'), images, strict=True):
@@ -98,7 +102,7 @@ UPDATE control."OperationAuditLogs" SET "Outcome"='Prepared' {scope} AND "Outcom
 
 
 def prepare_platform(run, cli, previous):
-    from verify_stg01_compose import require
+    from verify_stg01_compose import PLATFORM, require
 
     forward = (run.app_image, run.op_image)
     previous = previous or (run.revision, *forward)
@@ -126,13 +130,16 @@ def prepare_platform(run, cli, previous):
     platform = release('platform-apply',*flags)
     require(platform['result']=='platform-applied' and release('platform-apply',*flags)==platform,
             'Supplemental DDL and its repeat contract differ.')
+    require(run.sql(PLATFORM, 'SET ROLE operator_control_router; SELECT control.reserve_owner_smtp_attempt();') == 't',
+            'The fixture router could not reserve the first shared SMTP attempt.')
     repeated = release('platform-apply','--key',key,'--operation',uuid4(),*approval)
-    require(repeated['schemaSha']==platform['schemaSha'],'Reapplying ordered DDL changed the platform schema.')
+    require(repeated['schemaSha']==platform['schemaSha'] and run.sql(PLATFORM, QUOTA_COUNT) == '1',
+            'Reapplying ordered DDL changed the platform schema or the shared SMTP counter.')
     return package, release, key, forward, source, old_images
 
 
 def verify(run, tenants, cli, command, profile, settings, prepared):
-    from verify_stg01_compose import require
+    from verify_stg01_compose import PLATFORM, require
     import verify_stg01_linux as linux
 
     a, b = tenants
@@ -171,6 +178,7 @@ def verify(run, tenants, cli, command, profile, settings, prepared):
     result=release('rollback-check',*approval,'--tenant',a['id'])
     require(result['result']=='rollback-compatible' and result['revision']==source,
             'Previous image did not pass compatibility and real HTTPS.')
+    require(run.sql(PLATFORM, QUOTA_COUNT) == '1', 'Image rollback changed the shared SMTP counter.')
     run.https(run.hosts[2],'/health/ready',200)
     suspended = operator(lifecycle)
     require(suspended['status']=='Suspended','Rollback changed sibling suspension.')

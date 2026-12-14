@@ -345,7 +345,10 @@ def fingerprint(container, kind, db):
     require(not plans, f'{kind}: beklenmeyen CHECK planı.')
     rows = [json.loads(row) for row in sql(container, db, ROWS_SQL)]
     tables = {row[0] for row in rows}
-    optional = {'control.LifecycleEvents'} if kind == 'platform' and getattr(STAGING, 'production', False) else set()
+    optional = set()
+    if kind == 'platform' and getattr(STAGING, 'production', False):
+        # A pre-release backup can lack these supplemental tables. Include their data in the proof when present.
+        optional = {'control.LifecycleEvents', 'control.OwnerSmtpDailyAttempts'}
     require(TABLES[kind] <= tables and (kind == 'tenant' or tables <= TABLES[kind] | optional),
             f'{kind}: beklenen tablo sözleşmesi uyuşmuyor.')
     sequences = [json.loads(row) for row in sql(container, db, SEQUENCES_SQL)]

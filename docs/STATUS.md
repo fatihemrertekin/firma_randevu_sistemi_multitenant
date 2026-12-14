@@ -2,7 +2,9 @@
 
 **13 Aralık 2026 — MT12 altyapı işlemleri tamamlandı.** `3b9afa98` production’da çalışıyor. P0 müşteri rezervasyonu iki sentetik işletmede canlı Chrome, Owner paneli ve tenant veritabanı ayrımıyla kabul edildi. Traefik dosya onarımı, dinamik yeniden okuma ve 04.45 yapılandırma arşivi doğrulandı. Staging kapalı, iki sentetik işletme ve hesapları manuel kullanıcı kabulü için korunuyor. [MT12 kapanışı](plans/MT12.md#mt12-altyapı-kapanışı)
 
-**14 Aralık 2026 — Faz 1 yerel kabulü tamamlandı.** Proje sahibi telefon ve dört Staff düzeltmesinin yerel sonuçlarını kabul etti. Taslak PR ve hedefli CI onaylandı. Main birleştirmesi ayrı onay bekliyor. Nihai ürün kabulü açık. [Faz 1 kanıtı](plans/MT12.md#mt12-sonrası-ürün-düzeltmeleri--faz-1)
+**14 Aralık 2026 — Faz 1 kaynak kodu kabulü tamamlandı.** PR #33 main `4709f475` ile birleşti. Onaylanan tree korundu, yerel ve uzak main eşleşti ve otomatik main CI geçti. Canlı masaüstü kabul kaydı 67 senaryoda 62 başarılı, 4 kısmen başarılı, 1 başarısız. Nihai ürün kabulü açık. [Faz 1 kanıtı](plans/MT12.md#mt12-sonrası-ürün-düzeltmeleri--faz-1)
+
+**14 Aralık 2026 — Faz 2 yerel kabulü tamamlandı.** Proje sahibi iki izole tenant ile gerçek API ve görünür Chrome sonuçlarını kabul etti, taslak PR ve hedefli CI'ı onayladı. Main birleştirmesi ayrı onaya bağlı. Yerel 9080, mevcut backend ile Faz 1 ve Faz 2 web dosyalarını sunuyor. [Faz 2 kanıtı](plans/MT12.md#mt12-sonrası-ürün-düzeltmeleri--faz-2-taslağı)
 
 **Pilot kapsamı.** Bağımsız sentetik kurtarma ve host dışı alarm kabul edildi. Sürekli RPO otomatik yedek geçmişiyle izlenir. STG04 yüksek yükte tenant adaleti ve kapasite kapıları sonraki aşama için açık. [Production kurtarma kapıları](plans/MT12.md#mt12-b--production-kurtarma-ve-temel-alarm-zinciri)
 

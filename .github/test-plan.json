@@ -1,29 +1,25 @@
 {
   "files": [
-    "src/Web/src/components/WeeklyHoursEditor.module.css",
-    "src/Web/src/components/WeeklyHoursEditor.tsx",
-    "src/Web/src/components/ui/Foundation.module.css",
-    "src/Web/src/components/ui/Layout.tsx",
-    "src/Web/src/features/auth/AccountSecurity.module.css",
-    "src/Web/src/features/auth/AccountSecurity.tsx",
-    "src/Web/src/features/public-booking/BookingWizard.tsx",
-    "src/Web/src/features/public-booking/PublicBooking.test.tsx",
-    "src/Web/src/features/services/ServiceRouteEditor.tsx",
-    "src/Web/src/features/services/Services.module.css",
+    "src/Web/src/app/routes.ts",
+    "src/Web/src/features/staff/StaffLeave.module.css",
+    "src/Web/src/features/staff/StaffLeave.test.tsx",
+    "src/Web/src/features/staff/StaffLeave.tsx",
+    "src/Web/src/features/staff/staffLeaveApi.ts",
+    "src/Web/src/features/staff/StaffLeaveForm.tsx",
     "src/Web/src/features/staff/StaffMemberDetail.tsx",
-    "src/Web/src/features/staff/StaffMembers.module.css"
+    "src/Web/src/features/staff/StaffMembers.module.css",
+    "tests/Server.Tests/Invoke-Mt05aAcceptance.ps1",
+    "tests/Web.E2E/tenant-management.cjs",
+    "tests/Web.E2E/tenant-staff-leave.cjs"
   ],
-  "reason": "MT12 ürün Faz 1 telefon doğrulaması için rezervasyon adımları ve alan odağı, Staff yerleşimleri için hesap ve parola, rol ve alt rota davranışı, hizmet ve personel ayrıntıları ve ortak saat editörünün Owner davranışı doğrulanır.",
+  "reason": "Owner personel izin rotası, ay aralığı dönüşümü ve sürümlü API akışı için ilgili web testleri seçildi. Mevcut PostgreSQL tarih ve izin sözleşmesi ile iki tenant browser kabulü yazma, randevu koruması ve müsaitlik sınırlarını doğrular.",
   "web": [
     "src/app/ManagementLayout.test.tsx",
-    "src/features/auth/OwnerRecoveryEmail.test.tsx",
-    "src/features/auth/PasswordChange.test.tsx",
-    "src/features/business/BusinessHours.test.tsx",
-    "src/features/public-booking/PublicBooking.test.tsx",
-    "src/features/services/Services.test.tsx",
-    "src/features/staff/StaffHoursEditor.test.tsx",
+    "src/features/staff/StaffLeave.test.tsx",
     "src/features/staff/StaffMembers.test.tsx"
   ],
-  "server": [],
+  "server": [
+    "Server.Tests.DateCalendarTests"
+  ],
   "compose": false
 }

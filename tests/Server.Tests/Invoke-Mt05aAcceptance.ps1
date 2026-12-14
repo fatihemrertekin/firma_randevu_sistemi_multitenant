@@ -1,11 +1,13 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','SessionAuthority','Booking','BookingMaintenance','BookingLedger','BookingGrant','Workers','WorkersThree','Routing','WorkerSafety','Identity','IdentityBrowser','Integrated','Migration','MigrationCli')]
+    [ValidateSet('Products','Maintenance','Accounts','Browser','Session','SessionAuthority','Booking','BookingMaintenance','BookingLedger','BookingGrant','StaffLeave','Workers','WorkersThree','Routing','WorkerSafety','Identity','IdentityBrowser','Integrated','Migration','MigrationCli')]
     [string]$Scenario = 'Products',
     [switch]$CaptureScreenshots,
     [switch]$CompareTraffic,
-    [switch]$WorkersDisabled
+    [switch]$WorkersDisabled,
+    [switch]$VisibleBrowser,
+    [switch]$LeaveLayoutOnly
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
@@ -36,9 +38,11 @@ if (($CompareTraffic -or $WorkersDisabled) -and !$integrated -or $WorkersDisable
     throw 'Worker açık/kapalı ölçümü Integrated -CompareTraffic moduna aittir.'
 }
 $hostedWorkers = $integrated -and !$WorkersDisabled
-$booking = $Scenario.StartsWith('Booking') -or $workers -or $integrated
+$booking = $Scenario.StartsWith('Booking') -or $Scenario -ceq 'StaffLeave' -or $workers -or $integrated
 $grant = $Scenario -ceq 'BookingGrant'
-if ($CaptureScreenshots -and $Scenario -notin @('Products','Booking','BookingLedger','Workers')) { throw 'Ekran görüntüleri Products, Booking, BookingLedger ve Workers gruplarındadır.' }
+if ($CaptureScreenshots -and $Scenario -notin @('Products','Booking','BookingLedger','StaffLeave','Workers')) { throw 'Bu senaryoda ekran görüntüsü desteklenmiyor.' }
+if ($VisibleBrowser -and $Scenario -cne 'StaffLeave') { throw 'Görünür tarayıcı yalnız StaffLeave senaryosunda destekleniyor.' }
+if ($LeaveLayoutOnly -and $Scenario -cne 'StaffLeave') { throw 'İzin yerleşimi yalnız StaffLeave senaryosunda destekleniyor.' }
 $testAssembly = 'tests/Server.Tests/bin/Release/net10.0/Server.Tests.dll'
 $requiredFiles = @('src/Server/bin/Release/net10.0/Server.dll')
 if (!$legacy -and !$workerSafety -or $Scenario -ceq 'IdentityBrowser') { $requiredFiles += 'src/Server/wwwroot/index.html' }
@@ -295,7 +299,7 @@ try {
             Port=$port; Email=$email; Tenants=$tenants; Screens=$photoDir; Work=$work
             Scenario=$Scenario; Container=$container; Run=$run; User=$sharedUser; PgPort=$pgPort
             CompareTraffic=[bool]$CompareTraffic; HostedWorkers=$hostedWorkers; AppProcess=$app.Id
-            CapacityVerified=$budget.Allowed
+            CapacityVerified=$budget.Allowed; VisibleBrowser=[bool]$VisibleBrowser; LeaveLayoutOnly=[bool]$LeaveLayoutOnly
         } | ConvertTo-Json -Depth 5 -Compress | node (Join-Path $root 'tests/Web.E2E/tenant-management.cjs')
     }
     if ($LASTEXITCODE) { throw "MT05A $Scenario senaryosu başarısız." }

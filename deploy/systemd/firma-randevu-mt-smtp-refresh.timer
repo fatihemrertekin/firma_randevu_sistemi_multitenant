@@ -1,0 +1,10 @@
+[Unit]
+Description=Firma Randevu App SMTP kisa omurlu adres izinleri
+
+[Timer]
+OnBootSec=1s
+OnUnitInactiveSec=15s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

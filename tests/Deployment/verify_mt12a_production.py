@@ -222,6 +222,46 @@ head -n 1 <&3""",'probe',panel if kind=='app' else operator)
         if operator_security:
             self.verify_operator_sessions()
 
+    def verify_smtp_preflight(self, evidence):
+        sys.path.insert(0, str(ROOT / 'deploy'))
+        from mt12c_release import QUOTA_ACL
+        from verify_mt09e_browser import OwnerBrowser
+        from mt12_smtp_runtime import NAME, SECTION
+
+        sql = (ROOT / 'deploy/operator-control/owner-email-quota.sql').read_text(encoding='utf-8-sig')
+        self.sql(PLATFORM, sql, role='operator_control_migrator')
+        require(self.sql(PLATFORM, f'SELECT {QUOTA_ACL};') == 't', 'Fixture quota ACL differs.')
+        require(self.sql(PLATFORM, 'SELECT control.reserve_owner_smtp_attempt();', role='operator_control_router') == 't',
+                'Fixture quota reservation failed.')
+        package = json.loads(self.operation('stg01-package'))
+        slug, _ = self.tenant('smtp-' + self.run[:12], package)
+        owner, database = self.sql(PLATFORM, f'''SELECT "Id", "DatabaseName" FROM control."Installations"
+WHERE "Code"='{slug}';''').split('|')
+        settings = json.dumps({SECTION: {'Enabled': False, 'Tenants': [owner]}})
+        self.private_write(f'app-config/{NAME}', settings)
+        require(self.sql(database, 'SELECT count(*) FROM public."__EFMigrationsHistory";') == '44', 'Fixture tenant migration count differs.')
+        def database_identity(kind):
+            container = self.proof(kind)
+            identity = '{{.Id}}|{{.State.StartedAt}}|{{json .Mounts}}'
+            cluster = self.sql('postgres', 'SELECT system_identifier FROM pg_control_system();', cluster=kind)
+            return self.docker('inspect', '--format', identity, container), cluster
+        postgres_ids = {kind: database_identity(kind) for kind in ('pg', 'identity')}
+        runtime_ids = {kind: self.proof(kind) for kind in ('app', 'operator')}
+        self.compose('up', '-d', '--force-recreate', '--no-deps', '--no-build', '--pull', 'never', 'app', 'operator')
+        for kind in runtime_ids:
+            self.compose_ids[kind] = self.compose('ps', '-q', self.services[kind]).decode().strip()
+            require(self.proof(kind) != runtime_ids[kind], 'Expected isolated runtime switch did not occur.')
+            self.healthy(kind)
+        require(all(database_identity(kind) == identifier for kind, identifier in postgres_ids.items()), 'Old pair switch replaced a PostgreSQL container.')
+        require(self.sql(PLATFORM, 'SELECT count(*),max("Attempts") FROM control."OwnerSmtpDailyAttempts";') == '1|1' and
+                self.sql(PLATFORM, f'SELECT {QUOTA_ACL};') == 't', 'Old pair switch changed the SMTP quota.')
+        require(self.exec('inputs', 'cat', f'/proof/app-config/{NAME}').decode() == settings, 'App runtime settings changed at cutover.')
+        self.https(self.hosts[2], '/health/ready', 200)
+        with closing(OwnerBrowser(self, evidence, local_chrome=os.name == 'nt')) as browser:
+            proof = browser.call('smtpPreflight', slug=slug, revision=self.revision)
+        return {'fixture': self.run, 'previousRevision': self.revision, 'previousAppAndOperatorHealthy': True,
+                'postgresContainersPreserved': True, 'quotaPreserved': True, 'smtpRuntimePreserved': True, 'browser': proof}
+
     def verify_operator_sessions(self):
         # Reset only the disposable Operator's limiter, then prove its unchanged ticket survives restart.
         self.compose('restart','operator')
@@ -439,6 +479,7 @@ def main():
     parser.add_argument('--lifecycle-only', action='store_true')
     parser.add_argument('--owner-access-only', action='store_true')
     parser.add_argument('--central-release-only', action='store_true')
+    parser.add_argument('--smtp-preflight-only', type=Path, metavar='EVIDENCE')
     parser.add_argument('--previous-release-images', nargs=3, metavar=('REVISION','APP','OPERATOR'))
     parser.add_argument('--owner-browser-evidence',type=Path)
     parser.add_argument('--local-linux-tools')
@@ -464,6 +505,9 @@ def main():
         run=ProductionRun(Path(scratch),options)
         try:
             run.setup()
+            if options.smtp_preflight_only is not None:
+                print(json.dumps(run.verify_smtp_preflight(options.smtp_preflight_only)), flush=True)
+                return
             if options.onboarding_only or options.finance_only or options.lifecycle_only or options.owner_access_only or options.central_release_only:
                 from verify_mt09b_onboarding import verify
                 browser = nullcontext()

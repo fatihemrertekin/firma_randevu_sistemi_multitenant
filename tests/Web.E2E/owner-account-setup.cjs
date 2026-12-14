@@ -6,7 +6,7 @@ const { readFileSync, mkdirSync } = require('node:fs')
 const { join } = require('node:path')
 const { createInterface } = require('node:readline')
 
-const [proxy, certificate, evidence] = process.argv.slice(2)
+const [proxy, certificate, evidence, browserMode] = process.argv.slice(2)
 const host = 'panel.firmarandevu.com'
 const origin = 'https://' + host
 const assert = (ok, reason = 'assertion') => { if (!ok) throw new Error(reason) }
@@ -51,6 +51,7 @@ async function run() {
   let browser
   try {
     browser = await chromium.launch({
+      channel: browserMode === 'local-chrome' ? 'chrome' : undefined,
       proxy: { server: 'http://127.0.0.1:' + server.address().port },
       args: [
         '--host-resolver-rules=MAP panel.firmarandevu.com ~NOTFOUND', '--disable-background-networking', '--disable-translate',
@@ -64,6 +65,7 @@ async function run() {
     const consoleErrors = []
     const consoleLeaks = []
     const sensitive = new Set()
+    let smtpPilot = null
     page.on('console', message => {
       const content = message.text()
       if ([...sensitive].some(value => content.includes(value))) consoleLeaks.push(true)
@@ -74,6 +76,8 @@ async function run() {
       const request = route.request()
       const url = new URL(request.url())
       if (url.origin === origin) {
+        if (smtpPilot && !url.pathname.startsWith(`/isletme/${smtpPilot}/`) &&
+          !url.pathname.startsWith('/assets/') && url.pathname !== '/health/ready') return route.abort()
         if (request.method() === 'POST' && /\/api\/owner-access\/(?:check|complete)$/.test(url.pathname)) {
           const body = request.postDataJSON()
           for (const value of [body.verifier, body.challenge, body.password]) {
@@ -86,6 +90,34 @@ async function run() {
       return route.abort()
     })
     const command = {
+      async smtpPreflight({ slug, revision }) {
+        assert(/^stg01-fixture-smtp-[a-f0-9]{12}$/.test(slug), 'smtp-fixture-slug')
+        smtpPilot = slug
+        const login = await page.goto(origin + `/isletme/${slug}/giris`)
+        assert(login?.status() === 200, 'smtp-fixture-login')
+        const path = `/isletme/${slug}/api/auth/password-reset-options`
+        const check = await page.evaluate(async path => {
+          const ready = await fetch('/health/ready')
+          const options = await fetch(path)
+          return { ready: ready.status, revision: ready.headers.get('x-mt-application-revision'),
+            options: options.status, available: (await options.json()).available }
+        }, path).catch(() => null)
+        assert(check?.ready === 200 && check.revision === revision, 'smtp-fixture-revision')
+        assert(check.options === 200 && check.available === false, 'smtp-fixture-disabled')
+        let otherBlocked = false
+        try { await page.goto(origin + path.replace(slug, 'other-tenant')) } catch (error) {
+          otherBlocked = /net::ERR_FAILED/.test(error.message)
+        }
+        assert(otherBlocked, 'smtp-other-tenant-block')
+        for (const socket of connections) socket.destroy()
+        await new Promise(resolve => server.close(resolve))
+        let noFallback = false
+        try { await page.goto(origin + path) } catch (error) {
+          noFallback = /net::ERR_(PROXY_CONNECTION_FAILED|TUNNEL_CONNECTION_FAILED|CONNECTION_REFUSED)/.test(error.message)
+        }
+        assert(noFallback, 'smtp-no-live-fallback')
+        return { tlsFixture: true, disabled: true, otherTenantBlocked: true, noDirectFallback: true }
+      },
       async open({ slug }) {
         assert(/^[a-z0-9-]+$/.test(slug))
         const response = await page.goto(origin + '/isletme/' + slug + '/hesap-kurulumu', { waitUntil: 'domcontentloaded' })
@@ -167,7 +199,8 @@ async function run() {
         const result = await command[input.command](input)
         process.stdout.write(JSON.stringify({ ok: true, value: result }) + '\n')
       } catch (error) {
-        const reason = ['document-http-status', 'document-cache-policy', 'document-referrer-policy', 'viewport-overflow', 'touch-target']
+        const reason = ['document-http-status', 'document-cache-policy', 'document-referrer-policy', 'viewport-overflow', 'touch-target',
+          'smtp-fixture-slug', 'smtp-fixture-login', 'smtp-fixture-revision', 'smtp-fixture-disabled', 'smtp-other-tenant-block', 'smtp-no-live-fallback']
           .find(value => value === error.message)
         const transport = error.message.match(/net::ERR_[A-Z_]+/)?.[0]
         process.stdout.write(JSON.stringify({ ok: false, step: input.command,

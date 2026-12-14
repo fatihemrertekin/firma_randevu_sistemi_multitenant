@@ -8,6 +8,8 @@
 
 **14 Aralık 2026 — Faz 3 yerel kabul tamamlandı.** 56 sunucu, 31 web testi ve 44 migration'lı iki izole tenant kabulü geçti. Görünür Chrome doğrulama ve parola değişimi API'den 204 aldı. Yerel 9080 App adayı live ve readiness 200 ile çalışıyor, kalıcı veriler korundu. Proje sahibi yerel kabulü, taslak PR ve hedefli GitHub CI'ı onayladı. Main birleştirmesi ve gerçek SMTP teslimatı ayrı onay bekliyor. [Faz 3 kaydı](plans/MT12.md#mt12-sonrası-ürün-düzeltmeleri--faz-3-hazırlığı)
 
+**15 Aralık 2026 — Birleşik dağıtımın dar operasyon değişiklikleri yerelde doğrulandı.** App SMTP çıkışı, B kota SQL'i, kapalı kurtarma ayarı ve izole tarayıcı kabulü geçti. Proje sahibi taslak PR ve hedefli GitHub CI'ı onayladı. Main birleştirmesi, canlı ağ uyumu, immutable imaj çiftiyle B provası ve gerçek Gmail kabulü açık. [Yerel operasyon kanıtı](plans/MT12.md#birleşik-dağıtım--dar-operasyon-kabulü)
+
 **Pilot kapsamı.** Bağımsız sentetik kurtarma ve host dışı alarm kabul edildi. Sürekli RPO otomatik yedek geçmişiyle izlenir. STG04 yüksek yükte tenant adaleti ve kapasite kapıları sonraki aşama için açık. [Production kurtarma kapıları](plans/MT12.md#mt12-b--production-kurtarma-ve-temel-alarm-zinciri)
 
 **MT12-C — kullanımda.** B yöntemi App ve Operator imajlarını birlikte günceller ve PostgreSQL yaşam döngüsünü korur. [İşletim rehberi](MT12C-RELEASE.md)

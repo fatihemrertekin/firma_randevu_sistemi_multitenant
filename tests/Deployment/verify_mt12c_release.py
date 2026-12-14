@@ -107,7 +107,10 @@ def prepare_platform(run, cli, previous):
         return [run.docker('image','inspect','--format','{{.Id}}',image).decode().strip() for image in images]
     common = ('--source',source,'--target',run.revision,'--images',*image_ids(forward),
               '--previous',*image_ids(old_images))
+    operation = None
     def release(step,*flags,expected=True):
+        if step == 'cutover-check' and operation is not None and '--operation' not in flags:
+            flags = (*flags, '--operation', operation)
         return cli('release','--step',step,*common,*flags,expected=expected)
 
     package = release('package')

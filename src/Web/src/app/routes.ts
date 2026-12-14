@@ -12,7 +12,8 @@ export const sectionPaths = {
   access: '/yonetim/calisan-erisimleri', security: '/yonetim/hesap', audit: '/yonetim/degisiklik-kayitlari',
 } as const
 export type Section = keyof typeof sectionPaths
-export type PersonnelTask = 'information' | 'services' | 'hours'
+const personnelTasks = { hizmetler: 'services', saatler: 'hours', izinler: 'leave' } as const
+export type PersonnelTask = 'information' | (typeof personnelTasks)[keyof typeof personnelTasks]
 export const authPaths = {
   login: '/giris', reset: '/parola-yenile', resetCode: '/parola-yenile/kod',
   staffReset: '/calisan/parola-yenile', invitation: '/calisan/davet-kabul', verify: '/eposta-dogrula',
@@ -41,9 +42,9 @@ export function resolveRoute(pathname: string): AppRoute {
   const personnel = matchPath('/yonetim/personel/:id/:task?', path)
   if (personnel?.params.id && /^[a-zA-Z0-9-]+$/.test(personnel.params.id)) {
     const task = personnel.params.task
-    if (!task || task === 'hizmetler' || task === 'saatler') return {
+    if (task === undefined || task === 'hizmetler' || task === 'saatler' || task === 'izinler') return {
       kind: 'management', section: 'personnel', id: personnel.params.id,
-      task: task === 'hizmetler' ? 'services' : task === 'saatler' ? 'hours' : 'information',
+      task: task === undefined ? 'information' : personnelTasks[task],
     }
   }
   const service = matchPath('/yonetim/hizmetler/:id/:action?', path)
@@ -69,6 +70,7 @@ export function canViewManagementSection(account: Account, section: Section) {
 export function canOpenManagementRoute(account: Account, route: ManagementRoute) {
   if (!canViewManagementSection(account, route.section)) return false
   if (!account.staffAccess) return true
+  if (route.section === 'personnel' && route.task === 'leave') return false
   if (route.section === 'appointments' && route.create) return canCreateAppointment(account)
   if (route.section === 'appointments' && route.move) return account.staffPermissions?.some(permission =>
     permission === 'AppointmentReschedule' || permission === 'AppointmentReassign') === true
@@ -88,7 +90,8 @@ export function managementHome(account: Account | null) {
 }
 
 export function personnelPath(id: string, task: PersonnelTask = 'information') {
-  return `${sectionPaths.personnel}/${encodeURIComponent(id)}${task === 'services' ? '/hizmetler' : task === 'hours' ? '/saatler' : ''}`
+  const suffix = Object.entries(personnelTasks).find(([, value]) => value === task)?.[0]
+  return `${sectionPaths.personnel}/${encodeURIComponent(id)}${suffix ? '/' + suffix : ''}`
 }
 export function readPage(search: string, key = 'sayfa') {
   const value = new URLSearchParams(search).get(key)

@@ -6,6 +6,7 @@ import ErrorMessage from '../../components/ErrorMessage'
 import StaffMemberEditor from './StaffMemberEditor'
 import StaffServicesEditor from './StaffServicesEditor'
 import StaffHoursEditor from './StaffHoursEditor'
+import StaffLeave from './StaffLeave'
 import StaffAssignedServices from './StaffAssignedServices'
 import { MemberRequestError, memberFailure, readMember, type StaffMember, type StaffPost } from './staffMembersApi'
 import styles from './StaffMembers.module.css'
@@ -88,7 +89,7 @@ export default function StaffMemberDetail({ headingRef, memberId, task, listPath
     {notice && <p className={styles.notice} role="status">{notice}</p>}
     {!loading && !member && <Button type="button" onClick={reload}>Güncel kaydı yükle</Button>}
     {member && <>
-      <nav className={styles.tasks} aria-label="Personel görevleri">{tasks.map(item => <NavigationLink key={item.id}
+      <nav className={styles.tasks} data-with-leave={!viewOnly || undefined} aria-label="Personel görevleri">{(viewOnly ? tasks : [...tasks, { id: 'leave' as const, label: 'İzinler' }]).map(item => <NavigationLink key={item.id}
         to={personnelPath(memberId, item.id) + pageSearch(readPage(location.search), readPageSize(location.search))}
         aria-current={task === item.id ? 'page' : undefined} aria-controls="personnel-task" disabled={blocked || confirmStatus}
         onClick={event => { if (task !== item.id) { if (!discard()) event.preventDefault(); else { setNotice(''); refresh() } } }}>{item.label}</NavigationLink>)}</nav>
@@ -109,6 +110,8 @@ export default function StaffMemberDetail({ headingRef, memberId, task, listPath
           {task === 'hours' && <StaffHoursEditor viewOnly={viewOnly} onUnauthorized={onUnauthorized} key={revision} memberId={memberId} embedded post={post}
             onDirtyChange={reportDirty} onBusyChange={setPaneBusy} onMemberRead={setMember}
             onCancel={() => { reportDirty(false); onBack() }} onSaved={() => saved('Personelin çalışma saatleri kaydedildi.')} />}
+          {!viewOnly && task === 'leave' && <StaffLeave member={member} post={post} onUnauthorized={onUnauthorized}
+            onMemberRead={setMember} onDirtyChange={reportDirty} onBusyChange={setPaneBusy} />}
         </>}
         {!viewOnly && !loading && task === 'information' && <section className={styles.stateSection} aria-labelledby="member-state-title">
           <h2 id="member-state-title">Personel durumu</h2>

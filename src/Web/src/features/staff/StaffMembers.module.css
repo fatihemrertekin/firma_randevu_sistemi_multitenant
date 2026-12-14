@@ -25,6 +25,10 @@
 .surface .tasks a[data-navigation] { flex: 0 0 auto; padding: var(--space-3) var(--space-2); background: transparent; color: var(--ui-text-secondary); border: 0; border-bottom: var(--focus-width) solid transparent; border-radius: 0; }
 .surface .tasks a[data-navigation][aria-current='page'] { color: var(--brand-burgundy); border-bottom-color: var(--brand-burgundy); font-weight: 600; }
 .surface .tasks a[data-navigation]:hover:not([aria-disabled='true']) { color: var(--brand-burgundy); background: var(--ui-surface-subtle); }
+@container management-content (max-width: 24rem) {
+  .tasks[data-with-leave] { gap: var(--space-2); flex-wrap: wrap; }
+  .surface .tasks[data-with-leave] a[data-navigation] { padding-inline: var(--space-1); }
+}
 .task { min-width: 0; }
 .task[data-task='information'],.formLayout { display: grid; grid-template-columns: minmax(0,var(--service-form-main)) minmax(0,var(--service-helper-width)); gap: var(--space-6); align-items: start; }
 .task[data-task='information'][data-view-only] { display: block; max-inline-size: var(--quality-dialog-width); }

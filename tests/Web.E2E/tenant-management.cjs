@@ -12,7 +12,7 @@ const fixture = JSON.parse(readFileSync(0, 'utf8'))
 const repo = resolve(__dirname, '../..')
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
 assert(Number.isInteger(fixture.Port) && fixture.Port > 1024 && fixture.Port <= 65535 && ![8080,9080,9092,56432].includes(fixture.Port))
-assert(['Products','Maintenance','Accounts','Browser','Session','SessionAuthority','Booking','BookingMaintenance','BookingLedger','Integrated','Migration','MigrationCli'].includes(fixture.Scenario))
+assert(['Products','Maintenance','Accounts','Browser','Session','SessionAuthority','Booking','BookingMaintenance','BookingLedger','StaffLeave','Integrated','Migration','MigrationCli'].includes(fixture.Scenario))
 assert.match(fixture.Run,/^[a-f0-9]{32}$/)
 assert.match(fixture.Container,/^[a-f0-9]{64}$/)
 assert.match(fixture.User,idPattern)
@@ -903,15 +903,20 @@ WHERE backend_type='client backend' AND pid<>pg_backend_pid();\nSELECT pg_sleep(
 
 async function main() {
   verifyDisposableFixture()
-  const booking = fixture.Scenario.startsWith('Booking')
+  const leave = fixture.Scenario === 'StaffLeave'
+  const booking = fixture.Scenario.startsWith('Booking') || leave
   const integrated = fixture.Scenario==='Integrated'
   const hosts = booking || integrated ? 'MAP panel.firma.test 127.0.0.1, MAP randevu.firma.test 127.0.0.1' : 'MAP panel.firma.test 127.0.0.1'
-  const browser=await chromium.launch({channel:'chrome', args:['--host-resolver-rules='+hosts,'--no-proxy-server','--disable-background-networking']})
+  const browser=await chromium.launch({channel:'chrome', headless:!fixture.VisibleBrowser, args:['--host-resolver-rules='+hosts,'--no-proxy-server','--disable-background-networking']})
   try {
-    const pages=[], keys=[]
+    const pages=[], keys=[], leaveTraffic=[]
     for(const [index,t] of fixture.Tenants.entries()) {
       if (fixture.Scenario.startsWith('Migration') && index===1) break
       const context=await browser.newContext({viewport:{width:index?390:1280,height:900},serviceWorkers:'block',acceptDownloads:true})
+      if (leave) context.on('request', request=>{
+        const url=new URL(request.url())
+        if (url.origin===origin) leaveTraffic.push({time:Date.now(), staff:url.pathname.includes('/api/staff-members')})
+      })
       await context.route('**/*', r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
       const page=await context.newPage()
       page.setDefaultTimeout(20000)
@@ -926,6 +931,12 @@ async function main() {
     stage='ürün işlemleri'
     const [a,b]=fixture.Tenants
     const [pa,pb]=pages
+    if (leave) {
+      const { runStaffLeave } = require('./tenant-staff-leave.cjs')
+      await runStaffLeave({ fixture, browser, pa, pb, a, b, origin, api, get, post, raw, sql,
+        date, serviceId, memberId:memberIds[0], configureMfa, totp, traffic:leaveTraffic,setStage:name=>{stage=name} })
+      return
+    }
     if (integrated) {
       await addTenantDuringUse(browser,pa,pb,a,b)
       return
@@ -1041,7 +1052,7 @@ async function main() {
   } finally { await browser.close() }
 }
 main().catch(error=>{
-  const location=error.stack?.split('\n').find(line=>/tenant-(booking|management)\.cjs:\d+/.test(line))
+  const location=error.stack?.split('\n').find(line=>/tenant-(booking|management|staff-leave)\.cjs:\d+/.test(line))
   const numeric=typeof error.actual==='number' && typeof error.expected==='number' ? ' ('+error.actual+' / '+error.expected+')' : ''
   console.error(stage+': '+(error.message ?? error.name).split('\n')[0]+numeric+(location?'\n'+location.trim():''))
   process.exitCode=1

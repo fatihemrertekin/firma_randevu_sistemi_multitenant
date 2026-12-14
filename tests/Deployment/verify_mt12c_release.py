@@ -36,7 +36,8 @@ def verify_prepared(run, a, b, cli, settings, prepared):
             capture['archiveSha256'] == hashlib.sha256(encrypted).hexdigest(),
             'Prepared tenant encrypted backup was not verified.')
     intent_file = f'/proof/operations/{op}.json'
-    intent = json.loads(run.exec('inputs', 'cat', intent_file))
+    original_intent = run.exec('inputs', 'cat', intent_file).decode()
+    intent = json.loads(original_intent)
     # Model the immutable journal created by the source release before the upgrade.
     prior_intent = json.dumps({**intent, 'revision': source})
     run.write('inputs', intent_file, prior_intent)
@@ -77,8 +78,12 @@ SET "EnabledForProvisioning"={{enabled}} WHERE "Id"='{run.server_id}';'''
         finally:
             run.exec('inputs', 'mv', '-f', '/proof/app-config/server-id.saved', '/proof/app-config/server-id')
         release('cutover-check', *approval, '--targets', a['id'], expected=False)
-        require(release('cutover-check', *targets)['preparedClosed'] == [str(tenant)],
-                'Closed and fully prepared tenant was omitted.')
+        if package['ownerEmailQuotaChanged']:
+            release('cutover-check', *targets, expected=False,
+                    expected_error='Hazırlık sonrası release şema veya rol sözleşmesini değiştirmiş.')
+        else:
+            require(release('cutover-check', *targets)['preparedClosed'] == [str(tenant)],
+                    'Closed and fully prepared tenant was omitted.')
         run.sql(PLATFORM, f'''SET ROLE operator_control_owner;
 UPDATE control."OperationAuditLogs" SET "Outcome"='NeedsReview' {scope} AND "Outcome"='Prepared';''')
         try:
@@ -92,13 +97,18 @@ UPDATE control."OperationAuditLogs" SET "Outcome"='Prepared' {scope} AND "Outcom
         finally:
             run.write('inputs', intent_file, prior_intent)
         require(release('rollback-check', *approval, '--tenant', b['id'])['revision'] == source and
-                run.sql(PLATFORM, check) == baseline, 'Rollback or cutover changed the prepared tenant.')
+                run.sql(PLATFORM, check) == baseline and
+                run.exec('inputs', 'cat', intent_file).decode() == prior_intent,
+                'Rollback or cutover changed the prepared tenant.')
+        if package['ownerEmailQuotaChanged']:
+            # Restore the actual target-revision fixture intent after proving that a source intent cannot cross the DDL change.
+            run.write('inputs', intent_file, original_intent)
         switch_images(run, forward, run.revision, settings)
         run.https(run.hosts[0], f"/isletme/{b['slug']}/hesap-kurulumu", 404)
         run.https(run.hosts[1], f"/{b['slug']}/api/public-booking/catalog", 404)
     finally:
         run.sql(PLATFORM, provisioning.format(enabled='true'))
-    return intent_file, prior_intent
+    return intent_file, original_intent if package['ownerEmailQuotaChanged'] else prior_intent
 
 
 def prepare_platform(run, cli, previous):
@@ -112,10 +122,10 @@ def prepare_platform(run, cli, previous):
     common = ('--source',source,'--target',run.revision,'--images',*image_ids(forward),
               '--previous',*image_ids(old_images))
     operation = None
-    def release(step,*flags,expected=True):
+    def release(step,*flags,expected=True,expected_error=None):
         if step == 'cutover-check' and operation is not None and '--operation' not in flags:
             flags = (*flags, '--operation', operation)
-        return cli('release','--step',step,*common,*flags,expected=expected)
+        return cli('release','--step',step,*common,*flags,expected=expected,expected_error=expected_error)
 
     package = release('package')
     require(len(package['target']) == 44 and len(package['platform']) == 4 and

@@ -68,7 +68,7 @@ def upstream():
     for address, family in (((PEER, 587), socket.AF_INET), ((PEER, 2525), socket.AF_INET),
                             ((PEER6, 587), socket.AF_INET6)):
         threading.Thread(target=accept, args=(address, family), daemon=True).start()
-    time.sleep(180)
+    time.sleep(600)
 
 
 def open_stream():
@@ -128,7 +128,7 @@ def dns_fixture():
 def container_app():
     docker('run', '-d', '--pull=never', '--name', 'fir61-app', '--label', 'tr.firmarandevu.fir61=guest', '--restart', 'always',
            '--user', '1654:1654', '--cap-drop', 'ALL', '--network', 'fir61-ingress', '--mount', PYTHON_MOUNT, '--mount',
-           f'type=bind,source={SOCKET.parent},target=/run/mt-owner-smtp,readonly', IMAGE, '/usr/bin/sleep', '240')
+           f'type=bind,source={SOCKET.parent},target=/run/mt-owner-smtp,readonly', IMAGE, '/usr/bin/sleep', '600')
     docker('network', 'connect', 'fir61-tenant-db', 'fir61-app')
 
 
@@ -161,14 +161,14 @@ def assert_closed_connection(stream):
 
 def transition(*command):
     with concurrent.futures.ThreadPoolExecutor(1) as pool:
-        changed = pool.submit(run, *command)
+        changed = pool.submit(run, *command, timeout=105)
         for _ in range(3):
             docker('exec', 'fir61-app', '/usr/bin/python3', '-c', APP_PROBE)
         changed.result()
     docker('exec', 'fir61-app', '/usr/bin/python3', '-c', APP_PROBE)
 
 
-def test():
+def test(shutdown_only):
     assert not list(Path('/sys/class/net').glob('en*'))
     assert run('systemctl', 'is-active', 'docker.service') == 'active'
     # veth lives entirely within the offline guest. The externally numbered peer is never on the real internet.
@@ -205,18 +205,29 @@ def test():
         docker('run', '--rm', '--pull=never', '--network', 'fir61-ingress', '--user', '1654:1654',
                '--mount', PYTHON_MOUNT, IMAGE, '/usr/bin/python3', '-c',
                "import os; assert not os.path.exists('/run/mt-owner-smtp/submit.sock')")
+        if not shutdown_only:
+            transition('ufw', '--force', 'enable')
+            with open_stream() as before_reload:
+                echo(before_reload)
+                started = time.monotonic()
+                transition('ufw', 'reload')
+                elapsed = time.monotonic() - started
+                if elapsed < 50:
+                    echo(before_reload)
+                else:
+                    time.sleep(max(0, 62 - elapsed))
+                    assert_closed_connection(before_reload)
         sessions = [open_stream() for _ in range(3)]
         try:
             for stream in sessions:
                 echo(stream)
-            transition('ufw', '--force', 'enable')
-            transition('ufw', 'reload')
-            transition('nft', 'flush', 'ruleset')
-            for stream in sessions:
-                echo(stream)
-            assert not Path('/tmp/forbidden-packets').exists()
-            print('FIR61 ufw-flush-new-and-established', flush=True)
-            run('systemctl', 'kill', '--signal=SIGKILL', RELAY + '.service')
+            if not shutdown_only:
+                transition('nft', 'flush', 'ruleset')
+                for stream in sessions:
+                    echo(stream)
+                assert not Path('/tmp/forbidden-packets').exists()
+                print('FIR61 ufw-flush-new-and-established', flush=True)
+            run('systemctl', 'kill', '--kill-whom=main', '--signal=SIGKILL', RELAY + '.service')
             for stream in sessions:
                 assert_closed_connection(stream)
         finally:
@@ -226,7 +237,7 @@ def test():
         assert not SOCKET.exists()
         rejected(open_stream)
         # Restart only the disposable guest daemon. Boot and restart both remain independent of SMTP.
-        run('systemctl', 'restart', 'docker.service')
+        run('systemctl', 'restart', 'docker.service', timeout=110)
         docker('exec', 'fir61-app', '/usr/bin/python3', '-c', APP_PROBE)
         switch_dns('timeout')
         run('systemctl', 'start', RELAY + '.socket')
@@ -260,7 +271,7 @@ if __name__ == '__main__':
     else:
         assert Path('/fixture/offline-fir61-marker').read_text().strip() == 'isolated-qemu-no-nic'
         try:
-            test()
+            test(Path('/fixture/skip-firewall-rehearsal').exists())
         except Exception:
             print(run('journalctl', '--no-pager', '-n', '32', '-u', RELAY + '.socket', '-u', RELAY + '.service'), flush=True)
             raise

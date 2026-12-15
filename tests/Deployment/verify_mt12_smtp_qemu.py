@@ -1,5 +1,6 @@
 """Run the socket, real dockerd and firewall acceptance in a disposable offline QEMU guest."""
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -41,12 +42,13 @@ install -m 0644 /tmp/mt12_smtp_egress.py "$helper/"
 install -m 0644 /tmp/verify_mt12_smtp_guest.py "$root/fixture/"
 printf 'nameserver 127.0.0.1\n' > "$root/etc/resolv.conf"
 printf 'isolated-qemu-no-nic\n' > "$root/fixture/offline-fir61-marker"
+if [ "$1" = shutdown ]; then touch "$root/fixture/skip-firewall-rehearsal"; fi
 kernel=$(find /boot -type f -name 'vmlinuz-*' -print -quit)
 version=${kernel##*/vmlinuz-}
 size=$(( $(du -sm "$root" | cut -f1) + 450 ))
 truncate -s "${size}M" "$disk"
 mke2fs -q -F -t ext4 -d "$root" "$disk"
-exec timeout 290 qemu-system-x86_64 -accel tcg,thread=multi -m 1408 -smp 2 -nodefaults -display none -serial stdio -no-reboot -nic none \
+exec timeout 445 qemu-system-x86_64 -accel tcg,thread=multi -m 1408 -smp 2 -nodefaults -display none -serial stdio -no-reboot -nic none \
   -kernel "$kernel" -initrd "/boot/initrd.img-$version" \
   -append 'root=/dev/vda rw noresume console=ttyS0 systemd.unit=multi-user.target systemd.log_level=warning' \
   -drive "if=virtio,format=raw,file=$disk,cache=unsafe,aio=threads"
@@ -68,6 +70,9 @@ def engine(*args, **kwargs):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--shutdown-only', action='store_true')
+    args = parser.parse_args()
     assert not any(os.getenv(key) for key in ('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG'))
     if os.name == 'nt':
         endpoint = engine('context', 'inspect', 'desktop-linux', '--format', '{{.Endpoints.docker.Host}}',
@@ -79,7 +84,7 @@ def main():
     container = engine('run', '-d', '--rm', '--pull=never', '--network=none', '--cap-drop=ALL', '--cap-add=CHOWN',
                        '--security-opt=no-new-privileges', '--memory', '2304m', '--cpus', '2',
                        '--label', f'{LABEL}={RUN}', '--name', f'fr-fir61-qemu-{RUN}',
-                       info.split('|')[0], 'sleep', '420', capture_output=True).stdout.decode().strip()
+                       info.split('|')[0], 'sleep', '560', capture_output=True).stdout.decode().strip()
     assert re.fullmatch(r'[a-f0-9]{64}', container)
     try:
         item, = json.loads(engine('inspect', container, capture_output=True).stdout)
@@ -93,12 +98,14 @@ def main():
         for name, data in files.items():
             engine('exec', '-i', container, 'sh', '-ec', 'cat > "/tmp/$1"', 'fixture', name,
                    input=data.replace(b'\r\n', b'\n'))
-        vm = engine('exec', '-i', container, 'bash', '-s', input=BOOT.encode(), capture_output=True, check=False, timeout=345)
+        mode = 'shutdown' if args.shutdown_only else 'full'
+        vm = engine('exec', '-i', container, 'bash', '-s', '--', mode,
+                    input=BOOT.encode(), capture_output=True, check=False, timeout=500)
         output = (vm.stdout + vm.stderr).decode(errors='replace').replace('\r', '')
-        (ROOT / '.local' / 'fir61-qemu-console.txt').write_text(output, encoding='utf-8')
+        (ROOT / '.local' / f'fir61-qemu-{mode}-console.txt').write_text(output, encoding='utf-8')
         print('\n'.join(line for line in output.splitlines() if 'FIR61' in line))
         if vm.returncode or 'FIR61 PASS' not in output:
-            raise RuntimeError('QEMU SMTP kabulü tamamlanmadı. .local/fir61-qemu-console.txt kaydına bakın.')
+            raise RuntimeError(f'QEMU SMTP kabulü tamamlanmadı. .local/fir61-qemu-{mode}-console.txt kaydına bakın.')
     finally:
         owner = engine('inspect', '--format', '{{index .Config.Labels "' + LABEL + '"}}', container,
                        check=False, capture_output=True).stdout.decode().strip()

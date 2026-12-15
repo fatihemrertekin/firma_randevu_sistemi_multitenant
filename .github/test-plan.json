@@ -13,6 +13,7 @@
     "deploy/systemd/firma-randevu-mt-smtp-relay.socket",
     "src/Server/Features/Identity/IdentityStartupExtensions.cs",
     "src/Server/Features/Identity/SmtpIdentityEmailTransport.cs",
+    "tests/Deployment/mt12-smtp-qemu.Dockerfile",
     "tests/Deployment/verify_mt12_smtp_guest.py",
     "tests/Deployment/verify_mt12_smtp_network.py",
     "tests/Deployment/verify_mt12_smtp_operations.py",

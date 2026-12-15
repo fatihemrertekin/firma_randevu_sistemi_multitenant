@@ -193,6 +193,11 @@ def test():
         switch_dns('valid')
         run('systemctl', 'start', RELAY + '.socket')
         assert SOCKET.stat().st_uid == 1654 and SOCKET.stat().st_mode & 0o777 == 0o600
+        os.chmod(SOCKET, 0)
+        try:
+            rejected(open_stream)
+        finally:
+            os.chmod(SOCKET, 0o600)
         docker('exec', 'fir61-app', '/usr/bin/python3', '-c', APP_PROBE, 'sockets')
         # A second identity cannot even connect. A same-UID peer outside App has no socket mount.
         docker('exec', '--user', '1655:1655', 'fir61-app', '/usr/bin/python3', '-c',
@@ -254,5 +259,9 @@ if __name__ == '__main__':
         dns_fixture()
     else:
         assert Path('/fixture/offline-fir61-marker').read_text().strip() == 'isolated-qemu-no-nic'
-        test()
+        try:
+            test()
+        except Exception:
+            print(run('journalctl', '--no-pager', '-n', '32', '-u', RELAY + '.socket', '-u', RELAY + '.service'), flush=True)
+            raise
         print('FIR61 PASS', flush=True)

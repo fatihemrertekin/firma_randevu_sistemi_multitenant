@@ -1,79 +1,25 @@
-"""App-only SMTP egress. Run on the Linux host, outside the App container."""
+"""Forward App Unix streams to a fresh, validated Gmail IPv4 endpoint."""
 
-import argparse
+import errno
 import ipaddress
-import json
 import os
-from pathlib import Path
 import re
-import stat
+import select
+import socket
+import struct
 import subprocess
 import sys
+import threading
+import time
 
 
-TABLE = 'fr_mt_smtp'
-BRIDGE = 'fr-mt-smtp'
-NETWORK = 'firma-randevu-mt-production-smtp'
 HOST = 'smtp.gmail.com.'
-CONFIG = Path('/var/lib/firma-randevu-mt-production/policy/smtp-egress.json')
-NFT = '/usr/sbin/nft'
+PORT = 587
+SOCKET_PATH = '/var/lib/firma-randevu-mt-production/smtp-relay/submit.sock'
+APP_UID = 1654
 DIG = '/usr/bin/dig'
-DOCKER = '/usr/bin/docker'
 TTL_CAP = 60
-
-
-def read_policy(path):
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as stream:
-        info = os.fstat(stream.fileno())
-        if not stat.S_ISREG(info.st_mode) or info.st_uid or info.st_nlink != 1 or info.st_mode & 0o077 or not 1 <= info.st_size <= 4096:
-            raise ValueError('SMTP ağ ilkesi root erişimli özel dosya olmalı.')
-        policy = json.load(stream)
-    if set(policy) != {'subnet', 'app', 'dns'}:
-        raise ValueError('SMTP ağ ilkesi alanları uyuşmuyor.')
-    subnet = ipaddress.IPv4Network(policy['subnet'])
-    app = ipaddress.IPv4Address(policy['app'])
-    dns = ipaddress.IPv4Address(policy['dns'])
-    if (subnet.prefixlen != 29 or not any(subnet.subnet_of(ipaddress.IPv4Network(block))
-            for block in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')) or app != subnet.network_address + 2 or
-            dns in subnet or dns.is_loopback or dns.is_link_local or dns.is_unspecified or dns.is_multicast or dns.is_reserved):
-        raise ValueError('SMTP ağı /29 özel alt ağ, sabit App adresi ve ayrı güvenilir DNS gerektirir.')
-    return subnet, app, dns
-
-
-def run(program, *args, data=None, timeout=10):
-    result = subprocess.run((program, *args), input=data, text=True, capture_output=True, timeout=timeout)
-    if result.returncode:
-        raise RuntimeError(f'{Path(program).name} SMTP ağ işlemi başarısız.')
-    return result.stdout
-
-
-def baseline(app, dns):
-    # The table is replaced in a single transaction. No Docker or host tables are touched.
-    return f'''add table inet {TABLE}
-delete table inet {TABLE}
-table inet {TABLE} {{
-    set gmail4 {{ type ipv4_addr; flags timeout; }}
-    chain from_bridge_to_host {{
-        type filter hook input priority -160; policy accept;
-        iifname "{BRIDGE}" drop
-    }}
-    chain from_host_to_bridge {{
-        type filter hook output priority -160; policy accept;
-        oifname "{BRIDGE}" drop
-    }}
-    chain smtp_forward {{
-        type filter hook forward priority -160; policy accept;
-        iifname "{BRIDGE}" oifname "{BRIDGE}" drop
-        iifname "{BRIDGE}" ip saddr {app} ip daddr {dns} udp dport 53 ct state {{ new, established }} accept
-        iifname "{BRIDGE}" ip saddr {app} ip daddr {dns} tcp dport 53 ct state {{ new, established }} accept
-        iifname "{BRIDGE}" ip saddr {app} ip daddr @gmail4 tcp dport 587 ct state {{ new, established }} accept
-        iifname "{BRIDGE}" drop
-        oifname "{BRIDGE}" ip saddr {dns} ip daddr {app} udp sport 53 ct state established accept
-        oifname "{BRIDGE}" ip saddr {dns} ip daddr {app} tcp sport 53 ct state established accept
-        oifname "{BRIDGE}" ip saddr @gmail4 ip daddr {app} tcp sport 587 ct state established accept
-        oifname "{BRIDGE}" drop
-    }}
-}}'''
+MAX_STREAMS = 8
 
 
 def gmail_answers(reply):
@@ -110,64 +56,98 @@ def gmail_answers(reply):
     return limits
 
 
-def refresh(dns):
-    clear = f'flush set inet {TABLE} gmail4\n'
-    try:
-        reply = run(DIG, '-r', f'@{dns}', HOST, 'A', '+time=2', '+tries=1', '+noall', '+comments', '+answer', timeout=5)
-        entries = ', '.join(f'{address} timeout {ttl}s' for address, ttl in sorted(gmail_answers(reply).items()))
-        run(NFT, '-f', '-', data=clear + f'add element inet {TABLE} gmail4 {{ {entries} }}\n')
-    except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired):
-        # Expiry in the kernel is a second fence when even clearing the set fails.
-        run(NFT, '-f', '-', data=clear)
-        raise RuntimeError('SMTP DNS veya filtre yenilemesi başarısız. Çıkış kapatıldı.') from None
+def resolve_gmail():
+    # dig uses only the host administrator's resolver configuration. Ignore user .digrc.
+    reply = subprocess.run((DIG, '-r', '-4', HOST, 'A', '+time=2', '+tries=1', '+noall',
+                            '+comments', '+answer'), check=True, capture_output=True, text=True, timeout=5)
+    return gmail_answers(reply.stdout)
 
 
-def prepare_network(subnet, app, dns):
-    run(NFT, '-f', '-', data=baseline(app, dns))
-    names = run(DOCKER, '--host', 'unix:///var/run/docker.sock', 'network', 'ls', '--format', '{{.Name}}').splitlines()
-    options = {'com.docker.network.bridge.name': BRIDGE, 'com.docker.network.bridge.enable_icc': 'false',
-               'com.docker.network.bridge.enable_ip_masquerade': 'true'}
-    label = 'tr.firmarandevu.purpose=smtp-app-only'
-    docker = ('--host', 'unix:///var/run/docker.sock', 'network')
-    if NETWORK not in names:
-        flags = tuple(item for key, value in options.items() for item in ('--opt', f'{key}={value}'))
-        run(DOCKER, *docker, 'create', '--driver', 'bridge', '--ipv6=false', '--subnet', str(subnet), '--label', label, *flags, NETWORK)
-    network, = json.loads(run(DOCKER, *docker, 'inspect', NETWORK))
-    endpoints = network['Containers'] or {}
-    expected = {'Name': NETWORK, 'Driver': 'bridge', 'Internal': False, 'EnableIPv6': False}
-    if (any(network[key] != value for key, value in expected.items()) or network['Options'] != options or
-            network['Labels'] != dict([label.split('=', 1)]) or
-            network['IPAM']['Config'] != [{'Subnet': str(subnet), 'Gateway': str(subnet.network_address + 1)}] or
-            any(item['IPv4Address'] != f'{app}/{subnet.prefixlen}' or item['IPv6Address'] for item in endpoints.values()) or len(endpoints) > 1):
-        raise ValueError('SMTP bridge kimliği veya App adresi uyuşmuyor.')
-    if endpoints:
-        identity, = endpoints
-        actual = run(DOCKER, '--host', 'unix:///var/run/docker.sock', 'inspect', '--format',
-                     '{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.service"}}|{{len .HostConfig.PortBindings}}', identity)
-        if actual.strip() != 'firma-randevu-mt-production|app|0':
-            raise ValueError('SMTP bridge yalnız production App için ayrılmıştır.')
+def remaining(deadline):
+    duration = deadline - time.monotonic()
+    if duration <= 0:
+        raise TimeoutError()
+    return duration
+
+
+def connect_gmail():
+    started = time.monotonic()
+    candidates = resolve_gmail()
+    for address, ttl in candidates.items():
+        deadline = started + ttl
+        upstream = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            # An answer that belongs to this machine must never select a host service.
+            try:
+                upstream.bind((str(address), 0))
+            except OSError as error:
+                if error.errno != errno.EADDRNOTAVAIL:
+                    raise
+            else:
+                raise ValueError('SMTP hedefi yerel bir adres.')
+            upstream.settimeout(min(5, remaining(deadline)))
+            upstream.connect((str(address), PORT))
+            return upstream, deadline
+        except OSError:
+            upstream.close()
+        except BaseException:
+            upstream.close()
+            raise
+    raise ConnectionError('SMTP hedefi erişilebilir değil.')
+
+
+def forward(client, upstream, deadline):
+    peers = {client: upstream, upstream: client}
+    while peers:
+        ready, _, _ = select.select(list(peers), [], [], remaining(deadline))
+        for source in ready:
+            destination = peers[source]
+            data = source.recv(16384)
+            if not data:
+                destination.shutdown(socket.SHUT_WR)
+                del peers[source]
+                continue
+            destination.settimeout(remaining(deadline))
+            destination.sendall(data)
+
+
+def serve(listener):
+    slots = threading.BoundedSemaphore(MAX_STREAMS)
+
+    def relay(client):
+        try:
+            with client:
+                credentials = client.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize('3i'))
+                _, uid, gid = struct.unpack('3i', credentials)
+                if (uid, gid) != (APP_UID, APP_UID):
+                    return
+                upstream, deadline = connect_gmail()
+                with upstream:
+                    forward(client, upstream, deadline)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            # Never write destinations, DNS responses or opaque SMTP payloads to logs.
+            print('SMTP geçidi bağlantıyı kapattı.', file=sys.stderr)
+        finally:
+            slots.release()
+
+    while True:
+        client, _ = listener.accept()
+        if slots.acquire(blocking=False):
+            threading.Thread(target=relay, args=(client,), daemon=True).start()
+        else:
+            client.close()
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=('baseline', 'refresh', 'prepare-network'))
-    args = parser.parse_args()
-    if sys.platform != 'linux' or os.geteuid() != 0:
-        raise RuntimeError('SMTP dış ağ ilkesi için yerel Linux root gerekli.')
-    if CONFIG.parent != CONFIG.parent.resolve() or any(
-            path.stat().st_uid or path.stat().st_mode & 0o022 for path in (CONFIG.parent, *CONFIG.parent.parents)):
-        raise ValueError('SMTP ağ ilkesi dizini doğrulanamadı.')
-    subnet, app, dns = read_policy(CONFIG)
-    if args.action == 'baseline':
-        run(NFT, '-f', '-', data=baseline(app, dns))
-    elif args.action == 'refresh':
-        refresh(dns)
-    else:
-        prepare_network(subnet, app, dns)
+    if (sys.platform != 'linux' or os.environ.get('LISTEN_PID') != str(os.getpid())
+            or os.environ.get('LISTEN_FDS') != '1'):
+        raise RuntimeError('Yalnız systemd soket etkinleştirmesi desteklenir.')
+    with socket.socket(fileno=3) as listener:
+        if (listener.family != socket.AF_UNIX or not listener.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)
+                or listener.getsockname() != SOCKET_PATH):
+            raise RuntimeError('SMTP dinleme soketi doğrulanamadı.')
+        serve(listener)
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except (ValueError, OSError, RuntimeError, KeyError, TypeError, subprocess.TimeoutExpired):
-        sys.exit('SMTP ağ politikası tamamlanamadı. Koruma ve yapılandırmayı doğrulayın.')
+    main()

@@ -62,6 +62,21 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Belge diff kontrolü başarısız.' }
           ./.github/scripts/Validate-Documentation.ps1
 
+      - name: App SMTP soketi ve B paket sözleşmesi
+        timeout-minutes: 6
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- deploy/compose.mt-production.smtp.yaml \
+            deploy/mt12_smtp_egress.py deploy/mt12_smtp_runtime.py deploy/mt12c_release.py \
+            deploy/systemd/firma-randevu-mt-smtp-* tests/Deployment/verify_mt12_smtp_*.py; then
+            exit 0
+          fi
+          docker pull python:3.12.14-slim-bookworm
+          python3 -B tests/Deployment/verify_mt12_smtp_operations.py
+          python3 -B tests/Deployment/verify_mt12_smtp_network.py
+
       - uses: actions/setup-node@v4
         if: steps.scope.outputs.web == 'true' || steps.scope.outputs.server == 'true' || steps.scope.outputs.webkit_hours == 'true' || steps.scope.outputs.webkit_services == 'true' || steps.scope.outputs.staff_cls == 'true'
         with:

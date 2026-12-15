@@ -46,10 +46,10 @@ def read(path):
 
 
 def verify_static():
-    platform = backup.migration_contract('platform', 'main')
-    tenant_chain = backup.migration_contract('tenant', 'main')
+    platform = backup.migration_contract('platform', 'HEAD')
+    tenant_chain = backup.migration_contract('tenant', 'HEAD')
     assert len(platform) == 4 and len(tenant_chain) == 44
-    base, target = map(lambda ref: release.migration.git('rev-parse', ref).decode().strip(), ('3b9afa98', 'main'))
+    base, target = map(lambda ref: release.migration.git('rev-parse', ref).decode().strip(), ('3b9afa98', 'HEAD'))
     original_git = release.migration.git
     a, b = 'sha256:' + 'a' * 64, 'sha256:' + 'b' * 64
     def engine(*args, **_):
@@ -72,6 +72,7 @@ def verify_static():
         assert manifest['ownerEmailQuotaChanged'] and manifest['packageSha'] == backup.sha(backup.packed(
             {key: value for key, value in manifest.items() if key != 'packageSha'}))
     assert manifest['platformDdl'][-1]['name'] == 'owner-email-quota'
+    assert manifest['ownerSmtpArtifacts'] == {path: backup.sha(read(path)) for path in runtime.ARTIFACTS}
     with patch.object(release.migration, 'reviewed_bytes', side_effect=read):
         sql = release.platform_sql(manifest)
         assert 'CREATE OR REPLACE FUNCTION control.reserve_owner_smtp_attempt()' in sql
@@ -92,16 +93,13 @@ def verify_static():
             pass
         else:
             raise AssertionError('Güvenilmeyen DNS kaydı kabul edildi.')
-    with patch.object(egress, 'run', side_effect=(good, '')) as command:
-        egress.refresh('1.1.1.1')
-        assert '8.8.8.8 timeout 21s' in command.call_args.kwargs['data']
-    with patch.object(egress, 'run', side_effect=(RuntimeError(), '')) as command:
+    with patch.object(egress, 'resolve_gmail', side_effect=TimeoutError), patch.object(egress.socket, 'socket') as connect:
         try:
-            egress.refresh('1.1.1.1')
-        except RuntimeError:
-            assert command.call_args.kwargs['data'] == 'flush set inet fr_mt_smtp gmail4\n'
+            egress.connect_gmail()
+        except TimeoutError:
+            connect.assert_not_called()
         else:
-            raise AssertionError('DNS hatası başarılı sayıldı.')
+            raise AssertionError('DNS zaman aşımı bağlantı açtı.')
     with tempfile.TemporaryDirectory(prefix='mt12-smtp-kit-', dir=ROOT / '.local') as work:
         directory = Path(work)
         app, operator = directory / 'app', directory / 'operator'
@@ -111,9 +109,15 @@ def verify_static():
                                       'FromAddress': 'owner@example.test', 'NotBeforeUtcDay': date.today().isoformat()}}
         (app / runtime.NAME).write_bytes(backup.packed(original))
         (app / 'owner-smtp-app-password').write_bytes(b'FIXTURE-SECRET')
-        stage = SimpleNamespace(app_config=app, operator_config=operator, root=directory, backup_root=directory,
+        stage = SimpleNamespace(app_config=app, operator_config=operator, root=directory, backup_root=directory, test_hosts=True,
                                 read=lambda path, _: path.read_bytes(), directory=lambda _: None)
         before = runtime.proof(stage)
+        try:
+            runtime.proof(stage, closed=True)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError('Açık SMTP ile cutover veya rollback kabul edildi.')
         output = directory / f'smtp-kit-{RUN}'
         assert runtime.recovery_fragment(stage, output, read)['smtpEnabled'] is False
         restored = runtime.parse((output / runtime.NAME).read_bytes())
@@ -219,6 +223,7 @@ if __name__ == '__main__':
     parser.add_argument('--postgres', action='store_true')
     args = parser.parse_args()
     assert Path.cwd() == ROOT and not any(os.getenv(env) for env in ('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG'))
+    (ROOT / '.local').mkdir(exist_ok=True)
     program = verify_static()
     result = {'packageHash': True, 'dnsFailClosed': True, 'recoveryKit': True}
     if args.postgres:

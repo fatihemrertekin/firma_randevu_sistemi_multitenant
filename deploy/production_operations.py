@@ -145,6 +145,10 @@ class Production(Staging):
             password = self.read(self.root / directory / name, 66).strip()
             self.verify_tls_role(kind, db, role, password)
 
+    def optional_app_mounts(self, mounts, expected):
+        from mt12_smtp_runtime import socket_directory, RELAY_MOUNT
+        return not self.test_hosts and mounts == expected | {f'{RELAY_MOUNT} {socket_directory(self)} false'}
+
     def verify_server_id(self):
         path = self.app_config / 'server-id'
         entry = path.lstat()

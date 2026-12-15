@@ -4,6 +4,8 @@ import json
 from datetime import date
 from pathlib import Path
 import re
+import stat
+import subprocess
 from uuid import UUID
 
 from mt08a_backup import atomic, packed, require, sha
@@ -11,10 +13,12 @@ from mt08a_backup import atomic, packed, require, sha
 
 NAME = 'owner-smtp-settings.json'
 SECTION = 'TenantOwnerEmail'
+RELAY_MOUNT = '/run/mt-owner-smtp'
+RELAY_UNIT = 'firma-randevu-mt-smtp-relay'
 ARTIFACTS = (
     'deploy/compose.mt-production.smtp.yaml', 'deploy/mt12_smtp_egress.py',
-    'deploy/systemd/firma-randevu-mt-smtp-guard.service', 'deploy/systemd/firma-randevu-mt-smtp-refresh.service',
-    'deploy/systemd/firma-randevu-mt-smtp-refresh.timer', 'deploy/operator-control/owner-email-quota.sql',
+    f'deploy/systemd/{RELAY_UNIT}.socket', f'deploy/systemd/{RELAY_UNIT}.service',
+    'deploy/operator-control/owner-email-quota.sql',
     'docs/MT12C-RELEASE.md',
 )
 
@@ -58,9 +62,51 @@ def current(stage):
     return stage.read(path, 8192)
 
 
-def proof(stage):
+def socket_directory(stage):
+    path = stage.root / 'smtp-relay'
+    entry = path.lstat()
+    require(path.resolve() == path and stat.S_ISDIR(entry.st_mode) and
+            (entry.st_uid, entry.st_gid, stat.S_IMODE(entry.st_mode)) == (0, 1654, 0o750),
+            'SMTP soket dizini root:1654 ve 0750 olmalı.')
+    return path
+
+
+def service_state(suffix):
+    unit = f'{RELAY_UNIT}.{suffix}'
+    result = subprocess.run(('/usr/bin/systemctl', 'show', '--property=ActiveState', '--value', unit),
+                            check=True, capture_output=True, text=True, timeout=5)
+    return result.stdout.strip()
+
+
+def proof(stage, *, closed=False):
     data = current(stage)
-    return {'sha256': sha(data) if data else None, 'configured': bool(data), 'enabled': parse(data)['Enabled'] if data else False}
+    enabled = parse(data)['Enabled'] if data else False
+    require(not closed or not enabled, 'Cutover ve rollback öncesinde Owner SMTP kapalı olmalı.')
+    if not stage.test_hosts:
+        app = stage.containers['app']
+        networks = stage.engine('inspect', '--format', '{{json .NetworkSettings.Networks}}', app, stage='SMTP App ağları')
+        require(set(json.loads(networks)) == {stage.project + '_tenant-db', stage.ingress},
+                'SMTP için dış ağ veya ek App ağı kullanılamaz.')
+        for name in json.loads(networks):
+            actual = stage.engine('network', 'inspect', '--format', '{{.Internal}}|{{.EnableIPv6}}',
+                                  name, stage='SMTP App ağ izolasyonu')
+            require(actual.strip() == b'true|false', 'App IPv4 internal ağlarında kalmalı.')
+        socket = stage.root / 'smtp-relay' / 'submit.sock'
+        listener = service_state('socket')
+        relay = service_state('service')
+        if enabled:
+            socket_directory(stage)
+            entry = socket.lstat()
+            require(listener == 'active' and stat.S_ISSOCK(entry.st_mode) and
+                    (entry.st_uid, entry.st_gid, stat.S_IMODE(entry.st_mode)) == (1654, 1654, 0o600),
+                    'App SMTP soketi etkin veya güvenli değil.')
+            mounts = json.loads(stage.engine('inspect', '--format', '{{json .Mounts}}', app, stage='SMTP App mount'))
+            require(any(item['Destination'] == RELAY_MOUNT and item['Source'] == str(socket.parent) and not item['RW']
+                        for item in mounts), 'SMTP soketi yalnız App salt okunur mount gerektirir.')
+        else:
+            require(listener in ('inactive', 'failed') and relay in ('inactive', 'failed') and
+                    not socket.exists() and not socket.is_symlink(), 'SMTP soketi ve açık geçit oturumları kapatılmalı.')
+    return {'sha256': sha(data) if data else None, 'configured': bool(data), 'enabled': enabled}
 
 
 def recovery_fragment(stage, output, reviewed_bytes):
@@ -73,15 +119,10 @@ def recovery_fragment(stage, output, reviewed_bytes):
     values = parse(data) if data else {}
     values['Enabled'] = False
     members = {Path(path).name: reviewed_bytes(path) for path in ARTIFACTS}
-    policy = stage.root / 'policy' / 'smtp-egress.json'
-    if policy.exists() or policy.is_symlink():
-        from mt12_smtp_egress import read_policy
-        read_policy(policy)
-        members[policy.name] = stage.read(policy, 4096)
     members[NAME] = packed({SECTION: values})
     output.mkdir(mode=0o700)
     hashes = {name: sha(content) for name, content in members.items()}
     for name, content in members.items():
         atomic(output / name, content)
     atomic(output / 'smtp-kit-sha256.json', packed(hashes))
-    return {'format': 'mt12-smtp-kit-fragment-1', 'sha256': sha(packed(hashes)), 'members': len(hashes), 'smtpEnabled': False}
+    return {'format': 'mt12-smtp-kit-fragment-2', 'sha256': sha(packed(hashes)), 'members': len(hashes), 'smtpEnabled': False}

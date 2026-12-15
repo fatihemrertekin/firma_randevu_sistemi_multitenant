@@ -1,0 +1,17 @@
+[Unit]
+Description=Firma Randevu App private SMTP socket
+
+[Socket]
+ListenStream=/var/lib/firma-randevu-mt-production/smtp-relay/submit.sock
+Accept=no
+SocketUser=1654
+SocketGroup=1654
+SocketMode=0600
+DirectoryMode=0750
+Backlog=8
+RemoveOnStop=yes
+TriggerLimitIntervalSec=30s
+TriggerLimitBurst=5
+
+[Install]
+WantedBy=sockets.target

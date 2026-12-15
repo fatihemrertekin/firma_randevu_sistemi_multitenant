@@ -144,7 +144,9 @@ class Staging:
             for path in (config, keys):
                 self.directory(path, APP_UID)
             expected = {f'{self.config_mount} {config} false', f'{self.keys_mount} {keys} true'}
-            require(set(mounts) in (expected, expected | {'/tmp  true'}), 'Secret veya key mount adresi uyuşmuyor.')
+            require(set(mounts) in (expected, expected | {'/tmp  true'}) or
+                    kind == 'app' and self.optional_app_mounts(set(mounts) - {'/tmp  true'}, expected),
+                    'Secret veya key mount adresi uyuşmuyor.')
             runtime = self.engine('inspect', '--format',
                                   '{{.Config.User}}|{{.HostConfig.ReadonlyRootfs}}|{{index .Config.Labels "org.opencontainers.image.revision"}}',
                                   cid, stage='Staging imaj revision ve runtime').decode().strip()
@@ -164,6 +166,9 @@ class Staging:
             self.directory(path, APP_UID)
         self.postgres_image = self.engine('inspect', '--format', '{{.Image}}', tenant, stage='Staging PostgreSQL imajı').decode().strip()
         require(re.fullmatch(r'sha256:[a-f0-9]{64}', self.postgres_image), 'Staging PostgreSQL imaj kimliği yok.')
+
+    def optional_app_mounts(self, mounts, expected):
+        return False
 
     def docker(self, *args, data=None, stage, timeout=120):
         command = args[0]

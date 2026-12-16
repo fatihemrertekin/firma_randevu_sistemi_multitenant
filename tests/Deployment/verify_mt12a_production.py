@@ -97,6 +97,7 @@ class ProductionRun(ComposeRun):
                                   ('operator-config','identity-password',self.identity_password)):
             self.private_write(folder+'/'+name,value)
         self.private_write('app-config/server-id', self.server_id + '\n')
+        self.private_write('app-config/booking-quota-keys', secrets.token_hex(32) + '\n')
         self.up('app','operator')
         self.healthy('app')
         self.healthy('operator')

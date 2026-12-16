@@ -1,14 +1,24 @@
 {
   "files": [
-    "src/Server/Infrastructure/TenantRouting/TenantWorkers.cs",
-    "tests/Server.Tests/TenantWorkerSafetyTests.cs"
+    "deploy/production_operations.py",
+    "deploy/public-booking-quota-retention.sql",
+    "src/Server/Features/Identity/IdentityStartupExtensions.cs",
+    "src/Server/Features/Scheduling/PublicAppointmentEndpoints.cs",
+    "src/Server/Features/Scheduling/PublicBookingQuota.cs",
+    "src/Server/Features/Scheduling/PublicBookingQuotaKeys.cs",
+    "tests/Deployment/test_recovery_config.py",
+    "tests/Deployment/verify_mt12a_production.py",
+    "tests/Server.Tests/Invoke-Mt05aAcceptance.ps1",
+    "tests/Server.Tests/PublicBookingQuotaTests.cs",
+    "tests/Server.Tests/Support/BookingTestFixture.cs",
+    "tests/Server.Tests/TenantBookingGrantTests.cs"
   ],
-  "reason": "FIR-62 yalnız doğrulanmış tenant içindeki worker işlemlerinin hata sınırını değiştirir. Worker ve Owner e-posta runtime testleri yapılandırma ve sağlayıcı kapsamını doğrular. Açık WorkerSafety senaryosu izole iki PostgreSQL tenant'ında beklenen ve beklenmeyen hata, alarm, bekleme, iptal ve lease davranışını sınar.",
+  "reason": "FIR-64 değişikliği rezervasyonun mevcut kota transaction'ı, anahtar yükleme, iki tenant BookingGrant kabulü ve şifreli kurtarma materyaliyle sınırlıdır. Kota sınırları, rezervasyon ve tekrar, şifreli paket sözleşmesi ve deployment kapsamı seçilir. Tenant uygulama rolü ve temizlik için opt-in iki tenant yerel PostgreSQL provası çalıştırılır.",
   "web": [],
   "server": [
-    "Server.Tests.TenantWorkerSafetyTests",
-    "Server.Tests.TenantWorkerTests",
-    "Server.Tests.TenantOwnerEmailRuntimeTests"
+    "Server.Tests.PublicAppointmentTests",
+    "Server.Tests.PublicBookingQuotaTests",
+    "Server.Tests.TenantBookingGrantTests"
   ],
-  "compose": false
+  "compose": true
 }

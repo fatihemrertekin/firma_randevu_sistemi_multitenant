@@ -1,5 +1,7 @@
 # STATUS — Güncel durum ve sıradaki iş
 
+**FIR-64 hedefli yerel kabul geçti.** Ürün sahibi 48 saati yalnız rezervasyon kota olayları için yerel aday olarak kabul etti ve taslak PR ile hedefli Actions kontrolünü onayladı. Canlı saklama ve silme ayrı karar bekler. FIR-63'ün koşullu kabulündeki duyurular [FIR-68](https://linear.app/firma-randevu/issue/FIR-68) sırasında son aday üzerinde yeniden değerlendirilecek. [FIR-64 kapsamı ve kabulü](plans/MT12.md#fir-64--rezervasyon-kota-verisinin-korunması)
+
 **16 Aralık 2026 — FIR-62 hedefli yerel kabul geçti.** Beklenmeyen tenant worker hatası eski main üzerinde yeniden üretildi. Düzeltme güncel `046e4712` tabanında iki geçici PostgreSQL tenant'ıyla doğrulandı. On bir hedefli sunucu testi ve WorkerSafety senaryosu geçti. Main birleştirmesi için ayrı onay gerekir. [Kapsam ve kabul](plans/MT12.md#fir-62--tenant-worker-hata-izolasyonu)
 
 **16 Aralık 2026 — FIR-61 PR #37, başarılı CI #85 ve onaylanan tree ile main dalına squash olarak birleşti.** Bağımsız FIR-67 statik önbellek ve rezervasyon paketi iki sentetik PostgreSQL tenant ile yerelde doğrulandı ve dalı güncel main üzerine taşındı. Birleşik kabul, sağlayıcı testleri ve production geçişi [FIR-2](https://linear.app/firma-randevu/issue/FIR-2) sırasını izler. [FIR-67 yerel kanıtı](plans/MT12.md#fir-67--rezervasyon-giriş-paketi-ve-statik-önbellek)

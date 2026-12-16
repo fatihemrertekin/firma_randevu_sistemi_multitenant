@@ -39,6 +39,7 @@ internal static class BookingTestFixture
         public Guid ServiceVersion { get; } = Guid.NewGuid();
         public Guid PolicyVersion { get; private set; }
         public bool AccessEnabled { get; set; }
+        internal PublicBookingQuotaKeys? QuotaKeys { get; init; }
         public string? AppConnectionString { get; set; }
         public string DatabaseName { get; set; } = "p02_recovery";
         private string ConnectionString => new Npgsql.NpgsqlConnectionStringBuilder(Database.GetConnectionString()) { Database = DatabaseName }.ConnectionString;
@@ -78,6 +79,7 @@ internal static class BookingTestFixture
                 }));
                 builder.ConfigureServices(services =>
                 {
+                    if (QuotaKeys is not null) services.AddSingleton(QuotaKeys);
                     services.AddSingleton<TimeProvider>(Clock);
                     foreach (var descriptor in services.Where(x => x.ServiceType == typeof(IHostedService) &&
                         (x.ImplementationType == typeof(AppointmentPendingWorker) ||

@@ -142,6 +142,11 @@ public sealed class TenantManagementEndpointsTests
             builder.Environment.WebRootFileProvider = files;
             var assets = Directory.CreateDirectory(Path.Combine(directory.FullName, "assets"));
             await File.WriteAllTextAsync(Path.Combine(assets.FullName, "index-Ab12.js"), "export {};", token);
+            await File.WriteAllTextAsync(Path.Combine(assets.FullName, "mt-static-index-A1b2C3d4.js"), "export {};", token);
+            await File.WriteAllTextAsync(Path.Combine(assets.FullName, "mt-static-index-A1b2C3d4.css"), "body {}", token);
+            await File.WriteAllTextAsync(Path.Combine(assets.FullName, "mt-static-settings.module-A1b2C3d4.js"), "export {};", token);
+            await File.WriteAllTextAsync(Path.Combine(assets.FullName, "mt-static-index-Ab12.js"), "export {};", token);
+            await File.WriteAllTextAsync(Path.Combine(directory.FullName, "index.html"), "<div id=\"root\"></div>", token);
             builder.Configuration.Sources.Clear();
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -225,6 +230,33 @@ public sealed class TenantManagementEndpointsTests
                 using var response = await client.SendAsync(asset, token);
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
                 Assert.Equal("export {};", await response.Content.ReadAsStringAsync(token));
+                Assert.True(response.Headers.CacheControl?.NoStore);
+            }
+            foreach (var host in booking ? new[] { TenantRoutePath.PanelHost, TenantRoutePath.BookingHost } : [TenantRoutePath.PanelHost])
+            {
+                foreach (var name in new[] { "index-A1b2C3d4.js", "index-A1b2C3d4.css", "settings.module-A1b2C3d4.js" })
+                {
+                    using var asset = new HttpRequestMessage(HttpMethod.Get, $"/assets/mt-static-{name}");
+                    asset.Headers.Host = kestrel ? $"{host}:{client.BaseAddress!.Port}" : host;
+                    using var response = await client.SendAsync(asset, token);
+                    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                    Assert.Equal("public, max-age=31536000, immutable", response.Headers.CacheControl?.ToString());
+                    Assert.False(response.Headers.Contains("Set-Cookie"));
+                }
+            }
+            foreach (var (host, path, status) in new[]
+            {
+                (TenantRoutePath.PanelHost, "/giris", HttpStatusCode.OK),
+                (TenantRoutePath.PanelHost, "/assets/mt-static-index-Ab12.js", HttpStatusCode.OK),
+                (TenantRoutePath.PanelHost, "/assets/mt-static-missing-A1b2C3d4.js", HttpStatusCode.NotFound),
+                ("invalid.test", "/assets/mt-static-index-A1b2C3d4.js", HttpStatusCode.NotFound)
+            })
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, path);
+                request.Headers.Host = kestrel && host != "invalid.test" ? $"{host}:{client.BaseAddress!.Port}" : host;
+                using var response = await client.SendAsync(request, token);
+                Assert.Equal(status, response.StatusCode);
+                Assert.True(response.Headers.CacheControl?.NoStore);
             }
             foreach (var (host, path) in new[]
             {

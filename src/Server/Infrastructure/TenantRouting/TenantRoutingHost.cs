@@ -1,5 +1,8 @@
 using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.FileProviders;
 using Server.Features.Identity;
 using Server.Features.Scheduling;
 using Server.Features.WhatsApp;
@@ -8,6 +11,42 @@ namespace Server.Infrastructure;
 
 internal static class TenantRoutingHost
 {
+    private static readonly object ImmutableAsset = new();
+    private static readonly Regex FingerprintedAsset = new(@"\Amt-static-[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*-[a-zA-Z0-9_-]{8}\.(js|css)\z",
+        RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    private sealed record WebChunk(string File, string[]? Imports, string[]? Css);
+
+    private static string BookingPreloads(IFileProvider web)
+    {
+        var manifest = web.GetFileInfo(".vite/manifest.json");
+        if (!manifest.Exists) return "";
+        try
+        {
+            using var stream = manifest.CreateReadStream();
+            var chunks = JsonSerializer.Deserialize<Dictionary<string, WebChunk>>(stream, JsonSerializerOptions.Web);
+            if (chunks is null) return "";
+            var visited = new HashSet<string>(StringComparer.Ordinal) { "index.html" };
+            var assets = new HashSet<string>(StringComparer.Ordinal);
+            void Visit(string key)
+            {
+                if (key is null || !visited.Add(key) || !chunks.TryGetValue(key, out var chunk) || chunk is null) return;
+                assets.Add(chunk.File);
+                foreach (var css in chunk.Css ?? []) assets.Add(css);
+                foreach (var dependency in chunk.Imports ?? []) Visit(dependency);
+            }
+            Visit("src/app/AppRouter.tsx");
+            return string.Concat(assets.Where(path => path is not null && path.StartsWith("assets/", StringComparison.Ordinal) &&
+                FingerprintedAsset.IsMatch(path["assets/".Length..])).Select(path => path.EndsWith(".css", StringComparison.Ordinal)
+                    ? $"<link rel=\"preload\" as=\"style\" crossorigin href=\"/{path}\">"
+                    : $"<link rel=\"modulepreload\" crossorigin href=\"/{path}\">"));
+        }
+        catch (Exception error) when (error is JsonException or IOException)
+        {
+            return "";
+        }
+    }
+
     internal static bool SelectTenantRouting(WebApplicationBuilder builder, string[] args)
     {
         var mode = builder.Configuration["TenantRouting:Mode"];
@@ -137,7 +176,10 @@ internal static class TenantRoutingHost
                 context.Items[TenantRoutePath.IdentitySurface] = true;
                 context.Response.OnStarting(() =>
                 {
-                    context.Response.Headers.CacheControl = "no-store";
+                    context.Response.Headers.CacheControl =
+                        context.Items.ContainsKey(ImmutableAsset) && context.Response.StatusCode == 200 &&
+                        !context.Response.Headers.ContainsKey("Set-Cookie")
+                            ? "public, max-age=31536000, immutable" : "no-store";
                     context.Response.Headers["Referrer-Policy"] = "no-referrer";
                     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
                     context.Response.Headers.ContentSecurityPolicy =
@@ -203,12 +245,14 @@ internal static class TenantRoutingHost
     private static void MapTenantIdentity(WebApplication app, bool tenantManagement, bool publicBooking, TenantDeployment? staging)
     {
         var web = app.Environment.WebRootFileProvider;
+        var bookingPreloads = publicBooking ? BookingPreloads(web) : "";
         var workers = app.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey);
         var types = new FileExtensionContentTypeProvider();
-        IResult Asset(string path)
+        IResult Asset(string path, HttpContext? http = null)
         {
             var file = web.GetFileInfo(path);
             if (!file.Exists || !types.TryGetContentType(path, out var contentType)) return Results.NotFound();
+            if (http is not null && FingerprintedAsset.IsMatch(file.Name)) http.Items[ImmutableAsset] = true;
             return Results.Stream(file.CreateReadStream(), contentType);
         }
 
@@ -220,11 +264,14 @@ internal static class TenantRoutingHost
             using var reader = new StreamReader(file.CreateReadStream());
             var marker = publicBooking ? "data-mt-management data-mt05b" : "data-mt-management";
             if (workers) marker += " data-mt05c";
-            var ownerAccess = http.GetEndpoint()?.Metadata.GetMetadata<TenantManagementEndpoints>() == TenantManagementEndpoints.OwnerAccess;
+            var surface = http.GetEndpoint()?.Metadata.GetMetadata<TenantManagementEndpoints>();
+            var ownerAccess = surface == TenantManagementEndpoints.OwnerAccess;
             if (ownerAccess) marker += " data-owner-access";
             var html = (await reader.ReadToEndAsync(token))
                 .Replace("<div id=\"root\">", $"<div id=\"root\" {marker}>", StringComparison.Ordinal);
             if (ownerAccess) html = html.Replace("<head>", "<head><meta name=\"google\" content=\"notranslate\">", StringComparison.Ordinal);
+            if (surface == TenantManagementEndpoints.BookingDocument && bookingPreloads.Length > 0)
+                html = html.Replace("</head>", bookingPreloads + "</head>", StringComparison.Ordinal);
             return Results.Content(html, "text/html; charset=utf-8");
         }
 
@@ -236,8 +283,8 @@ internal static class TenantRoutingHost
         var assets = app.MapGroup("").RequireHost(publicBooking ? [panelHost, bookingHost] : [panelHost])
             .WithMetadata(TenantManagementEndpoints.Common);
         assets.MapGet("/favicon-32x32.png", () => Asset("favicon-32x32.png"));
-        assets.MapGet("/assets/{name}", (string name) => name.IndexOfAny(['/', '\\']) >= 0
-            ? Results.NotFound() : Asset($"assets/{name}"));
+        assets.MapGet("/assets/{name}", (string name, HttpContext http) => name.IndexOfAny(['/', '\\']) >= 0
+            ? Results.NotFound() : Asset($"assets/{name}", http));
         var panel = app.MapTenantSurface(TenantSurface.Panel, staging);
         if (staging?.Production == true)
         {

@@ -1,30 +1,22 @@
 {
   "files": [
-    "deploy/compose.mt-production.smtp.yaml",
-    "deploy/mt12_smtp_egress.py",
-    "deploy/mt12_smtp_runtime.py",
-    "deploy/mt12c_release.py",
-    "deploy/production_operations.py",
-    "deploy/staging_operations.py",
-    "deploy/systemd/firma-randevu-mt-smtp-guard.service",
-    "deploy/systemd/firma-randevu-mt-smtp-refresh.service",
-    "deploy/systemd/firma-randevu-mt-smtp-refresh.timer",
-    "deploy/systemd/firma-randevu-mt-smtp-relay.service",
-    "deploy/systemd/firma-randevu-mt-smtp-relay.socket",
-    "src/Server/Features/Identity/IdentityStartupExtensions.cs",
-    "src/Server/Features/Identity/SmtpIdentityEmailTransport.cs",
-    "tests/Deployment/mt12-smtp-qemu.Dockerfile",
-    "tests/Deployment/verify_mt12_smtp_guest.py",
-    "tests/Deployment/verify_mt12_smtp_network.py",
-    "tests/Deployment/verify_mt12_smtp_operations.py",
-    "tests/Deployment/verify_mt12_smtp_qemu.py",
-    "tests/Server.Tests/IdentitySmtpTests.cs"
+    "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
+    "src/Web/src/App.tsx",
+    "src/Web/src/app/AppRouter.tsx",
+    "src/Web/src/main.tsx",
+    "src/Web/vite.config.ts",
+    "tests/Server.Tests/TenantManagementEndpointsTests.cs",
+    "tests/Web.E2E/tenant-booking.cjs"
   ],
-  "reason": "FIR-61, MT production Owner SMTP yolunu Unix soketine taşır. Hedefli kimlik testleri STARTTLS, kimlik doğrulama ve belirsiz SMTP yanıtını kapsar. B release, soket mount, geri dönüş ve kaynak paket kapıları değişti. QEMU, gerçek daemon, firewall ve açık akış kabulü ayrı izole yerel provadır.",
-  "web": [],
+  "reason": "FIR-67, MT rezervasyon girişinin işletme panelini indirmesini önler ve yalnız üretilmiş statik JS/CSS için cache açar. Rezervasyon ve panel gezinme regresyonları ile gerçek Kestrel/TestServer endpoint, host ve cache sınırı hedeflenir. İki tenant PostgreSQL rezervasyon kabulü ve Chrome mobil ölçümleri yerelde alınır.",
+  "web": [
+    "src/App.test.tsx",
+    "src/app/ManagementLayout.test.tsx",
+    "src/app/URLNavigation.test.tsx",
+    "src/features/public-booking/PublicBooking.test.tsx"
+  ],
   "server": [
-    "Server.Tests.IdentitySmtpTests",
-    "Server.Tests.TenantOwnerEmailRuntimeTests"
+    "Server.Tests.TenantManagementEndpointsTests"
   ],
-  "compose": true
+  "compose": false
 }

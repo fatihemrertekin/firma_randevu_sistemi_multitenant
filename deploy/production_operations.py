@@ -199,6 +199,10 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
         files = {f'{kind}/{name}': base64.b64encode(self.read(self.root / kind / name, 65536)).decode('ascii')
                  for kind in ('app-config', 'operator-config')
                  for name in ('postgres-ca.crt', 'protection.crt', 'protection.key')}
+        quota_keys = 'app-config/booking-quota-keys'
+        path = self.root / quota_keys
+        if path.exists() or path.is_symlink():
+            files[quota_keys] = base64.b64encode(self.read(path, 132)).decode('ascii')
         raw = packed({'credentials': json.loads(super().recovery_credentials()), 'files': files})
         self.validate_recovery_credentials(raw)
         return raw
@@ -208,10 +212,17 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
         value = json.loads(raw)
         require(set(value) == {'credentials', 'files'}, 'Production kurtarma materyali biçimi uyuşmuyor.')
         Staging.validate_recovery_credentials(packed(value['credentials']))
-        require(set(value['files']) == {f'{kind}/{name}' for kind in ('app-config', 'operator-config')
-                for name in ('postgres-ca.crt', 'protection.crt', 'protection.key')}, 'Eksik CA veya koruma sertifikası.')
+        required = {f'{kind}/{name}' for kind in ('app-config', 'operator-config')
+                    for name in ('postgres-ca.crt', 'protection.crt', 'protection.key')}
+        quota_keys = 'app-config/booking-quota-keys'
+        require(required <= set(value['files']) <= required | {quota_keys}, 'Eksik veya beklenmeyen kurtarma dosyası.')
         files = {name: base64.b64decode(data, validate=True) for name, data in value['files'].items()}
         require(all(0 < len(data) <= 65536 for data in files.values()), 'Sertifika materyali boyutu uyuşmuyor.')
+        if quota_keys in files:
+            raw_keys = files[quota_keys]
+            require(len(raw_keys) <= 132 and re.fullmatch(rb'[a-f0-9]{64}(?:\r?\n[a-f0-9]{64})?(?:\r?\n)?', raw_keys)
+                    and len(set(raw_keys.splitlines())) == len(raw_keys.splitlines()),
+                    'Rezervasyon kota anahtar biçimi geçersiz.')
         for kind in ('app-config', 'operator-config'):
             ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cadata=files[f'{kind}/postgres-ca.crt'].decode('ascii'))
         return files

@@ -77,7 +77,13 @@ public static class PublicAppointmentEndpoints
             if (block is null) throw new InvalidOperationException("Randevu zaman bloğu hazırlanamadı.");
             if (await db.AppointmentTimeBlocks.AnyAsync(x => x.StaffMemberId == body.StaffMemberId && x.Status != "Cancelled" &&
                 x.OccupiedStartsAt < block.OccupiedEndsAt && x.OccupiedEndsAt > block.OccupiedStartsAt, token)) return Conflict();
-            var wait = await PublicBookingQuota.WaitAsync(db, phone, ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown", now, token);
+            var tenantBooking = TenantPublicBookingEndpoints.IsBookingApi(ctx);
+            var tenantId = tenantBooking
+                ? ctx.RequestServices.GetRequiredService<TenantRequest>().Route.TenantId : Guid.Empty;
+            var keys = tenantBooking ? ctx.RequestServices.GetRequiredService<PublicBookingQuotaKeys>() :
+                ctx.RequestServices.GetService<PublicBookingQuotaKeys>();
+            var ip = ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var wait = await PublicBookingQuota.WaitAsync(db, keys, tenantId, phone, ip, now, token);
             if (wait is not null)
             {
                 ctx.Response.Headers.RetryAfter = Math.Max(1, Math.Ceiling((wait.Value - now).TotalSeconds)).ToString(CultureInfo.InvariantCulture);
@@ -117,7 +123,8 @@ public static class PublicAppointmentEndpoints
                 ExpiresAt = new DateTimeOffset(block.StartsAt).AddHours(24) < now.AddDays(31) ? new DateTimeOffset(block.StartsAt).AddHours(24) : now.AddDays(31),
                 Version = Guid.NewGuid()
             });
-            PublicBookingQuota.Record(db, phone, ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown", now);
+            if (keys is null) PublicBookingQuota.RecordLegacy(db, phone, ip, now);
+            else PublicBookingQuota.Record(db, keys.Create(tenantId, phone, ip), now);
             await db.SaveChangesAsync(token);
             // İlk yanıt da PostgreSQL hassasiyetindeki kayıtlı snapshot'tan gelir.
             var response = await ReadAsync(db, appointment.Id, token);
@@ -128,6 +135,8 @@ public static class PublicAppointmentEndpoints
         { SqlState: "23P01", ConstraintName: "EX_AppointmentTimeBlocks_StaffTime" } or
         PostgresException { SqlState: "23505", ConstraintName: "IX_Appointments_RequestKey" })
         { return Conflict(); }
+        catch (PublicBookingQuotaKeyException)
+        { return Results.Problem(statusCode: 503, title: "Rezervasyon şu anda tamamlanamıyor. Daha sonra yeniden deneyin."); }
         catch (Exception exception) when (exception is PostgresException { SqlState: "55P03" } ||
             exception is InvalidOperationException { InnerException: PostgresException { SqlState: "55P03" } } ||
             exception is DbUpdateException { InnerException: PostgresException { SqlState: "55P03" } } ||

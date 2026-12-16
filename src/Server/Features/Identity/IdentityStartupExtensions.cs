@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
+using Server.Features.Scheduling;
 using Server.Infrastructure;
 
 namespace Server.Features.Identity;
@@ -35,6 +36,11 @@ public static class IdentityStartupExtensions
         TenantIdentityKeys.ConfigureRing(protection, "FirmaRandevu.MT04B.Panel.Csrf", staging?.Certificate);
         builder.Services.AddSingleton(new TenantIdentityKeys(keysRoot, settings.Credentials.Values.Select(c => c.TenantId),
             provisioned: settings.ProvisionedCredentialsDirectory is not null, certificate: staging?.Certificate));
+        if (builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey))
+        {
+            var quotaDirectory = staging?.Production == true ? ProductionRuntime.ConfigurationRoot : keysRoot;
+            builder.Services.AddSingleton(_ => PublicBookingQuotaKeys.Load(quotaDirectory, requireExisting: staging?.Production == true));
+        }
         AddIdentityServices(builder, tenantMode: true);
         builder.Services.AddScoped<TenantSessions>();
         var ownerEmail = TenantOwnerEmailOptions.Load(builder.Configuration, staging?.Production == true);

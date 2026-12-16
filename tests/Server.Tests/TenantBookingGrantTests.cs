@@ -114,6 +114,15 @@ public sealed class TenantBookingGrantTests
         Assert.Equal(HttpStatusCode.Created, valid.StatusCode);
         var first = (await valid.Content.ReadFromJsonAsync<PublicAppointmentEndpoints.Response>(Token))!;
         Assert.All(await SnapshotAsync(dbA), row => Assert.Equal(1, row.Count));
+        var quotaKeys = PublicBookingQuotaKeys.Load(ownerOnlyKeys, requireExisting: false);
+        var quotaA = await dbA.PublicBookingQuotaEvents.AsNoTracking().SingleAsync(Token);
+        Assert.True(TurkishPhone.TryNormalize(command.CustomerPhone, out var normalizedPhone, out _));
+        var quotaB = quotaKeys.Create(b.Tenant, normalizedPhone, "127.0.0.1");
+        var expectedQuota = quotaKeys.Create(a.Tenant, normalizedPhone, "127.0.0.1");
+        Assert.Equal(8, quotaA.Id.Version);
+        Assert.True(expectedQuota.Phone == quotaA.PhoneHash && expectedQuota.Ip == quotaA.IpHash);
+        Assert.True(quotaB.Phone != quotaA.PhoneHash && quotaB.Ip != quotaA.IpHash);
+        Assert.Empty(await dbB.PublicBookingQuotaEvents.ToArrayAsync(Token));
 
         // Use the same real protector format with a short expiry in the disposable ring.
         var shortKey = Guid.NewGuid();

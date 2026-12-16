@@ -310,6 +310,47 @@ try {
         } | ConvertTo-Json -Depth 5 -Compress | node (Join-Path $root 'tests/Web.E2E/tenant-management.cjs')
     }
     if ($LASTEXITCODE) { throw "MT05A $Scenario senaryosu başarısız." }
+    if ($grant) {
+        $retention=Get-Content -Raw -LiteralPath (Join-Path $root 'deploy/public-booking-quota-retention.sql')
+        $tenant=$tenants[0]
+        $other=$tenants[1]
+        $suffix=([guid]$tenant.Tenant).ToString('N')
+        $role="mt07_migrator_$suffix"
+        function QuotaRetention($database, $target, $user, $expected, [bool]$apply) {
+            if ($database -cnotmatch '^firma_randevu_mt_tenant_[a-f0-9]{32}$' -or
+                $user -cnotmatch '^mt07_(migrator|runtime)_[a-f0-9]{32}$') { throw 'Fixture quota allowlist.' }
+            $output=@($retention | docker --context desktop-linux exec -i $container psql -X -qAt -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -U $user -d $database -v "tenant=$target" -v "expected_utc=$expected" -v "apply=$($apply.ToString().ToLowerInvariant())" 2>$null)
+            @{Code=$LASTEXITCODE; Output=$output}
+        }
+        $oldRows=@'
+INSERT INTO "PublicBookingQuotaEvents" ("Id","PhoneHash","IpHash","OccurredAt")
+SELECT gen_random_uuid(), repeat('A',64), repeat('B',64), clock_timestamp() - interval '49 hours'
+FROM generate_series(1,101);
+'@
+        $null=Sql $tenant.Database $oldRows
+        $null=Sql $other.Database $oldRows
+        $null=Sql $tenant.Database 'INSERT INTO "PublicBookingQuotaEvents" ("Id","PhoneHash","IpHash","OccurredAt") VALUES (gen_random_uuid(), repeat(''C'',64), repeat(''D'',64), clock_timestamp() - interval ''47 hours'');'
+        $countSql='SELECT count(*) FROM "PublicBookingQuotaEvents";'
+        $aBefore=[int](Sql $tenant.Database $countSql)
+        $bBefore=[int](Sql $other.Database $countSql)
+        $expected=[datetimeoffset]::UtcNow.ToString('O')
+        $preview=QuotaRetention $tenant.Database $tenant.Tenant $role $expected $false
+        if ($preview.Code -or '100|0' -cnotin $preview.Output -or [int](Sql $tenant.Database $countSql) -ne $aBefore -or
+            !(QuotaRetention $tenant.Database $other.Tenant $role $expected $true).Code -or
+            !(QuotaRetention $tenant.Database $tenant.Tenant "mt07_runtime_$suffix" $expected $true).Code -or
+            !(QuotaRetention $tenant.Database $tenant.Tenant $role ([datetimeoffset]::UtcNow.AddMinutes(-10).ToString('O')) $true).Code) {
+            throw 'Kota bakım önizleme, rol, tenant veya saat kanıtı.'
+        }
+        foreach ($batch in 100,1,0) {
+            $result=QuotaRetention $tenant.Database $tenant.Tenant $role $expected $true
+            if ($result.Code -or "$batch|$batch" -cnotin $result.Output) { throw 'Kota bakım batch kanıtı.' }
+        }
+        if ([int](Sql $tenant.Database $countSql) -ne ($aBefore - 101) -or [int](Sql $other.Database $countSql) -ne $bBefore -or
+            (Sql $tenant.Database 'SELECT count(*) FROM "PublicBookingQuotaEvents" WHERE "PhoneHash"=repeat(''C'',64);') -cne '1') {
+            throw 'Kota bakımında aktif kayıt veya diğer tenant değişti.'
+        }
+        'Kota bakım önizleme, 100/1/0 batch, aktif kayıtlar, tenant, rol ve saat kanıtı geçti.'
+    }
     if (!$workers -and !$integrated) {
         foreach ($tenant in $tenants) {
             if ((Sql $tenant.Database 'SELECT count(*) FROM "WhatsAppJobs";') -cne '0') {

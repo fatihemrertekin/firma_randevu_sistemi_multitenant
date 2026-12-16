@@ -64,6 +64,21 @@ class UpdateBaselineTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     acceptance.image_baselines('current')
 
+    def test_booking_abuse_keeps_the_reviewed_previous_schema_as_a_negative_case(self):
+        previous = acceptance.PRE_BOOKING_ABUSE_REVISION
+        migration = acceptance.BOOKING_ABUSE_MIGRATION
+        schemas = {previous: ['a', 'b'], 'current': ['a', 'b', migration]}
+        with patch.object(acceptance, 'compatible_baseline', side_effect=[acceptance.NoCompatibleBaseline, 'same-schema']), \
+             patch.object(acceptance.update, 'migrations', side_effect=schemas.__getitem__), \
+             patch.object(acceptance.fixture, 'run') as ancestry:
+            self.assertEqual((None, previous), acceptance.image_baselines('current'))
+            self.assertEqual(('same-schema', previous), acceptance.image_baselines('current'))
+            self.assertEqual(ancestry.call_count, 2)
+            ancestry.assert_called_with(['git', 'merge-base', '--is-ancestor', previous, 'current'])
+            schemas['current'] = ['a', 'unexpected', migration]
+            with self.assertRaisesRegex(RuntimeError, 'doğrulanmış önceki şema'):
+                acceptance.image_baselines('current')
+
 
 class UpdateBuildArchiveTests(unittest.TestCase):
     required=['global.json','Directory.Build.props','deploy/Dockerfile','src/Server','src/Web',

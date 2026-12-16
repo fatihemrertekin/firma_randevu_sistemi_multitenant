@@ -12,8 +12,8 @@ import time
 import initialize_synthetic as fixture
 import synthetic_recovery as recovery
 
-# P07-05 enforces overdue subscription access; older images are not compatible rollback targets.
-MINIMUM_REVISION = '3ef17303624a84ebc922b33b9ddd981dd62f5699'
+# The sanitized MT root already enforces the P07-05 overdue subscription policy.
+MINIMUM_REVISION = '82f9e7587145a5679df86f0d8bf172eaf34c1d0f'
 
 
 def migrations(revision):

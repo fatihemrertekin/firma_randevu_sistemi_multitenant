@@ -29,6 +29,8 @@ PRE_SMS_CLEANUP_REVISION = 'dd4fb661b4eef8ed64545f56466dd60908fc4bc5'
 SMS_CLEANUP_MIGRATION = '20261110201338_RemoveLegacySmsInfrastructure'
 PRE_STAFF_PERMISSIONS_REVISION = '97050c0ddbee401e0636e1760c6a876475babd2c'
 STAFF_PERMISSIONS_MIGRATION = '20261119051909_StaffAccountPermissions'
+PRE_BOOKING_ABUSE_REVISION = '347d4d91e1852ea20594d58abf10aa4bff0d87cc'
+BOOKING_ABUSE_MIGRATION = '20261216212357_TenantPublicBookingAbuse'
 
 
 class NoCompatibleBaseline(RuntimeError):
@@ -53,10 +55,18 @@ def compatible_baseline(revision):
 
 
 def image_baselines(revision):
+    current = update.migrations(revision)
+    booking_abuse = current[-1:] == [BOOKING_ABUSE_MIGRATION]
+    if booking_abuse:
+        previous = update.migrations(PRE_BOOKING_ABUSE_REVISION)
+        check(previous and current == previous + [BOOKING_ABUSE_MIGRATION],
+              'Rezervasyon kotası için doğrulanmış önceki şema gerekli.')
+        fixture.run(['git', 'merge-base', '--is-ancestor', PRE_BOOKING_ABUSE_REVISION, revision])
     try:
         baseline = compatible_baseline(revision)
     except NoCompatibleBaseline:
-        current = update.migrations(revision)
+        if booking_abuse:
+            return None, PRE_BOOKING_ABUSE_REVISION
         if current[-1:] == [STAFF_PERMISSIONS_MIGRATION]:
             previous_revision = PRE_STAFF_PERMISSIONS_REVISION
             previous = update.migrations(previous_revision)
@@ -69,7 +79,9 @@ def image_baselines(revision):
                   and previous != current, 'Aynı şemalı önceki sürüm veya doğrulanmış SMS şema geçişi gerekli.')
         fixture.run(['git', 'merge-base', '--is-ancestor', previous_revision, revision])
         return None, previous_revision
-    incompatible = update.MINIMUM_REVISION if update.migrations(update.MINIMUM_REVISION) != update.migrations(revision) else None
+    if booking_abuse:
+        return baseline, PRE_BOOKING_ABUSE_REVISION
+    incompatible = update.MINIMUM_REVISION if update.migrations(update.MINIMUM_REVISION) != current else None
     return baseline, incompatible
 
 

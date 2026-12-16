@@ -1,6 +1,7 @@
 {
   "files": [
     "deploy/app-user-grants.sql",
+    "deploy/mt08b_migration.py",
     "deploy/release-migrations.json",
     "deploy/release-schema-check.sql",
     "deploy/staging_provision.py",
@@ -22,9 +23,12 @@
     "src/Web/src/features/booking-policy/CustomerBookingBlock.tsx",
     "src/Web/src/features/public-booking/BookingWizard.tsx",
     "src/Web/src/features/public-booking/publicBookingApi.ts",
+    "tests/Deployment/test_mt08b_migration.py",
     "tests/Deployment/verify_mt12_production_booking.py",
     "tests/Deployment/verify_mt12a_production.py",
+    "tests/Deployment/verify_mt12c_release.py",
     "tests/Deployment/verify_release_migration_chain.py",
+    "tests/Deployment/verify_stg01_compose.py",
     "tests/Deployment/verify_stg01_linux.py",
     "tests/Server.Tests/Invoke-Mt05aAcceptance.ps1",
     "tests/Server.Tests/PublicBookingAbuseTests.cs",

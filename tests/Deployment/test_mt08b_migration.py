@@ -80,6 +80,33 @@ SELECT coalesce(max(pid),0) FROM pg_stat_activity WHERE datname=current_database
 
 
 class MigrationAdmissionTests(unittest.TestCase):
+    def test_reviewed_prefix_requires_booking_abuse_as_the_next_migration(self):
+        revision, tree = 'a' * 40, 'b' * 40
+        source, grants = b'migration-partial', b'reviewed grants'
+        sql = 'SELECT 1;'
+        chain = ['20261120005532_StaffAppointmentMoveAudit', migration.SOURCE, migration.TARGET]
+        platform = ['20261127161141_CentralTenantRoutes']
+        review = {migration.TARGET: {'mode': 'maintenance', 'source': migration.sha(source * 2),
+                                     'sql': migration.sha(sql.encode()), 'grants': migration.sha(grants)}}
+        compiled = {'Revision': revision, 'Migrations': chain, 'PlatformMigrations': platform,
+                    'Ef': '10.0.16', 'Sql': sql}
+        with patch.object(migration, 'git', side_effect=[f'{revision}\n{tree}\n'.encode(), b'', json.dumps(review).encode()]), \
+             patch.object(migration, 'reviewed_bytes', side_effect=[grants, source, source, b'reviewed ACL']), \
+             patch.object(migration.backup, 'binary', return_value=json.dumps(compiled).encode()), \
+             patch.object(migration.backup, 'migration_contract', side_effect=[chain, platform]), \
+             patch.dict(migration.os.environ):
+            package, _, _ = migration.migration_package()
+        self.assertEqual(package['source'], chain[:-1])
+        self.assertEqual(package['target'], chain)
+
+        compiled['Migrations'] = chain[:-1]
+        with patch.object(migration, 'git', side_effect=[f'{revision}\n{tree}\n'.encode(), b'']), \
+             patch.object(migration.backup, 'binary', return_value=json.dumps(compiled).encode()), \
+             patch.object(migration.backup, 'migration_contract', side_effect=[chain, platform]), \
+             patch.dict(migration.os.environ):
+            with self.assertRaisesRegex(RuntimeError, 'migration zinciri uyuşmuyor'):
+                migration.migration_package()
+
     def test_central_package_rejects_different_compiled_sql(self):
         source, target, tree = 'a'*40, 'b'*40, 'c'*40
         chain = [migration.SOURCE, migration.TARGET]

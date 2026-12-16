@@ -21,7 +21,10 @@ internal static class PublicBookingQuota
         var rows = session is null
             ? await windowRows.Select(x => new PublicBookingQuotaEvent
             {
-                Id = x.Id, PhoneHash = x.PhoneHash, IpHash = x.IpHash, OccurredAt = x.OccurredAt
+                Id = x.Id,
+                PhoneHash = x.PhoneHash,
+                IpHash = x.IpHash,
+                OccurredAt = x.OccurredAt
             }).ToArrayAsync(token)
             : await windowRows.ToArrayAsync(token);
         var waits = new List<DateTimeOffset>();

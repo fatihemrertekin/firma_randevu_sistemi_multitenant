@@ -4,7 +4,9 @@ BEGIN
     PERFORM "Id", "Version" FROM public."Appointments" WHERE FALSE;
     PERFORM "AppointmentId", "TokenHash", "CreationProofHash" FROM public."PublicAppointmentAccesses" WHERE FALSE;
     PERFORM "OccurredAt" FROM public."PublicBookingQuotaEvents" WHERE FALSE;
-    IF to_regclass('public."PublicBookingBlocks"') IS NOT NULL THEN
+    IF EXISTS (SELECT FROM public."__EFMigrationsHistory"
+               WHERE "MigrationId" = '20261216212357_TenantPublicBookingAbuse') THEN
+        PERFORM "Phone", "CreatedAt" FROM public."PublicBookingBlocks" WHERE FALSE;
         IF NOT has_table_privilege('app_user', 'public."PublicBookingBlocks"', 'SELECT')
             OR NOT has_table_privilege('app_user', 'public."PublicBookingBlocks"', 'INSERT')
             OR NOT has_table_privilege('app_user', 'public."PublicBookingBlocks"', 'DELETE')

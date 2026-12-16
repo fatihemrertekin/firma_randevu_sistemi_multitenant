@@ -119,8 +119,10 @@ def prepare_platform(run, cli, previous):
     source, *old_images = previous
     def image_ids(images):
         return [run.docker('image','inspect','--format','{{.Id}}',image).decode().strip() for image in images]
-    common = ('--source',source,'--target',run.revision,'--images',*image_ids(forward),
-              '--previous',*image_ids(old_images))
+    target_ids = image_ids(forward)
+    def arguments(base, base_ids):
+        return ('--source',base,'--target',run.revision,'--images',*target_ids,'--previous',*base_ids)
+    common = arguments(source, image_ids(old_images))
     operation = None
     def release(step,*flags,expected=True,expected_error=None):
         if step == 'cutover-check' and operation is not None and '--operation' not in flags:
@@ -128,9 +130,20 @@ def prepare_platform(run, cli, previous):
         return cli('release','--step',step,*common,*flags,expected=expected,expected_error=expected_error)
 
     package = release('package')
-    require(len(package['target']) == 44 and len(package['platform']) == 4 and
-            package['operatorIdentity']['target'] == [] and not package['migrations'],
-            'Baseline chains or current no-EF-change release differ.')
+    require(len(package['target']) == 45 and len(package['platform']) == 4 and
+            package['operatorIdentity']['target'] == [], 'Reviewed release chains differ.')
+    if package['source'] != package['target']:
+        require(package['source'] == package['target'][:-1] and package['sourceLast'] == '20261201203123_TenantServerSessions'
+                and [step['id'] for step in package['migrations']] == ['20261216212357_TenantPublicBookingAbuse'],
+                'Reviewed 44 → 45 release migration differs.')
+        release('rollback-check','--approval',package['packageSha'],'--tenant',uuid4(),expected=False,
+                expected_error='Önceki imaj hedef şemayla uyumsuz. Bakım korunmalı.')
+        # The same-schema controls require both images to support the fixture's provisioned schema.
+        source, old_images = run.revision, forward
+        common = arguments(source, target_ids)
+        package = release('package')
+    require(package['source'] == package['target'] and not package['migrations'],
+            'Same-schema rollback fixture differs.')
     release('platform-plan','--approval','0'*64,expected=False)
     approval = ('--approval',package['packageSha'])
     release('platform-plan',*approval)

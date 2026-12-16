@@ -1,0 +1,57 @@
+name: Onaylı EF SQL Artefaktı
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Onaylanan main commit'inin tam SHA değeri
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  prepare-release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Onaylı commit ve başarılı main CI
+        env:
+          APPROVED_REVISION: ${{ inputs.revision }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$APPROVED_REVISION" =~ ^[0-9a-f]{40}$ || "$APPROVED_REVISION" != "$GITHUB_SHA" ]]; then
+            echo "::error::Onaylanan tam commit, main dispatch commit'iyle eşleşmeli."
+            exit 1
+          fi
+          successful_runs="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f branch=main -f event=push -f status=success -f head_sha="$APPROVED_REVISION" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success" and .event == "push" and .head_branch == "main")] | length')"
+          if [[ ! "$successful_runs" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Bu commit için başarılı main CI bulunamadı."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Tam commit için EF Core SQL paketi
+        run: |
+          dotnet restore src/Server/Server.csproj --locked-mode
+          dotnet build src/Server/Server.csproj --no-restore
+          dotnet tool restore
+          python3 deploy/production_release.py package --revision "$GITHUB_SHA" --directory .local/production-release-ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.sha }}
+          path: .local/production-release-ci
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

@@ -84,7 +84,8 @@ class ScopeTests(unittest.TestCase):
                     reason="Affected callers and relevant regressions reviewed for this change.")
 
     def test_ci_and_document_changes_do_not_run_application_tests(self):
-        result = select_checks(["README.md", "docs/STATUS.md", ".github/workflows/ci.yml"], {})
+        result = select_checks(["README.md", "docs/STATUS.md", ".github/workflows/ci.yml",
+                                ".github/workflows/release-sql.yml"], {})
         self.assertEqual(result, dict(web=False, server=False, compose=False))
 
     def test_webkit_scopes_select_independent_suites(self):

@@ -254,7 +254,7 @@ def exercise(value, work, container, identity_db, operator):
         return cli_result(run_child(cli, env=env), action)
 
     key = UUID(mt08a('NewKey')['keyId'])
-    chain = json.loads(backup.binary(['dotnet', str(migration.OFFLINE), 'mt08b-package'], stage='43 migration paketi'))
+    chain = json.loads(backup.binary(['dotnet', str(migration.OFFLINE), 'mt08b-package'], stage='Kaynak migration paketi'))
     identity_before = backup.fingerprint(identity_db, 'operator', IDENTITY)
     a_before = migration.control_state(container, a, uuid4())
     initial_a = backup.fingerprint(container, 'tenant', a_before['db'])
@@ -267,7 +267,7 @@ def exercise(value, work, container, identity_db, operator):
     backup.require(verified['databases'] == ['operator','platform','tenant'] and invalidated > 0
                    and restored['result'] == 'verified-quarantined-removed'
                    and all(entry['closed'] and entry['sourceDataAndSchemaMatch'] for entry in restored['databases'].values()),
-                   '44 şema yedeği, restore parmak izi veya oturum temizliği uyuşmuyor.')
+                   'Hedef şema yedeği, restore parmak izi veya oturum temizliği uyuşmuyor.')
 
     def command(action, operation, chosen_key):
         checked_fixture(value)
@@ -294,16 +294,16 @@ def exercise(value, work, container, identity_db, operator):
         backup.require(backup.sql(container, PLATFORM, f'''UPDATE control."Installations"
           SET "ObservedSchemaVersion"='{migration.SOURCE}',"Version"=gen_random_uuid(),"RoutingRevision"="RoutingRevision"+1
           WHERE "Id"='{b}' AND "DatabaseName"='{source['db']}' AND "Status"='Active' RETURNING "Id";''',
-                                  write=True) == [str(b)], 'Fixture geçici 43 route hazırlanamadı.')
+                                  write=True) == [str(b)], 'Fixture kaynak şema rotası hazırlanamadı.')
         # Include an actual payment as well as the period inserted by previous_schema.
         backup.sql(container, source['db'], '''INSERT INTO "SubscriptionPayments"
           ("Id","PeriodId","AmountTry","PaidOn","Reference","RequestKey","RequestHash","RecordedBy","RecordedAt")
           SELECT gen_random_uuid(),"Id",1000,"StartsOn",'MT06C-CLI',gen_random_uuid(),repeat('A',64),"RecordedBy",now()
           FROM "SubscriptionPeriods";''', write=True)
-        business = migration.projected_data(container, source['db'])
+        business = migration.preserved_data(container, source['db'])
         before = backup.fingerprint(container, 'tenant', source['db'])
         planned = invoke('Plan', operation)
-        backup.require(planned['history'] == package['source'], 'CLI kaynak zinciri 43 değil.')
+        backup.require(planned['history'] == package['source'], 'CLI kaynak zinciri eşleşmedi.')
         prepared = invoke('Prepare', operation)['state']
         proof = invoke('Prove', operation)
         backup.require(sorted(proof['backupResult']['databases']) == ['operator','platform','tenant']
@@ -349,7 +349,8 @@ def exercise(value, work, container, identity_db, operator):
             backup.require(resumed['reconciled'] == (mode == 'ack') and
                            (resumed['sqlSeconds'] is None) == (mode == 'ack'), 'CLI Resume uzlaştırma veya DDL sayısı uyuşmuyor.')
             results.append('rollback' if mode == 'rollback' else 'reconciled')
-        backup.require(migration.projected_data(container, source['db']) == business, 'CLI iş ve mali kayıtları değişti.')
+        backup.require(migration.preserved_data(container, source['db'], business['columns']) == business,
+                       'CLI iş ve mali kayıtları değişti.')
         finalized = invoke('Finalize', operation)
         after = invoke('Status', operation)
         backup.require(finalized['result'] == 'active' and after['history'] == package['target']

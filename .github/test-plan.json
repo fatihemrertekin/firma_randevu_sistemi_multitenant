@@ -23,18 +23,23 @@
     "src/Web/src/features/booking-policy/CustomerBookingBlock.tsx",
     "src/Web/src/features/public-booking/BookingWizard.tsx",
     "src/Web/src/features/public-booking/publicBookingApi.ts",
+    "tests/Deployment/mt06c_cli_fixture.py",
+    "tests/Deployment/mt06c_migration_fixture.py",
     "tests/Deployment/test_mt08b_migration.py",
     "tests/Deployment/verify_mt12_production_booking.py",
     "tests/Deployment/verify_mt12a_production.py",
+    "tests/Deployment/verify_mt12b_operations.py",
     "tests/Deployment/verify_mt12c_release.py",
     "tests/Deployment/verify_release_migration_chain.py",
     "tests/Deployment/verify_stg01_compose.py",
     "tests/Deployment/verify_stg01_linux.py",
     "tests/Server.Tests/Invoke-Mt05aAcceptance.ps1",
     "tests/Server.Tests/PublicBookingAbuseTests.cs",
+    "tests/Server.Tests/Support/Initialize-MtRoutingTestTenants.ps1",
     "tests/Server.Tests/Support/Invoke-Mt06NetworkProbe.ps1",
     "tests/Server.Tests/TenantBookingGrantTests.cs",
-    "tests/Server.Tests/TenantProvisioningTests.cs"
+    "tests/Server.Tests/TenantProvisioningTests.cs",
+    "tests/Server.Tests/TenantWorkerTests.cs"
   ],
   "reason": "FIR-52 rezervasyon kota kapsamını, güvenilir proxy IP ve sınırlı oturum sinyalini, Owner engel yönetimini ve tenant şema adımını etkiler. Telefon, ortak ağ, yarış, yetki, şema ve mevcut randevu erişimi kontrol edilir.",
   "web": [
@@ -47,7 +52,8 @@
     "Server.Tests.PublicBookingQuotaTests",
     "Server.Tests.ReverseProxyTests",
     "Server.Tests.TenantBookingGrantTests",
-    "Server.Tests.TenantProvisioningTests"
+    "Server.Tests.TenantProvisioningTests",
+    "Server.Tests.TenantWorkerTests"
   ],
   "compose": true
 }

@@ -45,8 +45,12 @@ internal static class PublicBookingQuota
     }
 
     internal static void RecordLegacy(AppDbContext db, string phone, string ip, DateTimeOffset now) =>
-        db.PublicBookingQuotaEvents.Add(new() { PhoneHash = PublicRequestSecurity.Hash(phone),
-            IpHash = PublicRequestSecurity.Hash(ip), OccurredAt = now });
+        db.PublicBookingQuotaEvents.Add(new()
+        {
+            PhoneHash = PublicRequestSecurity.Hash(phone),
+            IpHash = PublicRequestSecurity.Hash(ip),
+            OccurredAt = now
+        });
 
     internal static void Record(AppDbContext db, PublicBookingQuotaKeys.Entry hashes, DateTimeOffset now)
     {

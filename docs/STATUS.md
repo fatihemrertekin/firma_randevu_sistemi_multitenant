@@ -1,5 +1,7 @@
 # STATUS — Güncel durum ve sıradaki iş
 
+**16 Aralık 2026 — FIR-62 hedefli yerel kabul geçti.** Beklenmeyen tenant worker hatası eski main üzerinde yeniden üretildi. Düzeltme güncel `046e4712` tabanında iki geçici PostgreSQL tenant'ıyla doğrulandı. On bir hedefli sunucu testi ve WorkerSafety senaryosu geçti. Main birleştirmesi için ayrı onay gerekir. [Kapsam ve kabul](plans/MT12.md#fir-62--tenant-worker-hata-izolasyonu)
+
 **16 Aralık 2026 — FIR-61 PR #37, başarılı CI #85 ve onaylanan tree ile main dalına squash olarak birleşti.** Bağımsız FIR-67 statik önbellek ve rezervasyon paketi iki sentetik PostgreSQL tenant ile yerelde doğrulandı ve dalı güncel main üzerine taşındı. Birleşik kabul, sağlayıcı testleri ve production geçişi [FIR-2](https://linear.app/firma-randevu/issue/FIR-2) sırasını izler. [FIR-67 yerel kanıtı](plans/MT12.md#fir-67--rezervasyon-giriş-paketi-ve-statik-önbellek)
 
 **13 Aralık 2026 — MT12 altyapı işlemleri tamamlandı.** `3b9afa98` production’da çalışıyor. P0 müşteri rezervasyonu iki sentetik işletmede canlı Chrome, Owner paneli ve tenant veritabanı ayrımıyla kabul edildi. Traefik dosya onarımı, dinamik yeniden okuma ve 04.45 yapılandırma arşivi doğrulandı. Staging kapalı, iki sentetik işletme ve hesapları manuel kullanıcı kabulü için korunuyor. [MT12 kapanışı](plans/MT12.md#mt12-altyapı-kapanışı)

@@ -1,6 +1,10 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**FIR-64 hedefli yerel kabul geçti.** Ürün sahibi 48 saati yalnız rezervasyon kota olayları için yerel aday olarak kabul etti ve taslak PR ile hedefli Actions kontrolünü onayladı. Canlı saklama ve silme ayrı karar bekler. FIR-63'ün koşullu kabulündeki duyurular [FIR-68](https://linear.app/firma-randevu/issue/FIR-68) sırasında son aday üzerinde yeniden değerlendirilecek. [FIR-64 kapsamı ve kabulü](plans/MT12.md#fir-64--rezervasyon-kota-verisinin-korunması)
+**FIR-65 güncel yerel aday.** 2 açık saat hedefi, 30 dakika eşiği, 7 gün tavanı, yetkili panel uyarısı ve aynı tarayıcıda sonuç erişimi uygulandı. Hedefli web, sunucu ve iki tenant API kabulü geçti; aynı tarayıcıda HTTPS yenileme ve geçmiş gezinmesi doğrulandı. [FIR-65 güncel kapsamı](plans/MT12.md#fir-65--bekleyen-randevular)
+
+**FIR-64 kaynak kabulü tamamlandı.** PR #41, başarılı CI #94 ve onaylanan tree ile 7cc9e0e2 olarak main'e squash edildi. Otomatik main CI #95 başarılı. Canlı saklama ve silme ayrı karar bekler. [PR #41](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/41) · [Main CI #95](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/49822742783)
+
+**FIR-63 ayrıntılı incelemesi yerel kaynak belgelerine eklendi.** Kalan erişilebilirlik değerlendirmeleri birleşik adayda [FIR-68](https://linear.app/firma-randevu/issue/FIR-68) sırasında yeniden doğrulanacak. [Duyuru ve ulaşılabilirlik tablosu](plans/MT12.md#fir-63--bağımlılık-güvenliği)
 
 **16 Aralık 2026 — FIR-62 hedefli yerel kabul geçti.** Beklenmeyen tenant worker hatası eski main üzerinde yeniden üretildi. Düzeltme güncel `046e4712` tabanında iki geçici PostgreSQL tenant'ıyla doğrulandı. On bir hedefli sunucu testi ve WorkerSafety senaryosu geçti. Main birleştirmesi için ayrı onay gerekir. [Kapsam ve kabul](plans/MT12.md#fir-62--tenant-worker-hata-izolasyonu)
 

@@ -6,7 +6,9 @@ export type AppointmentRow = { id: string; version: string; staffMemberId: strin
   startsAt: string; endsAt: string; status: AppointmentStatus; customerName: string; pendingExpiresAt: string | null }
 export type Appointment = AppointmentRow & { serviceId: string; durationMinutes: number; price: number; currency: 'TRY'; customerPhone?: string }
 export type Reminder = { appointmentVersion: string; suppressed: boolean; hasStarted: boolean; scheduledFor: string | null; dispatchEnabled: boolean; channel?: 'WhatsApp'; consentAccepted?: boolean }
-export type AppointmentPage = PageMetadata & { items: AppointmentRow[]; date: string; timeZone: 'Europe/Istanbul' }
+export type PendingAppointmentSummary = { totalCount: number; latestPublicRequestAt: string | null }
+export type PendingAppointmentPage = PageMetadata & { items: AppointmentRow[] }
+export type AppointmentPage = PendingAppointmentPage & { date: string; timeZone: 'Europe/Istanbul'; pendingCount?: number }
 export type AppointmentWeekPage = AppointmentPage & { weekStart: string; weekEndExclusive: string; days: { date: string; totalCount: number }[] }
 export type Availability = { timeZone: 'Europe/Istanbul'; startsAt: string[]; unavailableReasons: { code: string; message: string }[]; version?: string; serviceVersion?: string }
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -88,10 +90,25 @@ function appointmentPage(value: unknown): AppointmentPage {
   if (!('items' in value) || !Array.isArray(value.items) || !value.items.every(isRow) ||
     !('date' in value) || typeof value.date !== 'string' || !isDay(value.date) || !('timeZone' in value) || value.timeZone !== 'Europe/Istanbul' ||
     value.items.length > value.pageSize) throw new AppointmentError(500)
-  return { ...value, items: value.items, date: value.date, timeZone: value.timeZone }
+  const pendingCount = 'pendingCount' in value ? value.pendingCount : undefined
+  if (pendingCount !== undefined && (typeof pendingCount !== 'number' || !Number.isSafeInteger(pendingCount) || pendingCount < 0))
+    throw new AppointmentError(500)
+  return { ...value, items: value.items, date: value.date, timeZone: value.timeZone, pendingCount }
 }
 export async function readAppointmentPage(response: Response): Promise<AppointmentPage> {
   return appointmentPage(await body(response))
+}
+export async function readPendingAppointmentSummary(response: Response): Promise<PendingAppointmentSummary> {
+  const value = await body(response)
+  if (!record(value) || typeof value.totalCount !== 'number' || !Number.isSafeInteger(value.totalCount) || value.totalCount < 0 ||
+    !(value.latestPublicRequestAt === null || timestamp(value.latestPublicRequestAt))) throw new AppointmentError(500)
+  return { totalCount: value.totalCount, latestPublicRequestAt: value.latestPublicRequestAt }
+}
+export async function readPendingAppointmentPage(response: Response): Promise<PendingAppointmentPage> {
+  const value = await body(response)
+  if (!isPageMetadata(value) || !('items' in value) || !Array.isArray(value.items) || value.items.length > value.pageSize ||
+    !value.items.every(item => isRow(item) && item.status === 'Pending' && item.pendingExpiresAt !== null)) throw new AppointmentError(500)
+  return { ...value, items: value.items }
 }
 export async function readAppointmentWorkbook(response: Response): Promise<Blob> {
   if (!response.ok) await body(response)
@@ -151,5 +168,11 @@ export function appointmentSearch(day: string, staff = '', page = 1, size = 20, 
   if (staff) query.set('calisan', staff)
   if (page > 1) query.set('sayfa', String(page))
   if (size !== (weekly ? 10 : 20)) query.set('boyut', String(size))
+  return '?' + query
+}
+export function pendingAppointmentSearch(page = 1, size = 20) {
+  const query = new URLSearchParams({ gorunum: 'bekleyen' })
+  if (page > 1) query.set('sayfa', String(page))
+  if (size !== 20) query.set('boyut', String(size))
   return '?' + query
 }

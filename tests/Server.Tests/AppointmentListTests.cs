@@ -22,7 +22,7 @@ public sealed class AppointmentListTests
     }
 
     private static Guid Add(AppDbContext db, Guid owner, Guid member, Guid service, DateTime start,
-        string status = "Cancelled", Guid? id = null)
+        string status = "Cancelled", Guid? id = null, DateTime? expiresAt = null)
     {
         var appointment = new Appointment
         {
@@ -51,7 +51,7 @@ public sealed class AppointmentListTests
             OccupiedStartsAt = start,
             OccupiedEndsAt = start.AddMinutes(1),
             Status = status,
-            PendingExpiresAt = status == "Pending" ? start.AddMinutes(-1) : null
+            PendingExpiresAt = status == "Pending" ? expiresAt ?? start.AddMinutes(-1) : null
         });
         return appointment.Id;
     }
@@ -119,6 +119,55 @@ public sealed class AppointmentListTests
     }
 
     [Fact]
+    public async Task PendingQueueSpansDatesAndPagesAndOmitsExpiredAndPrivateFields()
+    {
+        await using var database = RecoveryDatabase(); await database.StartAsync(Token);
+        var clock = new DayClock();
+        var seed = await CreateRecoveryAppAsync(database.GetConnectionString(), clock); await using var app = seed.App;
+        await AppointmentTests.ConfigureAsync(app); using var owner = await InviteOwnerAsync(seed);
+        using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var member = await db.StaffMembers.FirstAsync(Token); var service = await db.ServiceDefinitions.SingleAsync(Token);
+        var now = clock.GetUtcNow().UtcDateTime;
+        var far = Add(db, seed.OwnerId, member.Id, service.Id, now.AddDays(10), "Pending", expiresAt: now.AddMinutes(5));
+        var near = Add(db, seed.OwnerId, member.Id, service.Id, now.AddHours(8), "Pending", expiresAt: now.AddMinutes(10));
+        Add(db, seed.OwnerId, member.Id, service.Id, now.AddDays(4), "Pending", expiresAt: now);
+        Add(db, seed.OwnerId, member.Id, service.Id, now.AddDays(5), "Confirmed");
+        await db.SaveChangesAsync(Token);
+        using var noSession = app.CreateClient();
+        using var denied = await noSession.GetAsync("/api/appointments/pending", Token);
+        Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        using var first = await owner.GetAsync("/api/appointments/pending?pageSize=1", Token);
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.True(first.Headers.CacheControl?.NoStore);
+        var json = await first.Content.ReadFromJsonAsync<JsonElement>(Token);
+        Assert.False(json.GetProperty("items")[0].TryGetProperty("customerPhone", out _));
+        var firstPage = Assert.IsType<AppointmentListEndpoints.PendingPage>(json.Deserialize<AppointmentListEndpoints.PendingPage>(new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        Assert.Equal(far, Assert.Single(firstPage.Items).Id);
+        Assert.True(firstPage.HasMore);
+        using var last = await owner.GetAsync("/api/appointments/pending?pageSize=1&page=10000", Token);
+        Assert.Equal(HttpStatusCode.OK, last.StatusCode);
+        var lastPage = Assert.IsType<AppointmentListEndpoints.PendingPage>(await last.Content.ReadFromJsonAsync<AppointmentListEndpoints.PendingPage>(Token));
+        Assert.Equal(near, Assert.Single(lastPage.Items).Id);
+        Assert.Equal(2, lastPage.Page);
+        Assert.Equal(2, lastPage.TotalCount);
+        Assert.False(lastPage.HasMore);
+        var day = await Read(owner, "?date=2026-10-17");
+        Assert.Empty(day.Items);
+        Assert.Equal(2, day.PendingCount);
+        using var summaryResponse = await owner.GetAsync("/api/appointments/pending-summary", Token);
+        Assert.Equal(HttpStatusCode.OK, summaryResponse.StatusCode);
+        var summary = Assert.IsType<AppointmentListEndpoints.PendingSummary>(
+            await summaryResponse.Content.ReadFromJsonAsync<AppointmentListEndpoints.PendingSummary>(Token));
+        Assert.Equal(2, summary.TotalCount);
+        Assert.Null(summary.LatestPublicRequestAt);
+        using var week = await owner.GetAsync("/api/appointments/week?date=2026-11-01", Token);
+        Assert.Equal(HttpStatusCode.OK, week.StatusCode);
+        var weekPage = Assert.IsType<AppointmentListEndpoints.AppointmentWeekPage>(await week.Content.ReadFromJsonAsync<AppointmentListEndpoints.AppointmentWeekPage>(Token));
+        Assert.Empty(weekPage.Items);
+        Assert.Equal(2, weekPage.PendingCount);
+    }
+
+    [Fact]
     public async Task ValidationAndOwnerMfaAndRateLimitProtectTheListWithoutWritingBusinessData()
     {
         await using var database = RecoveryDatabase(); await database.StartAsync(Token);
@@ -127,7 +176,14 @@ public sealed class AppointmentListTests
         using var anonymous = app.CreateClient(); using var pending = app.CreateClient(); await PasswordStepAsync(pending);
         await CreatePasswordStaffAsync(app); using var staff = app.CreateClient(); await LoginPasswordStaffAsync(staff);
         foreach (var (client, status) in new[] { (anonymous, HttpStatusCode.Unauthorized), (pending, HttpStatusCode.Unauthorized), (staff, HttpStatusCode.Forbidden) })
-        { using var response = await client.GetAsync("/api/appointments/?date=2026-10-16", Token); Assert.Equal(status, response.StatusCode); }
+        {
+            using var response = await client.GetAsync("/api/appointments/?date=2026-10-16", Token);
+            Assert.Equal(status, response.StatusCode);
+            using var queue = await client.GetAsync("/api/appointments/pending", Token);
+            Assert.Equal(status, queue.StatusCode);
+            using var summary = await client.GetAsync("/api/appointments/pending-summary", Token);
+            Assert.Equal(status, summary.StatusCode);
+        }
         foreach (var query in new[] { "date=", "date=2026-02-30", "date=16.10.2026", "date=0001-01-01", "date=9999-12-31",
             "staffMemberId=wrong", "staffMemberId=00000000-0000-0000-0000-000000000000", "page=0", "page=10001", "pageSize=0", "pageSize=51" })
         { using var response = await owner.GetAsync("/api/appointments/?" + query, Token); Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode); }

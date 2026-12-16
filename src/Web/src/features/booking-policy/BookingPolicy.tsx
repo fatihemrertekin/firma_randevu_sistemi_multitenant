@@ -6,6 +6,7 @@ import ErrorMessage from '../../components/ErrorMessage'
 import { BookingPolicyError, bookingPolicyEndpoint, bookingPolicyFailure, policyFieldErrors, policyFields, policyLimits, readBookingPolicy, type BookingPolicy as Policy, type PolicyField, type PolicyErrors } from './bookingPolicyApi'
 import Button from '../../components/ui/Button'
 import { Input } from '../../components/ui/Controls'
+import { isTenantSubscriptionEnabled } from '../auth/tenantIdentityScope'
 import styles from '../business/BusinessSettings.module.css'
 
 type Props = { post: typeof postWithCsrf; onDirtyChange: (dirty: boolean) => void; onBusyChange: (busy: boolean) => void }
@@ -133,7 +134,11 @@ export default function BookingPolicy({ post, onDirtyChange, onBusyChange }: Pro
           <fieldset className={styles.approval} aria-labelledby="policy-approval-title" aria-describedby={`policy-approval-help${errors.requiresBusinessApproval ? ' policy-approval-error' : ''}`} aria-invalid={!!errors.requiresBusinessApproval || undefined} disabled={busy || loading}>
             {[true, false].map(required => <label className={styles.approvalOption} key={String(required)}>
               <input type="radio" name="requiresBusinessApproval" value={String(required)} checked={draft.requiresBusinessApproval === required} onChange={() => { setDraft(current => ({ ...current, requiresBusinessApproval: required })); setErrors({}); setNotice('') }} />
-              <span><strong>{required ? 'İşletme onayı gerekir' : 'Otomatik onay'}</strong><span>{required ? 'Talep onayınızı bekler. 30 dakika içinde onaylanmazsa veya randevu saati gelirse iptal edilir ve saat yeniden açılır.' : 'Uygunluk yeniden kontrol edilir. Saat uygunsa randevu otomatik onaylanır.'}</span></span>
+              <span><strong>{required ? 'İşletme onayı gerekir' : 'Otomatik onay'}</strong><span>{required
+                ? isTenantSubscriptionEnabled()
+                  ? 'Talep normalde işletmenin açık olduğu toplam 2 saat boyunca onay bekler. 7 gün ve randevu başlangıcı sınırları içinde en az 30 açık dakika varsa talep alınır.'
+                  : 'Talep onayınızı bekler. 30 dakika içinde onaylanmazsa veya randevu saati gelirse iptal edilir ve saat yeniden açılır.'
+                : 'Uygunluk yeniden kontrol edilir. Saat uygunsa randevu otomatik onaylanır.'}</span></span>
             </label>)}
             {errors.requiresBusinessApproval && <p className={styles.fieldError} id="policy-approval-error">{errors.requiresBusinessApproval}</p>}
           </fieldset>

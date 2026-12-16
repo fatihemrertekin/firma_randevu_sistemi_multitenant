@@ -15,7 +15,7 @@ internal sealed record AppointmentCreation(BookingPolicy Policy, bool IsConfigur
     }
 
     internal async Task<(AppointmentTimeBlock? Block, IResult? Error)> PrepareAsync(AppDbContext db, Guid serviceVersion,
-        DateTime start, DateTime now, bool pending, CancellationToken token)
+        DateTime start, DateTime now, bool pending, CancellationToken token, bool waitDuringBusinessHours = false)
     {
         if (Member is null || Member.IsDeleted || Service is null || Service.IsDeleted) return (null, Results.NotFound());
         if (Service.Version != serviceVersion) return (null, Conflict("Hizmet bilgisi değişti. Güncel fiyat ve süreyi yükleyin."));
@@ -32,6 +32,29 @@ internal sealed record AppointmentCreation(BookingPolicy Policy, bool IsConfigur
         var staff = await AppointmentCalendar.LoadAsync(db, Member.Id, date, date, token);
         if (!business.Fits(occupiedStart, occupiedEnd, start) || !staff.Fits(occupiedStart, occupiedEnd, start))
             return (null, Conflict("Randevu ve tampon sürelerinin tamamı etkin mesai içinde, mola ve izin dışında olmalı."));
+        DateTime? deadline = null;
+        if (pending)
+        {
+            var bound = waitDuringBusinessHours ? now.AddDays(AppointmentCalendar.ApprovalWindowDays) : now.AddMinutes(30);
+            var cutoff = bound < start ? bound : start;
+            if (waitDuringBusinessHours)
+            {
+                var from = AppointmentCalendar.LocalDate(now);
+                var to = AppointmentCalendar.LocalDate(cutoff);
+                var approvalCalendar = from == date && to == date ? business :
+                    await AppointmentCalendar.LoadAsync(db, null, from, to, token);
+                deadline = approvalCalendar.ApprovalDeadline(now, cutoff, AppointmentCalendar.TargetApprovalMinutes);
+                if (deadline is null)
+                {
+                    if (approvalCalendar.ApprovalDeadline(now, cutoff, AppointmentCalendar.MinimumApprovalMinutes) is null)
+                        return (null, Results.Problem(statusCode: 409,
+                            title: "Bu saat için işletmenin yeterli onay süresi yok.",
+                            extensions: new Dictionary<string, object?> { ["code"] = "appointment_approval_unavailable" }));
+                    deadline = cutoff;
+                }
+            }
+            else deadline = cutoff;
+        }
         return (new AppointmentTimeBlock
         {
             StaffMemberId = Member.Id,
@@ -48,7 +71,7 @@ internal sealed record AppointmentCreation(BookingPolicy Policy, bool IsConfigur
             OccupiedStartsAt = occupiedStart,
             OccupiedEndsAt = occupiedEnd,
             Status = pending ? "Pending" : "Confirmed",
-            PendingExpiresAt = pending ? (now.AddMinutes(30) < start ? now.AddMinutes(30) : start) : null
+            PendingExpiresAt = deadline
         }, null);
     }
 

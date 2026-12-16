@@ -12,7 +12,7 @@ public static class PublicAppointmentEndpoints
         Guid PolicyVersion, Guid StaffMemberId, string? StartsAt, string? CustomerName, string? CustomerPhone, string? AccessGrant = null);
     public sealed record Response(Guid Id, Guid Version, string ServiceName, string StaffName, DateTime StartsAt, DateTime EndsAt,
         string Price, string Currency, string Status, DateTime? PendingExpiresAt, Guid PolicyVersion,
-        int CustomerCancellationLeadMinutes, bool RequiresBusinessApproval, DateTime CancellationDeadline);
+        int CustomerCancellationLeadMinutes, bool RequiresBusinessApproval, DateTime CancellationDeadline, string? CancellationReason);
 
     public static void MapPublicAppointmentEndpoints(this IEndpointRouteBuilder app) =>
         app.MapPost("/api/public-booking/appointments", (HttpContext ctx, IAntiforgery csrf,
@@ -25,14 +25,21 @@ public static class PublicAppointmentEndpoints
 
     internal sealed record Snapshot(Guid Id, Guid Version, string ServiceName, string StaffName, DateTime StartsAt, DateTime EndsAt,
         decimal Price, string Currency, string Status, DateTime? PendingExpiresAt, Guid? PolicyVersion,
-        int? CustomerCancellationLeadMinutes, bool? RequiresBusinessApproval)
+        int? CustomerCancellationLeadMinutes, bool? RequiresBusinessApproval, string? CancellationKind)
     {
         internal Response Response()
         {
             if (PolicyVersion is not { } policy || CustomerCancellationLeadMinutes is not { } minutes ||
                 RequiresBusinessApproval is not { } approval) throw new InvalidOperationException("Müşteri politika snapshot'ı eksik.");
+            var reason = CancellationKind switch
+            {
+                "Expired" => "ApprovalExpired",
+                "Cancelled" or "StaffCancelled" => "BusinessCancelled",
+                "PublicCancelled" => "CustomerCancelled",
+                _ => null
+            };
             return new(Id, Version, ServiceName, StaffName, StartsAt, EndsAt, Price.ToString("F2", CultureInfo.InvariantCulture),
-                Currency, Status, PendingExpiresAt, policy, minutes, approval, StartsAt.AddMinutes(-minutes));
+                Currency, Status, PendingExpiresAt, policy, minutes, approval, StartsAt.AddMinutes(-minutes), reason);
         }
     }
 
@@ -42,7 +49,9 @@ public static class PublicAppointmentEndpoints
         where appointment.Id == id && appointment.Source == "Public"
         select new Snapshot(appointment.Id, appointment.Version, block.ServiceName, block.StaffName,
             block.StartsAt, block.EndsAt, block.Price, block.Currency, block.Status, block.PendingExpiresAt,
-            appointment.BookingPolicyVersion, appointment.CustomerCancellationLeadMinutes, appointment.RequiresBusinessApproval);
+            appointment.BookingPolicyVersion, appointment.CustomerCancellationLeadMinutes, appointment.RequiresBusinessApproval,
+            block.Status == "Cancelled" ? db.AppointmentAudits.Where(audit => audit.AppointmentId == appointment.Id &&
+                audit.AppointmentVersion == appointment.Version).Select(audit => audit.Kind).FirstOrDefault() : null);
 
     internal static async Task<Response> ReadAsync(AppDbContext db, Guid id, CancellationToken token) =>
         (await Query(db, id).SingleAsync(token)).Response();
@@ -64,15 +73,18 @@ public static class PublicAppointmentEndpoints
             if (previous is not null)
             {
                 var access = await db.PublicAppointmentAccesses.AsNoTracking().SingleOrDefaultAsync(x => x.AppointmentId == previous.Id, token);
-                return previous.Source == "Public" && PublicRequestSecurity.Equal(previous.RequestHash, hash) &&
-                    PublicAppointmentAccessEndpoints.Authorized(access, TenantPublicBookingEndpoints.HashToken(ctx, previous.Id, body.AccessSecret), now)
-                    ? Results.Ok(await ReadAsync(db, previous.Id, token)) : Conflict();
+                if (previous.Source != "Public" || !PublicRequestSecurity.Equal(previous.RequestHash, hash) ||
+                    access is null || !PublicAppointmentAccessEndpoints.Authorized(access, TenantPublicBookingEndpoints.HashToken(ctx, previous.Id, body.AccessSecret), now))
+                    return Conflict();
+                var previousResponse = await ReadAsync(db, previous.Id, token);
+                PublicBookingSession.Write(ctx, previous.Id, body.AccessSecret, access.ExpiresAt);
+                return Results.Ok(previousResponse);
             }
             if (!TenantPublicBookingEndpoints.CanCreate(ctx, body.RequestKey, body.AccessSecret, body.AccessGrant)) return Forbidden();
             await Server.Features.Subscriptions.SubscriptionAccess.EnsureWritableAsync(ctx, db, token);
             if (creation.Policy.Version != body.PolicyVersion) return Conflict();
             var (block, invalid) = await creation.PrepareAsync(db, body.ServiceVersion, start, now.UtcDateTime,
-                creation.Policy.RequiresBusinessApproval, token);
+                creation.Policy.RequiresBusinessApproval, token, waitDuringBusinessHours: TenantPublicBookingEndpoints.IsBookingApi(ctx));
             if (invalid is not null) return invalid;
             if (block is null) throw new InvalidOperationException("Randevu zaman bloğu hazırlanamadı.");
             if (await db.AppointmentTimeBlocks.AnyAsync(x => x.StaffMemberId == body.StaffMemberId && x.Status != "Cancelled" &&
@@ -114,7 +126,7 @@ public static class PublicAppointmentEndpoints
                 OccurredAt = now.UtcDateTime,
                 Kind = "PublicCreated"
             });
-            db.PublicAppointmentAccesses.Add(new()
+            var accessEntry = new PublicAppointmentAccess
             {
                 AppointmentId = appointment.Id,
                 TokenHash = TenantPublicBookingEndpoints.HashToken(ctx, appointment.Id, body.AccessSecret),
@@ -122,13 +134,15 @@ public static class PublicAppointmentEndpoints
                 FirstIssuedAt = now,
                 ExpiresAt = new DateTimeOffset(block.StartsAt).AddHours(24) < now.AddDays(31) ? new DateTimeOffset(block.StartsAt).AddHours(24) : now.AddDays(31),
                 Version = Guid.NewGuid()
-            });
+            };
+            db.PublicAppointmentAccesses.Add(accessEntry);
             if (keys is null) PublicBookingQuota.RecordLegacy(db, phone, ip, now);
             else PublicBookingQuota.Record(db, keys.Create(tenantId, phone, ip), now);
             await db.SaveChangesAsync(token);
             // İlk yanıt da PostgreSQL hassasiyetindeki kayıtlı snapshot'tan gelir.
             var response = await ReadAsync(db, appointment.Id, token);
             await transaction.CommitAsync(token);
+            PublicBookingSession.Write(ctx, appointment.Id, body.AccessSecret, accessEntry.ExpiresAt);
             return Results.Json(response, statusCode: 201);
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException

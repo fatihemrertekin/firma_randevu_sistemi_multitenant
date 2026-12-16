@@ -92,8 +92,18 @@ public static class PublicBookingEndpoints
         var schedule = await db.BusinessHoursSchedules.AsNoTracking().SingleAsync(timeout.Token);
         var availability = await AppointmentAvailability.FindAsync(db, member, service, schedule.IsConfigured, day, now, policy,
             service.DurationMinutes, service.BufferBeforeMinutes, service.BufferAfterMinutes, null, timeout.Token);
+        var starts = availability.StartsAt;
+        if (policy.RequiresBusinessApproval && TenantPublicBookingEndpoints.IsBookingApi(context) && starts.Length > 0)
+        {
+            var bound = now.AddDays(AppointmentCalendar.ApprovalWindowDays);
+            var latest = starts[^1];
+            var cutoff = latest < bound ? latest : bound;
+            var calendar = await AppointmentCalendar.LoadAsync(db, null, localNow, AppointmentCalendar.LocalDate(cutoff), timeout.Token);
+            var minimum = calendar.ApprovalDeadline(now, cutoff, AppointmentCalendar.MinimumApprovalMinutes);
+            starts = minimum is { } earliest ? starts.Where(start => start >= earliest).ToArray() : [];
+        }
         await transaction.CommitAsync(timeout.Token);
         // Yönetim gerekçeleri izin/mola ve işletim ayrıntısı içerir; kamu yalnız boş saatleri görür.
-        return Results.Ok(new AvailabilityResponse("Europe/Istanbul", service.Version, policy.Version, availability.StartsAt));
+        return Results.Ok(new AvailabilityResponse("Europe/Istanbul", service.Version, policy.Version, starts));
     }
 }

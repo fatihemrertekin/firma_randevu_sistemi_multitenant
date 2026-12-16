@@ -9,16 +9,58 @@ public static class AppointmentListEndpoints
 {
     public sealed record AppointmentRow(Guid Id, Guid Version, Guid StaffMemberId, string StaffName,
         string ServiceName, DateTime StartsAt, DateTime EndsAt, string Status, string CustomerName, DateTime? PendingExpiresAt);
+    public sealed record PendingPage(AppointmentRow[] Items, int Page, int PageSize, int TotalCount, bool HasMore);
+    public sealed record PendingSummary(int TotalCount, DateTime? LatestPublicRequestAt);
     public sealed record AppointmentPage(AppointmentRow[] Items, int Page, int PageSize, int TotalCount, bool HasMore,
-        string Date, string TimeZone);
+        string Date, string TimeZone, int PendingCount);
     public sealed record WeekDay(string Date, int TotalCount);
     public sealed record AppointmentWeekPage(AppointmentRow[] Items, int Page, int PageSize, int TotalCount, bool HasMore,
-        string Date, string TimeZone, string WeekStart, string WeekEndExclusive, WeekDay[] Days);
+        string Date, string TimeZone, string WeekStart, string WeekEndExclusive, WeekDay[] Days, int PendingCount);
 
     internal static void MapAppointmentListEndpoints(this RouteGroupBuilder appointments)
     {
         appointments.MapGet("/", ListAsync);
         appointments.MapGet("/week", WeekAsync);
+        appointments.MapGet("/pending", PendingAsync);
+        appointments.MapGet("/pending-summary", PendingSummaryAsync);
+    }
+
+    private static IQueryable<AppointmentTimeBlock> ActivePending(AppDbContext db, DateTime now) =>
+        db.AppointmentTimeBlocks.AsNoTracking().Where(block => block.Status == "Pending" &&
+            block.StartsAt > now && block.PendingExpiresAt > now);
+
+    private static async Task<IResult> PendingSummaryAsync(HttpContext context, AppDbContext db, TimeProvider clock)
+    {
+        using var timeout = AppointmentEndpoints.Timeout(context);
+        var pending = ActivePending(db, clock.GetUtcNow().UtcDateTime);
+        var summary = await (from block in pending
+                             join appointment in db.Appointments.AsNoTracking() on block.AppointmentId equals appointment.Id
+                             group appointment by 1 into rows
+                             select new PendingSummary(rows.Count(),
+                                 rows.Max(row => row.Source == "Public" ? (DateTime?)row.CreatedAt : null)))
+            .SingleOrDefaultAsync(timeout.Token);
+        return Results.Ok(summary ?? new PendingSummary(0, null));
+    }
+
+    private static async Task<IResult> PendingAsync(HttpContext context, AppDbContext db, TimeProvider clock,
+        int page = 1, int pageSize = 20)
+    {
+        using var timeout = AppointmentEndpoints.Timeout(context);
+        if (page is < 1 or > 10000 || pageSize is < 1 or > 50)
+            return Results.Problem(statusCode: 400, title: "Geçerli sayfa bilgisi gerekli. Sayfa boyutu 1–50 olmalı.");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, timeout.Token);
+        var pending = ActivePending(db, clock.GetUtcNow().UtcDateTime);
+        var total = await pending.CountAsync(timeout.Token);
+        page = Math.Min(page, Math.Max(1, (total + pageSize - 1) / pageSize));
+        var rows = await (from block in pending
+                          join appointment in db.Appointments.AsNoTracking() on block.AppointmentId equals appointment.Id
+                          orderby block.PendingExpiresAt, block.AppointmentId
+                          select new AppointmentRow(appointment.Id, appointment.Version, block.StaffMemberId, block.StaffName,
+                              block.ServiceName, block.StartsAt, block.EndsAt, block.Status, appointment.CustomerName, block.PendingExpiresAt))
+            .Skip((page - 1) * pageSize).Take(pageSize).ToArrayAsync(timeout.Token);
+        await transaction.CommitAsync(timeout.Token);
+        return Results.Ok(new PendingPage(rows, page, pageSize, total, page * pageSize < total));
     }
 
     private static Task<IResult> ListAsync(HttpContext context, AppDbContext db, TimeProvider clock,
@@ -33,7 +75,8 @@ public static class AppointmentListEndpoints
         string? date, Guid? staffMemberId, int page, int pageSize, bool weekly)
     {
         using var timeout = AppointmentEndpoints.Timeout(context);
-        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(clock.GetUtcNow().UtcDateTime, AppointmentRules.Istanbul));
+        var now = clock.GetUtcNow().UtcDateTime;
+        var day = AppointmentCalendar.LocalDate(now);
         if (date is not null && !DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day) ||
             day == DateOnly.MinValue || day == DateOnly.MaxValue || staffMemberId == Guid.Empty ||
             page is < 1 or > 10000 || pageSize is < 1 or > 50 ||
@@ -56,6 +99,7 @@ public static class AppointmentListEndpoints
         var rangeStart = weekly ? boundaries[0] : start;
         var rangeEnd = weekly ? boundaries[7] : end;
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, timeout.Token);
+        var pendingCount = await ActivePending(db, now).CountAsync(timeout.Token);
         // Tarihsel snapshot okunur; pasif veya silinmiş tanım geçmiş randevuyu gizlemez.
         var query = from appointment in db.Appointments.AsNoTracking()
                     join block in db.AppointmentTimeBlocks.AsNoTracking() on appointment.Id equals block.AppointmentId
@@ -92,9 +136,9 @@ public static class AppointmentListEndpoints
                 weekStart.AddDays(index).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), counts[index])).ToArray();
             return Results.Ok(new AppointmentWeekPage(rows, page, pageSize, total, page * pageSize < total,
                 day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Europe/Istanbul",
-                days[0].Date, weekStart.AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), days));
+                days[0].Date, weekStart.AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), days, pendingCount));
         }
         return Results.Ok(new AppointmentPage(rows, page, pageSize, total, page * pageSize < total,
-            day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Europe/Istanbul"));
+            day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Europe/Istanbul", pendingCount));
     }
 }

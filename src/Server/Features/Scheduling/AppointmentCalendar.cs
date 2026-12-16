@@ -34,6 +34,43 @@ internal sealed class AppointmentCalendar(WeeklyHours.DayValue[] week, IReadOnly
     internal bool AvoidsLeave(DateTime start, DateTime end) => !leave.Any(item => start < item.End && item.Start < end);
     internal bool Fits(DateTime start, DateTime end, DateTime serviceStart) =>
         FitsHours(start, end, serviceStart) && AvoidsBreaks(start, end, serviceStart) && AvoidsLeave(start, end);
+
+    internal const int ApprovalWindowDays = 7;
+    internal const int MinimumApprovalMinutes = 30;
+    internal const int TargetApprovalMinutes = 120;
+
+    internal DateTime? ApprovalDeadline(DateTime now, DateTime cutoff, int minutes)
+    {
+        var remaining = TimeSpan.FromMinutes(minutes);
+        var lastDay = LocalDate(cutoff);
+        for (var date = LocalDate(now); ; date = date.AddDays(1))
+        {
+            if (DayAt(date) is { IsClosed: false, Start: int start, End: int end } day &&
+                AppointmentRules.TryUtc(date, start, AppointmentRules.Istanbul, out var opened) &&
+                AppointmentRules.TryUtc(date, end, AppointmentRules.Istanbul, out var closed))
+            {
+                var cursor = opened > now ? opened : now;
+                var limit = closed < cutoff ? closed : cutoff;
+                foreach (var pause in day.Breaks.OrderBy(item => item.Start))
+                {
+                    if (!AppointmentRules.TryUtc(date, pause.Start, AppointmentRules.Istanbul, out var pauseStart) ||
+                        !AppointmentRules.TryUtc(date, pause.End, AppointmentRules.Istanbul, out var pauseEnd)) continue;
+                    if (pauseEnd <= cursor) continue;
+                    if (pauseStart >= limit) break;
+                    if (pauseStart > cursor)
+                    {
+                        if (pauseStart - cursor >= remaining) return cursor + remaining;
+                        remaining -= pauseStart - cursor;
+                    }
+                    cursor = pauseEnd;
+                }
+                if (limit - cursor >= remaining) return cursor + remaining;
+                if (limit > cursor) remaining -= limit - cursor;
+            }
+            if (date == lastDay) return null;
+        }
+    }
+
     internal static async Task<AppointmentCalendar> LoadAsync(AppDbContext db, Guid? memberId, DateOnly from, DateOnly to,
         CancellationToken token, WeeklyHours.DayValue[]? desiredWeek = null, IReadOnlyList<WeeklyBreaks.Value>? desiredBreaks = null)
     {

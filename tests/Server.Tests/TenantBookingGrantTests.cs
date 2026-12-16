@@ -113,6 +113,17 @@ public sealed class TenantBookingGrantTests
         using var valid = await SendAsync(client, a, "/appointments", command, csrfA);
         Assert.Equal(HttpStatusCode.Created, valid.StatusCode);
         var first = (await valid.Content.ReadFromJsonAsync<PublicAppointmentEndpoints.Response>(Token))!;
+        var firstSession = ReceiptCookie(valid, a, first.Id, command.AccessSecret!);
+        using (var receipt = await SendAsync(client, a, $"/appointments/{first.Id:D}", cookie: firstSession))
+        {
+            Assert.Equal(HttpStatusCode.OK, receipt.StatusCode);
+            Assert.True(receipt.Headers.CacheControl?.NoStore);
+            Assert.Equal(first, await receipt.Content.ReadFromJsonAsync<PublicAppointmentEndpoints.Response>(Token));
+        }
+        using (var noSession = await SendAsync(client, a, $"/appointments/{first.Id:D}"))
+            Assert.Equal(HttpStatusCode.Forbidden, noSession.StatusCode);
+        using (var otherTenant = await SendAsync(client, b, $"/appointments/{first.Id:D}", cookie: firstSession))
+            Assert.Equal(HttpStatusCode.Forbidden, otherTenant.StatusCode);
         Assert.All(await SnapshotAsync(dbA), row => Assert.Equal(1, row.Count));
         var quotaKeys = PublicBookingQuotaKeys.Load(ownerOnlyKeys, requireExisting: false);
         var quotaA = await dbA.PublicBookingQuotaEvents.AsNoTracking().SingleAsync(Token);
@@ -143,6 +154,8 @@ public sealed class TenantBookingGrantTests
         var committedId = await dbA.Appointments.Where(row => row.RequestKey == shortKey).Select(row => row.Id).SingleAsync(Token);
         var committed = await SnapshotAsync(dbA);
         Assert.All(committed, row => Assert.Equal(2, row.Count));
+        using (var otherAppointment = await SendAsync(client, a, $"/appointments/{committedId:D}", cookie: firstSession))
+            Assert.Equal(HttpStatusCode.Forbidden, otherAppointment.StatusCode);
 
         var remaining = expiresAt - DateTimeOffset.UtcNow;
         if (remaining > TimeSpan.Zero) await Task.Delay(remaining + TimeSpan.FromMilliseconds(200), Token);
@@ -156,6 +169,13 @@ public sealed class TenantBookingGrantTests
         Assert.Equal(committed, await SnapshotAsync(dbA));
 
         var receiptPath = $"/appointments/{committedId:D}";
+        using (var unverifiedExchange = await SendAsync(client, a, receiptPath + "/session", new { }, bearer: shortSecret))
+            Assert.Equal(HttpStatusCode.BadRequest, unverifiedExchange.StatusCode);
+        using var exchange = await SendAsync(client, a, receiptPath + "/session", new { }, csrfA, shortSecret);
+        Assert.Equal(HttpStatusCode.OK, exchange.StatusCode);
+        var exchangedSession = ReceiptCookie(exchange, a, committedId, shortSecret);
+        using (var withoutProof = await SendAsync(client, a, receiptPath + "/session", new { }, csrfA, cookie: exchangedSession))
+            Assert.Equal(HttpStatusCode.Forbidden, withoutProof.StatusCode);
         var issue = new PublicAppointmentAccessEndpoints.Issue(shortKey, shortSecret, ReplaceExisting: true);
         using var rotation = await SendAsync(client, a, receiptPath + "/access", issue, csrfA);
         Assert.Equal(HttpStatusCode.OK, rotation.StatusCode);
@@ -167,6 +187,8 @@ public sealed class TenantBookingGrantTests
         await RejectReplayAsync(client, a, second, csrfA);
         using (var oldRead = await SendAsync(client, a, receiptPath, bearer: shortSecret))
             Assert.Equal(HttpStatusCode.Forbidden, oldRead.StatusCode);
+        using (var oldSession = await SendAsync(client, a, receiptPath, cookie: exchangedSession))
+            Assert.Equal(HttpStatusCode.Forbidden, oldSession.StatusCode);
         using (var currentRead = await SendAsync(client, a, receiptPath, bearer: replacement.Token))
             Assert.Equal(HttpStatusCode.OK, currentRead.StatusCode);
         Assert.Equal(afterRotation, await SnapshotAsync(dbA));
@@ -181,8 +203,134 @@ public sealed class TenantBookingGrantTests
         await RejectReplayAsync(client, a, command, csrfA);
         using (var expiredRead = await SendAsync(client, a, $"/appointments/{first.Id:D}", bearer: issued.AccessSecret))
             Assert.Equal(HttpStatusCode.Forbidden, expiredRead.StatusCode);
+        using (var expiredSession = await SendAsync(client, a, $"/appointments/{first.Id:D}", cookie: firstSession))
+            Assert.Equal(HttpStatusCode.Forbidden, expiredSession.StatusCode);
         Assert.Equal(afterExpiry, await SnapshotAsync(dbA));
         Assert.Equal(beforeB, await SnapshotAsync(dbB));
+
+        // Provisioning and grant checks share this disposable tenant host's loopback IP rate window.
+        await Task.Delay(TimeSpan.FromSeconds(61), Token);
+        await VerifyPendingRequestsAsync(client, a, b, dbA, dbB, command);
+    }
+
+    private static async Task VerifyPendingRequestsAsync(HttpClient client, Target a, Target b, AppDbContext dbA,
+        AppDbContext dbB, PublicAppointmentEndpoints.Request command)
+    {
+        var existing = await dbA.AppointmentTimeBlocks.AsNoTracking().OrderBy(row => row.AppointmentId)
+            .Select(row => new { row.AppointmentId, row.PendingExpiresAt }).ToArrayAsync(Token);
+        var today = AppointmentCalendar.LocalDate(DateTime.UtcNow);
+        var reopening = today.AddDays(2);
+        dbA.BusinessDateExceptions.AddRange(
+            new() { ScheduleId = 1, Date = today, IsClosed = true },
+            new() { ScheduleId = 1, Date = today.AddDays(1), IsClosed = true });
+        (await dbA.BookingPolicies.SingleAsync(Token)).RequiresBusinessApproval = true;
+        await dbA.SaveChangesAsync(Token);
+        var (first, firstCsrf) = await IssueAsync(client, a);
+        var (second, secondCsrf) = await IssueAsync(client, a);
+        var startsAt = new DateTimeOffset(reopening.ToDateTime(new TimeOnly(13, 0)), TimeSpan.FromHours(3)).ToString("O");
+        PublicAppointmentEndpoints.Request For(Intent intent, string phone) => command with
+        {
+            RequestKey = intent.RequestKey,
+            AccessSecret = intent.AccessSecret,
+            AccessGrant = intent.AccessGrant,
+            StartsAt = startsAt,
+            CustomerPhone = phone
+        };
+        var rejectedAtOpening = For(first, "05000000003") with
+        {
+            StartsAt = new DateTimeOffset(reopening.ToDateTime(new TimeOnly(9, 0)), TimeSpan.FromHours(3)).ToString("O")
+        };
+        var beforeRejected = await SnapshotAsync(dbA);
+        using var available = await SendAsync(client, a,
+            $"/availability?serviceId={command.ServiceId:D}&staffMemberId={command.StaffMemberId:D}&date={reopening:yyyy-MM-dd}");
+        Assert.Equal(HttpStatusCode.OK, available.StatusCode);
+        var availability = Assert.IsType<PublicBookingEndpoints.AvailabilityResponse>(
+            await available.Content.ReadFromJsonAsync<PublicBookingEndpoints.AvailabilityResponse>(Token));
+        var opening = DateTimeOffset.Parse(rejectedAtOpening.StartsAt!, CultureInfo.InvariantCulture).UtcDateTime;
+        Assert.DoesNotContain(opening, availability.StartsAt);
+        Assert.Contains(opening.AddMinutes(30), availability.StartsAt);
+        using (var unavailable = await SendAsync(client, a, "/appointments", rejectedAtOpening, firstCsrf))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, unavailable.StatusCode);
+            var problem = await unavailable.Content.ReadFromJsonAsync<JsonElement>(Token);
+            Assert.Equal("appointment_approval_unavailable", problem.GetProperty("code").GetString());
+            Assert.False(unavailable.Headers.Contains("Set-Cookie"));
+        }
+        Assert.Equal(beforeRejected, await SnapshotAsync(dbA));
+        var firstCommand = For(first, "05000000003");
+        var secondCommand = For(second, "05000000004");
+        var attempts = await Task.WhenAll(SendAsync(client, a, "/appointments", firstCommand, firstCsrf),
+            SendAsync(client, a, "/appointments", secondCommand, secondCsrf));
+        using var success = Assert.Single(attempts, response => response.StatusCode == HttpStatusCode.Created);
+        using var conflict = Assert.Single(attempts, response => response.StatusCode == HttpStatusCode.Conflict);
+        var pending = Assert.IsType<PublicAppointmentEndpoints.Response>(await success.Content.ReadFromJsonAsync<PublicAppointmentEndpoints.Response>(Token));
+        var createdAt = await dbA.Appointments.Where(row => row.Id == pending.Id).Select(row => row.CreatedAt).SingleAsync(Token);
+        var expectedOpeningDeadline = new DateTimeOffset(reopening.ToDateTime(new TimeOnly(11, 0)), TimeSpan.FromHours(3)).UtcDateTime;
+        Assert.Equal("Pending", pending.Status);
+        Assert.Equal(expectedOpeningDeadline, pending.PendingExpiresAt);
+        Assert.True(pending.PendingExpiresAt > createdAt.AddDays(1));
+        Assert.True(pending.PendingExpiresAt <= createdAt.AddDays(7) && pending.PendingExpiresAt <= pending.StartsAt);
+        var booked = Assert.Single(await dbA.AppointmentTimeBlocks.AsNoTracking()
+            .Where(row => row.StartsAt == pending.StartsAt && row.Status == "Pending").ToArrayAsync(Token));
+        Assert.Equal(pending.Id, booked.AppointmentId);
+        var oldDeadlines = await dbA.AppointmentTimeBlocks.AsNoTracking().Where(row => row.AppointmentId != pending.Id)
+            .OrderBy(row => row.AppointmentId).Select(row => new { row.AppointmentId, row.PendingExpiresAt }).ToArrayAsync(Token);
+        Assert.Equal(existing, oldDeadlines);
+        var (shortNotice, shortNoticeCsrf) = await IssueAsync(client, a);
+        var truncated = For(shortNotice, "05000000007") with { StartsAt = opening.AddMinutes(30).ToString("O") };
+        using var shortApproval = await SendAsync(client, a, "/appointments", truncated, shortNoticeCsrf);
+        Assert.Equal(HttpStatusCode.Created, shortApproval.StatusCode);
+        var limited = Assert.IsType<PublicAppointmentEndpoints.Response>(
+            await shortApproval.Content.ReadFromJsonAsync<PublicAppointmentEndpoints.Response>(Token));
+        Assert.Equal(limited.StartsAt, limited.PendingExpiresAt);
+        var winningRequest = ReferenceEquals(attempts[0], success) ? first : second;
+        using var unrelatedRead = await SendAsync(client, b, $"/appointments/{pending.Id:D}", bearer: winningRequest.AccessSecret);
+        Assert.Equal(HttpStatusCode.Forbidden, unrelatedRead.StatusCode);
+        Assert.Empty(await dbB.Appointments.AsNoTracking().ToArrayAsync(Token));
+
+        var (other, otherCsrf) = await IssueAsync(client, b);
+        var independent = (await PrepareAsync(dbB, other)) with { StartsAt = startsAt };
+        (await dbB.BookingPolicies.SingleAsync(Token)).RequiresBusinessApproval = false;
+        await dbB.SaveChangesAsync(Token);
+        using var auto = await SendAsync(client, b, "/appointments", independent, otherCsrf);
+        Assert.Equal(HttpStatusCode.Created, auto.StatusCode);
+        var confirmed = Assert.IsType<PublicAppointmentEndpoints.Response>(await auto.Content.ReadFromJsonAsync<PublicAppointmentEndpoints.Response>(Token));
+        Assert.Equal("Confirmed", confirmed.Status);
+        Assert.Null(confirmed.PendingExpiresAt);
+        Assert.Equal(pending.StartsAt, confirmed.StartsAt);
+        Assert.False(await dbA.Appointments.AnyAsync(row => row.Id == confirmed.Id, Token));
+        Assert.False(await dbB.Appointments.AnyAsync(row => row.Id == pending.Id, Token));
+
+        var receiptPath = $"/appointments/{confirmed.Id:D}";
+        var session = ReceiptCookie(auto, b, confirmed.Id, independent.AccessSecret!);
+        var cancel = new PublicAppointmentAccessEndpoints.Cancel(confirmed.Version, Guid.NewGuid());
+        using (var withoutCsrf = await SendAsync(client, b, receiptPath + "/cancel", cancel, cookie: session))
+            Assert.Equal(HttpStatusCode.BadRequest, withoutCsrf.StatusCode);
+        using (var crossOrigin = await SendAsync(client, b, receiptPath + "/cancel", cancel, otherCsrf,
+                   cookie: session, origin: "http://untrusted.example.test"))
+            Assert.Equal(HttpStatusCode.BadRequest, crossOrigin.StatusCode);
+        using var cancelled = await SendAsync(client, b, receiptPath + "/cancel", cancel, otherCsrf, cookie: session);
+        Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
+        using var repeat = await SendAsync(client, b, receiptPath + "/cancel", cancel, otherCsrf, cookie: session);
+        Assert.Equal(HttpStatusCode.OK, repeat.StatusCode);
+        using var forget = await SendAsync(client, b, receiptPath + "/session/forget", new { }, otherCsrf, cookie: session);
+        Assert.Equal(HttpStatusCode.OK, forget.StatusCode);
+        var cleared = Assert.Single(forget.Headers.GetValues("Set-Cookie"));
+        Assert.StartsWith("FirmaBookingLocal=;", cleared);
+        Assert.Contains($"path=/{b.Slug}/api/public-booking{receiptPath}", cleared);
+        Assert.Contains("1970", cleared);
+    }
+
+    private static string ReceiptCookie(HttpResponseMessage response, Target target, Guid id, string bearer)
+    {
+        var header = Assert.Single(response.Headers.GetValues("Set-Cookie"), value => value.StartsWith("FirmaBookingLocal=", StringComparison.Ordinal));
+        Assert.Contains($"path=/{target.Slug}/api/public-booking/appointments/{id:D}", header);
+        Assert.Contains("httponly", header);
+        Assert.Contains("samesite=strict", header);
+        Assert.Contains("expires=", header);
+        Assert.False(header.Contains(bearer, StringComparison.Ordinal));
+        Assert.DoesNotContain("domain=", header);
+        return header.Split(';', 2)[0];
     }
 
     private static async Task AssertFixtureDatabaseAsync(AppDbContext db, Target target)
@@ -260,16 +408,18 @@ public sealed class TenantBookingGrantTests
     }
 
     private static async Task<HttpResponseMessage> SendAsync(HttpClient client, Target target, string endpoint,
-        object? body = null, Csrf? csrf = null, string? bearer = null)
+        object? body = null, Csrf? csrf = null, string? bearer = null, string? cookie = null, string? origin = null)
     {
         using var request = new HttpRequestMessage(body is null ? HttpMethod.Get : HttpMethod.Post,
             $"/{target.Slug}{BookingApi}{endpoint}");
         if (body is not null) request.Content = JsonContent.Create(body, options: Json);
         if (csrf is not null)
         {
-            request.Headers.Add("Cookie", csrf.Cookie);
             request.Headers.Add("X-CSRF-TOKEN", csrf.Token);
+            cookie = cookie is null ? csrf.Cookie : csrf.Cookie + "; " + cookie;
         }
+        if (cookie is not null) request.Headers.Add("Cookie", cookie);
+        if (origin is not null) request.Headers.Add("Origin", origin);
         if (bearer is not null) request.Headers.Authorization = new("Bearer", bearer);
         return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, Token);
     }

@@ -21,6 +21,7 @@ import { PageHeader } from '../components/ui/Layout'
 import AuditLog from '../features/audit/AuditLog'
 import BookingPolicy from '../features/booking-policy/BookingPolicy'
 import Appointments from '../features/appointments/Appointments'
+import AppointmentPendingNotice from '../features/appointments/AppointmentPendingNotice'
 import Subscription from '../features/subscriptions/Subscription'
 import WhatsAppSettings from '../features/whatsapp/WhatsAppSettings'
 import brandMark from '../assets/firma-randevu-brand-mark.png'
@@ -212,6 +213,8 @@ export default function ManagementLayout({ auth, account, onStaffMfaSetup }: Pro
         <NavigationLink className={styles.mobileSecurity} to={sectionPaths.security} disabled={blocked} aria-label="Hesap ve güvenlik"><NavigationIcon kind="security" /></NavigationLink>
       </header>
       <main id="management-main" className={styles.content}>
+        {tenantManagement && canViewManagementSection(account, 'appointments') &&
+          <AppointmentPendingNotice disabled={blocked} />}
         {section !== 'security' && !(section === 'services' || section === 'appointments' || section === 'personnel' || section === 'access' || section === 'subscription' || section === 'audit') && (current
           ? <PageHeader headingRef={heading} title={current.title} description={current.description} />
           : <>

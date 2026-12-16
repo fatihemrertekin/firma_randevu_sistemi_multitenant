@@ -13,7 +13,12 @@ export type Availability = { startsAt: string[]; timeZone: string; serviceVersio
 type CreationProof = { requestKey: string; accessSecret: string; accessGrant?: string }
 export type Intent = CreationProof & { serviceId: string; serviceVersion: string; policyVersion: string; staffMemberId: string; startsAt: string; customerName: string; customerPhone: string }
 export type Receipt = { token: string }
-export type Result = { id: string; version: string; serviceName: string; staffName: string; startsAt: string; endsAt: string; price: string; currency: string; status: 'Pending' | 'Confirmed' | 'Cancelled' | 'Completed' | 'NoShow'; pendingExpiresAt: string | null; policyVersion: string; customerCancellationLeadMinutes: number; requiresBusinessApproval: boolean; cancellationDeadline: string }
+export const cancellationReasons = {
+  ApprovalExpired: 'İşletme onayı süresi dolduğu için bu randevu iptal edildi.',
+  BusinessCancelled: 'Bu randevu işletme tarafından iptal edildi.',
+  CustomerCancelled: 'Bu randevu müşteri tarafından iptal edildi.',
+} as const
+export type Result = { id: string; version: string; serviceName: string; staffName: string; startsAt: string; endsAt: string; price: string; currency: string; status: 'Pending' | 'Confirmed' | 'Cancelled' | 'Completed' | 'NoShow'; pendingExpiresAt: string | null; policyVersion: string; customerCancellationLeadMinutes: number; requiresBusinessApproval: boolean; cancellationDeadline: string; cancellationReason?: keyof typeof cancellationReasons | null }
 export type Access = { token: string; version: string; expiresAt: string }
 const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 1000
@@ -31,10 +36,11 @@ export const isCatalog = (v: unknown): v is Catalog => record(v) && record(v.bus
 export const isMembers = (v: unknown): v is Members => record(v) && Array.isArray(v.items) && v.items.every(isMember) && isPageMetadata(v)
 export const isAvailability = (v: unknown): v is Availability => record(v) && v.timeZone === 'Europe/Istanbul' && isId(v.serviceVersion) && isId(v.policyVersion) && Array.isArray(v.startsAt) && v.startsAt.every(date)
 export const isAccess = (v: unknown): v is Access => record(v) && secret(v.token) && isId(v.version) && date(v.expiresAt)
-export const isResult = (v: unknown): v is Result => record(v) && isId(v.id) && isId(v.version) && text(v.serviceName) && text(v.staffName) && date(v.startsAt) && date(v.endsAt) && money(v.price) && text(v.currency) && typeof v.status === 'string' && ['Pending','Confirmed','Cancelled','Completed','NoShow'].includes(v.status) && (v.pendingExpiresAt === null || date(v.pendingExpiresAt)) && isId(v.policyVersion) && integer(v.customerCancellationLeadMinutes) && typeof v.requiresBusinessApproval === 'boolean' && date(v.cancellationDeadline)
+export const isResult = (v: unknown): v is Result => record(v) && isId(v.id) && isId(v.version) && text(v.serviceName) && text(v.staffName) && date(v.startsAt) && date(v.endsAt) && money(v.price) && text(v.currency) && typeof v.status === 'string' && ['Pending','Confirmed','Cancelled','Completed','NoShow'].includes(v.status) && (v.pendingExpiresAt === null || date(v.pendingExpiresAt)) && isId(v.policyVersion) && integer(v.customerCancellationLeadMinutes) && typeof v.requiresBusinessApproval === 'boolean' && date(v.cancellationDeadline) &&
+  (v.cancellationReason == null || (v.status === 'Cancelled' && typeof v.cancellationReason === 'string' && Object.hasOwn(cancellationReasons, v.cancellationReason)))
 export class BookingError extends Error {
   constructor(public status: number, public code = '', public retryAt = 0, public fields: Record<string, string> = {}) {
-    super(status === 400 ? code === 'verification_code_invalid' ? 'Kod geçersiz veya süresi dolmuş. Kontrol edip yeniden deneyin; gerekirse yeni kod isteyin.' : 'İstek doğrulanamadı. Bilgilerinizi kontrol ederek yeniden deneyin.' : status === 403 ? 'Doğrulama yetkisi geçersiz veya süresi dolmuş.' : status === 404 ? 'Seçili bilgi bulunamadı. Güncel seçenekleri yükleyin.' : status === 409 ? 'Seçim veya koşullar değişmiş olabilir. Güncel seçenekleri kontrol edin.' : status === 429 ? 'Çok sık denendi. Yeniden denemeden önce bekleyin.' : status === 503 ? 'Bu işlem şu anda kullanılamıyor. Daha sonra yeniden deneyin veya işletmeyle iletişime geçin.' : 'İşlem tamamlanamadı. Bu ekranda yeniden deneyin.')
+    super(status === 400 ? code === 'verification_code_invalid' ? 'Kod geçersiz veya süresi dolmuş. Kontrol edip yeniden deneyin; gerekirse yeni kod isteyin.' : 'İstek doğrulanamadı. Bilgilerinizi kontrol ederek yeniden deneyin.' : status === 403 ? 'Doğrulama yetkisi geçersiz veya süresi dolmuş.' : status === 404 ? 'Seçili bilgi bulunamadı. Güncel seçenekleri yükleyin.' : status === 409 ? (code === 'appointment_approval_unavailable' ? 'İşletmenin bu talebi onaylaması için yeterli süre yok. Daha ileri bir saat seçin veya işletmeyle iletişime geçin.' : 'Seçim veya koşullar değişmiş olabilir. Güncel seçenekleri kontrol edin.') : status === 429 ? 'Çok sık denendi. Yeniden denemeden önce bekleyin.' : status === 503 ? 'Bu işlem şu anda kullanılamıyor. Daha sonra yeniden deneyin veya işletmeyle iletişime geçin.' : 'İşlem tamamlanamadı. Bu ekranda yeniden deneyin.')
   }
 }
 export const errorMessage = (e: unknown) => e instanceof BookingError || e instanceof RequestVerificationError ? e.message : 'Sonuç doğrulanamadı. Bağlantınızı kontrol ederek aynı işlemi yeniden deneyin.'
@@ -56,9 +62,10 @@ export async function readResponse<T>(response: Response, valid: (v: unknown) =>
 export async function get<T>(path: string, valid: (v: unknown) => v is T, signal: AbortSignal, token?: string) {
   return readResponse(await getApi(prefix + path, { signal, headers: token ? { Authorization: `Bearer ${token}` } : {} }), valid)
 }
-export async function post<T>(path: string, body: object, valid: (v: unknown) => v is T, token?: string) {
-  return readResponse(await postWithCsrf(prefix + path, body, AbortSignal.timeout(15000), token), valid)
+export async function post<T>(path: string, body: object, valid: (v: unknown) => v is T, token?: string, signal = AbortSignal.timeout(15000)) {
+  return readResponse(await postWithCsrf(prefix + path, body, signal, token), valid)
 }
+export const isForgotten = (value: unknown): value is { forgotten: true } => record(value) && value.forgotten === true
 export async function newBookingProof() {
   const { requestKey, accessSecret, accessGrant } = await get('/csrf?intent=true', (value): value is CreationProof => record(value) && isId(value.requestKey) &&
     secret(value.accessSecret) && text(value.accessGrant), AbortSignal.timeout(15000))

@@ -333,7 +333,10 @@ public sealed class PublicAppointmentTests
         Assert.Equal(result.StartsAt, result.PendingExpiresAt); f.Clock.Now += TimeSpan.FromMinutes(15);
         var worker = ActivatorUtilities.CreateInstance<AppointmentPendingWorker>(f.App.Services);
         Assert.Equal(1, await worker.ProcessBatchAsync(Token)); Assert.Equal(0, await worker.ProcessBatchAsync(Token));
-        using var replay = await Post(client, request); Assert.Equal("Cancelled", (await Read(replay, HttpStatusCode.OK)).Status);
+        using var replay = await Post(client, request);
+        var receipt = await Read(replay, HttpStatusCode.OK);
+        Assert.Equal("Cancelled", receipt.Status);
+        Assert.Equal("ApprovalExpired", receipt.CancellationReason);
         await using var final = f.Db(); Assert.Equal(2, await final.AppointmentAudits.CountAsync(Token));
         var audit = await final.AppointmentAudits.SingleAsync(x => x.Kind == "Expired", Token); Assert.Null(audit.ActorId);
     }

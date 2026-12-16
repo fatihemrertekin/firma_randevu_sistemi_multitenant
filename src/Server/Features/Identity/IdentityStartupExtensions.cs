@@ -119,7 +119,8 @@ public static class IdentityStartupExtensions
     {
         services.AddSingleton(ownerEmail);
         services.AddSingleton(ownerEmail.Smtp);
-        services.AddSingleton<IIdentityEmailTransport, SmtpIdentityEmailTransport>();
+        services.AddSingleton<IIdentityEmailTransport>(sp => new SmtpIdentityEmailTransport(ownerEmail.Smtp,
+            sp.GetRequiredService<ILogger<SmtpIdentityEmailTransport>>(), SmtpIdentityEmailTransport.ProductionSocket));
         services.AddScoped<TenantOwnerEmailDelivery>();
         services.AddScoped<IOwnerEmailVerificationDelivery>(scope => scope.GetRequiredService<TenantOwnerEmailDelivery>());
         services.AddScoped<IOwnerPasswordResetDelivery>(scope => scope.GetRequiredService<TenantOwnerEmailDelivery>());

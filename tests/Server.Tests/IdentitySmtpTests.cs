@@ -93,12 +93,46 @@ public sealed class IdentitySmtpTests
             new EmailEnvironment { EnvironmentName = "Development" });
     }
 
-    private static X509Certificate2 CreateLoopbackCertificate()
+    private sealed class UnixSmtpTransport(IdentityEmailOptions options, SmtpLog log, string path, X509Certificate2 certificate)
+        : SmtpIdentityEmailTransport(options, log, path)
+    {
+        protected override SmtpClient CreateClient()
+        {
+            var client = base.CreateClient();
+            client.ServerCertificateValidationCallback = (_, remote, _, errors) =>
+                remote?.GetCertHashString() == certificate.GetCertHashString() &&
+                (errors & ~SslPolicyErrors.RemoteCertificateChainErrors) == SslPolicyErrors.None;
+            return client;
+        }
+    }
+
+    private sealed class SocketFileCleanup(string path) : IDisposable
+    {
+        public void Dispose() => File.Delete(path);
+    }
+
+    [Fact]
+    public async Task MissingUnixSocketNeverFallsBackToTcp()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var path = Path.Combine(Path.GetTempPath(), $"fr-absent-{Guid.NewGuid():N}.sock");
+        var sender = new SmtpIdentityEmailTransport(LoopbackOptions(listener), new SmtpLog(), path);
+        using var message = new MimeMessage();
+        var error = await Assert.ThrowsAsync<IdentityEmailDeliveryException>(() =>
+            sender.SendAsync(message, TestContext.Current.CancellationToken));
+        Assert.True(error.Retryable);
+        Assert.False(error.DeliveryUncertain);
+        Assert.False(listener.Pending());
+    }
+
+    private static X509Certificate2 CreateLoopbackCertificate(string name = "localhost")
     {
         using var key = RSA.Create(2048);
-        var request = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var request = new CertificateRequest($"CN={name}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         var names = new SubjectAlternativeNameBuilder();
-        names.AddDnsName("localhost");
+        names.AddDnsName(name);
         request.CertificateExtensions.Add(names.Build());
         using var generated = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(5));
         // Windows Schannel needs an imported private key for the synthetic TLS server.
@@ -447,20 +481,33 @@ public sealed class IdentitySmtpTests
     [InlineData("550 SyntheticReject", false, false)]
     [InlineData("deadline", false, true)]
     [InlineData("caller cancellation", false, true)]
+    [InlineData("250 Accepted", false, false, true)]
+    [InlineData(null, false, true, true)]
+    [InlineData("wrong certificate hostname", false, false, true)]
     public async Task SmtpClassifiesFinalReplyAndConnectionFailures(
-        string? finalReply, bool retryable, bool uncertain)
+        string? finalReply, bool retryable, bool uncertain, bool unix = false)
     {
+        if (unix && !OperatingSystem.IsLinux()) return;
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
+        var path = unix ? Path.Combine(Path.GetTempPath(), $"fr-smtp-{Guid.NewGuid():N}.sock") : null;
+        using var localListener = unix ? new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified) : null;
+        if (localListener is not null)
+        {
+            localListener.Bind(new UnixDomainSocketEndPoint(path!));
+            localListener.Listen(1);
+        }
         using var guard = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         guard.CancelAfter(TimeSpan.FromSeconds(10));
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(guard.Token);
         using var smtpDeadline = new CancellationTokenSource();
-        using var certificate = CreateLoopbackCertificate();
+        using var certificate = CreateLoopbackCertificate(unix && finalReply != "wrong certificate hostname" ? "smtp.gmail.com" : "localhost");
         var server = Task.Run(async () =>
         {
-            using var socket = await listener.AcceptTcpClientAsync(guard.Token);
-            await using var stream = socket.GetStream();
+            using var socket = localListener is null
+                ? await listener.Server.AcceptAsync(guard.Token)
+                : await localListener.AcceptAsync(guard.Token);
+            await using var stream = new NetworkStream(socket);
             using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
             using var writer = new StreamWriter(stream, Encoding.ASCII, leaveOpen: true) { NewLine = "\r\n", AutoFlush = true };
             await writer.WriteLineAsync("220 localhost synthetic SMTP");
@@ -469,6 +516,19 @@ public sealed class IdentitySmtpTests
             Assert.Equal("STARTTLS", await reader.ReadLineAsync(guard.Token));
             await writer.WriteLineAsync("220 Begin TLS");
             await using var tls = new SslStream(stream, leaveInnerStreamOpen: true);
+            if (finalReply == "wrong certificate hostname")
+            {
+                try
+                {
+                    await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, guard.Token);
+                    using var rejected = new StreamReader(tls, Encoding.ASCII, leaveOpen: true);
+                    Assert.Null(await rejected.ReadLineAsync(guard.Token));
+                }
+                catch (IOException)
+                {
+                }
+                return;
+            }
             await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, guard.Token);
             using var secureReader = new StreamReader(tls, Encoding.ASCII, leaveOpen: true);
             using var secureWriter = new StreamWriter(tls, Encoding.ASCII, leaveOpen: true) { NewLine = "\r\n", AutoFlush = true };
@@ -500,12 +560,16 @@ public sealed class IdentitySmtpTests
             }
         }, guard.Token);
         var log = new SmtpLog();
-        var sender = new LoopbackSmtpTransport(LoopbackOptions(listener), log, certificate);
+        SmtpIdentityEmailTransport sender = unix
+            ? new UnixSmtpTransport(LoopbackOptions(listener), log, path!, certificate)
+            : new LoopbackSmtpTransport(LoopbackOptions(listener), log, certificate);
         using var message = new MimeMessage();
         message.From.Add(MailboxAddress.Parse("sender@example.test"));
         message.To.Add(MailboxAddress.Parse(Email));
         message.Body = new TextPart("plain") { Text = "synthetic-reset-token" };
         var sending = sender.SendAsync(message, caller.Token, smtpDeadline.Token);
+        // Linux retains a filesystem entry until it is unlinked, even after the listener closes.
+        using var cleanup = path is null ? null : new SocketFileCleanup(path);
         if (finalReply == "250 Accepted")
         {
             await sending;
@@ -517,6 +581,11 @@ public sealed class IdentitySmtpTests
         await server;
         Assert.Equal(retryable, failure.Retryable);
         Assert.Equal(uncertain, failure.DeliveryUncertain);
+        if (finalReply == "wrong certificate hostname")
+        {
+            Assert.Contains("zorunlu TLS", Assert.Single(log.Messages));
+            return;
+        }
         if (finalReply == "caller cancellation") Assert.Empty(log.Messages);
         else
         {

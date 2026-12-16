@@ -21,18 +21,46 @@ public interface IIdentityEmailTransport
 public class SmtpIdentityEmailTransport(IdentityEmailOptions options,
     ILogger<SmtpIdentityEmailTransport> logger) : IIdentityEmailTransport
 {
+    internal const string ProductionSocket = "/run/mt-owner-smtp/submit.sock";
+
+    private readonly string? unixSocketPath;
+
+    internal SmtpIdentityEmailTransport(IdentityEmailOptions options, ILogger<SmtpIdentityEmailTransport> logger,
+        string unixSocketPath) : this(options, logger)
+    {
+        this.unixSocketPath = unixSocketPath;
+    }
+
     protected virtual SmtpClient CreateClient() => new() { Timeout = 10000 };
 
     public async Task SendAsync(MimeMessage message, CancellationToken cancellationToken, CancellationToken deadline = default)
     {
         using var operation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline);
         using var client = CreateClient();
+        using var relay = unixSocketPath is null ? null : new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
         var submitting = false;
         // Default certificate validation remains enabled. STARTTLS must succeed; no plaintext fallback.
         try
         {
-            await client.ConnectAsync(options.Host, options.Port,
-                options.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls, operation.Token);
+            if (relay is null)
+            {
+                await client.ConnectAsync(options.Host, options.Port,
+                    options.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls, operation.Token);
+            }
+            else
+            {
+                await relay.ConnectAsync(new UnixDomainSocketEndPoint(unixSocketPath!), operation.Token);
+                var stream = new NetworkStream(relay, ownsSocket: false);
+                try
+                {
+                    await client.ConnectAsync(stream, "smtp.gmail.com", 587, SecureSocketOptions.StartTls, operation.Token);
+                }
+                catch
+                {
+                    await stream.DisposeAsync();
+                    throw;
+                }
+            }
             await client.AuthenticateAsync(options.Username, options.Password, operation.Token);
             operation.Token.ThrowIfCancellationRequested();
             // A disconnect before the final SMTP response cannot prove the server rejected the message.

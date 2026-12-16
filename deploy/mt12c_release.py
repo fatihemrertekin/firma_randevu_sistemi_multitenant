@@ -8,7 +8,7 @@ import mt08a_backup as backup
 import mt08b_migration as migration
 import production_provision as provision
 from mt08a_backup import lit, packed, require, sha
-from mt12_smtp_runtime import proof as smtp_runtime_proof
+from mt12_smtp_runtime import ARTIFACTS as SMTP_ARTIFACTS, proof as smtp_runtime_proof
 from production_release import guard, transaction_sql
 
 
@@ -109,6 +109,7 @@ def package(stage, args):
                     sql=sha('\n'.join(step['Sql'] for step in steps).encode()), grants=sha(grants), aclCheck=sha(acl),
                     platformEf=sha(migration.reviewed_bytes('deploy/operator-control/migrations.sql')),
                     platformDdl=ddl, ownerEmailQuotaChanged=bool(migration.git('diff', '--name-only', source, target, '--', QUOTA_SQL)),
+                    ownerSmtpArtifacts={path: sha(migration.reviewed_bytes(path)) for path in SMTP_ARTIFACTS},
                     compatibility='exact-ordered-schema', rollback='image-only-if-compatible',
                     backup='encrypted-frbk01-and-isolated-restore')
     manifest['packageSha'] = sha(packed(manifest))
@@ -352,10 +353,11 @@ AND z."Operation"=a."Operation" AND z."CorrelationId"=a."CorrelationId" AND z."O
             operations[str(tenant)] = str(operation)
     return {'result': 'cutover-ready', 'packageSha': manifest['packageSha'],
             'targets': [str(item) for item in requested], 'maintenanceOperations': operations,
-            'preparedClosed': prepared, 'ownerSmtpRuntime': smtp_runtime_proof(stage)}
+            'preparedClosed': prepared, 'ownerSmtpRuntime': smtp_runtime_proof(stage, closed=True)}
 
 
 def rollback_check(stage, args, manifest):
+    smtp_runtime_proof(stage, closed=True)
     require(manifest['sourcePlatform'] == manifest['platform'] and manifest['operatorIdentity']['source'] == [] and
             manifest['source'] == manifest['target'], 'Önceki imaj hedef şemayla uyumsuz. Bakım korunmalı.')
     assert_schema(stage, manifest, previous=True)

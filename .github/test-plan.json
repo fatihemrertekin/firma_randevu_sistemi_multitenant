@@ -1,29 +1,29 @@
 {
   "files": [
     "deploy/compose.mt-production.smtp.yaml",
-    "deploy/mt08a_backup.py",
     "deploy/mt12_smtp_egress.py",
     "deploy/mt12_smtp_runtime.py",
     "deploy/mt12c_release.py",
-    "deploy/operator-control/install.sql",
-    "deploy/operator-control/owner-email-quota.sql",
     "deploy/production_operations.py",
+    "deploy/staging_operations.py",
     "deploy/systemd/firma-randevu-mt-smtp-guard.service",
     "deploy/systemd/firma-randevu-mt-smtp-refresh.service",
     "deploy/systemd/firma-randevu-mt-smtp-refresh.timer",
-    "src/Server/Features/Identity/TenantOwnerEmailOptions.cs",
-    "tests/Deployment/verify_mt09b_onboarding.py",
-    "tests/Deployment/verify_mt09e_browser.py",
+    "deploy/systemd/firma-randevu-mt-smtp-relay.service",
+    "deploy/systemd/firma-randevu-mt-smtp-relay.socket",
+    "src/Server/Features/Identity/IdentityStartupExtensions.cs",
+    "src/Server/Features/Identity/SmtpIdentityEmailTransport.cs",
+    "tests/Deployment/mt12-smtp-qemu.Dockerfile",
+    "tests/Deployment/verify_mt12_smtp_guest.py",
     "tests/Deployment/verify_mt12_smtp_network.py",
     "tests/Deployment/verify_mt12_smtp_operations.py",
-    "tests/Deployment/verify_mt12a_production.py",
-    "tests/Deployment/verify_mt12c_release.py",
-    "tests/Server.Tests/TenantOwnerEmailRuntimeTests.cs",
-    "tests/Web.E2E/owner-account-setup.cjs"
+    "tests/Deployment/verify_mt12_smtp_qemu.py",
+    "tests/Server.Tests/IdentitySmtpTests.cs"
   ],
-  "reason": "App SMTP runtime UTC kapısı ve Compose izolasyonu hedeflendi. B paketindeki platform kota SQL, PostgreSQL restore ve rollback için mevcut izole merkezi release kabulü çalışır. DNS, güvenlik duvarı, FRBK01 ve Chrome ağ sınırı izole yerel kabulde sınandı. B provasına şifreli restore ve rollback boyunca ortak sayaç koruması eklendi. B provası, şifreli restore ve rollback sırasında kota korumasını ve değişen platform sözleşmesinde hazırlık kaydının güvenli reddini doğrular.",
+  "reason": "FIR-61, MT production Owner SMTP yolunu Unix soketine taşır. Hedefli kimlik testleri STARTTLS, kimlik doğrulama ve belirsiz SMTP yanıtını kapsar. B release, soket mount, geri dönüş ve kaynak paket kapıları değişti. QEMU, gerçek daemon, firewall ve açık akış kabulü ayrı izole yerel provadır.",
   "web": [],
   "server": [
+    "Server.Tests.IdentitySmtpTests",
     "Server.Tests.TenantOwnerEmailRuntimeTests"
   ],
   "compose": true

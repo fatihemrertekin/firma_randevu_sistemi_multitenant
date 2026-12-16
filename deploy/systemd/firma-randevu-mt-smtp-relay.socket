@@ -1,0 +1,18 @@
+[Unit]
+Description=Firma Randevu App private SMTP socket
+
+[Socket]
+ListenStream=/var/lib/firma-randevu-mt-production/smtp-relay/submit.sock
+Accept=no
+# Start inaccessible and assign numeric IDs without requiring host login accounts.
+SocketMode=0000
+ExecStartPost=/usr/bin/chown --no-dereference 1654:1654 /var/lib/firma-randevu-mt-production/smtp-relay/submit.sock
+ExecStartPost=/usr/bin/chmod 0600 /var/lib/firma-randevu-mt-production/smtp-relay/submit.sock
+DirectoryMode=0750
+Backlog=8
+RemoveOnStop=yes
+TriggerLimitIntervalSec=30s
+TriggerLimitBurst=5
+
+[Install]
+WantedBy=sockets.target

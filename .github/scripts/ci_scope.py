@@ -7,7 +7,7 @@ import re
 import subprocess
 
 PLAN = ".github/test-plan.json"
-CI_FILES = {PLAN, ".github/workflows/ci.yml", ".github/scripts/ci_scope.py",
+CI_FILES = {PLAN, ".github/workflows/ci.yml", ".github/workflows/release-sql.yml", ".github/scripts/ci_scope.py",
             ".github/scripts/test_ci_scope.py", ".github/scripts/Validate-Documentation.ps1",
             ".github/workflows/coolify-lab.yml", ".github/scripts/test_coolify_lab.py",
             ".gitignore", "AGENTS.md", "README.md", "DESIGN.md"}

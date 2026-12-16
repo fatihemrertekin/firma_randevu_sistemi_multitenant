@@ -604,35 +604,9 @@ jobs:
             --postgres-digest "${digest##*@sha256:}" \
             --previous-release-images "$BASE_SHA" "fr-mt12c-app:$BASE_SHA" "fr-mt12c-operator:$BASE_SHA"
 
-  prepare-release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: verify
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
-      - name: Tam commit için EF Core SQL paketi
-        run: |
-          dotnet restore src/Server/Server.csproj --locked-mode
-          dotnet build src/Server/Server.csproj --no-restore
-          dotnet tool restore
-          python3 deploy/production_release.py package --revision "$GITHUB_SHA" --directory .local/production-release-ci
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ github.sha }}
-          path: .local/production-release-ci
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 14
-
   publish-image:
     if: ${{ false }}  # MT image publication needs separate authorization
-    needs: prepare-release
+    needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

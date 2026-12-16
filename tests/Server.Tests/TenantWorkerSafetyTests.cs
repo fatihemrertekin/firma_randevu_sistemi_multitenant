@@ -95,6 +95,8 @@ public sealed class TenantWorkerSafetyTests
         {
             await automatic.StartAsync(Token);
             Assert.Single(automatic.Services.GetServices<IHostedService>(), service => service is TenantWorkers);
+            Assert.Equal(BackgroundServiceExceptionBehavior.StopHost,
+                automatic.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<HostOptions>>().Value.BackgroundServiceExceptionBehavior);
             await dispatch.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), Token);
             try
             {
@@ -153,7 +155,8 @@ public sealed class TenantWorkerSafetyTests
                 await timer.WaitForNextTickAsync(reconcile.Token);
             await restarted.StopAsync(Token);
         }
-        await using var app = CreateHost(settings, keys, clock, dispatch, enabled: true, hosted: false);
+        using var faults = new WorkerFaultLog();
+        await using var app = CreateHost(settings, keys, clock, dispatch, enabled: true, hosted: false, faults: faults);
         await app.StartAsync(Token);
         using var http = Client(app);
         var coordinator = app.Services.GetRequiredService<TenantWorkers>();
@@ -167,6 +170,40 @@ public sealed class TenantWorkerSafetyTests
         Assert.Equal(1, dispatch.Count(uncertain));
         Assert.Equal(bPending, await Footprint(dbB));
         await AssertDrained(dbA, a);
+
+        Console.WriteLine("WorkerSafety unexpected tenant failure, backoff and next tenant");
+        clock.Now = clock.Now.AddMinutes(31);
+        var failedAt = clock.Now;
+        var unexpected = await AddJob(dbA, a, clock);
+        var unaffected = await AddJob(dbB, b, clock);
+        await dbB.WhatsAppJobs.Where(x => x.Id == unaffected).ExecuteUpdateAsync(update =>
+            update.SetProperty(x => x.NextAttemptAt, failedAt.AddSeconds(30)), Token);
+        dispatch.Arm(unexpected, afterAcceptance: _ => throw new NotSupportedException("fixture-private-marker"));
+        await coordinator.RunPageAsync(Token);
+        Assert.True(dispatch.Accepted.Task.IsCompletedSuccessfully);
+        var fault = Assert.Single(faults.Entries);
+        Assert.Equal(LogLevel.Error, fault.Level);
+        Assert.Null(fault.Exception);
+        Assert.DoesNotContain("fixture-private-marker", fault.Message, StringComparison.Ordinal);
+        Assert.Equal("Processing", (await Job(dbA, unexpected)).Status);
+        Assert.Equal("Started", (await Attempt(dbA, unexpected)).Outcome);
+        await AssertDrained(dbA, a);
+
+        clock.Now = failedAt.AddSeconds(75);
+        await coordinator.RunPageAsync(Token);
+        Assert.Equal("Processing", (await Job(dbA, unexpected)).Status);
+        Assert.Equal("Accepted", (await Job(dbB, unaffected)).Status);
+        Assert.Equal(1, dispatch.Count(unaffected));
+        await Expect(http, $"/isletme/{b.Slug}/api/worker-proof", HttpStatusCode.OK);
+
+        clock.Now = failedAt.AddMinutes(2);
+        await coordinator.RunPageAsync(Token);
+        var failedJob = await Job(dbA, unexpected);
+        Assert.Equal("Unknown", failedJob.Status);
+        Assert.Null(failedJob.LeaseId);
+        Assert.Equal(1, dispatch.Count(unexpected));
+        Assert.Single(faults.Entries);
+        bPending = await Footprint(dbB);
 
         Console.WriteLine("WorkerSafety database failures");
         clock.Now = start.AddHours(2).AddMinutes(1);
@@ -325,7 +362,7 @@ public sealed class TenantWorkerSafetyTests
     }
 
     private static WebApplication CreateHost(TenantRoutingSettings settings, string keys, Clock clock, DispatchProbe probe,
-        bool enabled, bool hosted)
+        bool enabled, bool hosted, WorkerFaultLog? faults = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
         builder.Configuration.Sources.Clear();
@@ -336,6 +373,7 @@ public sealed class TenantWorkerSafetyTests
             [TenantPublicBookingEndpoints.ConfigurationKey] = "true"
         });
         builder.Logging.ClearProviders();
+        if (faults is not null) builder.Logging.AddProvider(faults);
         builder.AddTrustedReverseProxy();
         TenantRoutingHost.Add(builder, settings);
         builder.AddTenantApplicationIdentity(settings, keys);
@@ -388,6 +426,23 @@ public sealed class TenantWorkerSafetyTests
             return Results.Ok();
         });
         return app;
+    }
+
+    private sealed class WorkerFaultLog : ILoggerProvider, ILogger
+    {
+        internal List<(LogLevel Level, Exception? Exception, string Message)> Entries { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => categoryName == typeof(TenantWorkers).FullName
+            ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Dispose() { }
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (eventId.Id == 12004) Entries.Add((logLevel, exception, formatter(state, exception)));
+        }
     }
 
     private static HttpClient Client(WebApplication app) => new(new SocketsHttpHandler { UseProxy = false, UseCookies = false })

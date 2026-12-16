@@ -64,23 +64,41 @@ internal sealed class TenantWorkers(TenantResolver resolver, IServiceScopeFactor
                     var services = scope.ServiceProvider;
                     var tenant = services.GetRequiredService<TenantRequest>();
                     var db = services.GetRequiredService<AppDbContext>();
-                    await TenantSessions.PurgeExpiredAsync(db, clock.GetUtcNow(), token);
-                    await pending.ProcessBatchAsync(db, tenant, token);
-                    if (settings.RunDeliveryWorkers || services.GetService<TenantOwnerEmailOptions>()?.IsEnabled(id) == true)
+                    var runOwner = settings.RunDeliveryWorkers || services.GetService<TenantOwnerEmailOptions>()?.IsEnabled(id) == true;
+                    var reminders = settings.RunDeliveryWorkers ? services.GetRequiredService<WhatsAppReminders>() : null;
+                    // Only work on a verified tenant is isolated. Routing and shared service setup keep their own failure policy.
+                    try
                     {
+                        await TenantSessions.PurgeExpiredAsync(db, clock.GetUtcNow(), token);
+                        await pending.ProcessBatchAsync(db, tenant, token);
+                        if (runOwner)
+                        {
+                            db.ChangeTracker.Clear();
+                            await owner.ProcessOneAsync(services, tenant, token);
+                        }
+                        if (reminders is null) return;
                         db.ChangeTracker.Clear();
-                        await owner.ProcessOneAsync(services, tenant, token);
+                        await reminders.ProcessOneAsync(db, tenant, token);
                     }
-                    if (!settings.RunDeliveryWorkers) return;
-                    db.ChangeTracker.Clear();
-                    await services.GetRequiredService<WhatsAppReminders>().ProcessOneAsync(db, tenant, token);
+                    catch (Exception error) when (!stoppingToken.IsCancellationRequested &&
+                        error is not (OutOfMemoryException or AccessViolationException))
+                    {
+                        if (TenantResolver.IsUnavailable(error, stoppingToken) ||
+                            error is DbUpdateException or InvalidOperationException or CryptographicException)
+                        {
+                            RecordKnownFault(id);
+                            return;
+                        }
+                        BackOff(id, TimeSpan.FromMinutes(2));
+                        // The exception may contain database or delivery details.
+                        logger.LogError(new EventId(12004, "TenantWorkerFault"),
+                            "Beklenmedik tenant worker hatası. Bu tenant işi ertelendi ve diğer tenant işleri devam edecek.");
+                    }
                 }, budget.Token);
             }
-            catch (Exception error) when (TenantResolver.IsUnavailable(error, stoppingToken) ||
-                error is DbUpdateException or InvalidOperationException or CryptographicException)
+            catch (Exception error) when (!stoppingToken.IsCancellationRequested && TenantResolver.IsUnavailable(error, stoppingToken))
             {
-                if (retryAfter.Count < 128) retryAfter[id] = clock.GetUtcNow().AddSeconds(30);
-                logger.LogWarning(new EventId(12004, "TenantWorkerFault"), "Bir tenant işi tamamlanamadı. Diğer tenant işleri devam edecek.");
+                RecordKnownFault(id);
             }
         }
         if (page.Length < 8) cursor = Guid.Empty;
@@ -89,5 +107,16 @@ internal sealed class TenantWorkers(TenantResolver resolver, IServiceScopeFactor
             logger.LogInformation(new EventId(12003, "TenantWorkerProgress"), "Tenant worker sayfası tamamlandı.");
             nextHeartbeat = now.AddMinutes(1);
         }
+    }
+
+    private void RecordKnownFault(Guid id)
+    {
+        BackOff(id, TimeSpan.FromSeconds(30));
+        logger.LogWarning(new EventId(12004, "TenantWorkerFault"), "Bir tenant işi tamamlanamadı. Diğer tenant işleri devam edecek.");
+    }
+
+    private void BackOff(Guid id, TimeSpan delay)
+    {
+        if (retryAfter.Count < 128) retryAfter[id] = clock.GetUtcNow().Add(delay);
     }
 }

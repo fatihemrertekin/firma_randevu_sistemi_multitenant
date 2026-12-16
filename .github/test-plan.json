@@ -1,22 +1,14 @@
 {
   "files": [
-    "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
-    "src/Web/src/App.tsx",
-    "src/Web/src/app/AppRouter.tsx",
-    "src/Web/src/main.tsx",
-    "src/Web/vite.config.ts",
-    "tests/Server.Tests/TenantManagementEndpointsTests.cs",
-    "tests/Web.E2E/tenant-booking.cjs"
+    "src/Server/Infrastructure/TenantRouting/TenantWorkers.cs",
+    "tests/Server.Tests/TenantWorkerSafetyTests.cs"
   ],
-  "reason": "FIR-67, MT rezervasyon girişinin işletme panelini indirmesini önler ve yalnız üretilmiş statik JS/CSS için cache açar. Rezervasyon ve panel gezinme regresyonları ile gerçek Kestrel/TestServer endpoint, host ve cache sınırı hedeflenir. İki tenant PostgreSQL rezervasyon kabulü ve Chrome mobil ölçümleri yerelde alınır.",
-  "web": [
-    "src/App.test.tsx",
-    "src/app/ManagementLayout.test.tsx",
-    "src/app/URLNavigation.test.tsx",
-    "src/features/public-booking/PublicBooking.test.tsx"
-  ],
+  "reason": "FIR-62 yalnız doğrulanmış tenant içindeki worker işlemlerinin hata sınırını değiştirir. Worker ve Owner e-posta runtime testleri yapılandırma ve sağlayıcı kapsamını doğrular. Açık WorkerSafety senaryosu izole iki PostgreSQL tenant'ında beklenen ve beklenmeyen hata, alarm, bekleme, iptal ve lease davranışını sınar.",
+  "web": [],
   "server": [
-    "Server.Tests.TenantManagementEndpointsTests"
+    "Server.Tests.TenantWorkerSafetyTests",
+    "Server.Tests.TenantWorkerTests",
+    "Server.Tests.TenantOwnerEmailRuntimeTests"
   ],
   "compose": false
 }

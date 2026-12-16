@@ -372,10 +372,22 @@ public sealed class TenantBookingGrantTests
 
         var (trial1, csrf1) = await IssueAsync(client, b);
         var (trial2, csrf2) = await IssueAsync(client, b);
-        var attempt1 = independent with { RequestKey = trial1.RequestKey, AccessSecret = trial1.AccessSecret,
-            AccessGrant = trial1.AccessGrant, CustomerPhone = trialPhone, StartsAt = slot.ToString("O") };
-        var attempt2 = independent with { RequestKey = trial2.RequestKey, AccessSecret = trial2.AccessSecret,
-            AccessGrant = trial2.AccessGrant, CustomerPhone = "+90 500 000 00 42", StartsAt = slot.AddHours(1).ToString("O") };
+        var attempt1 = independent with
+        {
+            RequestKey = trial1.RequestKey,
+            AccessSecret = trial1.AccessSecret,
+            AccessGrant = trial1.AccessGrant,
+            CustomerPhone = trialPhone,
+            StartsAt = slot.ToString("O")
+        };
+        var attempt2 = independent with
+        {
+            RequestKey = trial2.RequestKey,
+            AccessSecret = trial2.AccessSecret,
+            AccessGrant = trial2.AccessGrant,
+            CustomerPhone = "+90 500 000 00 42",
+            StartsAt = slot.AddHours(1).ToString("O")
+        };
         var samePhone = await Task.WhenAll(SendAsync(client, b, "/appointments", attempt1, csrf1),
             SendAsync(client, b, "/appointments", attempt2, csrf2));
         using var created = Assert.Single(samePhone, x => x.StatusCode == HttpStatusCode.Created);

@@ -460,7 +460,7 @@ def main():
             f.http(PANEL, "/giris", 200)
             f.http(BOOKING, "/bilinmeyen/api/public-booking/catalog", 404)
             package = json.loads(f.operation("stg01-package"))
-            require(len(package["Migrations"]) == 44, "Onaylı 44 tenant migration paketi bekleniyor.")
+            require(len(package["Migrations"]) == 45, "Onaylı 45 tenant migration paketi bekleniyor.")
             tenants = [f.tenant(suffix, package) for suffix in ("a", "b")]
             with ThreadPoolExecutor(max_workers=2) as executor:
                 list(executor.map(f.catalog, tenants))
@@ -500,7 +500,7 @@ def main():
                               "unknownHostAndSlugRejected": True, "directPortRejected": True,
                               "postgresTls": True, "wrongNameAndPlaintextRejected": True,
                               "parallelCatalogIsolation": True, "hotTenantDiscovery": True,
-                              "tenantMigrationCount": 44, "encryptedTenantRings": True,
+                              "tenantMigrationCount": 45, "encryptedTenantRings": True,
                               "separateOperatorIdentityReady": True, "maintenanceAndDrain": True,
                               "encryptedThreeDatabaseIsolatedRestore": True}))
         finally:

@@ -171,10 +171,10 @@ def provision(stage, args):
     history = backup.migration_contract('tenant', stage.revision)
     platform = backup.migration_contract('platform', stage.revision)
     sql_program = pack['Sql'].encode()
-    require(len(history) == 44 and pack['Migrations'] == history and len(platform) == 4 and
+    require(bool(history) and pack['Migrations'] == history and len(platform) == 4 and
             pack['PlatformMigrations'] + [pack['ProductPlatformMigration']] == platform and
             pack['Sha256'].lower() == sha(sql_program) and not re.search(rb'(?m)^\s*\\', sql_program),
-            '44 migration paketi veya checksum uyuşmuyor.')
+            'Tenant migration paketi veya checksum uyuşmuyor.')
     grants = reviewed.reviewed_bytes('deploy/app-user-grants.sql')
     require(json.loads(reviewed.git('show', 'HEAD:deploy/release-migrations.json'))[history[-1]]['grants'] == sha(grants),
             'İncelenen runtime grants değişmiş.')

@@ -129,7 +129,7 @@ export default function BookingWizard({ onCreated, onBusiness }: Props) {
         <h2 id="booking-step" ref={heading} tabIndex={-1}>{stepHeading}</h2>
         <ErrorMessage message={shownError instanceof BookingError && shownError.status === 403 ? 'Bu istek için yetki doğrulanamadı.' : shownError ? errorMessage(shownError) : ''}/>
         {!!readError && <Button onClick={() => setRevision(value => value + 1)}>Yeniden dene</Button>}
-        {failure instanceof BookingError && [404,409].includes(failure.status) && !uncertain && <Button onClick={() => { invalidate(); setRevision(value => value + 1); setService(null); setMember(null); setStart(''); setStep(1) }}>Güncel seçenekleri yükle</Button>}
+        {failure instanceof BookingError && [404,409].includes(failure.status) && failure.code !== 'booking_request_restricted' && !uncertain && <Button onClick={() => { invalidate(); setRevision(value => value + 1); setService(null); setMember(null); setStart(''); setStep(1) }}>Güncel seçenekleri yükle</Button>}
         {failure instanceof BookingError && failure.status === 403 && !uncertain && <Button onClick={() => { invalidate(); setStep(4) }}>Bilgileri gözden geçir</Button>}
         {now < retryAt && <p role="status">Yeniden denemek için yaklaşık {Math.ceil((retryAt - now) / 1000)} saniye bekleyin.</p>}
         {step === 1 && <>

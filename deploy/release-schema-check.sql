@@ -4,6 +4,17 @@ BEGIN
     PERFORM "Id", "Version" FROM public."Appointments" WHERE FALSE;
     PERFORM "AppointmentId", "TokenHash", "CreationProofHash" FROM public."PublicAppointmentAccesses" WHERE FALSE;
     PERFORM "OccurredAt" FROM public."PublicBookingQuotaEvents" WHERE FALSE;
+    IF to_regclass('public."PublicBookingBlocks"') IS NOT NULL THEN
+        IF NOT has_table_privilege('app_user', 'public."PublicBookingBlocks"', 'SELECT')
+            OR NOT has_table_privilege('app_user', 'public."PublicBookingBlocks"', 'INSERT')
+            OR NOT has_table_privilege('app_user', 'public."PublicBookingBlocks"', 'DELETE')
+            OR has_any_column_privilege('app_user', 'public."PublicBookingBlocks"', 'UPDATE')
+            OR has_table_privilege('app_user', 'public."PublicBookingBlocks"', 'TRUNCATE')
+            OR NOT has_column_privilege('app_user', 'public."PublicBookingQuotaEvents"', 'SessionHash', 'SELECT')
+            OR NOT has_column_privilege('app_user', 'public."PublicBookingQuotaEvents"', 'SessionHash', 'INSERT') THEN
+            RAISE EXCEPTION 'Public booking abuse ACL mismatch';
+        END IF;
+    END IF;
     PERFORM "Id", "AppointmentId", "Status" FROM public."WhatsAppJobs" WHERE FALSE;
     PERFORM "Day", "Attempts" FROM public."IdentityEmailQuotas" WHERE FALSE;
     IF has_database_privilege('app_user', current_database(), 'CREATE')

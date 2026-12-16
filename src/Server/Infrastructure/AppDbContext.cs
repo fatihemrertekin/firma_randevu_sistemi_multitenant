@@ -24,6 +24,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<PublicBookingQuotaEvent> PublicBookingQuotaEvents => Set<PublicBookingQuotaEvent>();
+    public DbSet<PublicBookingBlock> PublicBookingBlocks => Set<PublicBookingBlock>();
     public DbSet<WhatsAppConsentChallenge> WhatsAppConsentChallenges => Set<WhatsAppConsentChallenge>();
     public DbSet<WhatsAppSettings> WhatsAppSettings => Set<WhatsAppSettings>();
     public DbSet<WhatsAppConsent> WhatsAppConsents => Set<WhatsAppConsent>();
@@ -112,8 +113,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         var quota = builder.Entity<PublicBookingQuotaEvent>();
         quota.Property(x => x.PhoneHash).HasMaxLength(64);
         quota.Property(x => x.IpHash).HasMaxLength(64);
+        quota.Property(x => x.SessionHash).HasMaxLength(64);
         quota.HasIndex(x => x.OccurredAt);
         quota.ToTable(t => t.HasCheckConstraint("CK_PublicBookingQuota_Proof", "\"PhoneHash\" ~ '^[0-9A-F]{64}$' AND \"IpHash\" ~ '^[0-9A-F]{64}$' AND isfinite(\"OccurredAt\")"));
+        quota.ToTable(t => t.HasCheckConstraint("CK_PublicBookingQuotaEvents_SessionHash", "\"SessionHash\" IS NULL OR \"SessionHash\" ~ '^[0-9A-F]{64}$'"));
+        var bookingBlock = builder.Entity<PublicBookingBlock>();
+        bookingBlock.HasKey(x => x.Phone);
+        bookingBlock.Property(x => x.Phone).HasMaxLength(13);
+        bookingBlock.ToTable(t => t.HasCheckConstraint("CK_PublicBookingBlocks_Phone", "\"Phone\" ~ '^\\+905[0-9]{9}$'"));
 
         WhatsAppModel.Configure(builder);
         ConfigureDateCalendar(builder);
@@ -126,6 +133,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         appointment.Property(item => item.Source).HasMaxLength(8).HasDefaultValue("Owner");
         appointment.HasIndex(item => new { item.ActorId, item.RequestKey }).IsUnique();
         appointment.HasIndex(item => item.RequestKey).IsUnique().HasFilter("\"Source\" = 'Public'");
+        appointment.HasIndex(item => item.CustomerPhone).HasFilter("\"Source\" = 'Public'");
         appointment.HasOne<AppUser>().WithMany().HasForeignKey(item => item.ActorId).OnDelete(DeleteBehavior.Restrict);
         appointment.ToTable(table =>
         {

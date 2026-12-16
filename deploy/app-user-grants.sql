@@ -99,3 +99,10 @@ GRANT SELECT, INSERT ON "PublicBookingQuotaEvents" TO app_user;
 GRANT SELECT ("MigrationId") ON TABLE public."__EFMigrationsHistory" TO app_user;
 GRANT SELECT, INSERT, UPDATE ON "WhatsAppConsentChallenges" TO app_user;
 REVOKE DELETE, TRUNCATE ON "PublicBookingQuotaEvents", "WhatsAppConsentChallenges" FROM app_user;
+
+DO $$ BEGIN
+    IF to_regclass('public."PublicBookingBlocks"') IS NOT NULL THEN
+        GRANT SELECT, INSERT, DELETE ON TABLE public."PublicBookingBlocks" TO app_user;
+        REVOKE UPDATE, TRUNCATE ON TABLE public."PublicBookingBlocks" FROM app_user;
+    END IF;
+END $$;

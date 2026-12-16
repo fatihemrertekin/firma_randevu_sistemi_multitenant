@@ -61,19 +61,20 @@ internal sealed class PublicBookingQuotaKeys
         }
     }
 
-    internal Entry Create(Guid tenant, string phone, string ip) => current.Hash(tenant, phone, ip);
+    internal Entry Create(Guid tenant, string phone, string ip, string? session = null) => current.Hash(tenant, phone, ip, session);
 
-    internal Entry? Previous(Guid tenant, string phone, string ip) => previous?.Hash(tenant, phone, ip);
+    internal Entry? Previous(Guid tenant, string phone, string ip, string? session = null) => previous?.Hash(tenant, phone, ip, session);
 
-    internal readonly record struct Entry(string KeyId, string Phone, string Ip);
+    internal readonly record struct Entry(string KeyId, string Phone, string Ip, string? Session);
 
     private sealed class Key(byte[] bytes)
     {
-        internal Entry Hash(Guid tenant, string phone, string ip)
+        internal Entry Hash(Guid tenant, string phone, string ip, string? session)
         {
             var id = Digest(bytes, $"key-id\n{tenant:N}")[..32];
             return new(id, id + Digest(bytes, $"phone\n{tenant:N}\n{phone}")[..32],
-                Digest(bytes, $"ip\n{tenant:N}\n{ip}"));
+                Digest(bytes, $"ip\n{tenant:N}\n{ip}"),
+                session is null ? null : Digest(bytes, $"session\n{tenant:N}\n{session}"));
         }
 
         private static string Digest(byte[] key, string value) => Convert.ToHexString(HMACSHA256.HashData(key,

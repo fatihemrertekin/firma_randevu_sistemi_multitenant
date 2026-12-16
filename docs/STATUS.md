@@ -1,6 +1,8 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**FIR-65 güncel yerel aday.** 2 açık saat hedefi, 30 dakika eşiği, 7 gün tavanı, yetkili panel uyarısı ve aynı tarayıcıda sonuç erişimi uygulandı. Hedefli web, sunucu ve iki tenant API kabulü geçti; aynı tarayıcıda HTTPS yenileme ve geçmiş gezinmesi doğrulandı. [FIR-65 güncel kapsamı](plans/MT12.md#fir-65--bekleyen-randevular)
+**FIR-65 kaynak kabulü tamamlandı.** PR #42 onaylanan kaynak tree ile main'e squash edildi. PostgreSQL CI imajı resmî ECR Public digest'ine sabitlendi. [PR #42](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/42) · [PR CI #97](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/49914639549) · [Main CI #98](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/49919035602)
+
+**FIR-52 yerel kabulü tamamlandı.** FIR-65 birleşmesi sonrasındaki main tabanında rezervasyon kotaları, tenant ayrımı, Owner engel yönetimi ve 44 → 45 şema geçişi doğrulandı. [FIR-52 kapsamı ve kabul](plans/MT12.md#fir-52--rezervasyon-kötüye-kullanım-kontrolü)
 
 **FIR-64 kaynak kabulü tamamlandı.** PR #41, başarılı CI #94 ve onaylanan tree ile 7cc9e0e2 olarak main'e squash edildi. Otomatik main CI #95 başarılı. Canlı saklama ve silme ayrı karar bekler. [PR #41](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/41) · [Main CI #95](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/49822742783)
 

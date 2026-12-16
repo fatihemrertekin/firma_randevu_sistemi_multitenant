@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  CI_POSTGRES_DIGEST: sha256:e923a22ac074261dd73970c57edf659475bf0497cb9456f17d98ed7cdd3ca913
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -95,9 +98,30 @@ jobs:
 
       - name: MT PostgreSQL test tabanı
         if: steps.scope.outputs.server == 'true' || steps.scope.outputs.compose == 'true'
-        run: |
-          docker image pull postgres:18.6-trixie
-          docker image tag postgres:18.6-trixie firma-randevu-mt-postgres:18.6-trixie
+        run: &prepare-ci-postgres |
+          set -euo pipefail
+          # The production-profile fixture uses the original repository name and digest.
+          # Preserve that local alias through the OCI image store on hosted runners.
+          if ! docker info --format '{{json .DriverStatus}}' \
+            | jq -e 'any(.[]; . == ["driver-type", "io.containerd.snapshotter.v1"])' > /dev/null; then
+            test "$RUNNER_ENVIRONMENT" = github-hosted
+            config="$(mktemp)"
+            trap 'rm -f "$config" "$config.new"' EXIT
+            if sudo test -f /etc/docker/daemon.json; then
+              sudo cat /etc/docker/daemon.json > "$config"
+            else
+              printf '{}\n' > "$config"
+            fi
+            jq '.features["containerd-snapshotter"] = true' "$config" > "$config.new"
+            sudo install -m 0644 "$config.new" /etc/docker/daemon.json
+            sudo systemctl restart docker.service
+          fi
+          image="public.ecr.aws/docker/library/postgres@$CI_POSTGRES_DIGEST"
+          docker image pull --platform linux/amd64 "$image"
+          docker image tag "$image" postgres:18.6-trixie
+          docker image tag "$image" firma-randevu-mt-postgres:18.6-trixie
+          test "$(docker image inspect --format '{{.Id}}' "postgres:18.6-trixie@$CI_POSTGRES_DIGEST")" \
+            = "$(docker image inspect --format '{{.Id}}' "$image")"
 
       - name: Web bağımlılıkları
         if: steps.scope.outputs.web == 'true' || steps.scope.outputs.server == 'true' || steps.scope.outputs.webkit_hours == 'true' || steps.scope.outputs.webkit_services == 'true' || steps.scope.outputs.staff_cls == 'true'
@@ -223,7 +247,6 @@ jobs:
           python3 deploy/production_release.py package --revision "$GITHUB_SHA" --directory .local/release-test-package
           dotnet tool run dotnet-ef migrations script 0 20261110100257_PublicBookingCreationProof \
             --no-build --project src/Server --output .local/release-base-38.sql
-          docker pull postgres:18.6-trixie
           python3 -B tests/Deployment/verify_release_migration_chain.py --package .local/release-test-package --baseline .local/release-base-38.sql
           python3 -B tests/Deployment/verify_release_postgres_route.py
 
@@ -500,6 +523,10 @@ jobs:
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
 
+      - name: Staging PostgreSQL test tabanı
+        if: steps.staging.outputs.needed == 'true'
+        run: *prepare-ci-postgres
+
       - name: Gerçek Linux staging Compose ve operasyon kabulü
         if: steps.staging.outputs.needed == 'true'
         run: |
@@ -507,8 +534,6 @@ jobs:
           python3 -B tests/Deployment/verify_stg03_compose.py
           python3 -B tests/Deployment/test_stg03_backup_schedule.py
           revision="$(git rev-parse HEAD)"
-          docker pull postgres:18.6-trixie
-          docker tag postgres:18.6-trixie firma-randevu-mt-postgres:18.6-trixie
           docker pull python:3.12.14-slim-bookworm
           docker build --build-arg SOURCE_COMMIT="$revision" -f deploy/Dockerfile -t "fr-stg01-app:$revision" .
           docker build --build-arg SOURCE_COMMIT="$revision" -f deploy/Dockerfile.operator -t "fr-stg01-operator:$revision" .
@@ -521,10 +546,9 @@ jobs:
         run: |
           set -euo pipefail
           revision="$(git rev-parse HEAD)"
-          digest="$(docker image inspect postgres:18.6-trixie --format '{{index .RepoDigests 0}}')"
           sudo -n env "PATH=$PATH" python3 -B tests/Deployment/verify_mt12a_production.py \
             --revision "$revision" --app "fr-stg01-app:$revision" --operator "fr-stg01-operator:$revision" \
-            --postgres-digest "${digest##*@sha256:}" --operator-security
+            --postgres-digest "${CI_POSTGRES_DIGEST#sha256:}" --operator-security
 
       - name: İzole MT production kurtarma ve alarm zinciri
         if: steps.staging.outputs.needed == 'true'
@@ -537,11 +561,10 @@ jobs:
             deploy/compose.mt-production.yaml tests/Deployment/verify_mt12b_operations.py tests/Deployment/verify_mt12a_production.py)"
           if [[ -n "$changes" ]]; then
             revision="$(git rev-parse HEAD)"
-            digest="$(docker image inspect postgres:18.6-trixie --format '{{index .RepoDigests 0}}')"
             sudo -n env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" GIT_OPTIONAL_LOCKS=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory "GIT_CONFIG_VALUE_0=$PWD" \
               python3 -B tests/Deployment/verify_mt12a_production.py --recovery-only \
               --revision "$revision" --app "fr-stg01-app:$revision" --operator "fr-stg01-operator:$revision" \
-              --postgres-digest "${digest##*@sha256:}"
+              --postgres-digest "${CI_POSTGRES_DIGEST#sha256:}"
           fi
 
       - name: İzole MT production işletme kurulumu ve yaşam döngüsü kabulü
@@ -565,7 +588,6 @@ jobs:
             tests/Deployment/verify_mt09e_owner_access.py src/Server/Features/Identity/ProductionOwnerHandoff.cs)"
           if [[ -n "$changes" || -n "$finance" || -n "$lifecycle" || -n "$owner_access" || "$OWNER_BROWSER" == true ]]; then
             revision="$(git rev-parse HEAD)"
-            digest="$(docker image inspect postgres:18.6-trixie --format '{{index .RepoDigests 0}}')"
             mode=--onboarding-only
             if [[ -n "$finance" ]]; then mode=--finance-only; fi
             if [[ -n "$lifecycle" ]]; then mode=--lifecycle-only; fi
@@ -578,7 +600,7 @@ jobs:
             sudo -n env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" GIT_OPTIONAL_LOCKS=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory "GIT_CONFIG_VALUE_0=$PWD" \
               python3 -B tests/Deployment/verify_mt12a_production.py "$mode" \
               --revision "$revision" --app "fr-stg01-app:$revision" --operator "fr-stg01-operator:$revision" \
-              --postgres-digest "${digest##*@sha256:}" "${browser[@]}"
+              --postgres-digest "${CI_POSTGRES_DIGEST#sha256:}" "${browser[@]}"
           fi
 
       - name: İzole MT merkezi release ve rollback kabulü
@@ -592,7 +614,6 @@ jobs:
             deploy/mt08a_backup.py deploy/mt08b_migration.py deploy/production_operations.py)"
           if [[ -z "$changes" ]]; then exit 0; fi
           revision="$(git rev-parse HEAD)"
-          digest="$(docker image inspect postgres:18.6-trixie --format '{{index .RepoDigests 0}}')"
           git archive "$BASE_SHA" | docker build --build-arg SOURCE_COMMIT="$BASE_SHA" \
             -f deploy/Dockerfile -t "fr-mt12c-app:$BASE_SHA" -
           git archive "$BASE_SHA" | docker build --build-arg SOURCE_COMMIT="$BASE_SHA" \
@@ -601,7 +622,7 @@ jobs:
             GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory "GIT_CONFIG_VALUE_0=$PWD" \
             python3 -B tests/Deployment/verify_mt12a_production.py --central-release-only \
             --revision "$revision" --app "fr-stg01-app:$revision" --operator "fr-stg01-operator:$revision" \
-            --postgres-digest "${digest##*@sha256:}" \
+            --postgres-digest "${CI_POSTGRES_DIGEST#sha256:}" \
             --previous-release-images "$BASE_SHA" "fr-mt12c-app:$BASE_SHA" "fr-mt12c-operator:$BASE_SHA"
 
   publish-image:

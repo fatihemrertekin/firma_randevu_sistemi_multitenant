@@ -179,6 +179,13 @@ async function runBooking({ fixture, browser, pa, pb, a, b, origin, getPanel, po
       page.on('response',response=>network.push(new URL(response.url()).pathname+':'+response.status()))
       const pageResponse=await page.goto(bookingOrigin+base(a))
       assert.equal(pageResponse.status(),200,'Booking document HTTP')
+      assert.equal(pageResponse.headers()['cache-control'],'no-store')
+      const preload=page.locator('link[rel="modulepreload"][href^="/assets/mt-static-AppRouter-"]')
+      assert.equal(await preload.count(),1,'Booking document must preload its route')
+      const sharedAsset=await http(await preload.getAttribute('href'))
+      assert.equal(sharedAsset.status,200)
+      assert.equal(sharedAsset.headers['cache-control'],'public, max-age=31536000, immutable')
+      assert.equal(sharedAsset.headers['set-cookie'],undefined)
       try { await page.getByText('Kesim A',{exact:true}).waitFor({timeout:8000}) }
       catch {
         const summary=(await page.locator('body').innerText()).replace(/\s+/g,' ').slice(0,200)
@@ -228,6 +235,10 @@ async function runBooking({ fixture, browser, pa, pb, a, b, origin, getPanel, po
         host:new URL(origin).host,headers:{Cookie:bCookies},
       })).status,404)
 
+      // Playwright routing disables the browser cache. Start the navigation scenario
+      // in a fresh rate window while keeping the real server limit and origin checks.
+      setStage('Chrome gecikmiş tenant yanıtı ve geri/ileri gezinme')
+      await rateWindow()
       const bBefore=footprint(b.Database)
       const delayed=page.waitForRequest(req=>req.url().includes(api(a)+'/catalog'))
       const catalog=await inspect(api(a)+'/catalog',200)
@@ -247,7 +258,11 @@ async function runBooking({ fixture, browser, pa, pb, a, b, origin, getPanel, po
         release()
         expected=a
         await page.goBack()
-        await page.getByText('Kesim A',{exact:true}).waitFor()
+        try { await page.getByText('Kesim A',{exact:true}).waitFor() }
+        catch {
+          const location=new URL(page.url())
+          throw new Error('A işletmesine geri dönüş: '+JSON.stringify({path:location.pathname,network:network.slice(-22)}))
+        }
         expected=b
         await page.goForward()
         await page.getByText('Kesim B',{exact:true}).waitFor()

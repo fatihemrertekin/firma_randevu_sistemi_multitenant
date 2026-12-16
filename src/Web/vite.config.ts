@@ -8,7 +8,16 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir: mode === 'operator' ? '../Operator/wwwroot' : '../Server/wwwroot',
     emptyOutDir: true,
-    ...(mode === 'operator' ? { rollupOptions: { input: 'operator.html' } } : {}),
+    manifest: mode !== 'operator',
+    rollupOptions: mode === 'operator' ? { input: 'operator.html' } : {
+      output: {
+        // The MT server only caches generated JS/CSS from this reserved namespace.
+        entryFileNames: 'assets/mt-static-[name]-[hash].js',
+        chunkFileNames: 'assets/mt-static-[name]-[hash].js',
+        assetFileNames: asset => asset.names.some(name => name.endsWith('.css'))
+          ? 'assets/mt-static-[name]-[hash][extname]' : 'assets/[name]-[hash][extname]',
+      },
+    },
   },
   test: {
     setupFiles: ['./src/testSetup.ts'],

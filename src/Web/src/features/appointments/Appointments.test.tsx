@@ -453,6 +453,33 @@ it('durum işlemindeki güvenlik reddinde mevcut durumu ve yeniden deneme olana�
   expect(container.textContent).toContain('Güncel durum: İptal edildi')
 })
 
+it('Bekleyenler seçili tarihten bağımsız sayıyı, son onay anını ve geri dönüş bağlantısını gösterir', async () => {
+  const pending = { ...appointment, status: 'Pending' as const, startsAt: '2026-10-25T07:30:00Z',
+    endsAt: '2026-10-25T07:55:00Z', pendingExpiresAt: '2026-10-16T07:00:00Z' }
+  let empty = false
+  const fetch = vi.fn((input: RequestInfo | URL) => {
+    const url = new URL(String(input), 'http://test.local')
+    if (url.pathname === '/api/appointments/pending') return Promise.resolve(Response.json({ ...pageOf(empty ? [] : [pending]), pageSize: 20 }))
+    if (url.pathname === '/api/appointments/') return Promise.resolve(Response.json({ ...list(), pendingCount: 1 }))
+    if (url.pathname === '/api/appointments/' + appointment.id) return Promise.resolve(Response.json(pending))
+    return api(input)
+  })
+  vi.stubGlobal('fetch', fetch)
+  await render()
+  await click('Bekleyenler (1)')
+  expect(container.querySelector('#appointment-day')).toBeNull()
+  expect(fetch.mock.calls.some(([input]) => String(input).includes('/api/appointments/pending?') && !String(input).includes('date='))).toBe(true)
+  expect(container.textContent).toContain('Son onay:')
+  expect(container.querySelector('time[datetime="2026-10-25T07:30:00Z"]')).toBeTruthy()
+  expect(container.querySelector('time[datetime="2026-10-16T07:00:00Z"]')).toBeTruthy()
+  expect(container.querySelector('nav[aria-label="Randevu görünümü"] a[href$="?gorunum=bekleyen"]')?.getAttribute('aria-current')).toBe('page')
+  await click('Ayrıntılar')
+  expect(container.querySelector('a[href="/yonetim/randevular?gorunum=bekleyen"]')).toBeTruthy()
+  empty = true
+  await act(async () => container.querySelector<HTMLAnchorElement>('a[href="/yonetim/randevular?gorunum=bekleyen"]')?.click())
+  expect(container.textContent).toContain('Onay bekleyen randevu yok.')
+})
+
 describe('Onaylı sade haftalık görünüm', () => {
   it('haftalık ajandada uzun hizmet ve çalışan adlarını ayrı metin öğelerinde sunar', async () => {
     const result = weekList('2026-10-16')

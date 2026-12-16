@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import BookingPolicy from './BookingPolicy'
+import * as tenantIdentityScope from '../auth/tenantIdentityScope'
 import { readBookingPolicy, type BookingPolicy as Policy } from './bookingPolicyApi'
 import type { postWithCsrf } from '../../app/api'
 
@@ -35,6 +36,13 @@ function saveButton() { return container.querySelector<HTMLButtonElement>('butto
 async function reload() { await act(async () => Array.from(container.querySelectorAll('button')).find(button => /Güncel ayarları|Yeniden dene/u.test(button.textContent ?? ''))?.click()) }
 
 describe('Rezervasyon ayarları', () => {
+  it('MT profilinde açık saatleri ve 7 gün sınırını açıklar', async () => {
+    vi.spyOn(tenantIdentityScope, 'isTenantSubscriptionEnabled').mockReturnValue(true)
+    await render()
+    expect(container.textContent).toContain('açık olduğu toplam 2 saat')
+    expect(container.textContent).toContain('en az 30 açık dakika')
+    expect(container.textContent).toContain('Otomatik onay')
+  })
   it('telefon alanının amacını ve iki güncel işletme onayı seçeneğini gösterir', async () => {
     await render()
     expect(container.querySelector('#policy-approval-help')?.textContent).toBe('Müşteri iletişim için telefon numarası girer. Numara sahipliği doğrulanmaz.')

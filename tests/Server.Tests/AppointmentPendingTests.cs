@@ -28,6 +28,52 @@ public sealed class AppointmentPendingTests
         public DateTimeOffset Now { get; set; } = new(2026, 10, 15, 6, 0, 0, TimeSpan.Zero);
         public override DateTimeOffset GetUtcNow() => Now;
     }
+    [Fact]
+    public void ApprovalDeadlineCountsIstanbulOpeningMinutesAndNeverPassesTheCutoff()
+    {
+        var week = Enumerable.Range(0, 7).Select(day => new Server.Features.Business.WeeklyHours.DayValue(day, false, 540, 1080)).ToArray();
+        var calendar = new AppointmentCalendar(week, []);
+        var night = new DateTime(2026, 10, 16, 20, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(night.AddHours(10.5), calendar.ApprovalDeadline(night, night.AddDays(1), 30));
+
+        var nearStart = night.AddHours(10).AddMinutes(15);
+        Assert.Null(calendar.ApprovalDeadline(night, nearStart, 30));
+
+        var saturday = new DateOnly(2026, 10, 17);
+        calendar.Override(saturday, new(true, null, null, []));
+        Assert.Null(calendar.ApprovalDeadline(night, night.AddDays(1), 30));
+
+        var nearClosing = new DateTime(2026, 10, 16, 14, 45, 0, DateTimeKind.Utc);
+        calendar.Override(saturday, new(false, 540, 1080, [new(5, 0, 540, 555)]));
+        Assert.Equal(night.AddHours(10.5), calendar.ApprovalDeadline(nearClosing, nearClosing.AddDays(1), 30));
+    }
+
+    [Fact]
+    public void ApprovalDeadlineRespectsWeekendHolidayOpeningAndSevenDayCap()
+    {
+        var week = Enumerable.Range(0, 7).Select(day =>
+            new Server.Features.Business.WeeklyHours.DayValue(day, day >= 5, day >= 5 ? null : 540, day >= 5 ? null : 1080)).ToArray();
+        var calendar = new AppointmentCalendar(week, []);
+        var fridayEvening = new DateTime(2026, 10, 16, 16, 0, 0, DateTimeKind.Utc);
+
+        var monday = new DateOnly(2026, 10, 19);
+        var mondayOpening = new DateTime(2026, 10, 19, 6, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(mondayOpening.AddMinutes(30), calendar.ApprovalDeadline(fridayEvening, fridayEvening.AddDays(7), 30));
+        Assert.Equal(mondayOpening.AddHours(2), calendar.ApprovalDeadline(fridayEvening, fridayEvening.AddDays(7), 120));
+        Assert.Null(calendar.ApprovalDeadline(fridayEvening, mondayOpening.AddMinutes(119), 120));
+        Assert.Null(calendar.ApprovalDeadline(mondayOpening.AddHours(-13), mondayOpening, 30));
+        Assert.Equal(mondayOpening.AddMinutes(30), calendar.ApprovalDeadline(mondayOpening.AddHours(-13), mondayOpening.AddMinutes(30), 30));
+        Assert.Equal(mondayOpening.AddMinutes(30), calendar.ApprovalDeadline(mondayOpening.AddHours(-13), mondayOpening.AddHours(1), 30));
+
+        calendar.Override(monday, new(true, null, null, []));
+        calendar.Override(monday.AddDays(1), new(true, null, null, []));
+        var sundayEvening = mondayOpening.AddHours(-13);
+        var wednesdayOpening = mondayOpening.AddDays(2);
+        Assert.Equal(wednesdayOpening.AddMinutes(30), calendar.ApprovalDeadline(sundayEvening, sundayEvening.AddDays(7), 30));
+        for (var offset = 2; offset <= 7; offset++) calendar.Override(monday.AddDays(offset), new(true, null, null, []));
+        Assert.Null(calendar.ApprovalDeadline(sundayEvening, sundayEvening.AddDays(7), 30));
+    }
+
     private static AppointmentPendingWorker Worker(IServiceProvider services) => ActivatorUtilities.CreateInstance<AppointmentPendingWorker>(services);
     private static string Path(Guid id, string action = "confirm") => $"/api/appointments/{id}/{action}";
     private static async Task<AppointmentEndpoints.AppointmentResponse> Body(HttpResponseMessage response, HttpStatusCode status = HttpStatusCode.OK)

@@ -29,6 +29,10 @@ MT12-D P0 öncesi imaj, production UUID ile tenant yönlendiremez. Bu imaja dön
 
 Yerel kabul sentetik Linux/PostgreSQL hedefindedir. Gerçek imaj yayını, private ingress, uzak yedek ve host kaybı tatbikatı ilk pilotun ayrı kabul adımlarıdır.
 
+### FIR-64 öncesi imaja dönüş
+
+Önceki App HMAC kota olaylarını okuyamıyorsa eşit EF zinciri tek başına rezervasyonu açmak için yeterli değildir. Mümkünse aynı HMAC biçimini ve aynı anahtar halkasını destekleyen, kabul edilmiş bir App/Operator çiftine dönün. FIR-64 öncesi çift zorunluysa önce müşteri rezervasyon yazılarını kapatın ve işlemdeki isteklerin bitmesini doğrulayın. Her tenant için son HMAC olayının zamanını güvenilir veritabanı ve UTC saatiyle doğrulayın. Rezervasyonu ancak son olaydan 15 dakika sonrasıyla olayın Europe/Istanbul takvim gününü izleyen gece yarısından daha geç olan an geçince açın. Tüm tenant’lar için tek kapı kullanılıyorsa en geç tenant sınırını esas alın. Bu karar rezervasyon alımını yaklaşık bir gün kesintiye uğratabilir. Son olay veya saat doğrulanamıyorsa rezervasyon yazıları kapalı kalır. Kota kayıtlarını silmeyin, sayaçları sıfırlamayın ve HMAC anahtarını değiştirmeyin. B provasında sınırı ve kesinti süresini tenant başına kaydedin. [FIR-64 kota ve kurtarma sözleşmesi](plans/MT12.md#fir-64--rezervasyon-kota-verisinin-korunması)
+
 ## Owner SMTP operasyon kapısı
 
 Kota DDL değişikliği içeren pakette eski revision'a bağlı tamamlanmamış tenant kurulumu varsa cutover durur. İmaj geçişinden önce mevcut kurulum sürecini yetkili işletim akışıyla sonuçlandırın. Hazırlık kaydının revision değerine müdahale etmeyin.

@@ -1,9 +1,12 @@
 import NavigationLink from '../../app/NavigationLink'
+import { formatBusinessDateTime } from '../../app/format'
 import { sectionPaths } from '../../app/routes'
-import { formatTime, type AppointmentRow } from './appointmentsApi'
+import { businessDay, formatDay, formatTime, type AppointmentRow } from './appointmentsApi'
 import AppointmentStatusBadge from './AppointmentStatusBadge'
 import styles from './Appointments.module.css'
-export default function AppointmentAgenda({ items, search, partial, grouped = true }: { items: AppointmentRow[]; search: string; partial: boolean; grouped?: boolean }) {
+export default function AppointmentAgenda({ items, search, partial, grouped = true, showDeadline = false }: {
+  items: AppointmentRow[]; search: string; partial: boolean; grouped?: boolean; showDeadline?: boolean
+}) {
   const row = (item: AppointmentRow) => {
     const service = <span title={grouped ? item.serviceName : undefined}>{item.serviceName}<small className={styles.duration}> · {Math.round((Date.parse(item.endsAt) - Date.parse(item.startsAt)) / 60000)} dk</small></span>
     return <li key={item.id} className={styles.appointment}>
@@ -13,6 +16,10 @@ export default function AppointmentAgenda({ items, search, partial, grouped = tr
         {grouped ? service : <div className={styles.weekNames}>
           {service}
           <span><span className={styles.srOnly}>Çalışan: </span>{item.staffName}</span>
+        </div>}
+        {showDeadline && <div className={styles.pendingDates}>
+          <span><time dateTime={item.startsAt}>{formatDay(businessDay(new Date(item.startsAt)))}</time></span>
+          {item.pendingExpiresAt && <span>Son onay: <time dateTime={item.pendingExpiresAt}>{formatBusinessDateTime(item.pendingExpiresAt)}</time></span>}
         </div>}
       </div>
       <AppointmentStatusBadge status={item.status} />

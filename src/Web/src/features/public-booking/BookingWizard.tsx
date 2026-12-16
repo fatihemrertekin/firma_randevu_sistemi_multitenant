@@ -197,7 +197,7 @@ export default function BookingWizard({ onCreated, onBusiness }: Props) {
           <div className={styles.reviewSummary}>{summary}</div>
           <p className={styles.contactReview}><strong>{name.trim()}</strong><span>{phone}</span></p>
           {policy && deadline !== null && <div className={styles.note}>
-            <p>{policy.requiresBusinessApproval ? 'Talebiniz işletme onayına gönderilir.' : 'Randevunuz kaydedildiğinde onaylanır.'}</p>
+            <p>{policy.requiresBusinessApproval ? 'Talebiniz işletme onayına gönderilir. Son onay tarihi ve saati sonuç ekranında gösterilir.' : 'Randevunuz kaydedildiğinde onaylanır.'}</p>
             <p>{now > deadline ? 'Seçtiğiniz saat için bağlantıdan iptal süresi geçti.' : `İptal son anı: ${formatBusinessDateTime(new Date(deadline).toISOString())}`}</p>
           </div>}
           <p>Randevu almak için SMS veya WhatsApp zorunlu değildir. Telefon numaranız doğrulanmış sayılmaz.</p>

@@ -117,6 +117,7 @@ it.each(['short', 'x'.repeat(44), 'a'.repeat(42) + '!', ''])('bozuk fragment %s 
 })
 it('iletişim sonrası ayrı son kontrol gerekir; SMS ve WhatsApp rezervasyon koşulu değildir', async () => {
   const created = await verified(); expect(container.textContent).toContain('SMS veya WhatsApp zorunlu değildir'); expect(calls.filter(c => c.url.endsWith('/appointments'))).toHaveLength(0)
+  expect(container.textContent).toContain('Son onay tarihi ve saati sonuç ekranında gösterilir.')
   expect(container.querySelector('#booking-code')).toBeNull()
   await click('Randevu talebi gönder'); expect(created).toHaveBeenCalledTimes(1)
   const write = calls.find(c => c.url.endsWith('/appointments'))!
@@ -200,6 +201,10 @@ it('telefon numarası doğrulanmış olarak gösterilmez', async () => {
 it('kaydedilmiş randevunun tarayıcı kanıtı ek bir mesaj veya erişim isteği olmadan kullanılabilir', async () => {
   await mount(<BookingResult id={result.id} initialResult={result} receipt={{ token: access.token }}/>)
   expect(container.textContent).toContain('İşletme onayı bekleniyor'); expect(calls.some(c => c.url.endsWith('/access'))).toBe(false)
+  expect(container.textContent).toContain('İşletme bu zamana kadar onay vermezse talebiniz iptal edilir.')
+  const deadline = container.querySelector('time')
+  expect(deadline?.dateTime).toBe(result.pendingExpiresAt)
+  expect(deadline?.parentElement?.textContent).toContain('İstanbul saati')
   expect(calls.find(c => c.url.endsWith(result.id))?.init?.headers).toEqual({ Authorization: `Bearer ${access.token}` })
 })
 it('erişim kaybında otomatik token döndürmez ve gizli tokenı metne yazmaz', async () => {
@@ -238,9 +243,55 @@ it('geçersiz bağlantı işletme girişine veya kişi aramasına yönlenmez', a
   override = c => c.url.endsWith(result.id) ? Response.json({}, { status: 403 }) : undefined
   await mount(<BookingResult id={result.id} initialToken={access.token}/>); expect(container.textContent).toContain('Bağlantı geçersiz veya süresi dolmuş'); expect(container.querySelector('input[type="tel"]')).toBeNull(); expect(calls.some(c => c.url === '/api/auth/me')).toBe(false)
 })
+it('MT sonucunu yenileme durumunda yalnız tarayıcı oturumuyla açar ve CSRF yoluyla iptal eder', async () => {
+  vi.spyOn(bookingScope, 'isTenantBookingHost').mockReturnValue(true)
+  vi.spyOn(bookingScope, 'bookingApiUrl').mockImplementation(path => '/test-a' + path)
+  await mount(<BookingResult id={result.id}/>)
+  expect(container.textContent).toContain('İşletme onayı bekleniyor')
+  expect(container.textContent).not.toContain('Bu bağlantıyı kaydedin')
+  expect(calls.find(call => call.url.endsWith(result.id))?.init?.headers).toEqual({})
+  await click('Randevuyu iptal et')
+  await click('Evet, randevuyu iptal et')
+  const cancel = calls.find(call => call.url.endsWith('/cancel'))
+  expect(cancel?.init?.headers).toEqual({ 'Content-Type': 'application/json', 'X-CSRF-TOKEN': 'csrf' })
+  expect(container.textContent).toContain('Randevu iptal edildi')
+})
+it('MT eski bağlantısını bir kez oturuma çevirir ve sonraki okuma yetkisizse önceki sonucu kaldırır', async () => {
+  vi.spyOn(bookingScope, 'isTenantBookingHost').mockReturnValue(true)
+  vi.spyOn(bookingScope, 'bookingApiUrl').mockImplementation(path => '/test-a' + path)
+  override = call => call.url.endsWith(result.id) ? Response.json({}, { status: 403 }) : undefined
+  await mount(<BookingResult id={result.id} initialToken={access.token}/>)
+  const exchange = calls.find(call => call.url.endsWith('/session'))
+  expect(exchange?.init?.headers).toEqual({ 'Content-Type': 'application/json', 'X-CSRF-TOKEN': 'csrf', Authorization: 'Bearer ' + access.token })
+  expect(container.textContent).toContain('İşletme onayı bekleniyor')
+  await click('Durumu güncelle')
+  expect(calls.filter(call => call.url.endsWith('/session'))).toHaveLength(1)
+  expect(container.textContent).toContain('Bu tarayıcıda geçerli randevu erişimi yok')
+  expect(container.textContent).not.toContain(service.name)
+})
+it('onay için yeterli mesai yoksa belirgin hata gösterir ve saat seçimi açık kalır', async () => {
+  useTenantGrantFixture(() => Response.json({ code: 'appointment_approval_unavailable' }, { status: 409 }))
+  const created = await verified()
+  await click('Randevu talebi gönder')
+  expect(container.textContent).toContain('İşletmenin bu talebi onaylaması için yeterli süre yok')
+  expect(created).not.toHaveBeenCalled()
+  await click('Zamanı değiştir')
+  expect(container.querySelector('#booking-step')?.textContent).toBe('Tarih ve saat seçin')
+})
 it('Pending süre dolması sunucu Cancelled demeden iptal başarısı sayılmaz', async () => {
   const expired = { ...result, pendingExpiresAt: new Date(Date.now() - 1000).toISOString() }; override = c => c.url.endsWith(result.id) ? Response.json(expired) : undefined
   await mount(<BookingResult id={result.id} initialToken={access.token}/>); expect(container.textContent).toContain('Onay süresi doldu'); expect(container.textContent).not.toContain('Randevu iptal edildi'); expect([...container.querySelectorAll('button')].some(b => b.textContent === 'Randevuyu iptal et')).toBe(false)
+  expect(container.querySelector('time')?.dateTime).toBe(expired.pendingExpiresAt)
+})
+it.each([
+  ['ApprovalExpired', 'İşletme onayı süresi dolduğu için bu randevu iptal edildi.'],
+  ['BusinessCancelled', 'Bu randevu işletme tarafından iptal edildi.'],
+  ['CustomerCancelled', 'Bu randevu müşteri tarafından iptal edildi.'],
+] as const)('müşteri sonucu sunucunun bildirdiği %s nedenini gösterir', async (cancellationReason, message) => {
+  const cancelled = { ...result, status: 'Cancelled', pendingExpiresAt: null, cancellationReason }
+  override = c => c.url.endsWith(result.id) ? Response.json(cancelled) : undefined
+  await mount(<BookingResult id={result.id} initialToken={access.token}/>)
+  expect(container.textContent).toContain(message)
 })
 it.each([null, {}, { ...result, version: 'bad' }, { ...result, price: 1 }, { ...result, status: 'Admin' }])('sonuç DTO bozuksa sahte başarı göstermez: %j', value => { expect(isResult(value)).toBe(false) })
 it('katalog ve uygunluk DTOları doğrulanır; string fiyat korunur', () => { expect(isCatalog(catalog)).toBe(true); expect(isCatalog({ ...catalog, items: [{ ...service, price: 1 }] })).toBe(false); expect(isAvailability({ startsAt: [start], timeZone: 'UTC', serviceVersion: id(1), policyVersion: id(2) })).toBe(false); expect(isAccess({ ...access, token: 'bad' })).toBe(false) })

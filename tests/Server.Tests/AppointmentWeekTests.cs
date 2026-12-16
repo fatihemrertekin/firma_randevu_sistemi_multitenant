@@ -97,7 +97,8 @@ public sealed class AppointmentWeekTests
         Assert.Subset(filtered.Items.Select(row => row.Id).ToHashSet(), selected.ToHashSet());
         using var response = await owner.GetAsync("/api/appointments/week?date=2026-12-30", Token);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
-        Assert.Equal(10, json.RootElement.EnumerateObject().Count());
+        Assert.Equal(11, json.RootElement.EnumerateObject().Count());
+        Assert.Equal(value.PendingCount, json.RootElement.GetProperty("pendingCount").GetInt32());
         var row = json.RootElement.GetProperty("items")[0];
         foreach (var secret in new[] { "customerPhone", "requestKey", "requestHash", "actorId", "email" }) Assert.False(row.TryGetProperty(secret, out _));
         Assert.Equal(count, await db.Appointments.CountAsync(Token)); Assert.Equal(audits, await db.AppointmentAudits.CountAsync(Token));

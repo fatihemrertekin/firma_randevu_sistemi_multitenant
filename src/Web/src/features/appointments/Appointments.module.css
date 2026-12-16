@@ -17,7 +17,7 @@
 .toolbar>.field { display: flex; align-items: center; gap: var(--space-2); flex-basis: var(--appointment-filter-width); max-width: var(--appointment-filter-width); }
 .toolbar>.field label { font-size: var(--button-font-size); font-weight: 500; }
 .toolbar>.field>[data-ui-control] { flex: 1; min-width: 0; }
-.views { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1); background: var(--ui-surface-subtle); border-radius: var(--radius-lg); }
+.views { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); padding: var(--space-1); background: var(--ui-surface-subtle); border-radius: var(--radius-lg); }
 .views :global(a[data-navigation]) { display: inline-flex; justify-content: center; align-items: center; min-height: max(var(--button-size-md),var(--touch-target)); min-width: var(--target-min); border: 0; border-radius: var(--radius-md); padding: var(--space-1) var(--space-3); background: transparent; color: var(--ui-text-secondary); font: 500 var(--button-font-size) / 1.5 var(--font-ui); }
 .views :global(a[data-navigation])[aria-current='page'] { background: var(--ui-surface); color: var(--ui-text-link); font-weight: 600; }
 @media (width > 900px) and (pointer: fine) {
@@ -45,11 +45,13 @@
 .identity span,.identity small { color: var(--ui-text-secondary); font-size: var(--helper-font-size); }
 .weekNames { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
 .weekNames > span:first-child { color: var(--ui-text-primary); }
+.pendingDates { display: grid; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
 .status { display: inline-flex; width: fit-content; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); font-size: var(--helper-font-size); line-height: 1.3; color: var(--ui-feedback-neutral-text); background: var(--ui-feedback-neutral-bg); overflow-wrap: anywhere; }
 .status[data-status='Confirmed'] { color: var(--ui-feedback-success-text); background: var(--ui-feedback-success-bg); }
 .status[data-status='Pending'] { color: var(--ui-feedback-warning-text); background: var(--ui-feedback-warning-bg); }
 .status[data-status='Cancelled'] { color: var(--ui-feedback-error-text); background: var(--ui-feedback-error-bg); }
 .status[data-status='Completed'] { color: var(--ui-feedback-info-text); background: var(--ui-feedback-info-bg); }
+.pendingNotice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-4); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); color: var(--ui-feedback-warning-text); background: var(--ui-feedback-warning-bg); }
 .footer { margin-top: var(--space-4); }
 .footer nav { margin: 0; }
 .columns { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,var(--appointment-summary-width)); gap: var(--space-6); align-items: start; max-width: calc(var(--appointment-form-main) + var(--appointment-summary-width) + var(--space-6)); }
@@ -110,6 +112,7 @@
   .weekList .identity { display: contents; }
   .weekList .identity > strong { grid-column: 2; grid-row: 1; }
   .weekNames { display: grid; grid-column: 1 / 3; grid-row: 2; }
+  .pendingDates { grid-column: 1 / -1; grid-row: 3; }
   .duration { display: none; }
   .fields,.detailGrid { grid-template-columns: minmax(0,1fr); }
   .wide { grid-column: auto; }
@@ -128,6 +131,7 @@
   .dateControls { grid-column: 1 / -1; flex-wrap: nowrap; }
   .dateField { flex: 1; min-width: 0; width: auto; }
   .views { margin-inline-start: 0; }
+  .toolbar[data-pending] .views { grid-column: 1 / -1; }
   .toolbar[data-weekly] { margin-bottom: var(--space-3); }
   .toolbar[data-weekly] .dateControls { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .weekActions { display: grid; grid-template-columns: var(--target-min) minmax(0, 1fr) var(--target-min); gap: var(--space-1); }

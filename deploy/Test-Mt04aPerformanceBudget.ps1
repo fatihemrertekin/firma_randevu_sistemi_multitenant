@@ -3,13 +3,18 @@
 param(
     [ValidateRange(0, 5000000000)]
     [long]$ExpectedGrowthBytes = 5000000000,
-    [switch]$UseAvailableCapacity
+    [switch]$UseAvailableCapacity,
+    [switch]$DisposableFixture
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'LocalCompose.ps1')
-$compose = Get-MtComposeArgs Local
-Assert-MtLocalDatabase $compose
+if ($DisposableFixture) {
+    $null = Get-MtDockerContext
+} else {
+    $compose = Get-MtComposeArgs Local
+    Assert-MtLocalDatabase $compose
+}
 
 $settingsPath = Join-Path $env:APPDATA 'Docker/settings-store.json'
 $settings = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
@@ -36,15 +41,17 @@ $storage = foreach ($root in $roots) {
 }
 
 # The Linux filesystem's virtual headroom does not replace the Windows backing-volume check.
-$filesystem = @(docker @compose exec -T db df -Pk /var/lib/postgresql)
-if ($LASTEXITCODE -ne 0 -or $filesystem.Count -ne 2 -or
-    $filesystem[1] -notmatch '^\S+\s+(\d+)\s+\d+\s+(\d+)\s+\d+%\s+\S+$') {
-    throw 'MT PostgreSQL dosya sistemi boş alanı ölçülemedi.'
-}
-$storage = @($storage) + [pscustomobject]@{
-    Scope = 'MT PostgreSQL Linux dosya sistemi'
-    TotalBytes = [long]$Matches[1] * 1024
-    FreeBytes = [long]$Matches[2] * 1024
+if (!$DisposableFixture) {
+    $filesystem = @(docker @compose exec -T db df -Pk /var/lib/postgresql)
+    if ($LASTEXITCODE -ne 0 -or $filesystem.Count -ne 2 -or
+        $filesystem[1] -notmatch '^\S+\s+(\d+)\s+\d+\s+(\d+)\s+\d+%\s+\S+$') {
+        throw 'MT PostgreSQL dosya sistemi boş alanı ölçülemedi.'
+    }
+    $storage = @($storage) + [pscustomobject]@{
+        Scope = 'MT PostgreSQL Linux dosya sistemi'
+        TotalBytes = [long]$Matches[1] * 1024
+        FreeBytes = [long]$Matches[2] * 1024
+    }
 }
 
 $storage = $storage | ForEach-Object {

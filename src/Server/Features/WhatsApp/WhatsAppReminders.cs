@@ -11,6 +11,7 @@ namespace Server.Features.WhatsApp;
 public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionProvider protection, IWhatsAppCloudApi api,
     IServiceScopeFactory scopes, TimeProvider clock)
 {
+    internal CentralWhatsAppDispatch? CentralDispatch { get; init; }
     private IDataProtector Protector => protection.CreateProtector("WhatsApp.Connection.v1", options.InstanceId);
     public bool Enabled => options.Enabled;
     public string Protect(string value) => Protector.Protect(value);
@@ -252,8 +253,9 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
         var result = new WhatsAppSendResult("Unknown");
         try
         {
-            if (tenant is not null)
+            async Task<bool> StillCurrent(CancellationToken cancellation)
             {
+                if (tenant is null) return true;
                 var now = clock.GetUtcNow();
                 var leaseCurrent = await (from current in db.WhatsAppJobs
                                           join settings in db.WhatsAppSettings on current.Generation equals settings.Generation
@@ -265,11 +267,25 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
                                               settings.Enabled && settings.Status == "Connected" && settings.Version == connection.Version &&
                                               current.AppointmentVersion == appointment.Version && block.Status == "Confirmed" &&
                                               consent.Generation == current.Generation && consent.RevokedAt == null && consent.VerifiedAt != null
-                                          select current.Id).AnyAsync(token);
-                await tenant.ConfirmCurrentAsync(token);
-                if (!leaseCurrent || Review(connection, clock.GetUtcNow()) is null) throw new TenantTargetException();
+                                          select (DateTimeOffset?)consent.AcceptedAt).SingleOrDefaultAsync(cancellation);
+                await tenant.ConfirmCurrentAsync(cancellation);
+                if (leaseCurrent is null || Review(connection, clock.GetUtcNow()) is null) return false;
+                if (CentralDispatch is null) return true;
+                var gate = await db.PublicBookingOtpRestoreGates.AsNoTracking().SingleOrDefaultAsync(cancellation);
+                return gate is not null && (gate.SuspendedUntil is null ||
+                    gate.SuspendedUntil <= now && leaseCurrent > gate.SuspendedUntil.Value.AddHours(-24));
             }
-            result = await api.SendAsync(accessToken, connection.PhoneId!, message, token);
+            if (CentralDispatch is not null && tenant is not null)
+            {
+                var purpose = job.LeadMinutes == 1440 ? CentralWhatsAppPurpose.Reminder24h : CentralWhatsAppPurpose.Reminder2h;
+                result = await CentralDispatch.SendAsync(tenant.Route.TenantId, job.Id, new(purpose, message.Phone, Appointment: message),
+                    StillCurrent, token);
+            }
+            else
+            {
+                if (!await StillCurrent(token)) throw new TenantTargetException();
+                result = await api.SendAsync(accessToken, connection.PhoneId!, message, token);
+            }
         }
         catch (TenantTargetException) when (tenant is not null) { result = new("Cancelled"); }
         catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException or TimeoutException or JsonException) { }
@@ -284,9 +300,9 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
             if (job.Status == "Processing" && job.LeaseId == attempt.Id)
             {
                 var now = clock.GetUtcNow();
-                if (result.Outcome == "Cancelled") Finish(job, "Cancelled");
+                if (result.Outcome is "Cancelled" or "Budget") Finish(job, result.Outcome);
                 else if (job.LeaseUntil <= now) Finish(job, "Unknown");
-                else if (result.Outcome == "TemporaryFailure" && job.Attempts < 3 && now.AddSeconds(30 * job.Attempts) < job.DueAt.AddMinutes(15))
+                else if (CentralDispatch is null && result.Outcome == "TemporaryFailure" && job.Attempts < 3 && now.AddSeconds(30 * job.Attempts) < job.DueAt.AddMinutes(15))
                 {
                     Finish(job, "Pending"); job.NextAttemptAt = now.AddSeconds(30 * job.Attempts);
                 }

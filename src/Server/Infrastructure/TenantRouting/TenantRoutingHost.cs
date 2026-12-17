@@ -50,6 +50,11 @@ internal static class TenantRoutingHost
     internal static bool SelectTenantRouting(WebApplicationBuilder builder, string[] args)
     {
         var mode = builder.Configuration["TenantRouting:Mode"];
+        if (CentralWhatsAppDispatch.Enabled(builder.Configuration) &&
+            (!PublicBookingOtpEndpoints.IsRequired(builder.Environment, builder.Configuration) ||
+             !builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey) ||
+             !builder.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey)))
+            throw new InvalidOperationException("Merkezi WhatsApp yalnız açık rezervasyon ve worker içeren sentetik yerel profilde çalışır.");
         if (builder.Configuration.GetValue<bool>(PublicBookingOtpEndpoints.ConfigurationKey) &&
             (!PublicBookingOtpEndpoints.IsRequired(builder.Environment, builder.Configuration) ||
              !builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey)))
@@ -125,6 +130,13 @@ internal static class TenantRoutingHost
         builder.Services.AddSingleton(settings);
         builder.Services.AddSingleton<TenantPlatformConnections>();
         builder.Services.AddSingleton<TenantResolver>();
+        if (CentralWhatsAppDispatch.Enabled(builder.Configuration))
+        {
+            builder.Services.AddSingleton<ICentralWhatsAppDatabase>(services => services.GetRequiredService<TenantResolver>());
+            builder.Services.AddSingleton<CentralWhatsAppLedger>();
+            builder.Services.AddSingleton<CentralWhatsAppDispatch>();
+            builder.Services.AddSingleton<IBookingOtpTransport>(services => services.GetRequiredService<CentralWhatsAppDispatch>());
+        }
         builder.Services.AddScoped<TenantRequest>();
         builder.Services.AddScoped(services => services.GetRequiredService<TenantRequest>().CreateDbContext());
         if (staging?.Production == true)
@@ -145,7 +157,10 @@ internal static class TenantRoutingHost
             builder.Services.AddScoped<IWhatsAppCloudApi, SyntheticWhatsAppApi>();
             builder.Services.AddScoped(services => new WhatsAppReminders(services.GetRequiredService<WhatsAppOptions>(),
                 services.GetRequiredService<IdentityBoundary>().Protection, services.GetRequiredService<IWhatsAppCloudApi>(),
-                services.GetRequiredService<IServiceScopeFactory>(), services.GetRequiredService<TimeProvider>()));
+                services.GetRequiredService<IServiceScopeFactory>(), services.GetRequiredService<TimeProvider>())
+            {
+                CentralDispatch = services.GetService<CentralWhatsAppDispatch>()
+            });
             builder.Services.AddSingleton<AppointmentPendingWorker>();
             builder.Services.AddSingleton<OwnerResetDeliveryWorker>();
             builder.Services.AddHostedService<TenantWorkers>();
@@ -323,8 +338,9 @@ internal static class TenantRoutingHost
             if (workers)
             {
                 pages.MapGet("/hatirlatma/{id:guid}", Document);
-                app.MapGroup("").RequireHost(bookingHost).WithMetadata(TenantManagementEndpoints.Common)
-                    .MapSyntheticWhatsAppWebhook();
+                var callbacks = app.MapGroup("").RequireHost(bookingHost).WithMetadata(TenantManagementEndpoints.Common);
+                callbacks.MapSyntheticWhatsAppWebhook();
+                if (CentralWhatsAppDispatch.Enabled(app.Configuration)) callbacks.MapCentralWhatsAppWebhook();
             }
             TenantPublicBookingEndpoints.Map(booking, workers, syntheticOtp);
         }

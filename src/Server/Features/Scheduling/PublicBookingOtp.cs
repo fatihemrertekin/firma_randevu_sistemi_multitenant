@@ -7,7 +7,8 @@ namespace Server.Features.Scheduling;
 
 internal interface IBookingOtpTransport
 {
-    Task DeliverAsync(Guid tenantId, Guid sendId, string phone, string code, CancellationToken token);
+    Task DeliverAsync(Guid tenantId, Guid sendId, string phone, string code,
+        Func<CancellationToken, Task<bool>> current, CancellationToken token);
 }
 
 // Taşıyıcı kesin hatayı ve belirsiz teslimatı bu hatayla bildirir.
@@ -26,7 +27,8 @@ internal sealed class PublicBookingOtp(AppDbContext db, PublicBookingQuotaKeys k
     internal enum SendResult { Reserved, Duplicate, Denied, Limited }
     internal sealed record Scope(Guid TenantId, Guid RequestKey, string Phone, string Session);
 
-    internal async Task<SendResult> IssueAsync(Scope scope, Guid sendId, IBookingOtpTransport transport, CancellationToken token)
+    internal async Task<SendResult> IssueAsync(Scope scope, Guid sendId, IBookingOtpTransport transport, CancellationToken token,
+        Func<CancellationToken, Task>? confirmTenant = null)
     {
         var active = keys.Otp(scope.TenantId, scope.Phone, scope.Session);
         var retired = keys.PreviousOtp(scope.TenantId, scope.Phone, scope.Session);
@@ -79,7 +81,13 @@ internal sealed class PublicBookingOtp(AppDbContext db, PublicBookingQuotaKeys k
             await transaction.CommitAsync(token);
         }
         // Ayrılan bütçe zaman aşımında korunur. Aynı gönderim kimliğiyle taşıyıcı tekrar çağrılmaz.
-        await transport.DeliverAsync(scope.TenantId, sendId, scope.Phone, code, token);
+        await transport.DeliverAsync(scope.TenantId, sendId, scope.Phone, code, async cancellation =>
+        {
+            if (confirmTenant is not null) await confirmTenant(cancellation);
+            var now = clock.GetUtcNow();
+            return !await RestoreSuspendedAsync(now, cancellation) && await db.PublicBookingOtpChallenges.AsNoTracking()
+                .AnyAsync(x => x.Id == sendId && x.CodeHash != null && x.IssuedAt > now - CodeLifetime, cancellation);
+        }, token);
         return SendResult.Reserved;
     }
 

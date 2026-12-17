@@ -102,6 +102,17 @@ class BackupManifestTests(unittest.TestCase):
 
 
 class RestoreDestinationTests(unittest.TestCase):
+    def test_synthetic_ledger_is_fingerprinted_only_as_a_complete_local_set(self):
+        base = recovery.TABLES['platform']
+        ledger = recovery.CENTRAL_WHATSAPP_TABLES
+        with patch.object(recovery, 'STAGING', None):
+            recovery.require_fingerprint_tables('platform', base | ledger)
+            with self.assertRaisesRegex(RuntimeError, 'tablo sözleşmesi'):
+                recovery.require_fingerprint_tables('platform', base | {next(iter(ledger))})
+        with patch.object(recovery, 'STAGING', type('Production', (), {'production': True})()):
+            with self.assertRaisesRegex(RuntimeError, 'tablo sözleşmesi'):
+                recovery.require_fingerprint_tables('platform', base | ledger)
+
     def test_live_or_unknown_instance_is_rejected_before_any_write(self):
         tenant = uuid4()
         spec = recovery.specs(tenant)['tenant']

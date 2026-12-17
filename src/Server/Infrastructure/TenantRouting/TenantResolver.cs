@@ -2,11 +2,12 @@ using System.Data;
 using System.Text.RegularExpressions;
 using System.Threading.RateLimiting;
 using Npgsql;
+using Server.Features.WhatsApp;
 
 namespace Server.Infrastructure;
 
 internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatformConnections platform,
-    IHostApplicationLifetime? lifetime = null)
+    IHostApplicationLifetime? lifetime = null) : ICentralWhatsAppDatabase
 {
     private static readonly Regex DatabaseFormat = new("^firma_randevu_mt_tenant_[a-z0-9_]{1,32}$", RegexOptions.NonBacktracking);
     private static readonly Regex RoleFormat = new("^mt04_runtime_[a-z0-9_]{1,32}$", RegexOptions.NonBacktracking);
@@ -163,6 +164,28 @@ internal sealed class TenantResolver(TenantRoutingSettings settings, TenantPlatf
         platform.EnsureCurrent();
         return reserved;
     }
+
+    async Task<T> ICentralWhatsAppDatabase.ExecuteAsync<T>(Func<NpgsqlConnection, CancellationToken, Task<T>> action, CancellationToken token)
+    {
+        await using var lease = await OpenPlatformAsync(token);
+        var connection = lease.Connection;
+        await TenantDatabaseVerification.VerifyAsync(connection, settings.Platform, TenantRoutingSettings.PlatformDatabase,
+            TenantRoutingSettings.RouterRole, null, token, productPlatform: true, performance: settings.Performance);
+        var result = await action(connection, token);
+        platform.EnsureCurrent();
+        return result;
+    }
+
+    internal Task<string?> FindCentralWhatsAppSlugAsync(Guid tenant, CancellationToken token) =>
+        ((ICentralWhatsAppDatabase)this).ExecuteAsync<string?>(async (connection, cancellation) =>
+        {
+            await using var command = new NpgsqlCommand("""
+                SELECT "Slug" FROM control."RoutingTargets" r WHERE r."TenantId"=$1
+                    AND EXISTS (SELECT FROM control."ProductRoutingTargets" p WHERE p."TenantId"=r."TenantId")
+                """, connection);
+            command.Parameters.AddWithValue(tenant);
+            return await command.ExecuteScalarAsync(cancellation) as string;
+        }, token);
 
     internal async Task<(Guid Id, string Slug)[]> DiscoverAsync(Guid after, CancellationToken token)
     {

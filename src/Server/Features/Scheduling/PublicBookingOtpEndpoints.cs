@@ -40,8 +40,8 @@ internal static class PublicBookingOtpEndpoints
                 PublicBookingAbuse.ReadSession(context) is not { } session)
                 return VerificationRequired();
 
-            var tenantId = context.RequestServices.GetRequiredService<TenantRequest>().Route.TenantId;
-            var scope = new PublicBookingOtp.Scope(tenantId, body.RequestKey, phone, session);
+            var tenant = context.RequestServices.GetRequiredService<TenantRequest>();
+            var scope = new PublicBookingOtp.Scope(tenant.Route.TenantId, body.RequestKey, phone, session);
             var otp = new PublicBookingOtp(db, context.RequestServices.GetRequiredService<PublicBookingQuotaKeys>(), clock);
             try
             {
@@ -50,7 +50,7 @@ internal static class PublicBookingOtpEndpoints
                         ? Results.NoContent() : VerificationRequired();
                 var transport = context.RequestServices.GetService<IBookingOtpTransport>();
                 if (transport is null) return Unavailable();
-                var result = await otp.IssueAsync(scope, body.SendId, transport, token);
+                var result = await otp.IssueAsync(scope, body.SendId, transport, token, tenant.ConfirmCurrentAsync);
                 if (result is PublicBookingOtp.SendResult.Reserved or PublicBookingOtp.SendResult.Duplicate)
                 {
                     var saved = await db.PublicBookingOtpChallenges.FindAsync([body.SendId], token);

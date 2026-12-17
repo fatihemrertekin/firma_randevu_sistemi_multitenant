@@ -473,7 +473,8 @@ public sealed class PublicBookingOtpTests
         internal ConcurrentDictionary<Guid, string> Codes { get; } = new();
         internal bool FailNext { get; set; }
 
-        public Task DeliverAsync(Guid tenantId, Guid sendId, string phone, string code, CancellationToken token)
+        public Task DeliverAsync(Guid tenantId, Guid sendId, string phone, string code,
+            Func<CancellationToken, Task<bool>> current, CancellationToken token)
         {
             Assert.True(Codes.TryAdd(sendId, code));
             if (FailNext)

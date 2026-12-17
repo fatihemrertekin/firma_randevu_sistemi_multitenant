@@ -325,6 +325,23 @@ def schema_dump(container, db, *args):
                   '--lock-wait-timeout=5s', '--no-password', '-d', db, *args, stage=f'{db} pg_dump')
 
 
+CENTRAL_WHATSAPP_TABLES = {'control.CentralWhatsAppPolicy', 'control.CentralWhatsAppTenantLimits',
+                          'control.CentralWhatsAppDispatches'}
+
+
+def require_fingerprint_tables(kind, tables):
+    optional = set()
+    if kind == 'platform':
+        if getattr(STAGING, 'production', False):
+            # Pre-release backups can lack supplemental tables.
+            optional = {'control.LifecycleEvents', 'control.OwnerSmtpDailyAttempts'}
+        elif CENTRAL_WHATSAPP_TABLES <= tables:
+            # Include the complete synthetic ledger in the raw source/restore fingerprint.
+            optional = CENTRAL_WHATSAPP_TABLES
+    require(TABLES[kind] <= tables and (kind == 'tenant' or tables <= TABLES[kind] | optional),
+            f'{kind}: beklenen tablo sözleşmesi uyuşmuyor.')
+
+
 def fingerprint(container, kind, db):
     # Normalize ACL membership order without relying on pg_dump's statement order or today's physical OIDs.
     ddl = re.sub(r'\bacl\((\w+(?:\.\w+)?)\)', lambda match:
@@ -345,12 +362,7 @@ def fingerprint(container, kind, db):
     require(not plans, f'{kind}: beklenmeyen CHECK planı.')
     rows = [json.loads(row) for row in sql(container, db, ROWS_SQL)]
     tables = {row[0] for row in rows}
-    optional = set()
-    if kind == 'platform' and getattr(STAGING, 'production', False):
-        # A pre-release backup can lack these supplemental tables. Include their data in the proof when present.
-        optional = {'control.LifecycleEvents', 'control.OwnerSmtpDailyAttempts'}
-    require(TABLES[kind] <= tables and (kind == 'tenant' or tables <= TABLES[kind] | optional),
-            f'{kind}: beklenen tablo sözleşmesi uyuşmuyor.')
+    require_fingerprint_tables(kind, tables)
     sequences = [json.loads(row) for row in sql(container, db, SEQUENCES_SQL)]
     return dict(ddl=sha(packed([schema, check_outputs])), tables=len(tables), rows=sha(packed(rows)),
                 sequences=sha(packed(sequences)), counts={name: count for name, count, _ in rows})
@@ -807,6 +819,7 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS true;
     sessions_invalidated = None
     owner_access_quarantined = False
     booking_otp_quarantined = False
+    central_whatsapp_quarantined = False
     if kind == 'tenant' and TENANT_SESSION_MIGRATION in restored['migrations'] and replay_step is None:
         session_table = 'public.TenantSessions'
         other_rows = ROWS_SQL.replace('ORDER BY schemaname,tablename',
@@ -853,6 +866,14 @@ SELECT EXISTS (SELECT FROM public."PublicBookingOtpRestoreGate" WHERE "Id"=1 AND
                    AND ("CodeHash" IS NOT NULL OR "VerifiedAt" IS NOT NULL));''') == 't',
                 'Restore telefon doğrulama karantinası doğrulanamadı.')
         booking_otp_quarantined = True
+    if kind == 'platform' and replay_step is None and CENTRAL_WHATSAPP_TABLES <= proof['counts'].keys():
+        sql(container, db, 'SELECT control.quarantine_restored_central_whatsapp();', write=True)
+        require(one(container, db, '''
+SELECT NOT EXISTS (SELECT FROM control."CentralWhatsAppPolicy"
+                    WHERE "Enabled" OR "ResumeAfter" IS NULL OR "ResumeAfter"<=clock_timestamp())
+   AND NOT EXISTS (SELECT FROM control."CentralWhatsAppDispatches" WHERE "StartedAt" IS NULL AND NOT "Abandoned");''') == 't',
+                'Restore merkezi WhatsApp bütçe karantinası doğrulanamadı.')
+        central_whatsapp_quarantined = True
     if kind == 'operator' and getattr(STAGING, 'production', False):
         # The dump is verified first. Recovered Operator accounts cannot authenticate until separately re-enrolled.
         sql(container, db, '''BEGIN;
@@ -880,6 +901,7 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS false;""", write=True)
             **({'restoredSessionsInvalidated': sessions_invalidated} if sessions_invalidated is not None else {}),
             **({'ownerAccessQuarantined': True} if owner_access_quarantined else {}),
             **({'bookingOtpQuarantined': True} if booking_otp_quarantined else {}),
+            **({'centralWhatsAppQuarantined': True} if central_whatsapp_quarantined else {}),
             **({'operatorAccessQuarantined': True} if kind == 'operator' and getattr(STAGING, 'production', False) else {})}
 
 

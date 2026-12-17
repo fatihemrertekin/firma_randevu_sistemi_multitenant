@@ -35,6 +35,90 @@ public static class WhatsAppWebhookEndpoints
         endpoints.MapPost(WebhookPath, ReceiveSyntheticAsync).AllowAnonymous().RequireRateLimiting("appointments");
     }
 
+    internal static void MapCentralWhatsAppWebhook(this RouteGroupBuilder endpoints)
+    {
+        const string path = "/api/whatsapp-reminders/central-webhook";
+        endpoints.MapGet(path, (HttpContext ctx, CentralWhatsAppSender sender) => Challenge(ctx, sender.VerifyToken))
+            .AllowAnonymous().RequireRateLimiting("public-booking");
+        endpoints.MapPost(path, ReceiveCentralAsync).AllowAnonymous().RequireRateLimiting("appointments");
+    }
+
+    private static async Task<IResult> ReceiveCentralAsync(HttpContext ctx, CentralWhatsAppSender sender,
+        CentralWhatsAppLedger ledger, TenantResolver resolver, IServiceScopeFactory scopes)
+    {
+        using var timeout = AppointmentEndpoints.Timeout(ctx);
+        var token = timeout.Token;
+        try
+        {
+            return await ReadCentralStatusesAsync(ctx, sender, async (receipt, provider, status, occurred) =>
+            {
+                var route = await ledger.RecordAsync(receipt, provider, status, occurred, token);
+                if (route is null || route.Purpose is not (CentralWhatsAppPurpose.Reminder24h or CentralWhatsAppPurpose.Reminder2h)) return;
+                var slug = await resolver.FindCentralWhatsAppSlugAsync(route.TenantId, token);
+                if (slug is null) return;
+                await using var scope = scopes.CreateAsyncScope();
+                var services = scope.ServiceProvider;
+                var handled = await resolver.ExecuteAsync(services, TenantSurface.Booking, slug, true, route.TenantId, async work =>
+                {
+                    var db = services.GetRequiredService<AppDbContext>();
+                    await using var tx = await db.Database.BeginTransactionAsync(work);
+                    await WhatsAppReminders.LockAsync(db, work);
+                    var job = await db.WhatsAppJobs.SingleOrDefaultAsync(x => x.Id == route.JobId, work);
+                    var gate = await db.PublicBookingOtpRestoreGates.AsNoTracking().SingleOrDefaultAsync(work);
+                    if (job?.StartedAt is not { } started || gate is null ||
+                        gate.SuspendedUntil is { } until && started <= until.AddHours(-24) ||
+                        job.Status is "Pending" or "Budget" or "Cancelled" or "Expired" ||
+                        job.LeadMinutes != (route.Purpose == CentralWhatsAppPurpose.Reminder24h ? 1440 : 120) ||
+                        job.ProviderId is not null && job.ProviderId != provider) return;
+                    var previous = Enum.TryParse<CentralWhatsAppStatus>(job.Status, out var prior) ? prior : CentralWhatsAppStatus.Unknown;
+                    if (route.Status > previous)
+                    {
+                        job.ProviderId = provider;
+                        WhatsAppReminders.Finish(job, route.Status.ToString());
+                        await services.GetRequiredService<TenantRequest>().ConfirmCurrentAsync(work);
+                        await db.SaveChangesAsync(work);
+                    }
+                    await tx.CommitAsync(work);
+                }, token);
+                if (!handled) throw new TenantTargetException();
+            }, token);
+        }
+        catch (Exception e) when (TenantResolver.IsUnavailable(e, ctx.RequestAborted))
+        {
+            return Results.StatusCode(503);
+        }
+    }
+
+    internal static Task<IResult> ReadCentralStatusesAsync(HttpContext ctx, CentralWhatsAppSender sender,
+        Func<Guid, string, CentralWhatsAppStatus, DateTimeOffset, Task> apply, CancellationToken token) =>
+        ReadSignedAsync(ctx, sender.SigningKey, token, async changes =>
+        {
+            if (changes.Any(change => change.Waba != sender.WabaId || change.Phone != sender.PhoneId))
+                return Results.Conflict();
+            foreach (var change in changes)
+            {
+                if (!change.Value.TryGetProperty("statuses", out var values) || values.ValueKind != JsonValueKind.Array) continue;
+                foreach (var value in values.EnumerateArray())
+                {
+                    if (!value.TryGetProperty("biz_opaque_callback_data", out var correlation) || !Guid.TryParse(correlation.GetString(), out var receipt) ||
+                        !value.TryGetProperty("id", out var id) || id.GetString() is not { Length: > 0 and <= 256 } provider ||
+                        !value.TryGetProperty("timestamp", out var time) || !long.TryParse(time.GetString(), out var seconds) ||
+                        seconds < 0 || seconds > 253402300799 || !value.TryGetProperty("status", out var state)) continue;
+                    var status = state.GetString() switch
+                    {
+                        "sent" => CentralWhatsAppStatus.Accepted,
+                        "failed" => CentralWhatsAppStatus.Failed,
+                        "delivered" => CentralWhatsAppStatus.Delivered,
+                        "read" => CentralWhatsAppStatus.Read,
+                        _ => CentralWhatsAppStatus.Unknown
+                    };
+                    if (status > CentralWhatsAppStatus.Unknown)
+                        await apply(receipt, provider, status, DateTimeOffset.FromUnixTimeSeconds(seconds));
+                }
+            }
+            return Results.Ok();
+        });
+
     private static IResult Challenge(HttpContext ctx, string verifyToken)
     {
         ctx.Response.Headers.CacheControl = "no-store";
@@ -100,7 +184,8 @@ public static class WhatsAppWebhookEndpoints
                                     db, reminders, clock, work, account.Generation);
                             }
                             await tenant.ConfirmCurrentAsync(work);
-                            if (!await ApplyStatusesAsync(events, db, clock, work, account.Generation)) stale = true;
+                            if (!CentralWhatsAppDispatch.Enabled(services.GetRequiredService<IConfiguration>()) &&
+                                !await ApplyStatusesAsync(events, db, clock, work, account.Generation)) stale = true;
                         }, token);
                     if (!handled) return Results.StatusCode(503);
                 }

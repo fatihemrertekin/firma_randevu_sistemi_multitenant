@@ -40,7 +40,11 @@ try {
     if ($proc.ExitCode) { throw 'Çevrimdışı migration paketi başarısız.' }
     $package=$json.GetAwaiter().GetResult() | ConvertFrom-Json
 } finally { $proc.Dispose() }
-if ($package.Migrations.Count -ne 45 -or $package.PlatformMigrations.Count -ne 3) { throw 'Legacy test migration zinciri değişti.' }
+$expectedTenantMigrations=@(Get-ChildItem -LiteralPath (Join-Path $root 'src/Server/Infrastructure/Migrations') -File |
+    Where-Object Name -cmatch '^\d{14}_[^.]+\.cs$' |
+    Sort-Object -Property Name | ForEach-Object BaseName)
+if (($package.Migrations -join '|') -cne ($expectedTenantMigrations -join '|') -or
+    $package.PlatformMigrations.Count -ne 3) { throw 'Legacy test migration zinciri değişti.' }
 $grants=[IO.File]::ReadAllText((Join-Path $root 'deploy/app-user-grants.sql'))
 $credentials=@{}
 foreach ($key in 'a','b') {

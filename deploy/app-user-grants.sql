@@ -114,4 +114,10 @@ DO $$ BEGIN
         GRANT SELECT ON TABLE public."PublicBookingOtpRestoreGate" TO app_user;
         REVOKE ALL ON FUNCTION public.quarantine_restored_booking_otp() FROM app_user;
     END IF;
+    IF to_regclass('public."PublicBookingLookupSessions"') IS NOT NULL THEN
+        REVOKE ALL ON TABLE public."PublicBookingLookupSessions" FROM app_user;
+        GRANT SELECT, INSERT ON TABLE public."PublicBookingLookupSessions" TO app_user;
+        GRANT UPDATE ("RevokedAt") ON TABLE public."PublicBookingLookupSessions" TO app_user;
+        REVOKE ALL ON FUNCTION public.revoke_restored_booking_lookup_sessions() FROM app_user;
+    END IF;
 END $$;

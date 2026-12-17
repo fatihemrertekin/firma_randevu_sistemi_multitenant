@@ -26,11 +26,16 @@ internal static class PublicBookingOtpEndpoints
             Execute(context, csrf, db, clock, send: true)).AllowAnonymous().RequireRateLimiting("booking-otp");
         api.MapPost("/api/public-booking/otp/verify", (HttpContext context, IAntiforgery csrf, AppDbContext db, TimeProvider clock) =>
             Execute(context, csrf, db, clock, send: false)).AllowAnonymous().RequireRateLimiting("booking-otp");
+        api.MapPost("/api/public-booking/my-appointments/otp/send", (HttpContext context, IAntiforgery csrf, AppDbContext db, TimeProvider clock) =>
+            Execute(context, csrf, db, clock, send: true, recovery: true)).AllowAnonymous().RequireRateLimiting("booking-otp");
+        api.MapPost("/api/public-booking/my-appointments/otp/verify", (HttpContext context, IAntiforgery csrf, AppDbContext db, TimeProvider clock) =>
+            Execute(context, csrf, db, clock, send: false, recovery: true)).AllowAnonymous().RequireRateLimiting("booking-otp");
     }
 
-    private static Task<IResult> Execute(HttpContext context, IAntiforgery csrf, AppDbContext db, TimeProvider clock, bool send)
+    private static Task<IResult> Execute(HttpContext context, IAntiforgery csrf, AppDbContext db, TimeProvider clock, bool send, bool recovery = false)
     {
-        return PublicRequestSecurity.ExecuteAsync<Request>(context, csrf, IsRequired(context), async (body, token) =>
+        return PublicRequestSecurity.ExecuteAsync<Request>(context, csrf,
+            recovery ? PublicBookingLookupEndpoints.Available(context) : IsRequired(context), async (body, token) =>
         {
             if (body.RequestKey == Guid.Empty || body.SendId == Guid.Empty || !PublicRequestSecurity.Secret(body.AccessSecret) ||
                 !PublicAppointmentEndpoints.TryNormalizePhone(body.CustomerPhone, out var phone) ||
@@ -41,13 +46,21 @@ internal static class PublicBookingOtpEndpoints
                 return VerificationRequired();
 
             var tenant = context.RequestServices.GetRequiredService<TenantRequest>();
-            var scope = new PublicBookingOtp.Scope(tenant.Route.TenantId, body.RequestKey, phone, session);
-            var otp = new PublicBookingOtp(db, context.RequestServices.GetRequiredService<PublicBookingQuotaKeys>(), clock);
+            var scope = new PublicBookingOtp.Scope(tenant.Route.TenantId, body.RequestKey, phone, session,
+                recovery ? PublicBookingOtp.MyAppointments : PublicBookingOtp.Booking);
+            var keys = context.RequestServices.GetRequiredService<PublicBookingQuotaKeys>();
+            var otp = new PublicBookingOtp(db, keys, clock);
             try
             {
                 if (!send)
-                    return body.Code is { } code && await otp.VerifyAsync(scope, body.SendId, code, token)
-                        ? Results.NoContent() : VerificationRequired();
+                {
+                    if (body.Code is not { } code) return VerificationRequired();
+                    Action? write = null;
+                    var establish = recovery ? PublicBookingLookupEndpoints.Establish(context, db, keys, scope, out write) : null;
+                    if (!await otp.VerifyAsync(scope, body.SendId, code, token, establish)) return VerificationRequired();
+                    write?.Invoke();
+                    return Results.NoContent();
+                }
                 var transport = context.RequestServices.GetService<IBookingOtpTransport>();
                 if (transport is null) return Unavailable();
                 var result = await otp.IssueAsync(scope, body.SendId, transport, token, tenant.ConfirmCurrentAsync);

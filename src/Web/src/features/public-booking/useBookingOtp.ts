@@ -5,7 +5,7 @@ import { BookingError, errorMessage, isBookingOtpTimes, isEmptyResponse, newBook
 type Attempt = { proof: CreationProof; sendId: string }
 type Timings = { expiresAt: number; resendAt: number }
 
-export default function useBookingOtp(phone: string, now: number) {
+export default function useBookingOtp(phone: string, now: number, path = '/otp') {
   const attempt = useRef<Attempt | null>(null)
   const retrySame = useRef(false)
   const pending = useRef(false)
@@ -57,7 +57,7 @@ export default function useBookingOtp(phone: string, now: number) {
       setConfirmed(false)
       setCode('')
       try {
-        const value = await post('/otp/send', { ...proof, sendId, customerPhone: phone }, isBookingOtpTimes)
+        const value = await post(path + '/send', { ...proof, sendId, customerPhone: phone }, isBookingOtpTimes)
         setTimings({ expiresAt: Date.parse(value.expiresAt), resendAt: Date.parse(value.resendAt) })
         retrySame.current = false
       } catch (failure) {
@@ -73,7 +73,7 @@ export default function useBookingOtp(phone: string, now: number) {
     if (!current || !timings || Date.now() >= timings.expiresAt || !/^[0-9]{6}$/u.test(code)) return Promise.resolve(false)
     return run(async () => {
       try {
-        await post('/otp/verify', { ...current.proof, sendId: current.sendId, customerPhone: phone, code }, isEmptyResponse)
+        await post(path + '/verify', { ...current.proof, sendId: current.sendId, customerPhone: phone, code }, isEmptyResponse)
       } catch (failure) {
         if (failure instanceof BookingError && failure.status === 403)
           throw new BookingError(400, 'verification_code_invalid')

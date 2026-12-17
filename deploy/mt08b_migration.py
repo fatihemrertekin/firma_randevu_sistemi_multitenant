@@ -19,8 +19,8 @@ from production_release import guard, history_guard, transaction_sql
 
 
 AUDIT = 'MT08BMigration'
-SOURCE = '20261216212357_TenantPublicBookingAbuse'
-TARGET = '20261217134431_TenantPublicBookingOtp'
+SOURCE = '20261217134431_TenantPublicBookingOtp'
+TARGET = '20261217204153_TenantPublicBookingLookup'
 HISTORY = 'SELECT "MigrationId" FROM public."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C"'
 LOCK = '70808,1'
 CONTROL = 'firma_randevu_mt_platform'
@@ -194,8 +194,11 @@ def identity(container, tenant, state, history, *, historical=True):
         require(one(container, state['db'], """
 SELECT to_regclass('public."TenantSessions"') IS NOT NULL
  AND to_regclass('public."PublicBookingBlocks"') IS NOT NULL
- AND to_regclass('public."PublicBookingOtpChallenges"') IS NULL
- AND to_regclass('public."PublicBookingOtpRestoreGate"') IS NULL
+ AND to_regclass('public."PublicBookingOtpChallenges"') IS NOT NULL
+ AND to_regclass('public."PublicBookingOtpRestoreGate"') IS NOT NULL
+ AND to_regclass('public."PublicBookingLookupSessions"') IS NULL
+ AND NOT EXISTS(SELECT FROM pg_attribute WHERE attrelid='public."PublicBookingOtpChallenges"'::regclass
+     AND attname='Purpose' AND NOT attisdropped)
  AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='public."PublicBookingQuotaEvents"'::regclass
      AND attname='SessionHash' AND NOT attisdropped)
  AND to_regclass('public."IX_AppointmentMoveCommands_AuditSnapshot"') IS NOT NULL
@@ -344,9 +347,11 @@ def target_proof(container, tenant, state, manifest, old_data):
     if manifest['format'] == 'mt08b-package-1':
         require(one(container, state['db'], """
 SELECT to_regclass('public."IX_Appointments_CustomerPhone"') IS NOT NULL
- AND NOT EXISTS (SELECT FROM public."PublicBookingOtpChallenges")
- AND EXISTS (SELECT FROM public."PublicBookingOtpRestoreGate" WHERE "Id"=1 AND "SuspendedUntil" IS NULL);
-""") == 't', 'Telefon doğrulama hedef şeması veya başlangıç kayıtları uyuşmuyor.')
+ AND to_regclass('public."IX_PublicBookingOtpChallenges_PhoneHash_ConsumedAt"') IS NOT NULL
+ AND NOT EXISTS (SELECT FROM public."PublicBookingLookupSessions")
+ AND NOT EXISTS (SELECT FROM public."PublicBookingOtpChallenges" WHERE "Purpose"<>'Booking')
+ AND EXISTS (SELECT FROM public."PublicBookingOtpRestoreGate" WHERE "Id"=1);
+""") == 't', 'Randevularım hedef şeması veya mevcut OTP kayıtları uyuşmuyor.')
     return backup.fingerprint(container, 'tenant', state['db'])
 
 

@@ -6,7 +6,9 @@
 
 **FIR-53 yerel kaynak teslimi main'e girdi.** PR #44 squash sonrası main CI #108 başarılı. Gerçek Meta hesabı ve politika uygunluğu FIR-51/FIR-58'de açık. [FIR-53 kanıtı](plans/MT12.md#fir-53--yerel-rezervasyon-otp-çekirdeği) · [Main CI #108](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/50088594353)
 
-**FIR-59 yerel kabulü tamamlandı.** Ortak sentetik gönderici, iki tenant ile OTP ve 24/2 saat hatırlatma, atomik bütçe, imzalı webhook ve izole restore doğrulandı. Push, PR ve CI için onay bekleniyor. [Yerel kapsam ve kabul](plans/MT12.md#fir-59-yerel-ortak-gönderim)
+**FIR-59 kaynak teslimi main'e girdi.** PR #45, onaylanan tree ile `2836369d` olarak squash edildi. Otomatik main CI #111 başarılı. Gerçek sağlayıcı kabulü açık. [PR #45](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/45) · [Main CI #111](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/50151785624) · [Yerel kapsam ve kabul](plans/MT12.md#fir-59-yerel-ortak-gönderim)
+
+**FIR-69 yerel incelemeye hazır.** Randevularım iki geçici tenant, sahte WhatsApp taşıyıcısı ve Chrome'da doğrulandı. Tenant EF 47, platform EF 4. Gerçek sağlayıcı kabulü ve nihai B paketi provası açık. [Kapsam, kabul ve geri dönüş](plans/MT12.md#fir-69--randevularım)
 
 **FIR-64 kaynak kabulü tamamlandı.** PR #41, başarılı CI #94 ve onaylanan tree ile 7cc9e0e2 olarak main'e squash edildi. Otomatik main CI #95 başarılı. Canlı saklama ve silme ayrı karar bekler. [PR #41](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/41) · [Main CI #95](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/49822742783)
 

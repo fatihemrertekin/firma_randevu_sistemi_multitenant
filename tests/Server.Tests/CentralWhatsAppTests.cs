@@ -294,7 +294,7 @@ public sealed class CentralWhatsAppTests
         await using var second = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(f.Connection(f.BDb)).Options);
         await first.Database.MigrateAsync(Token);
         await second.Database.MigrateAsync(Token);
-        Assert.Equal(46, (await first.Database.GetAppliedMigrationsAsync(Token)).Count());
+        Assert.Equal(47, (await first.Database.GetAppliedMigrationsAsync(Token)).Count());
         var key = RandomNumberGenerator.GetBytes(32);
         var a = new PublicBookingOtp(first, new PublicBookingQuotaKeys(key), TimeProvider.System);
         var b = new PublicBookingOtp(second, new PublicBookingQuotaKeys(key), TimeProvider.System);

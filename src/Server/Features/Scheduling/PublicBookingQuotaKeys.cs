@@ -73,8 +73,8 @@ internal sealed class PublicBookingQuotaKeys
 
     internal readonly record struct OtpProof(string KeyId, string Phone, string Session);
 
-    internal string OtpCode(Guid tenant, Guid requestKey, Guid sendId, string code, bool retired) =>
-        (retired ? previous ?? throw new PublicBookingQuotaKeyException() : current).OtpCode(tenant, requestKey, sendId, code);
+    internal string OtpCode(Guid tenant, Guid requestKey, Guid sendId, string code, bool retired, string purpose = PublicBookingOtp.Booking) =>
+        (retired ? previous ?? throw new PublicBookingQuotaKeyException() : current).OtpCode(tenant, requestKey, sendId, code, purpose);
 
     private sealed class Key(byte[] bytes)
     {
@@ -93,8 +93,8 @@ internal sealed class PublicBookingQuotaKeys
                 Digest(bytes, $"otp-session\n{tenant:N}\n{session}"));
         }
 
-        internal string OtpCode(Guid tenant, Guid requestKey, Guid sendId, string code) =>
-            Digest(bytes, $"otp-code\n{tenant:N}\n{requestKey:N}\n{sendId:N}\n{code}");
+        internal string OtpCode(Guid tenant, Guid requestKey, Guid sendId, string code, string purpose) =>
+            Digest(bytes, $"{(purpose == PublicBookingOtp.Booking ? "otp-code" : "lookup-otp-code")}\n{tenant:N}\n{requestKey:N}\n{sendId:N}\n{code}");
 
         private static string Digest(byte[] key, string value) => Convert.ToHexString(HMACSHA256.HashData(key,
             Encoding.UTF8.GetBytes($"FirmaRandevu.PublicBookingQuota.v1\n{value}")));

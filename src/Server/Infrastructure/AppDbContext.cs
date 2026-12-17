@@ -27,6 +27,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<PublicBookingBlock> PublicBookingBlocks => Set<PublicBookingBlock>();
     internal DbSet<PublicBookingOtpChallenge> PublicBookingOtpChallenges => Set<PublicBookingOtpChallenge>();
     internal DbSet<PublicBookingOtpRestoreGate> PublicBookingOtpRestoreGates => Set<PublicBookingOtpRestoreGate>();
+    internal DbSet<PublicBookingLookupSession> PublicBookingLookupSessions => Set<PublicBookingLookupSession>();
     public DbSet<WhatsAppConsentChallenge> WhatsAppConsentChallenges => Set<WhatsAppConsentChallenge>();
     public DbSet<WhatsAppSettings> WhatsAppSettings => Set<WhatsAppSettings>();
     public DbSet<WhatsAppConsent> WhatsAppConsents => Set<WhatsAppConsent>();
@@ -126,6 +127,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
         PublicBookingOtpChallenge.Configure(builder);
         PublicBookingOtpRestoreGate.Configure(builder);
+        PublicBookingLookupSession.Configure(builder);
 
         WhatsAppModel.Configure(builder);
         ConfigureDateCalendar(builder);

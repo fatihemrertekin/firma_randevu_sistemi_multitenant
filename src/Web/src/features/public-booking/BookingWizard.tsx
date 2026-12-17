@@ -24,10 +24,10 @@ export function useClock(active = true) {
   }, [active])
   return now
 }
-type Props = { onCreated: (value: Result, receipt: Receipt) => void; onBusiness: (value: Catalog['business']) => void }
-const invalidPhone = 'Geçerli bir Türkiye cep telefonu numarası girin.'
+type Props = { onCreated: (value: Result, receipt: Receipt) => void; onBusiness: (value: Catalog['business'], otpRequired: boolean) => void }
+export const invalidPhone = 'Geçerli bir Türkiye cep telefonu numarası girin.'
 
-function isTurkishMobile(input: string) {
+export function isTurkishMobile(input: string) {
   // Keep the accepted characters and prefixes aligned with TurkishPhone.TryNormalize.
   const phone = input.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
   if (phone.length > 32 || !/^\+?[0-9 ()-]+$/u.test(phone)) return false
@@ -52,7 +52,7 @@ export default function BookingWizard({ onCreated, onBusiness }: Props) {
   const otp = useBookingOtp(phone, now)
   const otpInput = useRef<HTMLInputElement>(null)
   const businessPhone = catalog?.data?.business.phone
-  useEffect(() => { if (catalog?.data) onBusiness(catalog.data.business) }, [catalog, onBusiness])
+  useEffect(() => { if (catalog?.data) onBusiness(catalog.data.business, otpRequired) }, [catalog, onBusiness, otpRequired])
   useEffect(() => { guard.current = { dirty: !!service || !!name || !!phone || uncertain, profileDirty: false, busy }; }, [service, name, phone, uncertain, busy])
   useNavigationGuard(guard, () => {})
   useEffect(() => { heading.current?.focus() }, [step])

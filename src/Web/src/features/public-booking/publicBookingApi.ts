@@ -42,6 +42,9 @@ export const isAvailability = (v: unknown): v is Availability => record(v) && v.
 export const isAccess = (v: unknown): v is Access => record(v) && secret(v.token) && isId(v.version) && date(v.expiresAt)
 export const isResult = (v: unknown): v is Result => record(v) && isId(v.id) && isId(v.version) && text(v.serviceName) && text(v.staffName) && date(v.startsAt) && date(v.endsAt) && money(v.price) && text(v.currency) && typeof v.status === 'string' && ['Pending','Confirmed','Cancelled','Completed','NoShow'].includes(v.status) && (v.pendingExpiresAt === null || date(v.pendingExpiresAt)) && isId(v.policyVersion) && integer(v.customerCancellationLeadMinutes) && typeof v.requiresBusinessApproval === 'boolean' && date(v.cancellationDeadline) &&
   (v.cancellationReason == null || (v.status === 'Cancelled' && typeof v.cancellationReason === 'string' && Object.hasOwn(cancellationReasons, v.cancellationReason)))
+export type LookupPage = { items: Result[]; page: number; hasMore: boolean; expiresAt: string }
+export const isLookupPage = (v: unknown): v is LookupPage => record(v) && Array.isArray(v.items) && v.items.every(isResult) &&
+  integer(v.page) && v.page > 0 && typeof v.hasMore === 'boolean' && date(v.expiresAt)
 export class BookingError extends Error {
   constructor(public status: number, public code = '', public retryAt = 0, public fields: Record<string, string> = {}) {
     super(status === 409 && code === 'booking_request_restricted'

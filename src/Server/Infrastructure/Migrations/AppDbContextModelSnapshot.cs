@@ -1198,6 +1198,40 @@ namespace Server.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Server.Infrastructure.PublicBookingLookupSession", b =>
+                {
+                    b.Property<string>("Hash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PhoneHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("PreviousPhoneHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Hash");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("PublicBookingLookupSessions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PublicBookingLookupSessions_Bounds", "\"Hash\" ~ '^[0-9A-F]{64}$' AND \"PhoneHash\" ~ '^[0-9A-F]{64}$'\nAND (\"PreviousPhoneHash\" IS NULL OR \"PreviousPhoneHash\" ~ '^[0-9A-F]{64}$')\nAND isfinite(\"CreatedAt\") AND \"ExpiresAt\" > \"CreatedAt\" AND \"ExpiresAt\" <= \"CreatedAt\" + interval '15 minutes'\nAND (\"RevokedAt\" IS NULL OR \"RevokedAt\" >= \"CreatedAt\")");
+                        });
+                });
+
             modelBuilder.Entity("Server.Infrastructure.PublicBookingOtpChallenge", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1221,6 +1255,13 @@ namespace Server.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Booking");
+
                     b.Property<Guid>("RequestKey")
                         .HasColumnType("uuid");
 
@@ -1236,10 +1277,15 @@ namespace Server.Infrastructure.Migrations
 
                     b.HasIndex("IssuedAt");
 
+                    b.HasIndex("PhoneHash", "ConsumedAt")
+                        .HasFilter("\"Purpose\" = 'Booking' AND \"ConsumedAt\" IS NOT NULL");
+
                     b.HasIndex("RequestKey", "IssuedAt");
 
                     b.ToTable("PublicBookingOtpChallenges", null, t =>
                         {
+                            t.HasCheckConstraint("CK_PublicBookingOtpChallenges_Purpose", "\"Purpose\" IN ('Booking', 'MyAppointments')");
+
                             t.HasCheckConstraint("CK_PublicBookingOtpChallenges_State", "\"FailedAttempts\" BETWEEN 0 AND 5\nAND (\"VerifiedAt\" IS NULL OR \"CodeHash\" IS NULL AND \"VerifiedAt\" >= \"IssuedAt\")\nAND (\"ConsumedAt\" IS NULL OR \"VerifiedAt\" IS NOT NULL AND \"ConsumedAt\" >= \"VerifiedAt\")");
                         });
                 });

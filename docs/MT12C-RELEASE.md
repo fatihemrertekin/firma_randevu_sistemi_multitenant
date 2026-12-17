@@ -33,6 +33,10 @@ Yerel kabul sentetik Linux/PostgreSQL hedefindedir. Gerçek imaj yayını, priva
 
 Önceki App HMAC kota olaylarını okuyamıyorsa eşit EF zinciri tek başına rezervasyonu açmak için yeterli değildir. Mümkünse aynı HMAC biçimini ve aynı anahtar halkasını destekleyen, kabul edilmiş bir App/Operator çiftine dönün. FIR-64 öncesi çift zorunluysa önce müşteri rezervasyon yazılarını kapatın ve işlemdeki isteklerin bitmesini doğrulayın. Her tenant için son HMAC olayının zamanını güvenilir veritabanı ve UTC saatiyle doğrulayın. Rezervasyonu ancak son olaydan 15 dakika sonrasıyla olayın Europe/Istanbul takvim gününü izleyen gece yarısından daha geç olan an geçince açın. Tüm tenant’lar için tek kapı kullanılıyorsa en geç tenant sınırını esas alın. Bu karar rezervasyon alımını yaklaşık bir gün kesintiye uğratabilir. Son olay veya saat doğrulanamıyorsa rezervasyon yazıları kapalı kalır. Kota kayıtlarını silmeyin, sayaçları sıfırlamayın ve HMAC anahtarını değiştirmeyin. B provasında sınırı ve kesinti süresini tenant başına kaydedin. [FIR-64 kota ve kurtarma sözleşmesi](plans/MT12.md#fir-64--rezervasyon-kota-verisinin-korunması)
 
+### FIR-69 öncesi imaja dönüş
+
+FIR-69 dahil nihai adayda tenant EF 47 ve platform EF 4 beklenir. 46 → 47 geçişinde eski OTP satırları ve kota geçmişi korunur. FRBK01 provasında mevcut OTP karantinasına ek olarak yedekten dönen Randevularım oturumlarının iptal edildiğini doğrulayın. Şema 46 veya daha eski imaja dönüş, 47 şemasında durur. Randevularım kaydı oluşmuşsa Down da durur. Kurtarma gerekiyorsa yazıları bakımda tutun, ayrı hedefe dönün ve yedekten sonraki randevu değişikliklerini uzlaştırın. [FIR-69 kapsamı](plans/MT12.md#fir-69--randevularım)
+
 ## Owner SMTP operasyon kapısı
 
 Kota DDL değişikliği içeren pakette eski revision'a bağlı tamamlanmamış tenant kurulumu varsa cutover durur. İmaj geçişinden önce mevcut kurulum sürecini yetkili işletim akışıyla sonuçlandırın. Hazırlık kaydının revision değerine müdahale etmeyin.

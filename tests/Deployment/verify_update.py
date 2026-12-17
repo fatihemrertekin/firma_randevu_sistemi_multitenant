@@ -33,6 +33,8 @@ PRE_BOOKING_ABUSE_REVISION = '347d4d91e1852ea20594d58abf10aa4bff0d87cc'
 BOOKING_ABUSE_MIGRATION = '20261216212357_TenantPublicBookingAbuse'
 PRE_BOOKING_OTP_REVISION = 'cc00c259186ec2bb168f4dfe3ae35055a0fe5ceb'
 BOOKING_OTP_MIGRATION = '20261217134431_TenantPublicBookingOtp'
+PRE_BOOKING_LOOKUP_REVISION = '2836369ddcff002e74c28063920ee7d701b75235'
+BOOKING_LOOKUP_MIGRATION = '20261217204153_TenantPublicBookingLookup'
 
 
 class NoCompatibleBaseline(RuntimeError):
@@ -61,6 +63,7 @@ def image_baselines(revision):
     reviewed = {
         BOOKING_ABUSE_MIGRATION: PRE_BOOKING_ABUSE_REVISION,
         BOOKING_OTP_MIGRATION: PRE_BOOKING_OTP_REVISION,
+        BOOKING_LOOKUP_MIGRATION: PRE_BOOKING_LOOKUP_REVISION,
     }
     booked_previous = reviewed.get(current[-1]) if current else None
     if booked_previous:

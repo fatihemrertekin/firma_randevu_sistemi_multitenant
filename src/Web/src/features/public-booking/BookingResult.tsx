@@ -14,7 +14,9 @@ import { hasSyntheticDelivery } from '../auth/tenantIdentityScope'
 import WhatsAppConsent from '../whatsapp/WhatsAppConsent'
 
 const labels = { Pending: 'İşletme onayı bekleniyor', Confirmed: 'Randevunuz onaylandı', Cancelled: 'Randevu iptal edildi', Completed: 'Tamamlandı', NoShow: 'Gelinmedi' }
-export default function BookingResult({ id, initialResult, initialToken, receipt }: { id: string; initialResult?: Result; initialToken?: string; receipt?: Receipt }) {
+export default function BookingResult({ id, initialResult, initialToken, receipt, lookupAvailable }: {
+  id: string; initialResult?: Result; initialToken?: string; receipt?: Receipt; lookupAvailable?: boolean
+}) {
   const usesSession = isTenantBookingHost()
   const [result, setResult] = useState(initialResult), [token] = useState(initialToken ?? receipt?.token ?? '')
   const linkToExchange = useRef(usesSession ? initialToken : undefined)
@@ -118,7 +120,8 @@ export default function BookingResult({ id, initialResult, initialToken, receipt
       </>}
     </div>
     <ErrorMessage message={noAuthority ? usesSession
-      ? 'Bu tarayıcıda geçerli randevu erişimi yok. Erişim süresi dolmuşsa işletmeyle iletişime geçin.'
+      ? lookupAvailable ? 'Bu tarayıcıdaki erişim sona erdi. Randevularım bölümünde telefonunuzu doğrulayarak tekrar erişebilirsiniz.'
+        : 'Bu tarayıcıda geçerli randevu erişimi yok. Erişim süresi dolmuşsa işletmeyle iletişime geçin.'
       : 'Bağlantı geçersiz veya süresi dolmuş. Kaydettiğiniz güncel bağlantıyı kullanın; açılmıyorsa işletmeyle iletişime geçin.' : failure ? errorMessage(failure) : ''}/>
     {notice && <p role="status">{notice}</p>}
     {!usesSession && !token && !receipt && <p>Bu randevuyu açmak için kaydettiğiniz tam sonuç bağlantısını kullanın. Yalnız randevu numarası erişim sağlamaz.</p>}
@@ -128,7 +131,9 @@ export default function BookingResult({ id, initialResult, initialToken, receipt
       {result.status === 'Cancelled' && <p>{result.cancellationReason ? cancellationReasons[result.cancellationReason] : 'Bu randevu artık geçerli değil.'}</p>}
       <p>İptal son anı: {formatBusinessDateTime(result.cancellationDeadline)}</p>
       {!canCancel && ['Pending','Confirmed'].includes(result.status) && <p>Bu görünümden şu anda iptal edilemiyor. Güncel durumu kontrol edin; gerekirse işletmeyle iletişime geçin.</p>}
-      {usesSession ? <p>Erişim süreniz boyunca bu sayfayı aynı tarayıcıda yeniden açabilirsiniz.</p>
+      {usesSession ? <p>{lookupAvailable
+        ? 'Başka bir cihazda veya oturumunuz sona erdiğinde Randevularım bölümünden telefonunuzu doğrulayabilirsiniz.'
+        : 'Erişim süreniz boyunca bu sayfayı aynı tarayıcıda yeniden açabilirsiniz.'}</p>
         : token && <p>Bu bağlantıyı kaydedin. Bağlantıya sahip olan kişi bu randevuyu görüntüleyebilir ve süre uygunsa iptal edebilir. Sayfayı yenilerseniz kaydettiğiniz bağlantıyı yeniden açmanız gerekir.</p>}
       {canRead && <div className={styles.resultControls}>
         {token && <Button variant={usesSession ? 'outline' : 'primary'} disabled={busy || noAuthority} onClick={() => void copyLink()}>Sonuç bağlantısını kopyala</Button>}

@@ -819,6 +819,7 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS true;
     sessions_invalidated = None
     owner_access_quarantined = False
     booking_otp_quarantined = False
+    booking_lookup_revoked = False
     central_whatsapp_quarantined = False
     if kind == 'tenant' and TENANT_SESSION_MIGRATION in restored['migrations'] and replay_step is None:
         session_table = 'public.TenantSessions'
@@ -866,6 +867,12 @@ SELECT EXISTS (SELECT FROM public."PublicBookingOtpRestoreGate" WHERE "Id"=1 AND
                    AND ("CodeHash" IS NOT NULL OR "VerifiedAt" IS NOT NULL));''') == 't',
                 'Restore telefon doğrulama karantinası doğrulanamadı.')
         booking_otp_quarantined = True
+        if '20261217204153_TenantPublicBookingLookup' in restored['migrations']:
+            sql(container, db, 'SELECT public.revoke_restored_booking_lookup_sessions();', write=True)
+            require(one(container, db, '''
+SELECT NOT EXISTS (SELECT FROM public."PublicBookingLookupSessions" WHERE "RevokedAt" IS NULL);''') == 't',
+                    'Restore müşteri randevu oturumları kapatılamadı.')
+            booking_lookup_revoked = True
     if kind == 'platform' and replay_step is None and CENTRAL_WHATSAPP_TABLES <= proof['counts'].keys():
         sql(container, db, 'SELECT control.quarantine_restored_central_whatsapp();', write=True)
         require(one(container, db, '''
@@ -901,6 +908,7 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS false;""", write=True)
             **({'restoredSessionsInvalidated': sessions_invalidated} if sessions_invalidated is not None else {}),
             **({'ownerAccessQuarantined': True} if owner_access_quarantined else {}),
             **({'bookingOtpQuarantined': True} if booking_otp_quarantined else {}),
+            **({'bookingLookupSessionsRevoked': True} if booking_lookup_revoked else {}),
             **({'centralWhatsAppQuarantined': True} if central_whatsapp_quarantined else {}),
             **({'operatorAccessQuarantined': True} if kind == 'operator' and getattr(STAGING, 'production', False) else {})}
 

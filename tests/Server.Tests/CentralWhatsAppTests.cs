@@ -29,6 +29,37 @@ public sealed class CentralWhatsAppTests
     private const string Phone = "905000000001";
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("false")]
+    [InlineData("true")]
+    public async Task CentralDeliveryDoesNotRequireBookingOtp(string? otpSetting)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
+        builder.Configuration["TenantRouting:Mode"] = "SyntheticManagement";
+        builder.Configuration[TenantPublicBookingEndpoints.ConfigurationKey] = "true";
+        builder.Configuration[TenantWorkers.ConfigurationKey] = "true";
+        builder.Configuration[CentralWhatsAppDispatch.ConfigurationKey] = "true";
+        builder.Configuration[PublicBookingOtpEndpoints.ConfigurationKey] = otpSetting;
+
+        Assert.True(TenantRoutingHost.SelectTenantRouting(builder, []));
+        TenantRoutingHost.Add(builder, new()
+        {
+            Platform = new() { LoopbackPort = 12345, ServerAddress = "127.0.0.1" },
+            PlatformPassword = "synthetic-unused",
+            Endpoints = [],
+            Credentials = []
+        });
+        builder.Services.AddSingleton(Sender);
+        builder.Services.AddSingleton<ISyntheticCentralWhatsAppTransport>(new Carrier());
+        builder.Services.AddSingleton(TimeProvider.System);
+        await using var services = builder.Services.BuildServiceProvider();
+        var dispatch = services.GetRequiredService<CentralWhatsAppDispatch>();
+        var otpTransport = services.GetService<IBookingOtpTransport>();
+        if (otpSetting == "true") Assert.Same(dispatch, otpTransport);
+        else Assert.Null(otpTransport);
+    }
+
+    [Theory]
     [InlineData("Production", "MultiTenantProduction")]
     [InlineData("Production", "SyntheticManagement")]
     [InlineData("Staging", "SyntheticManagement")]
@@ -38,9 +69,22 @@ public sealed class CentralWhatsAppTests
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.Configuration["TenantRouting:Mode"] = mode;
         builder.Configuration[TenantPublicBookingEndpoints.ConfigurationKey] = "true";
-        builder.Configuration[PublicBookingOtpEndpoints.ConfigurationKey] = "true";
         builder.Configuration[TenantWorkers.ConfigurationKey] = "true";
         builder.Configuration[CentralWhatsAppDispatch.ConfigurationKey] = "true";
+        Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectTenantRouting(builder, []));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void CentralDeliveryStillRequiresBookingAndWorkers(bool booking, bool workers)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
+        builder.Configuration["TenantRouting:Mode"] = "SyntheticManagement";
+        builder.Configuration[TenantPublicBookingEndpoints.ConfigurationKey] = booking.ToString();
+        builder.Configuration[TenantWorkers.ConfigurationKey] = workers.ToString();
+        builder.Configuration[CentralWhatsAppDispatch.ConfigurationKey] = "true";
+
         Assert.Throws<InvalidOperationException>(() => TenantRoutingHost.SelectTenantRouting(builder, []));
     }
 
@@ -197,7 +241,7 @@ public sealed class CentralWhatsAppTests
                 OccupiedEndsAt = starts.UtcDateTime.AddMinutes(30),
                 Status = "Confirmed"
             });
-            db.WhatsAppConsents.Add(new()
+            var consent = new WhatsAppConsent
             {
                 AppointmentId = appointment.Id,
                 Generation = generation,
@@ -207,7 +251,7 @@ public sealed class CentralWhatsAppTests
                 ProviderMessageHash = WhatsAppReminders.Hash(Key()),
                 Source = "WhatsAppWebhook",
                 TextVersion = WhatsAppConsentEndpoints.TextVersion
-            });
+            };
             var settings = await db.WhatsAppSettings.SingleAsync(Token);
             settings.Enabled = true;
             settings.Status = "Connected";
@@ -222,17 +266,28 @@ public sealed class CentralWhatsAppTests
             settings.CostAcceptedAt = now.AddHours(-1);
             settings.AcceptedRateVersion = WhatsAppReminders.RateVersion(account.Review);
             await db.SaveChangesAsync(Token);
-            await using (var transaction = await db.Database.BeginTransactionAsync(Token))
+            await SyncAsync();
+            Assert.False(await db.WhatsAppJobs.AnyAsync(Token));
+            await worker.ProcessOneAsync(db, request, Token);
+            Assert.DoesNotContain(carrier.Calls, call => call.Purpose == (lead == 1440
+                ? CentralWhatsAppPurpose.Reminder24h : CentralWhatsAppPurpose.Reminder2h));
+
+            db.WhatsAppConsents.Add(consent);
+            await db.SaveChangesAsync(Token);
+            await SyncAsync();
+            await worker.ProcessOneAsync(db, request, Token);
+            var job = await db.WhatsAppJobs.AsNoTracking().SingleAsync(x => x.LeadMinutes == lead, Token);
+            Assert.Equal("Accepted", job.Status);
+            Assert.StartsWith("synthetic-", job.ProviderId);
+
+            async Task SyncAsync()
             {
+                await using var transaction = await db.Database.BeginTransactionAsync(Token);
                 var block = await db.AppointmentTimeBlocks.SingleAsync(Token);
                 await worker.SyncAsync(db, appointment, block, now.AddSeconds(-1), Token);
                 await db.SaveChangesAsync(Token);
                 await transaction.CommitAsync(Token);
             }
-            await worker.ProcessOneAsync(db, request, Token);
-            var job = await db.WhatsAppJobs.AsNoTracking().SingleAsync(x => x.LeadMinutes == lead, Token);
-            Assert.Equal("Accepted", job.Status);
-            Assert.StartsWith("synthetic-", job.ProviderId);
         }
     }
 

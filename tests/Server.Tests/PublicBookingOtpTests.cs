@@ -160,7 +160,17 @@ public sealed class PublicBookingOtpTests
     [Fact(Explicit = true)]
     public Task MobileChromeUsesTheRealOtpApiWithSyntheticDelivery() => BookingFlowAsync(browser: true);
 
-    private static async Task BookingFlowAsync(bool browser)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task BookingWithoutOtpKeepsApprovalAndReceiptWithoutVerification(bool requiresApproval) =>
+        BookingFlowAsync(browser: false, otpEnabled: false, requiresApproval);
+
+    [Fact(Explicit = true)]
+    public Task MobileChromeBooksAndRecoversResultsWithoutOtp() =>
+        BookingFlowAsync(browser: true, otpEnabled: false, requiresApproval: false);
+
+    private static async Task BookingFlowAsync(bool browser, bool otpEnabled = true, bool requiresApproval = true)
     {
         await using var fixture = new BookingTestFixture.Fixture();
         await PrepareAsync(fixture);
@@ -206,7 +216,7 @@ public sealed class PublicBookingOtpTests
                    AND NOT has_any_column_privilege('app_user','public."PublicBookingOtpRestoreGate"','INSERT,UPDATE')
                    AND NOT has_function_privilege('app_user','public.quarantine_restored_booking_otp()','EXECUTE') AS "Value"
                 """).SingleAsync(Token));
-            (await db.BookingPolicies.SingleAsync(Token)).RequiresBusinessApproval = true;
+            (await db.BookingPolicies.SingleAsync(Token)).RequiresBusinessApproval = requiresApproval;
             await db.SaveChangesAsync(Token);
         }
         var settings = new TenantRoutingSettings
@@ -229,7 +239,7 @@ public sealed class PublicBookingOtpTests
         builder.Logging.ClearProviders();
         builder.Configuration["TenantRouting:Mode"] = "SyntheticManagement";
         builder.Configuration[TenantPublicBookingEndpoints.ConfigurationKey] = "true";
-        builder.Configuration[PublicBookingOtpEndpoints.ConfigurationKey] = "true";
+        if (otpEnabled) builder.Configuration[PublicBookingOtpEndpoints.ConfigurationKey] = "true";
         var directory = Directory.CreateTempSubdirectory("fr-mt-fir53-");
         try
         {
@@ -260,18 +270,35 @@ public sealed class PublicBookingOtpTests
                     await context.RequestServices.GetRequiredService<TenantRequest>().BindAsync(route, endpoint, credential, context.RequestAborted);
                 await next(context);
             });
-            TenantPublicBookingEndpoints.Map(app.MapGroup($"/{slug}"), syntheticOtp: true);
+            TenantPublicBookingEndpoints.Map(app.MapGroup($"/{slug}"),
+                syntheticOtp: PublicBookingOtpEndpoints.IsRequired(app.Environment, app.Configuration));
             await app.StartAsync(Token);
             if (browser)
             {
                 var start = new ProcessStartInfo("node") { WorkingDirectory = root, RedirectStandardInput = true, UseShellExecute = false };
                 start.ArgumentList.Add(Path.Combine(root, "tests", "Web.E2E", "fir53-booking-otp.cjs"));
                 using var process = Process.Start(start) ?? throw new InvalidOperationException("Chrome doğrulaması başlatılamadı.");
-                await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { port = new Uri(Assert.Single(app.Urls)).Port, slug, carrierKey }));
+                await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new
+                {
+                    port = new Uri(Assert.Single(app.Urls)).Port,
+                    slug,
+                    carrierKey,
+                    otpEnabled,
+                    requiresApproval
+                }));
                 process.StandardInput.Close();
                 try { await process.WaitForExitAsync(Token); }
                 finally { if (!process.HasExited) process.Kill(entireProcessTree: true); }
                 Assert.Equal(0, process.ExitCode);
+                if (!otpEnabled)
+                {
+                    await using var browserDb = fixture.Db();
+                    Assert.Equal(4, await browserDb.Appointments.CountAsync(Token));
+                    Assert.Equal(4, await browserDb.PublicBookingQuotaEvents.CountAsync(Token));
+                    Assert.False(await browserDb.PublicBookingOtpChallenges.AnyAsync(Token));
+                    Assert.False(await browserDb.WhatsAppConsents.AnyAsync(Token));
+                    Assert.Empty(transport.Codes);
+                }
                 return;
             }
             using var client = app.GetTestClient();
@@ -307,6 +334,10 @@ public sealed class PublicBookingOtpTests
             }
 
             var clientCookies = new CookieContainer();
+            using var catalog = await RequestAsync(clientCookies, "/catalog");
+            Assert.Equal(HttpStatusCode.OK, catalog.StatusCode);
+            Assert.Equal(otpEnabled, (await catalog.Content.ReadFromJsonAsync<JsonElement>(Token))
+                .GetProperty("phoneVerificationRequired").GetBoolean());
             var intent = await IntentAsync(clientCookies);
             var csrf = intent.GetProperty("token").GetString();
             var startDay = AppointmentCalendar.LocalDate(fixture.Clock.Now.UtcDateTime).AddDays(2);
@@ -315,19 +346,28 @@ public sealed class PublicBookingOtpTests
                 RequestKey = intent.GetProperty("requestKey").GetGuid(),
                 AccessSecret = intent.GetProperty("accessSecret").GetString()!,
                 AccessGrant = intent.GetProperty("accessGrant").GetString(),
+                CustomerPhone = "0 500 000 00 01",
                 StartsAt = new DateTimeOffset(startDay.ToDateTime(new TimeOnly(12, 0)), TimeSpan.FromHours(3)).ToString("O")
             };
             var send = new PublicBookingOtpEndpoints.Request(appointment.RequestKey, appointment.AccessSecret,
                 appointment.AccessGrant!, Guid.NewGuid(), "0 500 000 00 01");
-            await ExpectAsync(clientCookies, "/appointments", appointment, csrf, HttpStatusCode.Forbidden);
-            await ExpectAsync(clientCookies, "/otp/send", send, null, HttpStatusCode.BadRequest);
-            await ExpectAsync(clientCookies, "/otp/send", send, csrf, HttpStatusCode.Accepted);
-            await ExpectAsync(clientCookies, "/otp/send", send, csrf, HttpStatusCode.Accepted);
-            var verification = send with { Code = Assert.Single(transport.Codes).Value };
             var visitor = new CookieContainer();
             var visitorCsrf = (await IntentAsync(visitor)).GetProperty("token").GetString();
-            await ExpectAsync(visitor, "/otp/verify", verification, visitorCsrf, HttpStatusCode.Forbidden);
-            await ExpectAsync(clientCookies, "/otp/verify", verification, csrf, HttpStatusCode.NoContent);
+            if (otpEnabled)
+            {
+                await ExpectAsync(clientCookies, "/appointments", appointment, csrf, HttpStatusCode.Forbidden);
+                await ExpectAsync(clientCookies, "/otp/send", send, null, HttpStatusCode.BadRequest);
+                await ExpectAsync(clientCookies, "/otp/send", send, csrf, HttpStatusCode.Accepted);
+                await ExpectAsync(clientCookies, "/otp/send", send, csrf, HttpStatusCode.Accepted);
+                var verification = send with { Code = Assert.Single(transport.Codes).Value };
+                await ExpectAsync(visitor, "/otp/verify", verification, visitorCsrf, HttpStatusCode.Forbidden);
+                await ExpectAsync(clientCookies, "/otp/verify", verification, csrf, HttpStatusCode.NoContent);
+            }
+            else
+            {
+                await ExpectAsync(clientCookies, "/otp/send", send, csrf, HttpStatusCode.NotFound);
+                await ExpectAsync(clientCookies, "/otp/verify", send with { Code = "123456" }, csrf, HttpStatusCode.NotFound);
+            }
             await using (var db = fixture.Db())
             {
                 db.PublicBookingBlocks.Add(new() { Phone = "+905000000001", CreatedAt = fixture.Clock.Now });
@@ -337,28 +377,47 @@ public sealed class PublicBookingOtpTests
             await using (var db = fixture.Db())
             {
                 Assert.Empty(await db.Appointments.ToArrayAsync(Token));
-                Assert.Null((await db.PublicBookingOtpChallenges.SingleAsync(Token)).ConsumedAt);
+                if (otpEnabled) Assert.Null((await db.PublicBookingOtpChallenges.SingleAsync(Token)).ConsumedAt);
                 db.PublicBookingBlocks.Remove(await db.PublicBookingBlocks.SingleAsync(Token));
                 await db.SaveChangesAsync(Token);
             }
             await ExpectAsync(clientCookies, "/appointments", appointment, csrf, HttpStatusCode.Created);
-            var limited = false;
-            for (var attempt = 0; attempt < 20 && !limited; attempt++)
+            if (otpEnabled)
             {
-                using var replay = await RequestAsync(clientCookies, "/otp/send", send, csrf);
-                limited = replay.StatusCode == HttpStatusCode.TooManyRequests;
-                if (!limited) Assert.Equal(HttpStatusCode.Accepted, replay.StatusCode);
+                var limited = false;
+                for (var attempt = 0; attempt < 20 && !limited; attempt++)
+                {
+                    using var replay = await RequestAsync(clientCookies, "/otp/send", send, csrf);
+                    limited = replay.StatusCode == HttpStatusCode.TooManyRequests;
+                    if (!limited) Assert.Equal(HttpStatusCode.Accepted, replay.StatusCode);
+                }
+                Assert.True(limited);
             }
-            Assert.True(limited);
             await ExpectAsync(clientCookies, "/appointments", appointment, csrf, HttpStatusCode.OK);
             await using var saved = fixture.Db();
             var row = await saved.AppointmentTimeBlocks.SingleAsync(Token);
-            Assert.Equal("Pending", row.Status);
-            Assert.NotNull(row.PendingExpiresAt);
-            Assert.NotNull((await saved.PublicBookingOtpChallenges.SingleAsync(Token)).ConsumedAt);
+            Assert.Equal(requiresApproval ? "Pending" : "Confirmed", row.Status);
+            Assert.Equal(requiresApproval, row.PendingExpiresAt.HasValue);
+            Assert.Equal("+905000000001", (await saved.Appointments.SingleAsync(Token)).CustomerPhone);
+            if (otpEnabled) Assert.NotNull((await saved.PublicBookingOtpChallenges.SingleAsync(Token)).ConsumedAt);
+            else
+            {
+                Assert.False(await saved.PublicBookingOtpChallenges.AnyAsync(Token));
+                Assert.False(await saved.WhatsAppConsents.AnyAsync(Token));
+                Assert.Empty(transport.Codes);
+            }
             Assert.Equal(8, (await saved.PublicBookingQuotaEvents.SingleAsync(Token)).Id.Version);
-            using var receipt = await RequestAsync(clientCookies, $"/appointments/{row.AppointmentId:D}");
+            var resultPath = $"/appointments/{row.AppointmentId:D}";
+            using var denied = await RequestAsync(visitor, resultPath);
+            Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+            using var receipt = await RequestAsync(clientCookies, resultPath);
             Assert.Equal(HttpStatusCode.OK, receipt.StatusCode);
+            if (!otpEnabled)
+            {
+                var result = await receipt.Content.ReadFromJsonAsync<JsonElement>(Token);
+                var cancel = new PublicAppointmentAccessEndpoints.Cancel(result.GetProperty("version").GetGuid(), Guid.NewGuid());
+                await ExpectAsync(clientCookies, resultPath + "/cancel", cancel, csrf, HttpStatusCode.OK);
+            }
         }
         finally { directory.Delete(recursive: true); }
     }

@@ -12,13 +12,15 @@ internal static class TenantPublicBookingEndpoints
 {
     internal const string ConfigurationKey = "TenantRouting:EnablePublicBooking";
 
-    internal static void Map(RouteGroupBuilder booking, bool workers = false)
+    internal static void Map(RouteGroupBuilder booking, bool workers = false, bool syntheticOtp = false)
     {
         var api = booking.MapGroup("").WithMetadata(TenantManagementEndpoints.BookingApi);
+        if (syntheticOtp) api.WithMetadata(new PublicBookingOtpEndpoints.Requirement());
         api.MapGet("/api/public-booking/csrf", Csrf).AllowAnonymous().RequireRateLimiting("public-booking");
         api.MapPublicBookingEndpoints();
         api.MapPublicAppointmentEndpoints();
         api.MapPublicAppointmentAccessEndpoints();
+        if (syntheticOtp) PublicBookingOtpEndpoints.Map(api);
         if (workers)
         {
             api.MapWhatsAppConsentEndpoints();

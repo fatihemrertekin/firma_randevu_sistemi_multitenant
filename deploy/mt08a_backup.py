@@ -806,6 +806,7 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS true;
     replay_proof = replay_step(container, db) if replay_step is not None else None
     sessions_invalidated = None
     owner_access_quarantined = False
+    booking_otp_quarantined = False
     if kind == 'tenant' and TENANT_SESSION_MIGRATION in restored['migrations'] and replay_step is None:
         session_table = 'public.TenantSessions'
         other_rows = ROWS_SQL.replace('ORDER BY schemaname,tablename',
@@ -844,6 +845,14 @@ SELECT NOT EXISTS(SELECT FROM public."AspNetUsers" WHERE "Id"={account}::uuid AN
    AND NOT EXISTS(SELECT FROM public."AspNetUserTokens" WHERE {scope});''') == 't',
                     'Restore Owner erişim karantinası doğrulanamadı.')
             owner_access_quarantined = True
+    if kind == 'tenant' and '20261217134431_TenantPublicBookingOtp' in restored['migrations'] and replay_step is None:
+        sql(container, db, 'SELECT public.quarantine_restored_booking_otp();', write=True)
+        require(one(container, db, '''
+SELECT EXISTS (SELECT FROM public."PublicBookingOtpRestoreGate" WHERE "Id"=1 AND "SuspendedUntil">clock_timestamp())
+   AND NOT EXISTS (SELECT FROM public."PublicBookingOtpChallenges" WHERE "ConsumedAt" IS NULL
+                   AND ("CodeHash" IS NOT NULL OR "VerifiedAt" IS NOT NULL));''') == 't',
+                'Restore telefon doğrulama karantinası doğrulanamadı.')
+        booking_otp_quarantined = True
     if kind == 'operator' and getattr(STAGING, 'production', False):
         # The dump is verified first. Recovered Operator accounts cannot authenticate until separately re-enrolled.
         sql(container, db, '''BEGIN;
@@ -870,6 +879,7 @@ ALTER DATABASE {quoted} ALLOW_CONNECTIONS false;""", write=True)
             **({'migration': replay_proof} if replay_proof is not None else {}),
             **({'restoredSessionsInvalidated': sessions_invalidated} if sessions_invalidated is not None else {}),
             **({'ownerAccessQuarantined': True} if owner_access_quarantined else {}),
+            **({'bookingOtpQuarantined': True} if booking_otp_quarantined else {}),
             **({'operatorAccessQuarantined': True} if kind == 'operator' and getattr(STAGING, 'production', False) else {})}
 
 

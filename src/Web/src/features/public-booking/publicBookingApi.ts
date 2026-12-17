@@ -7,10 +7,10 @@ export { businessDay, nextDay, formatDay, formatTime }
 export type Service = { id: string; name: string; version: string; price: string; currency: string; durationMinutes: number }
 export type Member = { id: string; name: string }
 export type Policy = { version: string; leadMinutes: number; horizonDays: number; slotMinutes: number; timeZone: string; customerCancellationLeadMinutes: number; requiresBusinessApproval: boolean }
-export type Catalog = PageMetadata & { business: { name: string; phone: string | null; address: string | null }; policy: Policy; items: Service[] }
+export type Catalog = PageMetadata & { business: { name: string; phone: string | null; address: string | null }; policy: Policy; items: Service[]; phoneVerificationRequired?: boolean }
 export type Members = PageMetadata & { items: Member[] }
 export type Availability = { startsAt: string[]; timeZone: string; serviceVersion: string; policyVersion: string }
-type CreationProof = { requestKey: string; accessSecret: string; accessGrant?: string }
+export type CreationProof = { requestKey: string; accessSecret: string; accessGrant?: string }
 export type Intent = CreationProof & { serviceId: string; serviceVersion: string; policyVersion: string; staffMemberId: string; startsAt: string; customerName: string; customerPhone: string }
 export type Receipt = { token: string }
 export const cancellationReasons = {
@@ -32,7 +32,11 @@ const isService = (v: unknown): v is Service => record(v) && isId(v.version) && 
 const isPolicy = (v: unknown): v is Policy => record(v) && isId(v.version) && v.timeZone === 'Europe/Istanbul' && typeof v.requiresBusinessApproval === 'boolean' && policyFields.every(key => {
   const value = v[key]; return typeof value === 'number' && Number.isInteger(value) && value >= policyLimits[key][0] && value <= policyLimits[key][1]
 })
-export const isCatalog = (v: unknown): v is Catalog => record(v) && record(v.business) && typeof v.business.name === 'string' && v.business.name.length <= 1000 && nullableText(v.business.phone) && nullableText(v.business.address) && isPolicy(v.policy) && Array.isArray(v.items) && v.items.every(isService) && isPageMetadata(v)
+export const isCatalog = (v: unknown): v is Catalog => record(v) && record(v.business) && typeof v.business.name === 'string' && v.business.name.length <= 1000 && nullableText(v.business.phone) && nullableText(v.business.address) && isPolicy(v.policy) && Array.isArray(v.items) && v.items.every(isService) &&
+  (v.phoneVerificationRequired === undefined || typeof v.phoneVerificationRequired === 'boolean') && isPageMetadata(v)
+export type BookingOtpTimes = { expiresAt: string; resendAt: string }
+export const isBookingOtpTimes = (v: unknown): v is BookingOtpTimes => record(v) && date(v.expiresAt) && date(v.resendAt) && Date.parse(v.resendAt) < Date.parse(v.expiresAt)
+export const isEmptyResponse = (v: unknown): v is null => v === null
 export const isMembers = (v: unknown): v is Members => record(v) && Array.isArray(v.items) && v.items.every(isMember) && isPageMetadata(v)
 export const isAvailability = (v: unknown): v is Availability => record(v) && v.timeZone === 'Europe/Istanbul' && isId(v.serviceVersion) && isId(v.policyVersion) && Array.isArray(v.startsAt) && v.startsAt.every(date)
 export const isAccess = (v: unknown): v is Access => record(v) && secret(v.token) && isId(v.version) && date(v.expiresAt)

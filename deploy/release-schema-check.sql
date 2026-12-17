@@ -17,6 +17,28 @@ BEGIN
             RAISE EXCEPTION 'Public booking abuse ACL mismatch';
         END IF;
     END IF;
+    IF EXISTS (SELECT FROM public."__EFMigrationsHistory"
+               WHERE "MigrationId" = '20261217134431_TenantPublicBookingOtp') THEN
+        IF NOT has_table_privilege('app_user', 'public."PublicBookingOtpChallenges"', 'SELECT')
+           OR NOT has_table_privilege('app_user', 'public."PublicBookingOtpChallenges"', 'INSERT')
+           OR NOT has_column_privilege('app_user', 'public."PublicBookingOtpChallenges"', 'CodeHash', 'UPDATE')
+           OR NOT has_column_privilege('app_user', 'public."PublicBookingOtpChallenges"', 'VerifiedAt', 'UPDATE')
+           OR NOT has_column_privilege('app_user', 'public."PublicBookingOtpChallenges"', 'ConsumedAt', 'UPDATE')
+           OR NOT has_column_privilege('app_user', 'public."PublicBookingOtpChallenges"', 'FailedAttempts', 'UPDATE')
+           OR has_column_privilege('app_user', 'public."PublicBookingOtpChallenges"', 'IssuedAt', 'UPDATE')
+           OR has_column_privilege('app_user', 'public."PublicBookingOtpChallenges"', 'Id', 'UPDATE')
+           OR has_column_privilege('app_user', 'public."PublicBookingOtpChallenges"', 'PhoneHash', 'UPDATE')
+           OR has_column_privilege('app_user', 'public."PublicBookingOtpChallenges"', 'SessionHash', 'UPDATE')
+           OR has_column_privilege('app_user', 'public."PublicBookingOtpChallenges"', 'RequestKey', 'UPDATE')
+           OR has_table_privilege('app_user', 'public."PublicBookingOtpChallenges"', 'DELETE,TRUNCATE')
+           OR NOT has_table_privilege('app_user', 'public."PublicBookingOtpRestoreGate"', 'SELECT')
+           OR has_any_column_privilege('app_user', 'public."PublicBookingOtpRestoreGate"', 'INSERT,UPDATE')
+           OR has_table_privilege('app_user', 'public."PublicBookingOtpRestoreGate"', 'DELETE,TRUNCATE')
+           OR has_function_privilege('app_user', 'public.quarantine_restored_booking_otp()', 'EXECUTE')
+           OR NOT EXISTS (SELECT FROM public."PublicBookingOtpRestoreGate" WHERE "Id" = 1) THEN
+            RAISE EXCEPTION 'Public booking OTP ACL mismatch';
+        END IF;
+    END IF;
     PERFORM "Id", "AppointmentId", "Status" FROM public."WhatsAppJobs" WHERE FALSE;
     PERFORM "Day", "Attempts" FROM public."IdentityEmailQuotas" WHERE FALSE;
     IF has_database_privilege('app_user', current_database(), 'CREATE')

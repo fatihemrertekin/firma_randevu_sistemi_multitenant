@@ -173,6 +173,9 @@
   border-radius: var(--radius-md);
 }
 .note p:last-child { margin-bottom: 0; }
+.otp { display: grid; gap: var(--space-3); }
+.otp button { justify-self: start; }
+.otp p { margin: 0; }
 .note h2 { font-size: var(--section-title-size); }
 .resultHeader { margin-bottom: var(--space-6); }
 .resultConsent { margin-top: var(--space-6); }

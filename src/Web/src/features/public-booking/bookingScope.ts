@@ -1,7 +1,7 @@
 import { hasSyntheticDelivery, isTenantSlug } from '../auth/tenantIdentityScope'
 
 const bookingHosts = new Set(['randevu.firma.test', 'randevu-staging.firma.test', 'randevu-staging.firmarandevu.com'])
-const bookingApi = /^\/api\/public-booking\/(?:catalog|staff|availability|csrf|appointments(?:\/[0-9a-f-]{36}(?:\/(?:access|cancel|session(?:\/forget)?))?)?)$/u
+const bookingApi = /^\/api\/public-booking\/(?:catalog|staff|availability|csrf|otp\/(?:send|verify)|appointments(?:\/[0-9a-f-]{36}(?:\/(?:access|cancel|session(?:\/forget)?))?)?)$/u
 const requests = new AbortController()
 
 export const isTenantBookingHost = () => typeof window !== 'undefined' && (bookingHosts.has(window.location.hostname) ||

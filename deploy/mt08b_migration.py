@@ -19,8 +19,8 @@ from production_release import guard, history_guard, transaction_sql
 
 
 AUDIT = 'MT08BMigration'
-SOURCE = backup.TENANT_SESSION_MIGRATION
-TARGET = '20261216212357_TenantPublicBookingAbuse'
+SOURCE = '20261216212357_TenantPublicBookingAbuse'
+TARGET = '20261217134431_TenantPublicBookingOtp'
 HISTORY = 'SELECT "MigrationId" FROM public."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C"'
 LOCK = '70808,1'
 CONTROL = 'firma_randevu_mt_platform'
@@ -193,8 +193,10 @@ def identity(container, tenant, state, history, *, historical=True):
     if historical and history[-1] == SOURCE:
         require(one(container, state['db'], """
 SELECT to_regclass('public."TenantSessions"') IS NOT NULL
- AND to_regclass('public."PublicBookingBlocks"') IS NULL
- AND NOT EXISTS(SELECT FROM pg_attribute WHERE attrelid='public."PublicBookingQuotaEvents"'::regclass
+ AND to_regclass('public."PublicBookingBlocks"') IS NOT NULL
+ AND to_regclass('public."PublicBookingOtpChallenges"') IS NULL
+ AND to_regclass('public."PublicBookingOtpRestoreGate"') IS NULL
+ AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='public."PublicBookingQuotaEvents"'::regclass
      AND attname='SessionHash' AND NOT attisdropped)
  AND to_regclass('public."IX_AppointmentMoveCommands_AuditSnapshot"') IS NOT NULL
  AND EXISTS(SELECT FROM pg_constraint WHERE conrelid='public."AppointmentMoveCommands"'::regclass
@@ -342,9 +344,9 @@ def target_proof(container, tenant, state, manifest, old_data):
     if manifest['format'] == 'mt08b-package-1':
         require(one(container, state['db'], """
 SELECT to_regclass('public."IX_Appointments_CustomerPhone"') IS NOT NULL
- AND NOT EXISTS (SELECT FROM public."PublicBookingBlocks")
- AND NOT EXISTS (SELECT FROM public."PublicBookingQuotaEvents" WHERE "SessionHash" IS NOT NULL);
-""") == 't', 'Rezervasyon kotası hedef şeması veya başlangıç kayıtları uyuşmuyor.')
+ AND NOT EXISTS (SELECT FROM public."PublicBookingOtpChallenges")
+ AND EXISTS (SELECT FROM public."PublicBookingOtpRestoreGate" WHERE "Id"=1 AND "SuspendedUntil" IS NULL);
+""") == 't', 'Telefon doğrulama hedef şeması veya başlangıç kayıtları uyuşmuyor.')
     return backup.fingerprint(container, 'tenant', state['db'])
 
 

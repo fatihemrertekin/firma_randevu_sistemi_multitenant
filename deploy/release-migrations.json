@@ -2,50 +2,57 @@
   "20261110201338_RemoveLegacySmsInfrastructure": {
     "mode": "maintenance",
     "source": "4761bfcbf668e1f317bc4fb4456f97146af29476ddec656335174b88edbda276",
-    "grants": "47211204216cb4ba4ffc373f06315d98c05168970e971e22c761a70008725b78",
+    "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
     "sql": "df3e4c16c2dc11a3ab6cdeedbf816c1d944766f9d3d2051098784e27dbc062c3",
     "reason": "Yedi SMS tablosundaki verileri ve tarihçe fonksiyonunu siler. Down desteklenmez. Eski yazıcılar kapalıyken provası yapılmış yedek ve açık onay gerekir."
   },
   "20261119051909_StaffAccountPermissions": {
     "mode": "maintenance",
     "source": "2d8d004a326431b4c0a44bc351486292ffd7c3374c652c32c2548b014447876f",
-    "grants": "47211204216cb4ba4ffc373f06315d98c05168970e971e22c761a70008725b78",
+    "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
     "sql": "2357968168dd46468ce255800339097c743a21783ee3a807e4e10367b8262280",
     "reason": "Mevcut davetleri korur ve yeni izinleri sıfırdan başlatır. Eski imaj yeni davet izinlerini ve personel MFA davranışını uygulayamaz. Yazıcılar bakımda durur ve dağıtım sonrası şema 39 imajına dönüşe izin verilmez."
   },
   "20261119224344_StaffAppointmentCreationAudit": {
     "mode": "maintenance",
     "source": "d7f3e9358e8acb04b664ea2f5f28bae72f8f00c029f40ac42fe975e8cbb21ad4",
-    "grants": "47211204216cb4ba4ffc373f06315d98c05168970e971e22c761a70008725b78",
+    "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
     "sql": "e12b9f3d3bc326481ed3b430432e26cd6af8023e30e4c0cd99c0dfe2fa15fd11",
     "reason": "Denetim CHECK kısıtı çalışan randevu oluşturma kaydını kabul edecek şekilde genişler. Tablo kilidi ve eski imajın yeni kayıtları eksik göstermesi nedeniyle bakım gerekir."
   },
   "20261119234422_StaffAppointmentStatusAudit": {
     "mode": "maintenance",
     "source": "fb52c0b56dd0325b651018845a78b878bfe392c44d21af1880b4991f2a3a1f3c",
-    "grants": "47211204216cb4ba4ffc373f06315d98c05168970e971e22c761a70008725b78",
+    "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
     "sql": "302a8ceab8a0d68a24cc725f21ff1f85621d34fb52151f249cc6fb9be65d269e",
     "reason": "Denetim CHECK kısıtı çalışan onay, iptal, tamamlandı ve gelmedi kayıtlarını kabul eder. Eski imaj yeni kayıtları eksik gösterir. DDL kilidi ve birikmiş geçiş bakım gerektirir."
   },
   "20261120005532_StaffAppointmentMoveAudit": {
     "mode": "maintenance",
     "source": "45e714a770755d24ddb7a467f8ec1aefaacae8240721e39d85fd0a53c7fa2f02",
-    "grants": "47211204216cb4ba4ffc373f06315d98c05168970e971e22c761a70008725b78",
+    "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
     "sql": "a075a01f293b276dc6009ec215610cc1c22a815d7bc4a0e92a2a9911daee4e9b",
     "reason": "Eski satırlar korunur ve yeni taşıma snapshot alanları boş kalır. Taşıma CHECK, benzersiz kısmi indeks ve StaffMoved audit türü eklenir. DDL kilidi, eski imajın denetim davranışı ve yeni snapshot varsa Down engeli bakım gerektirir."
   },
   "20261201203123_TenantServerSessions": {
     "mode": "maintenance",
     "source": "a7e39680dcf92a301d66665a47c800623b18ed1c898b0b77aed8600775af3c24",
-    "grants": "47211204216cb4ba4ffc373f06315d98c05168970e971e22c761a70008725b78",
+    "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
     "sql": "7659f8552690b76e7a1c6ccf86a99bcc8b00c2739f761f087d2f21c3fb8fe66b",
     "reason": "Tenant oturum tablosu iş ve mali satırları değiştirmeden eklenir. Çalışan uygulama tam şema zincirini doğrular ve eski tenant oturumlarını reddeder. Geçiş, yedek ve izole prova ile bakımda yapılır."
   },
   "20261216212357_TenantPublicBookingAbuse": {
     "mode": "maintenance",
     "source": "20f372cbd6ce72891aec5594786d2863c44e1e9372b2dd8194007fa51e680be6",
-    "grants": "47211204216cb4ba4ffc373f06315d98c05168970e971e22c761a70008725b78",
+    "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
     "sql": "1b888d47799c8372c9923dccd3780b1be1307522effb60e8b34275ba2ca31839",
     "reason": "Kota oturum sütunu, telefon indeksi ve yeni rezervasyonlar için engel tablosu eklenir. Tam zincir, yetki ve geri dönüş koşulları bakımda doğrulanır."
+  },
+  "20261217134431_TenantPublicBookingOtp": {
+    "mode": "maintenance",
+    "source": "48af76d2f3899f10d1d3a73284dd30ab7e634939f5888cb18fa882ebd073dc58",
+    "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
+    "sql": "1acac7f07fc4ba97c4e5fc4d8973b8e03220f8f0b2872399df0cac6ece561438",
+    "reason": "Telefon doğrulama ve restore karantinası tabloları eklenir. Tam şema kontrolü ve eski imajın OTP zorunluluğunu bilmemesi nedeniyle bakım ve izole geri dönüş provası gerekir."
   }
 }

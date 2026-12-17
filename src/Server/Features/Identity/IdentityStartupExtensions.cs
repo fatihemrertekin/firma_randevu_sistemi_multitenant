@@ -374,11 +374,11 @@ public static class IdentityStartupExtensions
                         PermitLimit = 10,
                         Window = TimeSpan.FromMinutes(5)
                     }));
-            foreach (var policy in new[] { "staff-management", "service-management", "business-hours", "audit-log", "appointments", "booking-policy", "public-booking", "booking-verification", "subscription" })
+            foreach (var policy in new[] { "staff-management", "service-management", "business-hours", "audit-log", "appointments", "booking-policy", "public-booking", "booking-verification", "booking-otp", "subscription" })
                 options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
                 RequestNetworkBucket(context), _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = policy == "booking-verification" ? 20 : policy is "appointments" or "public-booking" ? 60 : 30,
+                    PermitLimit = policy is "booking-verification" or "booking-otp" ? 20 : policy is "appointments" or "public-booking" ? 60 : 30,
                     Window = TimeSpan.FromMinutes(1)
                 }));
         });

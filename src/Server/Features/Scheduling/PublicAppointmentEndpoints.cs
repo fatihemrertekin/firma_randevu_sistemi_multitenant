@@ -98,6 +98,10 @@ public static class PublicAppointmentEndpoints
             if (!tenantBooking)
                 ip = ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
             var session = tenantBooking ? PublicBookingAbuse.ReadSession(ctx) : null;
+            if (PublicBookingOtpEndpoints.IsRequired(ctx) &&
+                (session is null || keys is null || !await new PublicBookingOtp(db, keys, clock)
+                    .ConsumeAsync(new(tenantId, body.RequestKey, phone, session), clock.GetUtcNow(), token)))
+                return PublicBookingOtpEndpoints.VerificationRequired();
             if (tenantBooking && await db.PublicBookingBlocks.AnyAsync(x => x.Phone == phone, token))
                 return BookingRestricted();
             var wait = await PublicBookingQuota.WaitAsync(db, keys, tenantId, phone, ip, now, token, session,

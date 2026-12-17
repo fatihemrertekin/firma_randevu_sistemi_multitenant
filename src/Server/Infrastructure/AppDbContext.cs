@@ -25,6 +25,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<PublicBookingQuotaEvent> PublicBookingQuotaEvents => Set<PublicBookingQuotaEvent>();
     public DbSet<PublicBookingBlock> PublicBookingBlocks => Set<PublicBookingBlock>();
+    internal DbSet<PublicBookingOtpChallenge> PublicBookingOtpChallenges => Set<PublicBookingOtpChallenge>();
+    internal DbSet<PublicBookingOtpRestoreGate> PublicBookingOtpRestoreGates => Set<PublicBookingOtpRestoreGate>();
     public DbSet<WhatsAppConsentChallenge> WhatsAppConsentChallenges => Set<WhatsAppConsentChallenge>();
     public DbSet<WhatsAppSettings> WhatsAppSettings => Set<WhatsAppSettings>();
     public DbSet<WhatsAppConsent> WhatsAppConsents => Set<WhatsAppConsent>();
@@ -121,6 +123,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         bookingBlock.HasKey(x => x.Phone);
         bookingBlock.Property(x => x.Phone).HasMaxLength(13);
         bookingBlock.ToTable(t => t.HasCheckConstraint("CK_PublicBookingBlocks_Phone", "\"Phone\" ~ '^\\+905[0-9]{9}$'"));
+
+        PublicBookingOtpChallenge.Configure(builder);
+        PublicBookingOtpRestoreGate.Configure(builder);
 
         WhatsAppModel.Configure(builder);
         ConfigureDateCalendar(builder);

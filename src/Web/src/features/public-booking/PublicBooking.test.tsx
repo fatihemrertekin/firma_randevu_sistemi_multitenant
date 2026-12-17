@@ -47,6 +47,80 @@ async function throughContact(onCreated = vi.fn()) {
 }
 async function verified(onCreated = vi.fn()) { return throughContact(onCreated) }
 
+function useOtpFixture() {
+  let verifies = 0
+  override = call => {
+    if (call.url.includes('/catalog?')) return Response.json({
+      ...catalog, phoneVerificationRequired: true, business: { ...catalog.business, phone: '+902120000000' },
+    })
+    if (call.url.endsWith('/csrf?intent=true')) return Response.json({
+      requestKey: id(7), accessSecret: 's'.repeat(43), accessGrant: 'synthetic-grant',
+    })
+    if (call.url.endsWith('/otp/send')) return Response.json({
+      expiresAt: new Date(Date.now() + 300000).toISOString(), resendAt: new Date(Date.now() + 60000).toISOString(),
+    }, { status: 202 })
+    if (call.url.endsWith('/otp/verify')) return ++verifies === 1
+      ? Response.json({ code: 'booking_phone_verification_required' }, { status: 403 })
+      : new Response(null, { status: 204 })
+  }
+}
+
+it('WhatsApp kodunu, yapıştırmayı, hata durumunu ve telefon değişiminde sıfırlamayı yönetir', async () => {
+  useOtpFixture()
+  const created = vi.fn()
+  await openContact(created)
+  await input('booking-customerPhone', '05000000001')
+  await submit()
+  expect(container.querySelector('#booking-step')?.textContent).toBe('İletişim bilgileriniz')
+  expect(container.querySelector('a[href="tel:+902120000000"]')).not.toBeNull()
+  await click('WhatsApp kodu gönder')
+  expect(container.querySelector('#booking-otp')?.getAttribute('autocomplete')).toBe('one-time-code')
+  expect([...container.querySelectorAll('button')].find(x => x.textContent?.startsWith('Yeniden gönder'))?.disabled).toBe(true)
+  await act(async () => {
+    window.dispatchEvent(new Event('blur'))
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new Event('focus'))
+  })
+  expect(container.querySelector<HTMLInputElement>('#booking-customerName')?.value).toBe('Sentetik müşteri')
+  await input('booking-otp', '12 34 56')
+  await click('Kodu doğrula')
+  expect(container.textContent).toContain('Kod geçersiz veya süresi dolmuş')
+  await click('Kodu doğrula')
+  expect(container.textContent).toContain('Telefon numaranız doğrulandı')
+  await input('booking-customerPhone', '05000000002')
+  expect(container.textContent).not.toContain('Telefon numaranız doğrulandı')
+  await submit()
+  expect(container.querySelector('#booking-step')?.textContent).toBe('İletişim bilgileriniz')
+  expect(calls.filter(call => call.url.endsWith('/appointments'))).toHaveLength(0)
+  expect(calls.filter(call => call.url.endsWith('/otp/verify')).every(call => call.body.code === '123456')).toBe(true)
+})
+
+it('kod süresi dolunca yeni gönderim kimliği kullanır ve randevu aynı doğrulanmış isteği taşır', async () => {
+  useOtpFixture()
+  const created = vi.fn()
+  await openContact(created)
+  await input('booking-customerPhone', '05000000001')
+  await click('WhatsApp kodu gönder')
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 300001)
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 1050)) })
+  expect(container.textContent).toContain('Kodun süresi doldu')
+  await click('Yeni kod gönder')
+  await input('booking-otp', '123456')
+  await click('Kodu doğrula')
+  await click('Kodu doğrula')
+  await submit()
+  expect(container.querySelector('#booking-step')?.textContent).toBe('Son kontrol')
+  await click('Randevu talebi gönder')
+  const messages = calls.filter(call => call.url.endsWith('/otp/send'))
+  const booking = calls.find(call => call.url.endsWith('/appointments'))
+  expect(messages).toHaveLength(2)
+  expect(messages[0].body.sendId).not.toBe(messages[1].body.sendId)
+  expect(booking?.body.requestKey).toBe(messages[1].body.requestKey)
+  expect(booking?.body.code).toBeUndefined()
+  expect(created).toHaveBeenCalledTimes(1)
+  clock.mockRestore()
+})
+
 it.each(['', '123', '0212 555 00 01', '+44 500 000 00 01', '+05000000001', '0500.000.00.01'])(
   'geçersiz cep telefonu (%s) için iletişim adımında kalır ve alanı odaklar', async value => {
     await openContact(vi.fn())

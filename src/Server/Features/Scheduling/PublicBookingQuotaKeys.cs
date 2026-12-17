@@ -65,7 +65,16 @@ internal sealed class PublicBookingQuotaKeys
 
     internal Entry? Previous(Guid tenant, string phone, string ip, string? session = null) => previous?.Hash(tenant, phone, ip, session);
 
+    internal OtpProof Otp(Guid tenant, string phone, string session) => current.Otp(tenant, phone, session);
+
+    internal OtpProof? PreviousOtp(Guid tenant, string phone, string session) => previous?.Otp(tenant, phone, session);
+
     internal readonly record struct Entry(string KeyId, string Phone, string Ip, string? Session);
+
+    internal readonly record struct OtpProof(string KeyId, string Phone, string Session);
+
+    internal string OtpCode(Guid tenant, Guid requestKey, Guid sendId, string code, bool retired) =>
+        (retired ? previous ?? throw new PublicBookingQuotaKeyException() : current).OtpCode(tenant, requestKey, sendId, code);
 
     private sealed class Key(byte[] bytes)
     {
@@ -76,6 +85,16 @@ internal sealed class PublicBookingQuotaKeys
                 Digest(bytes, $"ip\n{tenant:N}\n{ip}"),
                 session is null ? null : Digest(bytes, $"session\n{tenant:N}\n{session}"));
         }
+
+        internal OtpProof Otp(Guid tenant, string phone, string session)
+        {
+            var id = Digest(bytes, $"otp-key-id\n{tenant:N}")[..32];
+            return new(id, id + Digest(bytes, $"otp-phone\n{tenant:N}\n{phone}")[..32],
+                Digest(bytes, $"otp-session\n{tenant:N}\n{session}"));
+        }
+
+        internal string OtpCode(Guid tenant, Guid requestKey, Guid sendId, string code) =>
+            Digest(bytes, $"otp-code\n{tenant:N}\n{requestKey:N}\n{sendId:N}\n{code}");
 
         private static string Digest(byte[] key, string value) => Convert.ToHexString(HMACSHA256.HashData(key,
             Encoding.UTF8.GetBytes($"FirmaRandevu.PublicBookingQuota.v1\n{value}")));

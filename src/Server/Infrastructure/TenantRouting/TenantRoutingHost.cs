@@ -50,6 +50,10 @@ internal static class TenantRoutingHost
     internal static bool SelectTenantRouting(WebApplicationBuilder builder, string[] args)
     {
         var mode = builder.Configuration["TenantRouting:Mode"];
+        if (builder.Configuration.GetValue<bool>(PublicBookingOtpEndpoints.ConfigurationKey) &&
+            (!PublicBookingOtpEndpoints.IsRequired(builder.Environment, builder.Configuration) ||
+             !builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey)))
+            throw new InvalidOperationException("Yerel telefon doğrulaması açık sentetik rezervasyon gerektirir.");
         if (mode == ProductionRuntime.Mode || builder.Configuration.GetSection("MultiTenantProduction").Exists())
         {
             if (mode != ProductionRuntime.Mode || !builder.Environment.IsProduction() || args.Length != 0)
@@ -151,6 +155,9 @@ internal static class TenantRoutingHost
     internal static void Map(WebApplication app, bool tenantIdentity = false, bool tenantManagement = false, TenantDeployment? staging = null)
     {
         var publicBooking = app.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey);
+        var syntheticOtp = staging is null && PublicBookingOtpEndpoints.IsRequired(app.Environment, app.Configuration);
+        if (syntheticOtp && (!publicBooking || app.Services.GetService<IBookingOtpTransport>() is null))
+            throw new InvalidOperationException("Yerel telefon doğrulaması için sentetik taşıyıcı gerekli.");
         if (publicBooking && (!tenantIdentity || !tenantManagement || staging is null && !app.Environment.IsDevelopment()))
             throw new InvalidOperationException("MT05B rezervasyon seçeneği doğrulanmış sentetik mod gerektirir.");
         var performance = app.Services.GetRequiredService<TenantRoutingSettings>().Performance;
@@ -221,7 +228,7 @@ internal static class TenantRoutingHost
                 app.Use(TenantManagementEndpoints.RequireMutationProof);
                 app.Use(Server.Features.Subscriptions.SubscriptionAccess.HandleAsync);
             }
-            MapTenantIdentity(app, tenantManagement, publicBooking, staging);
+            MapTenantIdentity(app, tenantManagement, publicBooking, staging, syntheticOtp);
         }
         var health = app.MapGroup("/health").WithMetadata(TenantManagementEndpoints.Common);
         health.MapGet("/live", () => Results.Ok());
@@ -242,7 +249,8 @@ internal static class TenantRoutingHost
         return origins.Count == 1 && string.Equals(origins[0], $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static void MapTenantIdentity(WebApplication app, bool tenantManagement, bool publicBooking, TenantDeployment? staging)
+    private static void MapTenantIdentity(WebApplication app, bool tenantManagement, bool publicBooking, TenantDeployment? staging,
+        bool syntheticOtp)
     {
         var web = app.Environment.WebRootFileProvider;
         var bookingPreloads = publicBooking ? BookingPreloads(web) : "";
@@ -318,7 +326,7 @@ internal static class TenantRoutingHost
                 app.MapGroup("").RequireHost(bookingHost).WithMetadata(TenantManagementEndpoints.Common)
                     .MapSyntheticWhatsAppWebhook();
             }
-            TenantPublicBookingEndpoints.Map(booking, workers);
+            TenantPublicBookingEndpoints.Map(booking, workers, syntheticOtp);
         }
     }
 }

@@ -1198,6 +1198,74 @@ namespace Server.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Server.Infrastructure.PublicBookingOtpChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CodeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("IssuedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PhoneHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("RequestKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SessionHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IssuedAt");
+
+                    b.HasIndex("RequestKey", "IssuedAt");
+
+                    b.ToTable("PublicBookingOtpChallenges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PublicBookingOtpChallenges_State", "\"FailedAttempts\" BETWEEN 0 AND 5\nAND (\"VerifiedAt\" IS NULL OR \"CodeHash\" IS NULL AND \"VerifiedAt\" >= \"IssuedAt\")\nAND (\"ConsumedAt\" IS NULL OR \"VerifiedAt\" IS NOT NULL AND \"ConsumedAt\" >= \"VerifiedAt\")");
+                        });
+                });
+
+            modelBuilder.Entity("Server.Infrastructure.PublicBookingOtpRestoreGate", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("SuspendedUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PublicBookingOtpRestoreGate", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PublicBookingOtpRestoreGate_Singleton", " \"Id\" = 1 ");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1
+                        });
+                });
+
             modelBuilder.Entity("Server.Infrastructure.PublicBookingQuotaEvent", b =>
                 {
                     b.Property<Guid>("Id")

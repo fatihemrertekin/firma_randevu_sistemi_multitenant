@@ -2,7 +2,9 @@
 
 **FIR-65 kaynak kabulü tamamlandı.** PR #42 onaylanan kaynak tree ile main'e squash edildi. PostgreSQL CI imajı resmî ECR Public digest'ine sabitlendi. [PR #42](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/42) · [PR CI #97](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/49914639549) · [Main CI #98](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/49919035602)
 
-**FIR-52 yerel kabulü tamamlandı.** FIR-65 birleşmesi sonrasındaki main tabanında rezervasyon kotaları, tenant ayrımı, Owner engel yönetimi ve 44 → 45 şema geçişi doğrulandı. [FIR-52 kapsamı ve kabul](plans/MT12.md#fir-52--rezervasyon-kötüye-kullanım-kontrolü)
+**FIR-52 kaynak kabulü tamamlandı.** PR #43 onaylanan tree ile `cc00c259` olarak main'e squash edildi. Yerel 44 → 45 şema geçişi, kota, tenant ayrımı ve Owner engel yönetimi kanıtları ile FIR-4 geri dönüş kapısı korunur. [PR #43](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/43) · [Main CI #104](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/50050128579) · [FIR-52 kapsamı ve kabul](plans/MT12.md#fir-52--rezervasyon-kötüye-kullanım-kontrolü)
+
+**FIR-53 yerel kabulü tamamlandı.** Sahte taşıyıcıyla kalıcı OTP tenant şeması 45 → 46, dar rol yetkileri, yedekten dönüş ve mobil rezervasyon akışı doğrulandı. Kaynak teslimi onay bekliyor. Gerçek Meta hesabı ve politika uygunluğu FIR-51/FIR-58'de açık. Merkezi harcama defteri FIR-59 kapsamında planlandı. [FIR-53 yerel kanıtı](plans/MT12.md#fir-53--yerel-rezervasyon-otp-çekirdeği) · [Merkezi gönderici planı](plans/MT12.md#merkezi-firma-randevu-whatsapp-göndericisi)
 
 **FIR-64 kaynak kabulü tamamlandı.** PR #41, başarılı CI #94 ve onaylanan tree ile 7cc9e0e2 olarak main'e squash edildi. Otomatik main CI #95 başarılı. Canlı saklama ve silme ayrı karar bekler. [PR #41](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/41) · [Main CI #95](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/49822742783)
 

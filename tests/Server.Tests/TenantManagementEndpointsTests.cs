@@ -199,6 +199,7 @@ public sealed class TenantManagementEndpointsTests
                 endpoint.Metadata.GetMetadata<TenantManagementEndpoints>() == TenantManagementEndpoints.BookingApi).ToArray();
             string[] bookingPaths = [
                 "/appointments", "/appointments/{id:guid}", "/appointments/{id:guid}/access", "/appointments/{id:guid}/cancel",
+                "/appointments/{id:guid}/session", "/appointments/{id:guid}/session/forget",
                 "/availability", "/catalog", "/csrf", "/staff"
             ];
             Assert.Equal(booking ? bookingPaths.Select(path => "/{slug}/api/public-booking" + path) : [],

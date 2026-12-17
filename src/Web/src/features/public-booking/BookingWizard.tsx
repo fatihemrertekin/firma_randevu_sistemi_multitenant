@@ -13,6 +13,7 @@ import { isTenantBookingHost } from './bookingScope'
 import usePublicRead from './usePublicRead'
 import styles from './PublicBooking.module.css'
 import BookingDatePicker from './BookingDatePicker'
+import useBookingOtp from './useBookingOtp'
 
 export function useClock(active = true) {
   const [now, setNow] = useState(Date.now)
@@ -46,7 +47,11 @@ export default function BookingWizard({ onCreated, onBusiness }: Props) {
   const catalog = usePublicRead(`/catalog?page=${page}&pageSize=${size}`, isCatalog, revision)
   const members = usePublicRead(service ? `/staff?serviceId=${service.id}&page=${memberPage}&pageSize=${size}` : null, isMembers, revision)
   const availability = usePublicRead(service && member && isDay(day) ? `/availability?serviceId=${service.id}&staffMemberId=${member.id}&date=${day}` : null, isAvailability, revision)
-  const now = useClock(step === 5 || retryAt > 0), policy = catalog?.data?.policy
+  const now = useClock(step >= 4 || retryAt > 0), policy = catalog?.data?.policy
+  const otpRequired = catalog?.data?.phoneVerificationRequired === true
+  const otp = useBookingOtp(phone, now)
+  const otpInput = useRef<HTMLInputElement>(null)
+  const businessPhone = catalog?.data?.business.phone
   useEffect(() => { if (catalog?.data) onBusiness(catalog.data.business) }, [catalog, onBusiness])
   useEffect(() => { guard.current = { dirty: !!service || !!name || !!phone || uncertain, profileDirty: false, busy }; }, [service, name, phone, uncertain, busy])
   useNavigationGuard(guard, () => {})
@@ -73,10 +78,11 @@ export default function BookingWizard({ onCreated, onBusiness }: Props) {
   }
   async function currentIntent(): Promise<Intent> {
     if (!service || !member || !availability?.data || !policy || !start || availability.data.serviceVersion !== service.version || availability.data.policyVersion !== policy.version) throw new BookingError(409)
-    const proof = isTenantBookingHost() ? await newBookingProof() : {
+    const proof = otpRequired ? otp.proof() : isTenantBookingHost() ? await newBookingProof() : {
       requestKey: newRequestId(),
       accessSecret: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', ''),
     }
+    if (!proof) throw new BookingError(403, 'booking_phone_verification_required')
     return { ...proof, serviceId: service.id, serviceVersion: service.version, policyVersion: policy.version, staffMemberId: member.id, startsAt: start, customerName: name.trim(), customerPhone: phone }
   }
   const send = () => run(async () => {
@@ -90,11 +96,16 @@ export default function BookingWizard({ onCreated, onBusiness }: Props) {
     } catch (e) {
       // A rejected retry cannot settle the earlier request whose response was lost.
       if (!uncertain && (e instanceof RequestVerificationError || e instanceof BookingError && [400,403,404,409,429].includes(e.status))) setUncertain(false)
+      if (!uncertain && e instanceof BookingError && e.code === 'booking_phone_verification_required') {
+        otp.reset()
+        request.current = null
+        setStep(4)
+      }
       throw e
     }
   })
   const labels = ['Hizmet', 'Çalışan', 'Tarih ve saat', 'İletişim', 'Son kontrol']
-  const waiting = busy || now < retryAt
+  const waiting = busy || otp.busy || now < retryAt
   const deadline = policy && start ? Date.parse(start) - policy.customerCancellationLeadMinutes * 60000 : null
   const summary = <aside className={styles.summary} aria-label="Seçimleriniz"><h2>Randevu özeti</h2>
     {catalog?.data?.business.name && <p>{catalog.data.business.name}</p>}
@@ -127,7 +138,7 @@ export default function BookingWizard({ onCreated, onBusiness }: Props) {
     <div className={styles.layout}>
       <section className={styles.form} aria-labelledby="booking-step">
         <h2 id="booking-step" ref={heading} tabIndex={-1}>{stepHeading}</h2>
-        <ErrorMessage message={shownError instanceof BookingError && shownError.status === 403 ? 'Bu istek için yetki doğrulanamadı.' : shownError ? errorMessage(shownError) : ''}/>
+        <ErrorMessage message={shownError instanceof BookingError && shownError.code === 'booking_phone_verification_required' ? 'Telefon doğrulamanızın süresi doldu. Yeni kod isteyin.' : shownError instanceof BookingError && shownError.status === 403 ? 'Bu istek için yetki doğrulanamadı.' : shownError ? errorMessage(shownError) : ''}/>
         {!!readError && <Button onClick={() => setRevision(value => value + 1)}>Yeniden dene</Button>}
         {failure instanceof BookingError && [404,409].includes(failure.status) && failure.code !== 'booking_request_restricted' && !uncertain && <Button onClick={() => { invalidate(); setRevision(value => value + 1); setService(null); setMember(null); setStart(''); setStep(1) }}>Güncel seçenekleri yükle</Button>}
         {failure instanceof BookingError && failure.status === 403 && !uncertain && <Button onClick={() => { invalidate(); setStep(4) }}>Bilgileri gözden geçir</Button>}
@@ -180,17 +191,42 @@ export default function BookingWizard({ onCreated, onBusiness }: Props) {
           event.preventDefault()
           if (!isTurkishMobile(phone)) { rejectPhone(); return }
           setPhoneError(false)
+          if (otpRequired && !otp.verified) {
+            if (otp.issued && !otp.expired && otp.code.length === 6) void otp.verify()
+            else otpInput.current?.focus()
+            return
+          }
           setStep(5)
         }}>
           <FormField id="booking-customerName" label="Adınız ve soyadınız" error={fields.customerName}>
             <Input autoComplete="name" required minLength={2} maxLength={100} value={name} disabled={waiting} onChange={event => { invalidate(); setName(event.target.value) }}/>
           </FormField>
           <FormField id="booking-customerPhone" label="Cep telefonu" error={phoneError ? invalidPhone : fields.customerPhone}
-            hint={phoneError || fields.customerPhone ? undefined : 'İşletme bu numaradan size ulaşabilir. Numaranın size ait olup olmadığı doğrulanmaz.'}>
+            hint={phoneError || fields.customerPhone ? undefined : otpRequired ? 'Doğrulama kodu Firma Randevu WhatsApp hesabından gelir.' : 'İşletme bu numaradan size ulaşabilir. Numaranın size ait olup olmadığı doğrulanmaz.'}>
             <Input ref={phoneInput} type="tel" inputMode="tel" autoComplete="tel" required maxLength={32} value={phone} disabled={waiting}
               onInvalid={event => { event.preventDefault(); rejectPhone() }}
-              onChange={event => { invalidate(); setPhoneError(false); setPhone(event.target.value) }} />
+              onChange={event => { invalidate(); otp.reset(); setPhoneError(false); setPhone(event.target.value) }} />
           </FormField>
+          {otpRequired && <div className={`${styles.note} ${styles.otp}`}>
+            {otp.verified ? <p role="status">Telefon numaranız doğrulandı.</p> : <>
+              <Button type="button" disabled={waiting || otp.resendSeconds > 0} onClick={() => {
+                if (!isTurkishMobile(phone)) { rejectPhone(); return }
+                void otp.send().then(sent => { if (sent) otpInput.current?.focus() })
+              }}>{otp.resendSeconds > 0 ? `Yeniden gönder (${otp.resendSeconds} sn)` : otp.issued ? 'Yeni kod gönder' : 'WhatsApp kodu gönder'}</Button>
+              {otp.issued && <>
+                {!otp.expired && <p role="status">WhatsApp’taki kodu buraya girin.</p>}
+                <FormField id="booking-otp" label="6 haneli doğrulama kodu" error={otp.error || undefined}>
+                  <Input ref={otpInput} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp.code}
+                    onPaste={event => { event.preventDefault(); otp.setCode(event.clipboardData.getData('text')) }}
+                    disabled={waiting || otp.expired} onChange={event => otp.setCode(event.target.value)} />
+                </FormField>
+                <Button type="button" disabled={waiting || otp.expired || otp.code.length !== 6} onClick={() => void otp.verify()}>Kodu doğrula</Button>
+                {otp.expired && <p role="status">Kodun süresi doldu. Yeni kod isteyin.</p>}
+              </>}
+              {!otp.issued && <ErrorMessage message={otp.error}/>}
+            </>}
+            <p>WhatsApp kullanamıyorsanız {businessPhone ? <a href={`tel:${businessPhone}`}>işletmeyi arayarak</a> : 'işletmeyle iletişime geçerek'} randevu alabilirsiniz.</p>
+          </div>}
           <div className={styles.actions}><Button disabled={waiting} onClick={() => changeStep(3)}>Geri</Button><Button variant="primary" type="submit" disabled={waiting}>Devam et</Button></div>
         </form>}
         {step === 5 && <>
@@ -200,10 +236,11 @@ export default function BookingWizard({ onCreated, onBusiness }: Props) {
             <p>{policy.requiresBusinessApproval ? 'Talebiniz işletme onayına gönderilir. Son onay tarihi ve saati sonuç ekranında gösterilir.' : 'Randevunuz kaydedildiğinde onaylanır.'}</p>
             <p>{now > deadline ? 'Seçtiğiniz saat için bağlantıdan iptal süresi geçti.' : `İptal son anı: ${formatBusinessDateTime(new Date(deadline).toISOString())}`}</p>
           </div>}
-          <p>Randevu almak için SMS veya WhatsApp zorunlu değildir. Telefon numaranız doğrulanmış sayılmaz.</p>
+          {!otpRequired && <p>Randevu almak için SMS veya WhatsApp zorunlu değildir. Telefon numaranız doğrulanmış sayılmaz.</p>}
+          {otpRequired && !otp.verified && !uncertain && <p role="status">Doğrulama süresi doldu. Geri dönerek yeni kod isteyin.</p>}
           {uncertain && !busy && <p role="status">Talebin sonucu doğrulanamadı. Yeni randevu başlatmadan aynı talebi yeniden deneyin. Sayfayı kapatırsanız bu talebe ait erişim kanıtı kaybolur.</p>}
           {uncertain && failure instanceof BookingError && failure.status === 403 && <p>Bu talebin sonucu burada okunamıyor. Varsa sonuç bağlantısını açın; yoksa işletmeyle iletişime geçin. Yeni talep başlatmayın.</p>}
-          <div className={styles.actions}><Button disabled={waiting || uncertain} onClick={() => changeStep(4)}>Geri</Button><Button variant="primary" loading={busy} disabled={waiting} onClick={() => void send()}>{busy ? 'Gönderiliyor…' : uncertain ? 'Aynı talebi yeniden dene' : 'Randevu talebi gönder'}</Button></div>
+          <div className={styles.actions}><Button disabled={waiting || uncertain} onClick={() => changeStep(4)}>Geri</Button><Button variant="primary" loading={busy} disabled={waiting || otpRequired && !otp.verified && !uncertain} onClick={() => void send()}>{busy ? 'Gönderiliyor…' : uncertain ? 'Aynı talebi yeniden dene' : 'Randevu talebi gönder'}</Button></div>
         </>}
       </section>
       <div className={styles.desktopSummary}>{summary}</div>

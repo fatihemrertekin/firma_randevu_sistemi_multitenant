@@ -105,4 +105,13 @@ DO $$ BEGIN
         GRANT SELECT, INSERT, DELETE ON TABLE public."PublicBookingBlocks" TO app_user;
         REVOKE UPDATE, TRUNCATE ON TABLE public."PublicBookingBlocks" FROM app_user;
     END IF;
+    IF to_regclass('public."PublicBookingOtpChallenges"') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public."PublicBookingOtpChallenges" FROM app_user;
+        GRANT SELECT, INSERT ON TABLE public."PublicBookingOtpChallenges" TO app_user;
+        GRANT UPDATE ("CodeHash", "VerifiedAt", "ConsumedAt", "FailedAttempts")
+            ON TABLE public."PublicBookingOtpChallenges" TO app_user;
+        REVOKE ALL ON TABLE public."PublicBookingOtpRestoreGate" FROM app_user;
+        GRANT SELECT ON TABLE public."PublicBookingOtpRestoreGate" TO app_user;
+        REVOKE ALL ON FUNCTION public.quarantine_restored_booking_otp() FROM app_user;
+    END IF;
 END $$;

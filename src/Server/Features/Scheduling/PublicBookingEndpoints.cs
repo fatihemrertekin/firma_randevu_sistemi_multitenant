@@ -12,7 +12,7 @@ public static class PublicBookingEndpoints
         int CustomerCancellationLeadMinutes, bool RequiresBusinessApproval);
     public sealed record ServiceResponse(Guid Id, string Name, int DurationMinutes, string Price, string Currency, Guid Version);
     public sealed record CatalogResponse(BusinessResponse Business, PolicyResponse Policy, ServiceResponse[] Items,
-        int Page, bool HasMore, int PageSize, int TotalCount);
+        int Page, bool HasMore, int PageSize, int TotalCount, bool PhoneVerificationRequired = false);
     public sealed record StaffResponse(Guid Id, string Name);
     public sealed record StaffPage(StaffResponse[] Items, int Page, bool HasMore, int PageSize, int TotalCount);
     public sealed record AvailabilityResponse(string TimeZone, Guid ServiceVersion, Guid PolicyVersion, DateTime[] StartsAt);
@@ -47,7 +47,8 @@ public static class PublicBookingEndpoints
         await transaction.CommitAsync(timeout.Token);
         var items = rows.Take(pageSize).Select(item => new ServiceResponse(item.Id, item.Name, item.DurationMinutes,
             item.Price.ToString("0.00", CultureInfo.InvariantCulture), item.Currency, item.Version)).ToArray();
-        return Results.Ok(new CatalogResponse(business, policy, items, page, rows.Length > pageSize, pageSize, totalCount));
+        return Results.Ok(new CatalogResponse(business, policy, items, page, rows.Length > pageSize, pageSize, totalCount,
+            PublicBookingOtpEndpoints.IsRequired(context)));
     }
 
     private static async Task<IResult> StaffAsync(Guid serviceId, HttpContext context, AppDbContext db, int page = 1, int pageSize = 20)

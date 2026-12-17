@@ -94,13 +94,21 @@ public static class PublicAppointmentEndpoints
                 ? ctx.RequestServices.GetRequiredService<TenantRequest>().Route.TenantId : Guid.Empty;
             var keys = tenantBooking ? ctx.RequestServices.GetRequiredService<PublicBookingQuotaKeys>() :
                 ctx.RequestServices.GetService<PublicBookingQuotaKeys>();
-            var ip = ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-            var wait = await PublicBookingQuota.WaitAsync(db, keys, tenantId, phone, ip, now, token);
+            var (ip, previousNetworks) = PublicBookingAbuse.Network(ctx.Connection.RemoteIpAddress);
+            if (!tenantBooking)
+                ip = ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var session = tenantBooking ? PublicBookingAbuse.ReadSession(ctx) : null;
+            if (tenantBooking && await db.PublicBookingBlocks.AnyAsync(x => x.Phone == phone, token))
+                return BookingRestricted();
+            var wait = await PublicBookingQuota.WaitAsync(db, keys, tenantId, phone, ip, now, token, session,
+                tenantBooking ? previousNetworks : null);
             if (wait is not null)
             {
                 ctx.Response.Headers.RetryAfter = Math.Max(1, Math.Ceiling((wait.Value - now).TotalSeconds)).ToString(CultureInfo.InvariantCulture);
                 return Results.Problem(statusCode: 429, title: "Rezervasyon sınırına ulaşıldı. Belirtilen süreyi bekleyin.");
             }
+            if (tenantBooking && await PublicBookingAbuse.AtActiveLimitAsync(db, phone, creation.Policy.RequiresBusinessApproval, now.UtcDateTime, token))
+                return BookingRestricted();
             var appointment = new Appointment
             {
                 Id = Guid.NewGuid(),
@@ -136,8 +144,8 @@ public static class PublicAppointmentEndpoints
                 Version = Guid.NewGuid()
             };
             db.PublicAppointmentAccesses.Add(accessEntry);
-            if (keys is null) PublicBookingQuota.RecordLegacy(db, phone, ip, now);
-            else PublicBookingQuota.Record(db, keys.Create(tenantId, phone, ip), now);
+            if (keys is null) await PublicBookingQuota.RecordLegacyAsync(db, phone, ip, now, token);
+            else PublicBookingQuota.Record(db, keys.Create(tenantId, phone, ip, session), now);
             await db.SaveChangesAsync(token);
             // İlk yanıt da PostgreSQL hassasiyetindeki kayıtlı snapshot'tan gelir.
             var response = await ReadAsync(db, appointment.Id, token);
@@ -157,6 +165,11 @@ public static class PublicAppointmentEndpoints
             exception is OperationCanceledException && !ctx.RequestAborted.IsCancellationRequested)
         { return Results.Problem(statusCode: 503, title: "İşlem şu anda tamamlanamıyor. Aynı isteği yeniden deneyin."); }
     }
+
+    private static IResult BookingRestricted() => Results.Problem(statusCode: 409,
+        title: "Çevrim içi rezervasyon tamamlanamadı. İşletmeyle iletişime geçin.",
+        extensions: new Dictionary<string, object?> { ["code"] = "booking_request_restricted" });
+
     internal static bool TryNormalize(Request body, out string name, out string phone, out DateTime start,
         out Dictionary<string, string[]> errors)
     {
@@ -166,9 +179,11 @@ public static class PublicAppointmentEndpoints
             body.PolicyVersion == Guid.Empty || body.StaffMemberId == Guid.Empty || !AppointmentRules.TryStart(body.StartsAt, out start)) return false;
         if (name is not { Length: >= 2 and <= 100 } || name.Any(char.IsControl))
             errors["customerName"] = ["Ad 2–100 karakter olmalı ve kontrol karakteri içermemeli."];
-        if (!TurkishPhone.TryNormalize(body.CustomerPhone, out phone, out _) || !phone.StartsWith("+905", StringComparison.Ordinal))
+        if (!TryNormalizePhone(body.CustomerPhone, out phone))
             errors["customerPhone"] = ["Geçerli bir Türkiye cep telefonu numarası girin."];
         return errors.Count == 0;
     }
 
+    internal static bool TryNormalizePhone(string? input, out string phone) =>
+        TurkishPhone.TryNormalize(input, out phone, out _) && phone.StartsWith("+905", StringComparison.Ordinal);
 }

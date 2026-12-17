@@ -13,10 +13,20 @@ internal static class PublicBookingQuota
     }
     private static DateTimeOffset Day(DateTimeOffset now) => new(TimeZoneInfo.ConvertTimeToUtc(TimeZoneInfo.ConvertTime(now, AppointmentRules.Istanbul).Date, AppointmentRules.Istanbul));
     internal static async Task<DateTimeOffset?> WaitAsync(AppDbContext db, PublicBookingQuotaKeys? keys, Guid tenant,
-        string phone, string ip, DateTimeOffset now, CancellationToken token)
+        string phone, string ip, DateTimeOffset now, CancellationToken token, string? session = null,
+        string[]? previousNetworkForms = null)
     {
         var day = Day(now); var window = now.AddMinutes(-15); var since = window < day ? window : day;
-        var rows = await db.PublicBookingQuotaEvents.AsNoTracking().Where(x => x.OccurredAt >= since).OrderBy(x => x.OccurredAt).ToArrayAsync(token);
+        var windowRows = db.PublicBookingQuotaEvents.AsNoTracking().Where(x => x.OccurredAt >= since).OrderBy(x => x.OccurredAt);
+        var rows = session is null
+            ? await windowRows.Select(x => new PublicBookingQuotaEvent
+            {
+                Id = x.Id,
+                PhoneHash = x.PhoneHash,
+                IpHash = x.IpHash,
+                OccurredAt = x.OccurredAt
+            }).ToArrayAsync(token)
+            : await windowRows.ToArrayAsync(token);
         var waits = new List<DateTimeOffset>();
         void Check(IEnumerable<PublicBookingQuotaEvent> source, int rolling, int daily, bool cooldown)
         {
@@ -25,10 +35,17 @@ internal static class PublicBookingQuota
             if (items.Count(x => x.OccurredAt >= day) >= daily) waits.Add(Day(now.AddDays(1)));
             if (cooldown && items.LastOrDefault() is { } last && last.OccurredAt.AddSeconds(60) > now) waits.Add(last.OccurredAt.AddSeconds(60));
         }
-        var current = keys?.Create(tenant, phone, ip);
-        var previous = keys?.Previous(tenant, phone, ip);
+        var current = keys?.Create(tenant, phone, ip, session);
+        var previous = keys?.Previous(tenant, phone, ip, session);
         var legacyPhone = PublicRequestSecurity.Hash(phone);
-        var legacyIp = PublicRequestSecurity.Hash(ip);
+        var networks = (previousNetworkForms ?? []).Append(ip).Distinct(StringComparer.Ordinal);
+        var legacyIps = networks.Select(PublicRequestSecurity.Hash).ToHashSet(StringComparer.Ordinal);
+        var keyedIps = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var network in networks)
+        {
+            if (keys?.Create(tenant, phone, network) is { } active) keyedIps.Add(active.Ip);
+            if (keys?.Previous(tenant, phone, network) is { } retired) keyedIps.Add(retired.Ip);
+        }
         foreach (var row in rows)
         {
             if (row.Id.Version == 4 || (row.OccurredAt <= window && row.OccurredAt < day)) continue;
@@ -38,19 +55,21 @@ internal static class PublicBookingQuota
         }
         Check(rows.Where(x => x.Id.Version == 4 ? x.PhoneHash == legacyPhone :
             x.PhoneHash == current?.Phone || x.PhoneHash == previous?.Phone), 3, 10, true);
-        Check(rows.Where(x => x.Id.Version == 4 ? x.IpHash == legacyIp :
-            x.IpHash == current?.Ip || x.IpHash == previous?.Ip), 5, 20, false);
+        // A valid browser signal allows shared networks extra room, while its own limit follows network changes.
+        Check(rows.Where(x => x.Id.Version == 4 ? legacyIps.Contains(x.IpHash) : keyedIps.Contains(x.IpHash)),
+            session is null ? 5 : 15, session is null ? 20 : 60, false);
+        if (session is not null)
+            Check(rows.Where(x => x.SessionHash is not null &&
+                (x.SessionHash == current?.Session || x.SessionHash == previous?.Session)), 5, 20, false);
         Check(rows, 30, 200, false);
         return waits.Count == 0 ? null : waits.Max();
     }
 
-    internal static void RecordLegacy(AppDbContext db, string phone, string ip, DateTimeOffset now) =>
-        db.PublicBookingQuotaEvents.Add(new()
-        {
-            PhoneHash = PublicRequestSecurity.Hash(phone),
-            IpHash = PublicRequestSecurity.Hash(ip),
-            OccurredAt = now
-        });
+    internal static Task RecordLegacyAsync(AppDbContext db, string phone, string ip, DateTimeOffset now, CancellationToken token) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO public."PublicBookingQuotaEvents" ("Id", "PhoneHash", "IpHash", "OccurredAt")
+            VALUES ({Guid.NewGuid()}, {PublicRequestSecurity.Hash(phone)}, {PublicRequestSecurity.Hash(ip)}, {now});
+            """, token);
 
     internal static void Record(AppDbContext db, PublicBookingQuotaKeys.Entry hashes, DateTimeOffset now)
     {
@@ -64,6 +83,7 @@ internal static class PublicBookingQuota
             Id = new Guid(id, bigEndian: true),
             PhoneHash = hashes.Phone,
             IpHash = hashes.Ip,
+            SessionHash = hashes.Session,
             OccurredAt = now
         });
     }

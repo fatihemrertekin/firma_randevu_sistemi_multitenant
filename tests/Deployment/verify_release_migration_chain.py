@@ -13,8 +13,9 @@ CREATION = "20261119224344_StaffAppointmentCreationAudit"
 STATUS = "20261119234422_StaffAppointmentStatusAudit"
 MOVE = "20261120005532_StaffAppointmentMoveAudit"
 SESSIONS = "20261201203123_TenantServerSessions"
+BOOKING_ABUSE = "20261216212357_TenantPublicBookingAbuse"
 STAFF_AUDIT_MIGRATIONS = [CREATION, STATUS, MOVE]
-CURRENT_MIGRATIONS = [*STAFF_AUDIT_MIGRATIONS, SESSIONS]
+CURRENT_MIGRATIONS = [*STAFF_AUDIT_MIGRATIONS, SESSIONS, BOOKING_ABUSE]
 STAFF_KINDS = ("StaffCreated", "StaffConfirmed", "StaffCancelled", "StaffCompleted", "StaffNoShow", "StaffMoved")
 
 
@@ -105,12 +106,17 @@ def current_chain(package, baseline, context, manifest, grants):
                 "exec", "-u", "postgres", cid, "python3", "-B", "-c",
                 "import sys; from pathlib import Path; sys.path.insert(0, '/release');"
                 f"from release_restore import rehearse; rehearse(Path('{root}'), Path('/scratch'))",
-            ], stage="Gerçek ağsız restore ve 40–44 provası", timeout=120)
+            ], stage="Gerçek ağsız restore ve 40–45 provası", timeout=120)
             assert release.command(inside + ["cat", f"{root}/result/proof"], stage="Restore kanıtı").strip() == release.sha(request).encode()
         release.transition(db, package, grants, before, missing)
-        assert runtime.run(release.HISTORY, "44 geçmişi") == manifest["history"]
+        assert runtime.run(release.HISTORY, "45 geçmişi") == manifest["history"]
         assert db.run('SELECT count(*) FROM public."TenantSessions";', "Tek firma oturum tablosu boş") == ["0"]
         failed(lambda: runtime.run('SELECT * FROM public."TenantSessions";', "Tek firma runtime oturum ACL"), "42501")
+        runtime.run("""INSERT INTO "PublicBookingBlocks" ("Phone", "CreatedAt")
+                          VALUES ('+905000000040', now());""", "Kapsamlı engel ekleme")
+        failed(lambda: runtime.run("""UPDATE "PublicBookingBlocks" SET "CreatedAt"=now();""",
+                                   "Engel tablosu güncelleme ACL"), "42501")
+        runtime.run("""DELETE FROM "PublicBookingBlocks" WHERE "Phone"='+905000000040';""", "Kapsamlı engel kaldırma")
         assert runtime.run(fingerprint, "Korunan denetim kaydı") == old_record
         for number, kind in enumerate(STAFF_KINDS, 2):
             write_audit(kind, number)
@@ -134,7 +140,7 @@ def current_chain(package, baseline, context, manifest, grants):
         failed(lambda: write_move(10, "'2030-01-01 08:00+00'"), "23505")
         failed(lambda: runtime.run('UPDATE "AppointmentMoveCommands" SET "PreviousStartsAt"=NULL;',
                                    "Yetkisiz snapshot güncelleme"), "42501")
-        print("PASS: 40 → 44 yedek/restore, eski kayıtlar, denetim türleri, taşıma ve oturum ACL, transaction geri alma", flush=True)
+        print("PASS: 40 → 45 yedek/restore, eski kayıtlar, denetim, taşıma, oturum ve rezervasyon engeli ACL", flush=True)
     finally:
         release.command(docker + ["rm", "-fv", cid], stage="İzole fixture temizliği")
 

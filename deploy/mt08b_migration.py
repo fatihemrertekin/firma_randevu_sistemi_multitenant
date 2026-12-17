@@ -19,8 +19,8 @@ from production_release import guard, history_guard, transaction_sql
 
 
 AUDIT = 'MT08BMigration'
-SOURCE = '20261120005532_StaffAppointmentMoveAudit'
-TARGET = backup.TENANT_SESSION_MIGRATION
+SOURCE = backup.TENANT_SESSION_MIGRATION
+TARGET = '20261216212357_TenantPublicBookingAbuse'
 HISTORY = 'SELECT "MigrationId" FROM public."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C"'
 LOCK = '70808,1'
 CONTROL = 'firma_randevu_mt_platform'
@@ -190,9 +190,12 @@ def identity(container, tenant, state, history, *, historical=True):
     spec = tenant_spec(tenant)
     proof = backup.metadata(container, 'tenant', spec, state['provision'], history)
     backup.access_rights(container, 'tenant', state['db'], spec[2])
-    if historical and history[-1] != TARGET:
+    if historical and history[-1] == SOURCE:
         require(one(container, state['db'], """
-SELECT to_regclass('public."TenantSessions"') IS NULL
+SELECT to_regclass('public."TenantSessions"') IS NOT NULL
+ AND to_regclass('public."PublicBookingBlocks"') IS NULL
+ AND NOT EXISTS(SELECT FROM pg_attribute WHERE attrelid='public."PublicBookingQuotaEvents"'::regclass
+     AND attname='SessionHash' AND NOT attisdropped)
  AND to_regclass('public."IX_AppointmentMoveCommands_AuditSnapshot"') IS NOT NULL
  AND EXISTS(SELECT FROM pg_constraint WHERE conrelid='public."AppointmentMoveCommands"'::regclass
      AND conname='CK_AppointmentMoveCommands_Previous' AND convalidated);
@@ -277,13 +280,6 @@ WHERE "TenantId"={lit(state['id'])};''')
     require(result == [state['provision']], 'Mevcut tenant yaşam döngüsü yetkisi doğrulanamadı.')
 
 
-def projected_data(container, database):
-    # The reviewed step adds a new empty security table. All existing rows remain in the projection.
-    query = backup.ROWS_SQL.replace("WHERE schemaname IN ('public','control')",
-        "WHERE schemaname='public' AND tablename NOT IN ('__EFMigrationsHistory','TenantSessions')")
-    return sha(packed([sql(container, database, query), sql(container, database, backup.SEQUENCES_SQL)]))
-
-
 def preserved_data(container, database, contract=None):
     if contract is None:
         contract = sql(container, database, """
@@ -339,26 +335,17 @@ COMMIT;
 
 
 def target_proof(container, tenant, state, manifest, old_data):
-    if manifest['format'] == 'mt12c-release-1':
-        identity(container, tenant, state, manifest['target'], historical=False)
-        actual = preserved_data(container, state['db'], old_data['columns'])
-        require(actual['rows'] == old_data['rows'] and set(old_data['sequences']) <= set(actual['sequences']),
-                'İş, Identity, oturum veya mali veriler önceki şema projeksiyonuyla uyuşmuyor.')
-        return backup.fingerprint(container, 'tenant', state['db'])
-    identity(container, tenant, state, manifest['target'])
-    result = backup.fingerprint(container, 'tenant', state['db'])
-    role = runtime_role(tenant)
-    require(projected_data(container, state['db']) == old_data and one(container, state['db'], f"""
-SELECT to_regclass('public."IX_TenantSessions_SessionId"') IS NOT NULL
- AND to_regclass('public."IX_TenantSessions_ExpiresAt"') IS NOT NULL
- AND (SELECT count(*) FROM pg_constraint WHERE conrelid='public."TenantSessions"'::regclass AND convalidated
-     AND conname IN ('PK_TenantSessions','CK_TenantSessions_Lifetime','CK_TenantSessions_Proof','FK_TenantSessions_AspNetUsers_UserId')) = 4
- AND NOT EXISTS (SELECT FROM public."TenantSessions")
- AND NOT EXISTS (SELECT FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) AS permission(name)
-     WHERE NOT has_table_privilege('{role}', 'public."TenantSessions"', permission.name))
- AND NOT has_table_privilege('{role}', 'public."TenantSessions"', 'TRUNCATE,TRIGGER,REFERENCES');
-""") == 't', 'Hedef şema veya iş/Identity/mali verileri prova sözleşmesiyle uyuşmuyor.')
-    return result
+    identity(container, tenant, state, manifest['target'], historical=False)
+    actual = preserved_data(container, state['db'], old_data['columns'])
+    require(actual['rows'] == old_data['rows'] and set(old_data['sequences']) <= set(actual['sequences']),
+            'İş, Identity, oturum veya mali veriler önceki şema projeksiyonuyla uyuşmuyor.')
+    if manifest['format'] == 'mt08b-package-1':
+        require(one(container, state['db'], """
+SELECT to_regclass('public."IX_Appointments_CustomerPhone"') IS NOT NULL
+ AND NOT EXISTS (SELECT FROM public."PublicBookingBlocks")
+ AND NOT EXISTS (SELECT FROM public."PublicBookingQuotaEvents" WHERE "SessionHash" IS NOT NULL);
+""") == 't', 'Rezervasyon kotası hedef şeması veya başlangıç kayıtları uyuşmuyor.')
+    return backup.fingerprint(container, 'tenant', state['db'])
 
 
 def running_release(port, path, *, revision=None):
@@ -471,7 +458,7 @@ def make_proof(args, manifest, script, grants, container, initial, drained):
     require(backup.fingerprint(container, 'tenant', current['db']) == source['proof'],
             'Yedek sonrası kaynak veri veya şema değişti.')
     central = manifest['format'] == 'mt12c-release-1'
-    old_data = preserved_data(container, current['db']) if central else projected_data(container, current['db'])
+    old_data = preserved_data(container, current['db'])
 
     def replay(isolated, database):
         started = time.monotonic()

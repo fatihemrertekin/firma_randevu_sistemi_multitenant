@@ -51,7 +51,11 @@ internal sealed class TenantManagementEndpoints
         product.MapAppointmentEndpoints(includeReminders: workers);
         if (workers) product.MapWhatsAppManagementEndpoints(synthetic: true);
         product.MapBookingPolicyEndpoints();
-        if (publicBooking) product.MapSubscriptionEndpoints();
+        if (publicBooking)
+        {
+            product.MapSubscriptionEndpoints();
+            product.MapPublicBookingBlockEndpoints();
+        }
         else product.MapSubscriptionAccessEndpoint();
     }
 

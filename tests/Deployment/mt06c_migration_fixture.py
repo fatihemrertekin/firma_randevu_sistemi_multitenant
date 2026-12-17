@@ -87,10 +87,10 @@ def restore(source, target, tenant, state, source_history, key, replay=None):
 
 def previous_schema(container, tenant, state, package, grants):
     database, owner, roles, *_ = backup.specs(tenant)['tenant']
-    backup.require(database == state['db'] and state['slug'] == 'mt05a-b', 'Geçici 43 şema hedefi uyuşmuyor.')
+    backup.require(database == state['db'] and state['slug'] == 'mt05a-b', 'Geçici kaynak şema hedefi uyuşmuyor.')
     migration.identity(container, tenant, state, package['Migrations'])
     backup.require(backup.one(container, database, 'SELECT count(*) FROM public."TenantSessions";') == '0',
-                   '43 şema hazırlığı oturumlu bir hedefe uygulanamaz.')
+                   'Kaynak şema hazırlığı oturumlu bir hedefe uygulanamaz.')
     preserve = []
     for table in ('AspNetRoles', 'AspNetUsers', 'AspNetUserRoles', 'BusinessProfiles'):
         identifier = '"' + table + '"'  # Names come only from the static table list above.
@@ -130,7 +130,7 @@ def main(value):
     manifest, script, grants = migration.migration_package()
     app_port = value['AppPort']
     migration.running_release(app_port, '/health/ready', revision=manifest['targetCommit'])
-    package = json.loads(backup.binary(['dotnet', str(migration.OFFLINE), 'mt08b-package'], stage='43 migration paketi'))
+    package = json.loads(backup.binary(['dotnet', str(migration.OFFLINE), 'mt08b-package'], stage='Kaynak migration paketi'))
     key = work / 'migration-fixture.key'
     backup.atomic(key, os.urandom(32))
 
@@ -144,12 +144,12 @@ def main(value):
             connection.close()
 
     previous_schema(container, b, state_b, package, grants)
-    backup.require(http_status('auth/csrf') == 503, '44 runtime, 43 tenant şemasını reddetmedi.')
+    backup.require(http_status('auth/csrf') == 503, 'Runtime kaynak tenant şemasını reddetmedi.')
     migration.transition(container, state_b, operation, 'Maintenance', manifest['sourceLast'], 'Maintenance')
     maintenance = migration.control_state(container, b, operation)
     migration.wait_drained(container, b, maintenance['db'])
     backup.require(http_status('auth/csrf') == 404, 'Bakım sırasında yeni HTTP admission açık.')
-    business = migration.projected_data(container, maintenance['db'])
+    business = migration.preserved_data(container, maintenance['db'])
     source_proof = backup.fingerprint(container, 'tenant', maintenance['db'])
 
     def rehearsal(isolated, database):

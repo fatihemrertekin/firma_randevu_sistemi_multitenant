@@ -247,15 +247,15 @@ function Assert-MtLocalDatabase([string[]]$fixtureContext) {
         $slug="mt05a-$key"
         $operation=[guid]::NewGuid()
         $synthetic=& $cli -OperationId $operation -ServerId $serverId -Slug $slug -DisplayName "Sentetik MT05A $($key.ToUpperInvariant())" -OwnerEmail $email -OwnerPassword (ConvertTo-SecureString $password -AsPlainText -Force) -ApplicationPort $port | ConvertFrom-Json
-        if ($synthetic.Status -cne 'Active' -or $synthetic.MigrationCount -ne 44) { throw 'MT07 kurulum sonucu.' }
+        if ($synthetic.Status -cne 'Active' -or $synthetic.MigrationCount -ne 45) { throw 'MT07 kurulum sonucu.' }
         $tenants+=@{Slug=$slug;Tenant=$synthetic.TenantId;Operation=$operation.ToString('D');Password=$password;Database="firma_randevu_mt_tenant_$(([guid]$synthetic.TenantId).ToString('N'))"}
-        "MT07 $key Active, 44 migration, $($synthetic.ElapsedMs) ms"
+        "MT07 $key Active, 45 migration, $($synthetic.ElapsedMs) ms"
     }
     if ($grant -or $workers -or $ownerEmail) {
         $testClass = if ($ownerEmail) { 'Server.Tests.TenantOwnerEmailAcceptanceTests' } elseif ($workerSafety) { 'Server.Tests.TenantWorkerSafetyTests' } elseif ($workers) { 'Server.Tests.TenantWorkerTests' } else { 'Server.Tests.TenantBookingGrantTests' }
         @{
             Run=$run; Container=$container; ImageId=$imageId; Port=$port; PgPort=$pgPort; AdminPassword=$fixtureAdminPassword; Browser=[bool]$CaptureScreenshots
-            Tenants=@($tenants | ForEach-Object { @{ Slug=$_.Slug; Tenant=$_.Tenant; Operation=$_.Operation } })
+            Tenants=@($tenants | ForEach-Object { @{ Slug=$_.Slug; Tenant=$_.Tenant; Operation=$_.Operation; Password=$(if ($grant) { $_.Password } else { $null }) } })
         } | ConvertTo-Json -Depth 4 -Compress | dotnet $testAssembly -class $testClass -explicit only -noColor
         $fixtureAdminPassword=$null
     } else {

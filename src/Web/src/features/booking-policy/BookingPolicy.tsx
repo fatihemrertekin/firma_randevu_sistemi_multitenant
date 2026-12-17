@@ -7,6 +7,7 @@ import { BookingPolicyError, bookingPolicyEndpoint, bookingPolicyFailure, policy
 import Button from '../../components/ui/Button'
 import { Input } from '../../components/ui/Controls'
 import { isTenantSubscriptionEnabled } from '../auth/tenantIdentityScope'
+import CustomerBookingBlock from './CustomerBookingBlock'
 import styles from '../business/BusinessSettings.module.css'
 
 type Props = { post: typeof postWithCsrf; onDirtyChange: (dirty: boolean) => void; onBusyChange: (busy: boolean) => void }
@@ -150,5 +151,6 @@ export default function BookingPolicy({ post, onDirtyChange, onBusyChange }: Pro
         </div></div>
       </form>
     </section>}
+    {original && !denied && isTenantSubscriptionEnabled() && <CustomerBookingBlock post={post} />}
   </div>
 }

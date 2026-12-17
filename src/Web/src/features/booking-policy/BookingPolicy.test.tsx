@@ -36,6 +36,26 @@ function saveButton() { return container.querySelector<HTMLButtonElement>('butto
 async function reload() { await act(async () => Array.from(container.querySelectorAll('button')).find(button => /Güncel ayarları|Yeniden dene/u.test(button.textContent ?? ''))?.click()) }
 
 describe('Rezervasyon ayarları', () => {
+  it('işletme sahibi telefonun engel durumunu kontrol edip açık onayla günceller', async () => {
+    vi.spyOn(tenantIdentityScope, 'isTenantSubscriptionEnabled').mockReturnValue(true)
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const post = vi.fn<typeof postWithCsrf>()
+      .mockResolvedValueOnce(Response.json({ blocked: false }))
+      .mockResolvedValueOnce(Response.json({ blocked: true }))
+    await render(post)
+    const phone = container.querySelector<HTMLInputElement>('#customer-block-phone')!
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      setter.call(phone, '05000000042')
+      phone.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => phone.form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
+    expect(post).toHaveBeenLastCalledWith('/api/booking-policy/customer-block', { phone: '05000000042', blocked: undefined }, expect.any(AbortSignal))
+    await act(async () => Array.from(phone.form!.querySelectorAll('button')).find(x => x.textContent === 'Rezervasyonu engelle')?.click())
+    expect(post).toHaveBeenLastCalledWith('/api/booking-policy/customer-block', { phone: '05000000042', blocked: true }, expect.any(AbortSignal))
+    expect(phone.form!.textContent).toContain('Bu numara çevrim içi rezervasyona kapalı.')
+  })
+
   it('MT profilinde açık saatleri ve 7 gün sınırını açıklar', async () => {
     vi.spyOn(tenantIdentityScope, 'isTenantSubscriptionEnabled').mockReturnValue(true)
     await render()

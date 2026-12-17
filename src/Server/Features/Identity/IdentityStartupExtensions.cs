@@ -350,13 +350,21 @@ public static class IdentityStartupExtensions
                     PermitLimit = 600,
                     Window = TimeSpan.FromMinutes(1)
                 }));
-            options.GlobalLimiter = tenantMode ? PartitionedRateLimiter.CreateChained(global,
-                PartitionedRateLimiter.Create<HttpContext, string>(context => RateLimitPartition.GetFixedWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+            var bookingTenant = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                BookingTenantBucket(context) is { } bucket
+                    ? RateLimitPartition.GetFixedWindowLimiter(bucket, _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 120,
                         Window = TimeSpan.FromMinutes(1)
-                    }))) : global;
+                    })
+                    : RateLimitPartition.GetNoLimiter(""));
+            options.GlobalLimiter = tenantMode ? PartitionedRateLimiter.CreateChained(bookingTenant,
+                PartitionedRateLimiter.Create<HttpContext, string>(context => RateLimitPartition.GetFixedWindowLimiter(
+                    RequestNetworkBucket(context), _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 120,
+                        Window = TimeSpan.FromMinutes(1)
+                    })), global) : global;
             options.AddPolicy("login", context =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     (context.Connection.RemoteIpAddress?.ToString() ?? "unknown") +
@@ -368,13 +376,22 @@ public static class IdentityStartupExtensions
                     }));
             foreach (var policy in new[] { "staff-management", "service-management", "business-hours", "audit-log", "appointments", "booking-policy", "public-booking", "booking-verification", "subscription" })
                 options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+                RequestNetworkBucket(context), _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = policy == "booking-verification" ? 20 : policy is "appointments" or "public-booking" ? 60 : 30,
                     Window = TimeSpan.FromMinutes(1)
                 }));
         });
     }
+
+    private static string? BookingTenantBucket(HttpContext context) =>
+        TenantPublicBookingEndpoints.IsBookingApi(context) && context.Request.RouteValues["slug"] is string slug && TenantSlug.IsValid(slug)
+            ? slug : null;
+
+    private static string RequestNetworkBucket(HttpContext context) =>
+        BookingTenantBucket(context) is { } tenant
+            ? $"{tenant}:{PublicBookingAbuse.Network(context.Connection.RemoteIpAddress).Network}"
+            : context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
     private static Task WriteTenantLoginRateLimitAsync(HttpContext context, int seconds)
     {

@@ -319,6 +319,132 @@ public sealed class TenantBookingGrantTests
         Assert.StartsWith("FirmaBookingLocal=;", cleared);
         Assert.Contains($"path=/{b.Slug}/api/public-booking{receiptPath}", cleared);
         Assert.Contains("1970", cleared);
+
+        var bPolicy = await dbB.BookingPolicies.SingleAsync(Token);
+        bPolicy.RequiresBusinessApproval = true;
+        await dbB.SaveChangesAsync(Token);
+        const string trialPhone = "05000000042";
+        var slot = DateTimeOffset.Parse(startsAt, CultureInfo.InvariantCulture).AddHours(2);
+        async Task<PublicAppointmentEndpoints.Request> SendNewIntent(Target target, PublicAppointmentEndpoints.Request template,
+            string phone, DateTimeOffset time, Func<PublicAppointmentEndpoints.Request, Csrf, Task> run)
+        {
+            var (intent, csrf) = await IssueAsync(client, target);
+            var candidate = template with
+            {
+                RequestKey = intent.RequestKey,
+                AccessSecret = intent.AccessSecret,
+                AccessGrant = intent.AccessGrant,
+                StartsAt = time.ToString("O"),
+                CustomerPhone = phone
+            };
+            await run(candidate, csrf);
+            return candidate;
+        }
+        using var owner = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false })
+        {
+            BaseAddress = client.BaseAddress,
+            Timeout = TimeSpan.FromSeconds(15)
+        };
+        await SignInOwnerAsync(owner, b);
+        using (var noCsrf = await PanelAsync(owner, b, "/api/booking-policy/customer-block", new { phone = trialPhone, blocked = true }, withCsrf: false))
+            Assert.Equal(HttpStatusCode.BadRequest, noCsrf.StatusCode);
+        using (var wrongTenant = await PanelAsync(owner, a, "/api/booking-policy/customer-block", new { phone = trialPhone, blocked = true }))
+            Assert.Contains(wrongTenant.StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized });
+        using (var block = await PanelAsync(owner, b, "/api/booking-policy/customer-block", new { phone = trialPhone, blocked = true }))
+            Assert.Equal(HttpStatusCode.OK, block.StatusCode);
+        Assert.True(await dbB.PublicBookingBlocks.AnyAsync(x => x.Phone == "+905000000042", Token));
+        Assert.False(await dbA.PublicBookingBlocks.AnyAsync(Token));
+        await SendNewIntent(b, independent, trialPhone, slot, async (candidate, csrf) =>
+        {
+            using var blocked = await SendAsync(client, b, "/appointments", candidate, csrf);
+            Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+            Assert.Equal("booking_request_restricted", (await blocked.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("code").GetString());
+        });
+        var acrossTenants = await SendNewIntent(a, firstCommand, trialPhone, slot, async (candidate, csrf) =>
+        {
+            using var accepted = await SendAsync(client, a, "/appointments", candidate, csrf);
+            Assert.Equal(HttpStatusCode.Created, accepted.StatusCode);
+        });
+        Assert.True(await dbA.Appointments.AnyAsync(x => x.RequestKey == acrossTenants.RequestKey, Token));
+        using (var unblock = await PanelAsync(owner, b, "/api/booking-policy/customer-block", new { phone = trialPhone, blocked = false }))
+            Assert.Equal(HttpStatusCode.OK, unblock.StatusCode);
+        Assert.False(await dbB.PublicBookingBlocks.AnyAsync(Token));
+
+        var (trial1, csrf1) = await IssueAsync(client, b);
+        var (trial2, csrf2) = await IssueAsync(client, b);
+        var attempt1 = independent with
+        {
+            RequestKey = trial1.RequestKey,
+            AccessSecret = trial1.AccessSecret,
+            AccessGrant = trial1.AccessGrant,
+            CustomerPhone = trialPhone,
+            StartsAt = slot.ToString("O")
+        };
+        var attempt2 = independent with
+        {
+            RequestKey = trial2.RequestKey,
+            AccessSecret = trial2.AccessSecret,
+            AccessGrant = trial2.AccessGrant,
+            CustomerPhone = "+90 500 000 00 42",
+            StartsAt = slot.AddHours(1).ToString("O")
+        };
+        var samePhone = await Task.WhenAll(SendAsync(client, b, "/appointments", attempt1, csrf1),
+            SendAsync(client, b, "/appointments", attempt2, csrf2));
+        using var created = Assert.Single(samePhone, x => x.StatusCode == HttpStatusCode.Created);
+        using var refused = Assert.Single(samePhone, x => x.StatusCode == HttpStatusCode.Conflict ||
+            x.StatusCode == HttpStatusCode.TooManyRequests);
+        var winner = ReferenceEquals(samePhone[0], created);
+        var winningTrial = winner ? attempt1 : attempt2;
+        using var replay = await SendAsync(client, b, "/appointments", winningTrial, winner ? csrf1 : csrf2);
+        Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
+        Assert.Equal(1, await dbB.Appointments.CountAsync(x => x.CustomerPhone == "+905000000042", Token));
+
+        var existingTrial = Assert.IsType<PublicAppointmentEndpoints.Response>(
+            await created.Content.ReadFromJsonAsync<PublicAppointmentEndpoints.Response>(Token));
+        var beforeBlock = await SnapshotAsync(dbB);
+        using (var blockExisting = await PanelAsync(owner, b, "/api/booking-policy/customer-block",
+                   new { phone = trialPhone, blocked = true }))
+            Assert.Equal(HttpStatusCode.OK, blockExisting.StatusCode);
+        Assert.Equal(beforeBlock, await SnapshotAsync(dbB));
+        using var receipt = await SendAsync(client, b, $"/appointments/{existingTrial.Id:D}", bearer: winningTrial.AccessSecret);
+        Assert.Equal(HttpStatusCode.OK, receipt.StatusCode);
+        Assert.Equal(existingTrial, await receipt.Content.ReadFromJsonAsync<PublicAppointmentEndpoints.Response>(Token));
+    }
+
+    private static async Task SignInOwnerAsync(HttpClient client, Target target)
+    {
+        var credentials = new { email = "owner-mt05a@example.test", password = target.Password };
+        using var bootstrap = await PanelAsync(client, target, "/api/auth/login", credentials);
+        Assert.Equal(HttpStatusCode.NoContent, bootstrap.StatusCode);
+        using var setup = await PanelAsync(client, target, "/api/auth/mfa/setup", new { target.Password });
+        Assert.Equal(HttpStatusCode.OK, setup.StatusCode);
+        var key = (await setup.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("key").GetString()!;
+        var code = AuthenticationTestSupport.GenerateAuthenticatorCode(key);
+        using var enable = await PanelAsync(client, target, "/api/auth/mfa/enable", new { target.Password, code });
+        Assert.Equal(HttpStatusCode.OK, enable.StatusCode);
+        using var challenge = await PanelAsync(client, target, "/api/auth/login", credentials);
+        Assert.Equal(HttpStatusCode.Accepted, challenge.StatusCode);
+        using var mfa = await PanelAsync(client, target, "/api/auth/mfa/login", new { code });
+        Assert.Equal(HttpStatusCode.NoContent, mfa.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> PanelAsync(HttpClient client, Target target, string path,
+        object? body = null, bool withCsrf = true)
+    {
+        using var message = new HttpRequestMessage(body is null ? HttpMethod.Get : HttpMethod.Post, $"/isletme/{target.Slug}{path}");
+        message.Headers.Host = $"{TenantRoutePath.PanelHost}:{client.BaseAddress!.Port}";
+        if (body is not null)
+        {
+            message.Content = JsonContent.Create(body);
+            message.Headers.Add("Origin", $"http://{message.Headers.Host}");
+            if (withCsrf)
+            {
+                using var proof = await PanelAsync(client, target, "/api/auth/csrf");
+                Assert.Equal(HttpStatusCode.OK, proof.StatusCode);
+                message.Headers.Add("X-CSRF-TOKEN", (await proof.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("token").GetString());
+            }
+        }
+        return await client.SendAsync(message, Token);
     }
 
     private static string ReceiptCookie(HttpResponseMessage response, Target target, Guid id, string bearer)
@@ -340,7 +466,7 @@ public sealed class TenantBookingGrantTests
                 current_setting('app.mt07_operation_id', true) AS "Value"
             """).SingleAsync(Token);
         Assert.Equal($"{ProvisionedTenantCredential.Database(target.Tenant)}/{target.Tenant:D}/{target.Operation:D}", marker);
-        Assert.Equal(44, (await db.Database.GetAppliedMigrationsAsync(Token)).Count());
+        Assert.Equal(TenantDatabaseVerification.TenantMigrations, await db.Database.GetAppliedMigrationsAsync(Token));
     }
 
     private static async Task<PublicAppointmentEndpoints.Request> PrepareAsync(AppDbContext db, Intent intent)
@@ -403,7 +529,7 @@ public sealed class TenantBookingGrantTests
         using var response = await SendAsync(client, target, "/csrf?intent=true");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var intent = (await response.Content.ReadFromJsonAsync<Intent>(Token))!;
-        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie")).Split(';', 2)[0];
+        var cookie = string.Join("; ", response.Headers.GetValues("Set-Cookie").Select(value => value.Split(';', 2)[0]));
         return (intent, new(cookie, intent.Token));
     }
 
@@ -443,7 +569,7 @@ public sealed class TenantBookingGrantTests
     }
 
     private sealed record Fixture(string Run, int Port, int PgPort, string AdminPassword, Target[] Tenants);
-    private sealed record Target(string Slug, Guid Tenant, Guid Operation);
+    private sealed record Target(string Slug, Guid Tenant, Guid Operation, string Password);
     private sealed record Intent(string Token, Guid RequestKey, string AccessSecret, string AccessGrant);
     private sealed record Csrf(string Cookie, string Token);
     private sealed record Footprint(string Table, int Count, string Hash);

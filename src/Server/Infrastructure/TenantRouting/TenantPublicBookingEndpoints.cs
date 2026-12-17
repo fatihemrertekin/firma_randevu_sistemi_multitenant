@@ -33,6 +33,7 @@ internal static class TenantPublicBookingEndpoints
     {
         var token = antiforgery.GetAndStoreTokens(context).RequestToken;
         if (!intent) return Results.Ok(new { token });
+        PublicBookingAbuse.EnsureSession(context);
         var requestKey = Guid.NewGuid();
         var accessSecret = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var accessGrant = Grant(context).Protect(GrantContent(requestKey, accessSecret), TimeSpan.FromHours(1));

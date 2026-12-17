@@ -169,11 +169,7 @@ def verify(options):
         check(request(client,base_url+'/api/subscription')[1]['periods'][0]['outstandingTry']=='600.00','Yedek anı kısmi borç geri gelmedi.')
         check(recovery.sql(db,'SELECT count(*) FROM "SubscriptionPayments" WHERE "Reference"=\'SYNTHETIC-RESTORE\';')=='1' and recovery.sql(db,'SELECT count(*) FROM "SubscriptionPayments" WHERE "Reference"=\'SYNTHETIC-AFTER-BACKUP\';')=='0','Kurtarma noktası işareti yanlış.')
         restored_marker_at=float(recovery.sql(db,'SELECT extract(epoch FROM "RecordedAt") FROM "SubscriptionPayments" WHERE "Reference"=\'SYNTHETIC-RESTORE\';'))
-        expected_security_changes = {'PublicAppointmentAccesses',
-            'WhatsAppSettings','WhatsAppConsents','WhatsAppJobs','WhatsAppAttempts','WhatsAppConsentChallenges'}
-        if 'PublicBookingOtpRestoreGate' in meta['snapshot']['tables']:
-            expected_security_changes.add('PublicBookingOtpRestoreGate')
-        check(set(restored['securityChangedTables'])==expected_security_changes,'Kurtarma güvenlik iptalleri eksik.')
+        check(set(restored['securityChangedTables'])=={'PublicAppointmentAccesses','WhatsAppSettings','WhatsAppConsents','WhatsAppJobs','WhatsAppAttempts','WhatsAppConsentChallenges'},'Kurtarma güvenlik iptalleri eksik.')
         accept_seconds=time.monotonic()-start;total=time.monotonic()-loss
         check(scan()['emitted']==0,'Kayıp kaynak kendiliğinden düzeldi sayıldı.')
         for event in inbox.values():monitor.validate_event(event,options.instance+'-a')

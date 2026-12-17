@@ -89,8 +89,9 @@ def verify(profile, archive_root, image, tenants):
             'Full and per-tenant quarantine scope differs.')
     for result in (full, other):
         require(all(db['closed'] and db['sourceDataAndSchemaMatch'] for db in result['databases'].values())
-                and all(result['keyProof'].values()) and result['databases']['tenant']['restoredSessionsInvalidated'] > 0,
-                'Recovery data, cryptography or session purge proof differs.')
+                and all(result['keyProof'].values()) and result['databases']['tenant']['restoredSessionsInvalidated'] > 0
+                and result['databases']['tenant'].get('bookingOtpQuarantined') is True,
+                'Recovery data, cryptography, session purge or OTP quarantine proof differs.')
     require(stage.engine('ps', '-aq', '--filter', 'label=tr.firmarandevu.mt08a-run=' + full['run'],
                          stage='Restore resource cleanup').strip() == b'', 'Restore target still exists.')
 

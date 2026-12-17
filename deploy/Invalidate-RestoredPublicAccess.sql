@@ -1,11 +1,6 @@
 -- Yalnız restore edilmiş DB'de, erişim ve dış gönderim kapalıyken migration rolüyle çalıştırılır.
 -- Dönülen eski bağlantılar ve tüketilmiş makbuzlar yeniden yetki üretemez; tarihçe korunur.
 BEGIN;
-DO $$ BEGIN
-  IF to_regclass('public."PublicBookingOtpChallenges"') IS NOT NULL THEN
-    PERFORM public.quarantine_restored_booking_otp();
-  END IF;
-END $$;
 -- Eski yedek Meta tokenini ve müşteri iznini yeniden etkinleştiremez.
 DO $$ BEGIN IF to_regclass('"WhatsAppSettings"') IS NOT NULL THEN
   UPDATE "WhatsAppSettings" SET "Enabled"=false, "ProtectedToken"=NULL, "Status"='ReauthorizationRequired',

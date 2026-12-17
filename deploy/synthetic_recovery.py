@@ -237,19 +237,8 @@ def restore(package, key, expected_firm, target, port):
         sql(container,(fixture.ROOT/'deploy/Invalidate-RestoredPublicAccess.sql').read_text(encoding='utf-8-sig'))
         after=snapshot(container)
         changed=[n for n in after['tables'] if after['tables'][n]!=manifest['snapshot']['tables'][n]]
-        allowed = {'PublicAppointmentAccesses',
-            'WhatsAppSettings','WhatsAppConsents','WhatsAppJobs','WhatsAppAttempts','WhatsAppConsentChallenges'}
-        if 'PublicBookingOtpRestoreGate' in normalized['tables']:
-            allowed.update({'PublicBookingOtpChallenges', 'PublicBookingOtpRestoreGate'})
-            challenge_table = 'PublicBookingOtpChallenges'
-            fixture.require(after['tables'][challenge_table].split(':', 1)[0] ==
-                normalized['tables'][challenge_table].split(':', 1)[0], 'Restore OTP kota geçmişi satır sayısı değişti.')
-            fixture.require(sql(container, """
-SELECT EXISTS (SELECT FROM public."PublicBookingOtpRestoreGate" WHERE "Id"=1 AND "SuspendedUntil">clock_timestamp())
-   AND NOT EXISTS (SELECT FROM public."PublicBookingOtpChallenges" WHERE "ConsumedAt" IS NULL
-                   AND ("CodeHash" IS NOT NULL OR "VerifiedAt" IS NOT NULL));""") == 't',
-                'Restore telefon doğrulama karantinası doğrulanamadı.')
-        fixture.require(set(changed)<=allowed, 'Güvenlik iptalinde kapsam dışı veri farkı.')
+        fixture.require(set(changed)<= {'PublicAppointmentAccesses',
+            'WhatsAppSettings','WhatsAppConsents','WhatsAppJobs','WhatsAppAttempts','WhatsAppConsentChallenges'}, 'Güvenlik iptalinde kapsam dışı veri farkı.')
         fixture.require(all(after[k]==normalized[k] for k in after if k!='tables'), 'İptal şema/yetkiyi değiştirdi.')
         stream=io.BytesIO()
         with tarfile.open(fileobj=stream,mode='w') as output:

@@ -355,7 +355,8 @@ exec psql -XqAtw -v ON_ERROR_STOP=1 \
             bundle.write_bytes(encrypted)
         result=admin('backup','restore',*request,'--key',str(key))
         require(result['result']=='verified-quarantined-removed' and len(result['databases'])==3 and
-                all(row['closed'] and row['sourceDataAndSchemaMatch'] for row in result['databases'].values()),
+                all(row['closed'] and row['sourceDataAndSchemaMatch'] for row in result['databases'].values()) and
+                result['databases']['tenant'].get('bookingOtpQuarantined') is True,
                 'Linux şifreli üç DB kurtarma kabulü uyuşmuyor.')
         self.recovery_certificate_negatives(profile, tenant, archive, key)
         self.migration_admin(profile, admin, command, key)

@@ -2,7 +2,6 @@
   "files": [
     "deploy/Test-Mt04aPerformanceBudget.ps1",
     "deploy/mt08a_backup.py",
-    "deploy/operator-control/synthetic-central-whatsapp.sql",
     "src/Server/Features/Scheduling/PublicBookingOtp.cs",
     "src/Server/Features/Scheduling/PublicBookingOtpEndpoints.cs",
     "src/Server/Features/WhatsApp/CentralWhatsAppDispatch.cs",
@@ -10,6 +9,7 @@
     "src/Server/Features/WhatsApp/WhatsAppWebhookEndpoints.cs",
     "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
     "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
+    "tests/Deployment/fixtures/synthetic-central-whatsapp.sql",
     "tests/Deployment/test_mt08a_backup.py",
     "tests/Server.Tests/CentralWhatsAppTests.cs",
     "tests/Server.Tests/Invoke-Mt05aAcceptance.ps1",

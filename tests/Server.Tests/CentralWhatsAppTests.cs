@@ -423,7 +423,7 @@ public sealed class CentralWhatsAppTests
         internal async Task InstallAsync()
         {
             var script = await File.ReadAllTextAsync(Path.Combine(OperatorTestEnvironment.RepoRoot(),
-                "deploy", "operator-control", "synthetic-central-whatsapp.sql"), Token);
+                "tests", "Deployment", "fixtures", "synthetic-central-whatsapp.sql"), Token);
             await ExecuteAsync(script, role: "operator_control_migrator");
         }
 

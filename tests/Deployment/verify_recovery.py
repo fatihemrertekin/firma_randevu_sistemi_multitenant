@@ -137,7 +137,11 @@ def verify(options):
         check(request(client,base+'/api/auth/me')[0]==200,'DP anahtarları eski MFA oturumunu çözemedi.')
         status,summary=request(client,base+'/api/subscription')
         check(status==200 and summary['periods'][0]['outstandingTry']=='600.00','Abonelik/kısmi ödeme geçmişi yanlış.')
-        check(set(result['securityChangedTables'])=={'PublicAppointmentAccesses','WhatsAppSettings','WhatsAppConsents','WhatsAppJobs','WhatsAppAttempts','WhatsAppConsentChallenges'},'Güvenlik iptal farkları eksik.')
+        expected_security_changes = {'PublicAppointmentAccesses',
+            'WhatsAppSettings','WhatsAppConsents','WhatsAppJobs','WhatsAppAttempts','WhatsAppConsentChallenges'}
+        if 'PublicBookingOtpRestoreGate' in before['tables']:
+            expected_security_changes.add('PublicBookingOtpRestoreGate')
+        check(set(result['securityChangedTables'])==expected_security_changes,'Güvenlik iptal farkları eksik.')
         check(recovery.sql(restored,'SELECT "CreationProofHash" IS NULL FROM "PublicAppointmentAccesses";')=='t','Eski oluşturma kanıtı korundu.')
         check(recovery.sql(restored,'SELECT NOT "Enabled" AND "ProtectedToken" IS NULL FROM "WhatsAppSettings";')=='t','Eski WhatsApp bağlantısı yeniden etkinleşti.')
         check(recovery.sql(restored,'SELECT "RevokedAt" IS NOT NULL FROM "WhatsAppConsents";')=='t','Eski WhatsApp izni yeniden etkinleşti.')

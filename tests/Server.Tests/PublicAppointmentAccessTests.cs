@@ -467,11 +467,17 @@ public sealed class PublicAppointmentAccessTests
         await using (var db = f.Db())
         {
             var script = await File.ReadAllTextAsync(System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, "../../../../../deploy/Invalidate-RestoredPublicAccess.sql")), Token);
+            var beforeQuarantine = await db.Database.SqlQueryRaw<DateTimeOffset>("""SELECT clock_timestamp() AS "Value" """).SingleAsync(Token);
+            Assert.Null((await db.PublicBookingOtpRestoreGates.AsNoTracking().SingleAsync(Token)).SuspendedUntil);
             await db.Database.ExecuteSqlRawAsync(script, Token);
+            var afterQuarantine = await db.Database.SqlQueryRaw<DateTimeOffset>("""SELECT clock_timestamp() AS "Value" """).SingleAsync(Token);
+            Assert.InRange(Assert.IsType<DateTimeOffset>((await db.PublicBookingOtpRestoreGates.AsNoTracking().SingleAsync(Token)).SuspendedUntil),
+                beforeQuarantine.AddHours(24), afterQuarantine.AddHours(24));
             Assert.Equal(2, await db.AppointmentAudits.CountAsync(Token)); Assert.Equal("Cancelled", (await db.AppointmentTimeBlocks.SingleAsync(Token)).Status);
             Assert.Equal(command.RequestKey, (await db.PublicAppointmentAccesses.SingleAsync(Token)).CancellationRequestKey);
             var after = await BookingTestFixture.Fingerprints(db);
-            foreach (var table in before.Keys.Except(new[] { "PublicAppointmentAccesses" })) Assert.Equal(before[table], after[table]);
+            foreach (var table in before.Keys.Except(new[] { "PublicAppointmentAccesses", "PublicBookingOtpRestoreGate" }))
+                Assert.Equal(before[table], after[table]);
             await BookingTestFixture.AssertNoLegacySchemaAsync(db);
         }
         f.AccessEnabled = true; await f.RestartAsync(); using var resumed = f.Client();

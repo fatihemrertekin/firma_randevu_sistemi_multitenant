@@ -3,6 +3,21 @@ DO $verify$
 BEGIN
     PERFORM "Id", "Version" FROM public."Appointments" WHERE FALSE;
     PERFORM "AppointmentId", "TokenHash", "CreationProofHash" FROM public."PublicAppointmentAccesses" WHERE FALSE;
+    IF EXISTS (SELECT FROM public."__EFMigrationsHistory" WHERE "MigrationId"='20261217204153_TenantPublicBookingLookup') THEN
+        IF NOT has_table_privilege('app_user','public."PublicBookingLookupSessions"','SELECT')
+            OR NOT has_table_privilege('app_user','public."PublicBookingLookupSessions"','INSERT')
+            OR NOT has_column_privilege('app_user','public."PublicBookingLookupSessions"','RevokedAt','UPDATE')
+            OR has_column_privilege('app_user','public."PublicBookingLookupSessions"','ExpiresAt','UPDATE')
+            OR has_column_privilege('app_user','public."PublicBookingLookupSessions"','Hash','UPDATE')
+            OR has_column_privilege('app_user','public."PublicBookingLookupSessions"','PhoneHash','UPDATE')
+            OR has_column_privilege('app_user','public."PublicBookingLookupSessions"','PreviousPhoneHash','UPDATE')
+            OR has_column_privilege('app_user','public."PublicBookingLookupSessions"','CreatedAt','UPDATE')
+            OR has_column_privilege('app_user','public."PublicBookingOtpChallenges"','Purpose','UPDATE')
+            OR has_table_privilege('app_user','public."PublicBookingLookupSessions"','DELETE,TRUNCATE')
+            OR has_function_privilege('app_user','public.revoke_restored_booking_lookup_sessions()','EXECUTE') THEN
+            RAISE EXCEPTION 'Public booking lookup ACL mismatch';
+        END IF;
+    END IF;
     PERFORM "OccurredAt" FROM public."PublicBookingQuotaEvents" WHERE FALSE;
     IF EXISTS (SELECT FROM public."__EFMigrationsHistory"
                WHERE "MigrationId" = '20261216212357_TenantPublicBookingAbuse') THEN

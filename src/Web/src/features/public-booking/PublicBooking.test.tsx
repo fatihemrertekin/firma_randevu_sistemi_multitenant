@@ -6,6 +6,7 @@ import { RouterProvider } from 'react-router/dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import BookingWizard from './BookingWizard'
 import BookingResult from './BookingResult'
+import MyAppointments from './MyAppointments'
 import App from '../../App'
 import * as bookingScope from './bookingScope'
 import { BookingError, businessDay, formatDay, nextDay, readAccess, readResponse, isResult, isCatalog, isAccess, isAvailability, type Result } from './publicBookingApi'
@@ -64,6 +65,35 @@ function useOtpFixture() {
       : new Response(null, { status: 204 })
   }
 }
+
+it('Randevularım kod bekleme süresini ve genel boş durumu gösterir', async () => {
+  let verified = false
+  override = call => {
+    if (call.url.includes('/my-appointments?page=')) return verified
+      ? Response.json({ items: [], page: 1, hasMore: false, expiresAt: new Date(Date.now() + 900000).toISOString() })
+      : Response.json({}, { status: 403 })
+    if (call.url.endsWith('/csrf?intent=true')) return Response.json({
+      requestKey: id(7), accessSecret: 's'.repeat(43), accessGrant: 'synthetic-grant',
+    })
+    if (call.url.endsWith('/my-appointments/otp/send')) return Response.json({
+      expiresAt: new Date(Date.now() + 300000).toISOString(), resendAt: new Date(Date.now() + 60000).toISOString(),
+    }, { status: 202 })
+    if (call.url.endsWith('/my-appointments/otp/verify')) {
+      verified = true
+      return new Response(null, { status: 204 })
+    }
+  }
+  await mount(<MyAppointments enabled loading={false} phoneLink="+905000000080"/>)
+  await input('lookup-phone', '05000000001')
+  await click('WhatsApp kodu gönder')
+  const resend = [...container.querySelectorAll('button')].find(button => /Yeni kod için \d+:[0-5]\d bekleyin/u.test(button.textContent ?? ''))
+  expect(resend?.disabled).toBe(true)
+  await input('lookup-code', '123456')
+  await click('Kodu doğrula')
+  expect(container.textContent).toContain('Burada görüntülenebilen bir randevu yok.')
+  expect(container.textContent).not.toContain('05000000001')
+  expect(container.querySelector('a[href="tel:+905000000080"]')).not.toBeNull()
+})
 
 it('WhatsApp kodunu, yapıştırmayı, hata durumunu ve telefon değişiminde sıfırlamayı yönetir', async () => {
   useOtpFixture()

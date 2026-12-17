@@ -84,13 +84,14 @@ def verify(profile, archive_root, image, tenants):
     full = operation(*selected)
     other = operation(*restore, '--archive', b_archive, '--tenant', b, '--key', key, '--tenant-only')
     require(set(full['databases']) == {'tenant', 'platform', 'operator'} and full['identitySeparateCluster']
-            and full['databases']['tenant']['migrations'] == 46 and full['databases']['platform']['migrations'] == 4
+            and full['databases']['tenant']['migrations'] == 47 and full['databases']['platform']['migrations'] == 4
             and full['databases']['operator']['operatorAccessQuarantined'] and set(other['databases']) == {'tenant'},
             'Full and per-tenant quarantine scope differs.')
     for result in (full, other):
         require(all(db['closed'] and db['sourceDataAndSchemaMatch'] for db in result['databases'].values())
                 and all(result['keyProof'].values()) and result['databases']['tenant']['restoredSessionsInvalidated'] > 0
-                and result['databases']['tenant'].get('bookingOtpQuarantined') is True,
+                and result['databases']['tenant'].get('bookingOtpQuarantined') is True
+                and result['databases']['tenant'].get('bookingLookupSessionsRevoked') is True,
                 'Recovery data, cryptography, session purge or OTP quarantine proof differs.')
     require(stage.engine('ps', '-aq', '--filter', 'label=tr.firmarandevu.mt08a-run=' + full['run'],
                          stage='Restore resource cleanup').strip() == b'', 'Restore target still exists.')

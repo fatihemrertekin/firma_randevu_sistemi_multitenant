@@ -43,7 +43,7 @@ public static class PublicAppointmentAccessEndpoints
     private static IResult Forbidden() => Results.Problem(statusCode: 403, title: "Randevu erişim yetkisi geçersiz veya süresi dolmuş.");
     private static IResult Conflict() => Results.Problem(statusCode: 409, title: "Randevu veya erişim değişti. Güncel sonucu yükleyin; iptal süresi dolduysa işletmeyle iletişime geçin.");
 
-    private static async Task<IResult> GuardAsync(HttpContext ctx, Func<Task<IResult>> action)
+    internal static async Task<IResult> GuardAsync(HttpContext ctx, Func<Task<IResult>> action)
     {
         try { return await action(); }
         catch (Exception exception) when (exception is PostgresException { SqlState: "55P03" } ||
@@ -111,22 +111,29 @@ public static class PublicAppointmentAccessEndpoints
         return Results.Ok(row.Result.Response());
     }
 
-    private static async Task<IResult> CancelAsync(Guid id, Cancel body, HttpContext ctx, AppDbContext db, TimeProvider clock, CancellationToken token)
+    internal static async Task<IResult> CancelAsync(Guid id, Cancel body, HttpContext ctx, AppDbContext db, TimeProvider clock,
+        CancellationToken token, bool lookupOnly = false)
     {
-        var secret = ResultToken(ctx, id);
-        if (secret is null) return Forbidden();
-        var hash = TenantPublicBookingEndpoints.HashToken(ctx, id, secret);
+        var secret = lookupOnly ? null : ResultToken(ctx, id);
+        var hash = secret is null ? null : TenantPublicBookingEndpoints.HashToken(ctx, id, secret);
+        var lookup = lookupOnly && !ctx.Request.Headers.ContainsKey("Authorization") &&
+            await PublicBookingLookupEndpoints.CanAccessAsync(ctx, db, id, clock.GetUtcNow(), token);
+        if (hash is null && !lookup) return Forbidden();
         var access = await db.PublicAppointmentAccesses.AsNoTracking().SingleOrDefaultAsync(x => x.AppointmentId == id, token);
-        if (!Authorized(access, hash, clock.GetUtcNow())) return Forbidden();
+        if (access is null || !lookup && !Authorized(access, hash, clock.GetUtcNow())) return Forbidden();
         if (body.Version == Guid.Empty || body.RequestKey == Guid.Empty) return Results.Problem(statusCode: 400, title: "Güncel randevu sürümü ve işlem anahtarı gerekli.");
         var memberId = await db.AppointmentTimeBlocks.AsNoTracking().Where(x => x.AppointmentId == id).Select(x => x.StaffMemberId).SingleAsync(token);
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         await db.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = '5s'", token);
+        if (lookup && !await PublicBookingLookupEndpoints.CanAccessAsync(ctx, db, id, clock.GetUtcNow(), token, locked: true))
+            return Forbidden();
         await db.StaffMembers.FromSqlInterpolated($"SELECT * FROM \"StaffMembers\" WHERE \"Id\"={memberId} FOR UPDATE").SingleAsync(token);
         var appointment = await db.Appointments.FromSqlInterpolated($"SELECT * FROM \"Appointments\" WHERE \"Id\"={id} FOR UPDATE").SingleAsync(token);
         access = await db.PublicAppointmentAccesses.FromSqlInterpolated($"SELECT * FROM \"PublicAppointmentAccesses\" WHERE \"AppointmentId\"={id} FOR UPDATE").SingleOrDefaultAsync(token);
         var now = clock.GetUtcNow();
-        if (appointment.Source != "Public" || !Authorized(access, hash, now) || access is null) return Forbidden();
+        if (appointment.Source != "Public" || access is null ||
+            (lookup ? !await PublicBookingLookupEndpoints.CanAccessAsync(ctx, db, id, now, token)
+                : !Authorized(access, hash, now))) return Forbidden();
         if (access.CancellationRequestKey is { } previous)
             return previous == body.RequestKey && access.CancellationExpectedVersion == body.Version
                 ? Results.Ok(await PublicAppointmentEndpoints.ReadAsync(db, id, token)) : Conflict();

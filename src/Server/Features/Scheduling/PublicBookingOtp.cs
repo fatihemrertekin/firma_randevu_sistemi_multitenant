@@ -25,7 +25,9 @@ internal sealed class PublicBookingOtp(AppDbContext db, PublicBookingQuotaKeys k
     internal const int AttemptLimit = 5;
 
     internal enum SendResult { Reserved, Duplicate, Denied, Limited }
-    internal sealed record Scope(Guid TenantId, Guid RequestKey, string Phone, string Session);
+    internal const string Booking = "Booking";
+    internal const string MyAppointments = "MyAppointments";
+    internal sealed record Scope(Guid TenantId, Guid RequestKey, string Phone, string Session, string Purpose = Booking);
 
     internal async Task<SendResult> IssueAsync(Scope scope, Guid sendId, IBookingOtpTransport transport, CancellationToken token,
         Func<CancellationToken, Task>? confirmTenant = null)
@@ -40,9 +42,9 @@ internal sealed class PublicBookingOtp(AppDbContext db, PublicBookingQuotaKeys k
             if (await RestoreSuspendedAsync(now, token)) throw new BookingOtpDeliveryException();
             var repeated = await db.PublicBookingOtpChallenges.FindAsync([sendId], token);
             if (repeated is not null)
-                return repeated.RequestKey == scope.RequestKey && Matches(repeated, active, retired)
+                return repeated.RequestKey == scope.RequestKey && repeated.Purpose == scope.Purpose && Matches(repeated, active, retired)
                     ? SendResult.Duplicate : SendResult.Denied;
-            var latest = await LatestAsync(scope.RequestKey, token);
+            var latest = await LatestAsync(scope, token);
             if (latest is not null)
             {
                 if ((latest.SessionHash != active.Session && latest.SessionHash != retired?.Session) ||
@@ -72,9 +74,10 @@ internal sealed class PublicBookingOtp(AppDbContext db, PublicBookingQuotaKeys k
             {
                 Id = sendId,
                 RequestKey = scope.RequestKey,
+                Purpose = scope.Purpose,
                 PhoneHash = active.Phone,
                 SessionHash = active.Session,
-                CodeHash = keys.OtpCode(scope.TenantId, scope.RequestKey, sendId, code, retired: false),
+                CodeHash = keys.OtpCode(scope.TenantId, scope.RequestKey, sendId, code, retired: false, scope.Purpose),
                 IssuedAt = now
             });
             await db.SaveChangesAsync(token);
@@ -91,25 +94,33 @@ internal sealed class PublicBookingOtp(AppDbContext db, PublicBookingQuotaKeys k
         return SendResult.Reserved;
     }
 
-    internal async Task<bool> VerifyAsync(Scope scope, Guid sendId, string code, CancellationToken token)
+    internal async Task<bool> VerifyAsync(Scope scope, Guid sendId, string code, CancellationToken token,
+        Action<DateTimeOffset>? establishRecovery = null)
     {
+        if ((scope.Purpose == MyAppointments) != (establishRecovery is not null))
+            throw new InvalidOperationException("OTP doğrulama amacı geçersiz.");
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         await PublicBookingQuota.LockAsync(db, token);
         var now = clock.GetUtcNow();
         if (await RestoreSuspendedAsync(now, token)) throw new BookingOtpDeliveryException();
-        var challenge = await LatestAsync(scope.RequestKey, token);
+        var challenge = await LatestAsync(scope, token);
         var active = keys.Otp(scope.TenantId, scope.Phone, scope.Session);
         var retired = keys.PreviousOtp(scope.TenantId, scope.Phone, scope.Session);
         if (challenge is null || challenge.Id != sendId || challenge.CodeHash is null ||
             challenge.IssuedAt + CodeLifetime <= now || !Matches(challenge, active, retired))
             return false;
 
-        var codeHash = keys.OtpCode(scope.TenantId, scope.RequestKey, sendId, code, retired: challenge.PhoneHash != active.Phone);
+        var codeHash = keys.OtpCode(scope.TenantId, scope.RequestKey, sendId, code, retired: challenge.PhoneHash != active.Phone, scope.Purpose);
         var valid = PublicRequestSecurity.Equal(challenge.CodeHash, codeHash);
         if (valid)
         {
             challenge.CodeHash = null;
             challenge.VerifiedAt = now;
+            if (establishRecovery is not null)
+            {
+                challenge.ConsumedAt = now;
+                establishRecovery(now);
+            }
         }
         else if (++challenge.FailedAttempts >= AttemptLimit)
             challenge.CodeHash = null;
@@ -122,7 +133,8 @@ internal sealed class PublicBookingOtp(AppDbContext db, PublicBookingQuotaKeys k
     internal async Task<bool> ConsumeAsync(Scope scope, DateTimeOffset now, CancellationToken token)
     {
         if (await RestoreSuspendedAsync(now, token)) return false;
-        var challenge = await LatestAsync(scope.RequestKey, token);
+        if (scope.Purpose != Booking) return false;
+        var challenge = await LatestAsync(scope, token);
         if (challenge is null || challenge.VerifiedAt is null || challenge.ConsumedAt is not null ||
             challenge.IssuedAt + CodeLifetime <= now ||
             !Matches(challenge, keys.Otp(scope.TenantId, scope.Phone, scope.Session),
@@ -138,8 +150,8 @@ internal sealed class PublicBookingOtp(AppDbContext db, PublicBookingQuotaKeys k
         return gate is null || gate.SuspendedUntil > now;
     }
 
-    private Task<PublicBookingOtpChallenge?> LatestAsync(Guid requestKey, CancellationToken token) =>
-        db.PublicBookingOtpChallenges.Where(x => x.RequestKey == requestKey)
+    private Task<PublicBookingOtpChallenge?> LatestAsync(Scope scope, CancellationToken token) =>
+        db.PublicBookingOtpChallenges.Where(x => x.RequestKey == scope.RequestKey && x.Purpose == scope.Purpose)
             .OrderByDescending(x => x.IssuedAt).FirstOrDefaultAsync(token);
 
     private static bool Matches(PublicBookingOtpChallenge challenge, PublicBookingQuotaKeys.OtpProof active,

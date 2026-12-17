@@ -43,15 +43,28 @@ public static class PublicAppointmentEndpoints
         }
     }
 
-    internal static IQueryable<Snapshot> Query(AppDbContext db, Guid id) =>
-        from appointment in db.Appointments.AsNoTracking()
-        join block in db.AppointmentTimeBlocks.AsNoTracking() on appointment.Id equals block.AppointmentId
-        where appointment.Id == id && appointment.Source == "Public"
-        select new Snapshot(appointment.Id, appointment.Version, block.ServiceName, block.StaffName,
-            block.StartsAt, block.EndsAt, block.Price, block.Currency, block.Status, block.PendingExpiresAt,
-            appointment.BookingPolicyVersion, appointment.CustomerCancellationLeadMinutes, appointment.RequiresBusinessApproval,
-            block.Status == "Cancelled" ? db.AppointmentAudits.Where(audit => audit.AppointmentId == appointment.Id &&
-                audit.AppointmentVersion == appointment.Version).Select(audit => audit.Kind).FirstOrDefault() : null);
+    internal static IQueryable<Snapshot> Query(AppDbContext db, Guid id) => Query(db, id, null, null);
+
+    internal static IQueryable<Snapshot> Query(AppDbContext db, IQueryable<Guid> appointments, DateTime now) =>
+        Query(db, null, appointments, now);
+
+    private static IQueryable<Snapshot> Query(AppDbContext db, Guid? id, IQueryable<Guid>? appointments, DateTime? now)
+    {
+        var rows = from appointment in db.Appointments.AsNoTracking()
+                   join block in db.AppointmentTimeBlocks.AsNoTracking() on appointment.Id equals block.AppointmentId
+                   where appointment.Source == "Public"
+                   select new { appointment, block };
+        if (id is { } appointmentId) rows = rows.Where(x => x.appointment.Id == appointmentId);
+        if (appointments is not null) rows = rows.Where(x => appointments.Contains(x.appointment.Id));
+        if (now is not null)
+            rows = rows.OrderBy(x => x.block.Status == "Cancelled" || x.block.PendingExpiresAt <= now)
+                .ThenBy(x => x.block.StartsAt).ThenBy(x => x.appointment.Id);
+        return rows.Select(x => new Snapshot(x.appointment.Id, x.appointment.Version, x.block.ServiceName, x.block.StaffName,
+            x.block.StartsAt, x.block.EndsAt, x.block.Price, x.block.Currency, x.block.Status, x.block.PendingExpiresAt,
+            x.appointment.BookingPolicyVersion, x.appointment.CustomerCancellationLeadMinutes, x.appointment.RequiresBusinessApproval,
+            x.block.Status == "Cancelled" ? db.AppointmentAudits.Where(audit => audit.AppointmentId == x.appointment.Id &&
+                audit.AppointmentVersion == x.appointment.Version).Select(audit => audit.Kind).FirstOrDefault() : null));
+    }
 
     internal static async Task<Response> ReadAsync(AppDbContext db, Guid id, CancellationToken token) =>
         (await Query(db, id).SingleAsync(token)).Response();

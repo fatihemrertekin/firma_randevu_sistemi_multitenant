@@ -23,6 +23,13 @@
 .brand { display: inline-flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-size: var(--section-title-size); font-weight: 700; }
 .brand img { width: var(--space-7); height: var(--space-7); object-fit: contain; }
 .business { color: var(--nav-muted); font-size: var(--helper-font-size); }
+.headerLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  color: var(--nav-text);
+}
+.headerLink:focus-visible { outline: var(--focus-width) solid var(--nav-focus); }
 .content { padding-block: var(--space-7); }
 .content h1 { margin: 0; }
 .intro { margin-bottom: var(--space-6); }
@@ -183,6 +190,12 @@
 .resultConsent p { max-inline-size: 72ch; }
 .resultConsent section > button { margin: var(--space-2) var(--space-2) 0 0; }
 .resultControls { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-4); }
+.lookup { max-inline-size: calc(var(--booking-summary) * 2); margin-inline: auto; }
+.lookup > .form { margin-block: var(--space-5); }
+.lookup > div:has(.lookupCards) { margin-block: var(--space-4); }
+.lookupCards { display: grid; gap: var(--space-3); padding: 0; list-style: none; }
+.lookupCards li > p { margin-block: var(--space-2); }
+.lookup a { color: var(--ui-text-link); }
 .footer {
   display: flex;
   flex-wrap: wrap;

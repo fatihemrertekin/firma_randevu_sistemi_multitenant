@@ -288,6 +288,7 @@ internal static class TenantRoutingHost
             var marker = publicBooking ? "data-mt-management data-mt05b" : "data-mt-management";
             if (workers) marker += " data-mt05c";
             var surface = http.GetEndpoint()?.Metadata.GetMetadata<TenantManagementEndpoints>();
+            if (syntheticOtp && surface == TenantManagementEndpoints.BookingDocument) marker += " data-booking-otp";
             var ownerAccess = surface == TenantManagementEndpoints.OwnerAccess;
             if (ownerAccess) marker += " data-owner-access";
             var html = (await reader.ReadToEndAsync(token))
@@ -335,6 +336,7 @@ internal static class TenantRoutingHost
             var pages = booking.MapGroup("").WithMetadata(TenantManagementEndpoints.BookingDocument).AllowAnonymous();
             pages.MapGet("", Document);
             pages.MapGet("/sonuc/{id:guid}", Document);
+            if (syntheticOtp) pages.MapGet("/randevularim", Document);
             if (workers)
             {
                 pages.MapGet("/hatirlatma/{id:guid}", Document);

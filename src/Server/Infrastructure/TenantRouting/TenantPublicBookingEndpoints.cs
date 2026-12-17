@@ -20,7 +20,11 @@ internal static class TenantPublicBookingEndpoints
         api.MapPublicBookingEndpoints();
         api.MapPublicAppointmentEndpoints();
         api.MapPublicAppointmentAccessEndpoints();
-        if (syntheticOtp) PublicBookingOtpEndpoints.Map(api);
+        if (syntheticOtp)
+        {
+            PublicBookingOtpEndpoints.Map(api);
+            PublicBookingLookupEndpoints.Map(api);
+        }
         if (workers)
         {
             api.MapWhatsAppConsentEndpoints();

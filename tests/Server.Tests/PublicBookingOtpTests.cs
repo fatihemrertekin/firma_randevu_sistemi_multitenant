@@ -410,20 +410,34 @@ public sealed class PublicBookingOtpTests
                 var id = Guid.NewGuid();
                 saved.Appointments.Add(new()
                 {
-                    Id = id, Source = source, ActorId = actor, RequestKey = Guid.NewGuid(), RequestHash = booked.RequestHash,
+                    Id = id,
+                    Source = source,
+                    ActorId = actor,
+                    RequestKey = Guid.NewGuid(),
+                    RequestHash = booked.RequestHash,
                     BookingPolicyVersion = actor is null ? booked.BookingPolicyVersion : null,
                     CustomerCancellationLeadMinutes = actor is null ? booked.CustomerCancellationLeadMinutes : null,
                     RequiresBusinessApproval = actor is null ? booked.RequiresBusinessApproval : null,
-                    CustomerName = booked.CustomerName, CustomerPhone = booked.CustomerPhone,
-                    CreatedAt = booked.CreatedAt, Version = Guid.NewGuid()
+                    CustomerName = booked.CustomerName,
+                    CustomerPhone = booked.CustomerPhone,
+                    CreatedAt = booked.CreatedAt,
+                    Version = Guid.NewGuid()
                 });
                 saved.AppointmentTimeBlocks.Add(new()
                 {
-                    AppointmentId = id, StaffMemberId = row.StaffMemberId, ServiceDefinitionId = row.ServiceDefinitionId,
-                    StaffName = row.StaffName, ServiceName = row.ServiceName, DurationMinutes = row.DurationMinutes,
-                    Price = row.Price, Currency = row.Currency, Status = "Confirmed",
-                    StartsAt = row.StartsAt.AddHours(offsetHours), EndsAt = row.EndsAt.AddHours(offsetHours),
-                    OccupiedStartsAt = row.OccupiedStartsAt.AddHours(offsetHours), OccupiedEndsAt = row.OccupiedEndsAt.AddHours(offsetHours)
+                    AppointmentId = id,
+                    StaffMemberId = row.StaffMemberId,
+                    ServiceDefinitionId = row.ServiceDefinitionId,
+                    StaffName = row.StaffName,
+                    ServiceName = row.ServiceName,
+                    DurationMinutes = row.DurationMinutes,
+                    Price = row.Price,
+                    Currency = row.Currency,
+                    Status = "Confirmed",
+                    StartsAt = row.StartsAt.AddHours(offsetHours),
+                    EndsAt = row.EndsAt.AddHours(offsetHours),
+                    OccupiedStartsAt = row.OccupiedStartsAt.AddHours(offsetHours),
+                    OccupiedEndsAt = row.OccupiedEndsAt.AddHours(offsetHours)
                 });
                 return id;
             }

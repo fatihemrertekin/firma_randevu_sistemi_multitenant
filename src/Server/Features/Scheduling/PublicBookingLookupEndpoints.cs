@@ -133,7 +133,9 @@ internal static class PublicBookingLookupEndpoints
         PublicRequestSecurity.Hash($"firma-randevu:my-appointments:v1:{Route(context).TenantId:N}:{secret}");
     private static CookieOptions Options(HttpContext context) => new()
     {
-        Secure = context.Request.IsHttps, HttpOnly = true, SameSite = SameSiteMode.Strict,
+        Secure = context.Request.IsHttps,
+        HttpOnly = true,
+        SameSite = SameSiteMode.Strict,
         Path = $"/{Route(context).Slug}{Path}"
     };
 }

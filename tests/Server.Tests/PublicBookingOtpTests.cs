@@ -524,7 +524,7 @@ public sealed class PublicBookingOtpTests
         Assert.False(await db.Database.SqlQueryRaw<bool>(
             """SELECT to_regclass('public."PublicBookingOtpChallenges"') IS NOT NULL AS "Value" """).SingleAsync(Token));
         await db.GetService<IMigrator>().MigrateAsync(otpMigrationOnly ? "20261217134431_TenantPublicBookingOtp" : null, Token);
-        Assert.Equal(otpMigrationOnly ? 46 : 47, (await db.Database.GetAppliedMigrationsAsync(Token)).Count());
+        Assert.Equal(otpMigrationOnly ? 46 : 48, (await db.Database.GetAppliedMigrationsAsync(Token)).Count());
     }
 
     private sealed class FakeTransport : IBookingOtpTransport

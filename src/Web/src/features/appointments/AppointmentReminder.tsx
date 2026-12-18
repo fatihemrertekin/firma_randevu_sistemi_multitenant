@@ -95,6 +95,7 @@ export default function AppointmentReminder({ id, version, disabled, post, onBus
     </>}
     {selected && !uncertain && <div className={styles.confirmation}>
       <p ref={confirmation} tabIndex={-1}>Bu randevunun hatırlatması kapatılsın mı?</p>
+      {current?.channel === 'WhatsApp' && <p>Bu işlem müşterinin bu randevuya ait WhatsApp bildirim iznini de kapatır.</p>}
       <p>Randevu ve diğer randevular değişmez. Gönderim başladıysa mesaj geri alınamayabilir. Bu ekrandan yeniden açılamaz.</p>
       <div className={styles.actions}><Button variant="primary" disabled={locked || blocked} onClick={() => { void run(true) }}>Hatırlatmayı kapat</Button>
         <Button disabled={busy} onClick={cancel}>Vazgeç</Button></div>

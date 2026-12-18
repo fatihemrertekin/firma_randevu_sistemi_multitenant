@@ -130,12 +130,12 @@ def prepare_platform(run, cli, previous):
         return cli('release','--step',step,*common,*flags,expected=expected,expected_error=expected_error)
 
     package = release('package')
-    require(len(package['target']) == 47 and len(package['platform']) == 4 and
+    require(len(package['target']) == 48 and len(package['platform']) == 4 and
             package['operatorIdentity']['target'] == [], 'Reviewed release chains differ.')
     if package['source'] != package['target']:
-        require(package['source'] == package['target'][:-1] and package['sourceLast'] == '20261217134431_TenantPublicBookingOtp'
-                and [step['id'] for step in package['migrations']] == ['20261218194451_TenantWhatsAppUtilityConsent'],
-                'Reviewed 46 → 47 release migration differs.')
+        require(package['source'] == package['target'][:-1] and package['sourceLast'] == '20261218194451_TenantWhatsAppUtilityConsent'
+                and [step['id'] for step in package['migrations']] == ['20261218223746_TenantWhatsAppStatusJobs'],
+                'Reviewed 47 → 48 release migration differs.')
         release('rollback-check','--approval',package['packageSha'],'--tenant',uuid4(),expected=False,
                 expected_error='Önceki imaj hedef şemayla uyumsuz. Bakım korunmalı.')
         # The same-schema controls require both images to support the fixture's provisioned schema.

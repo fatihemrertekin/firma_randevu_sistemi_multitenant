@@ -2,22 +2,25 @@
   "files": [
     "deploy/mt08b_migration.py",
     "deploy/release-migrations.json",
+    "src/Server/Features/Scheduling/AppointmentEndpoints.cs",
+    "src/Server/Features/Scheduling/AppointmentReminders.cs",
+    "src/Server/Features/Scheduling/AppointmentStatusEndpoints.cs",
     "src/Server/Features/Scheduling/PublicAppointmentAccessEndpoints.cs",
-    "src/Server/Features/WhatsApp/CentralWhatsAppDispatch.cs",
-    "src/Server/Features/WhatsApp/IWhatsAppCloudApi.cs",
-    "src/Server/Features/WhatsApp/MetaWhatsAppCloudApi.cs",
+    "src/Server/Features/Scheduling/PublicAppointmentEndpoints.cs",
     "src/Server/Features/WhatsApp/WhatsAppConsentEndpoints.cs",
-    "src/Server/Features/WhatsApp/WhatsAppOptions.cs",
+    "src/Server/Features/WhatsApp/WhatsAppEndpoints.cs",
     "src/Server/Features/WhatsApp/WhatsAppReminders.cs",
     "src/Server/Features/WhatsApp/WhatsAppWebhookEndpoints.cs",
-    "src/Server/Infrastructure/Migrations/20261218194451_TenantWhatsAppUtilityConsent.Designer.cs",
-    "src/Server/Infrastructure/Migrations/20261218194451_TenantWhatsAppUtilityConsent.cs",
+    "src/Server/Infrastructure/Migrations/20261218223746_TenantWhatsAppStatusJobs.Designer.cs",
+    "src/Server/Infrastructure/Migrations/20261218223746_TenantWhatsAppStatusJobs.cs",
     "src/Server/Infrastructure/Migrations/AppDbContextModelSnapshot.cs",
     "src/Server/Infrastructure/WhatsAppReminder.cs",
-    "src/Web/src/features/public-booking/BookingResult.tsx",
+    "src/Web/src/features/appointments/AppointmentReminder.test.tsx",
+    "src/Web/src/features/appointments/AppointmentReminder.tsx",
     "src/Web/src/features/whatsapp/WhatsAppConsent.tsx",
     "src/Web/src/features/whatsapp/WhatsAppSettings.test.tsx",
-    "tests/Deployment/fixtures/synthetic-central-whatsapp.sql",
+    "src/Web/src/features/whatsapp/WhatsAppSettings.tsx",
+    "src/Web/src/features/whatsapp/whatsappApi.ts",
     "tests/Deployment/verify_mt12_production_booking.py",
     "tests/Deployment/verify_mt12a_production.py",
     "tests/Deployment/verify_mt12b_operations.py",
@@ -28,19 +31,30 @@
     "tests/Deployment/verify_update.py",
     "tests/Server.Tests/CentralWhatsAppTests.cs",
     "tests/Server.Tests/PublicBookingOtpTests.cs",
-    "tests/Server.Tests/TenantProvisioningTests.cs"
+    "tests/Server.Tests/TenantProvisioningTests.cs",
+    "tests/Server.Tests/WhatsAppReminderTests.cs"
   ],
-  "reason": "FIR-59 merkezi Utility gövdesini, mevcut hatırlatma ve tenant izin/webhook akışını değiştirir. İzin sürümü için eklemeli kısıt migration’ı yerel PostgreSQL ve mevcut staging/release kapılarında sınanır. Rezervasyon OTP kapalı ve açık regresyonları korunur.",
+  "reason": "FIR-70 mevcut WhatsAppJobs, randevu durumunda transactional iÃ…Å¸ ÃƒÂ¼retimi, merkezi izin, worker ve webhook sonuÃƒÂ§larÃ„Â±nÃ„Â± geniÃ…Å¸letir. PostgreSQL 47 Ã¢â€ â€™ 48 yeni tÃƒÂ¼r kÃ„Â±sÃ„Â±tÃ„Â±nÃ„Â±, var olan veriyi ve geri dÃƒÂ¶nÃƒÂ¼Ã…Å¸ÃƒÂ¼ sÃ„Â±nar. Mevcut online randevu, OTP, hatÃ„Â±rlatma, durum/taÃ…Å¸Ã„Â±ma, tenant izolasyonu ve bildirim geÃƒÂ§miÃ…Å¸i regresyonlarÃ„Â± seÃƒÂ§ildi.",
   "web": [
     "src/features/public-booking/PublicBooking.test.tsx",
-    "src/features/whatsapp/WhatsAppSettings.test.tsx"
+    "src/features/whatsapp/WhatsAppSettings.test.tsx",
+    "src/features/appointments/AppointmentReminder.test.tsx",
+    "src/features/appointments/Appointments.test.tsx"
   ],
   "server": [
     "Server.Tests.CentralWhatsAppTests",
     "Server.Tests.PublicBookingOtpTests",
     "Server.Tests.TenantProvisioningTests",
     "Server.Tests.TenantWorkerTests",
-    "Server.Tests.WhatsAppReminderTests"
+    "Server.Tests.WhatsAppReminderTests",
+    "Server.Tests.PublicBookingTests",
+    "Server.Tests.AppointmentTests",
+    "Server.Tests.AppointmentStatusTests",
+    "Server.Tests.StaffAppointmentStatusTests",
+    "Server.Tests.PublicAppointmentTests",
+    "Server.Tests.PublicAppointmentAccessTests",
+    "Server.Tests.AppointmentMoveTests",
+    "Server.Tests.AppointmentPendingTests"
   ],
   "compose": true
 }

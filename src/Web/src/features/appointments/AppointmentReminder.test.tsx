@@ -46,6 +46,12 @@ it('Vazgeç/Escape göndermez ve odağı ilk işleme döndürür', async () => {
   await act(async () => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
   expect(post).not.toHaveBeenCalled(); expect(document.activeElement).toBe(button('Bu randevuda hatırlatmayı kapat'))
 })
+it('WhatsApp hatırlatmasını kapatmadan önce randevu bildirim iznine etkisini açıklar', async () => {
+  data = { ...data, channel: 'WhatsApp', consentAccepted: true }
+  await render(); await click('Bu randevuda hatırlatmayı kapat')
+  expect(container.textContent).toContain('Bu işlem müşterinin bu randevuya ait WhatsApp bildirim iznini de kapatır.')
+  expect(post).not.toHaveBeenCalled()
+})
 it('kayıp POST yanıtını salt okunur doğrular, ikinci SMS veya otomatik POST üretmez', async () => {
   post.mockImplementation(async () => { data.suppressed = true; throw new TypeError('Synthetic response loss') })
   await render(); await confirm()

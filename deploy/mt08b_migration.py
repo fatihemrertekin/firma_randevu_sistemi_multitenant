@@ -19,8 +19,8 @@ from production_release import guard, history_guard, transaction_sql
 
 
 AUDIT = 'MT08BMigration'
-SOURCE = '20261217134431_TenantPublicBookingOtp'
-TARGET = '20261218194451_TenantWhatsAppUtilityConsent'
+SOURCE = '20261218194451_TenantWhatsAppUtilityConsent'
+TARGET = '20261218223746_TenantWhatsAppStatusJobs'
 HISTORY = 'SELECT "MigrationId" FROM public."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C"'
 LOCK = '70808,1'
 CONTROL = 'firma_randevu_mt_platform'
@@ -196,6 +196,23 @@ SELECT EXISTS(SELECT FROM pg_constraint WHERE conrelid='public."WhatsAppConsents
 """) == 't'
 
 
+def status_jobs_schema(container, database, *, expanded):
+    expected = 'IS NOT NULL' if expanded else 'IS NULL'
+    return one(container, database, f"""
+SELECT (to_regclass('public."IX_WhatsAppJobs_AppointmentId_AppointmentVersion_Kind"') {expected})
+ AND EXISTS(SELECT FROM pg_index WHERE indexrelid='public."IX_WhatsAppJobs_AppointmentId_StartsAt_LeadMinutes"'::regclass
+     AND indisunique AND indisvalid AND indpred {expected})
+ AND ({'FALSE' if expanded else 'TRUE'} OR EXISTS(SELECT FROM pg_index
+     WHERE indexrelid=to_regclass('public."IX_WhatsAppJobs_AppointmentId_AppointmentVersion_Kind"')
+       AND indisunique AND indisvalid AND indpred IS NOT NULL))
+ AND EXISTS(SELECT FROM pg_constraint WHERE conrelid='public."WhatsAppJobs"'::regclass
+     AND conname='CK_WhatsAppJobs_Time' AND convalidated
+     AND (NULLIF(strpos(pg_get_constraintdef(oid), 'Confirmation'), 0) {expected}))
+ AND ((SELECT count(*) FROM pg_attribute WHERE attrelid='public."WhatsAppJobs"'::regclass
+       AND attname='Kind' AND NOT attisdropped) = {1 if expanded else 0});
+""") == 't'
+
+
 def identity(container, tenant, state, history, *, historical=True):
     spec = tenant_spec(tenant)
     proof = backup.metadata(container, 'tenant', spec, state['provision'], history)
@@ -212,7 +229,8 @@ SELECT to_regclass('public."TenantSessions"') IS NOT NULL
  AND EXISTS(SELECT FROM pg_constraint WHERE conrelid='public."AppointmentMoveCommands"'::regclass
      AND conname='CK_AppointmentMoveCommands_Previous' AND convalidated);
 """) == 't', 'Kaynak şema gözden geçirilmiş migration ile uyuşmuyor.')
-        require(utility_consent_constraint(container, state['db'], scoped=False), 'Kaynak WhatsApp izin sürümü uyuşmuyor.')
+        require(utility_consent_constraint(container, state['db'], scoped=True) and
+                status_jobs_schema(container, state['db'], expanded=False), 'Kaynak WhatsApp izin veya iş şeması uyuşmuyor.')
     return proof
 
 
@@ -353,7 +371,8 @@ def target_proof(container, tenant, state, manifest, old_data):
     require(actual['rows'] == old_data['rows'] and set(old_data['sequences']) <= set(actual['sequences']),
             'İş, Identity, oturum veya mali veriler önceki şema projeksiyonuyla uyuşmuyor.')
     if manifest['format'] == 'mt08b-package-1':
-        require(utility_consent_constraint(container, state['db'], scoped=True), 'Hedef WhatsApp izin sürümü doğrulanamadı.')
+        require(utility_consent_constraint(container, state['db'], scoped=True) and
+                status_jobs_schema(container, state['db'], expanded=True), 'Hedef WhatsApp izin veya iş şeması doğrulanamadı.')
     return backup.fingerprint(container, 'tenant', state['db'])
 
 

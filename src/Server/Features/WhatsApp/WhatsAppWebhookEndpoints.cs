@@ -53,7 +53,8 @@ public static class WhatsAppWebhookEndpoints
             return await ReadCentralStatusesAsync(ctx, sender, async (receipt, provider, status, occurred) =>
             {
                 var route = await ledger.RecordAsync(receipt, provider, status, occurred, token);
-                if (route is null || route.Purpose is not (CentralWhatsAppPurpose.Reminder24h or CentralWhatsAppPurpose.Reminder2h)) return;
+                if (route is null || route.Purpose is not (CentralWhatsAppPurpose.Reminder24h or CentralWhatsAppPurpose.Reminder2h or
+                    CentralWhatsAppPurpose.Confirmation or CentralWhatsAppPurpose.Cancellation)) return;
                 var slug = await resolver.FindCentralWhatsAppSlugAsync(route.TenantId, token);
                 if (slug is null) return;
                 await using var scope = scopes.CreateAsyncScope();
@@ -68,7 +69,7 @@ public static class WhatsAppWebhookEndpoints
                     if (job?.StartedAt is not { } started || gate is null ||
                         gate.SuspendedUntil is { } until && started <= until.AddHours(-24) ||
                         job.Status is "Pending" or "Budget" or "Cancelled" or "Expired" ||
-                        job.LeadMinutes != (route.Purpose == CentralWhatsAppPurpose.Reminder24h ? 1440 : 120) ||
+                        WhatsAppReminders.Purpose(job) != route.Purpose ||
                         job.ProviderId is not null && job.ProviderId != provider) return;
                     var previous = Enum.TryParse<CentralWhatsAppStatus>(job.Status, out var prior) ? prior : CentralWhatsAppStatus.Unknown;
                     if (route.Status > previous)

@@ -162,7 +162,7 @@ public static class AppointmentEndpoints
         });
         try
         {
-            await AppointmentReminders.SyncAsync(context, db, appointment, block, clock.GetUtcNow(), timeout.Token);
+            await AppointmentReminders.SyncAsync(context, db, appointment, block, clock.GetUtcNow(), timeout.Token, statusEvent: true);
             await db.SaveChangesAsync(timeout.Token);
             await transaction.CommitAsync(timeout.Token);
         }

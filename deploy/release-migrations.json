@@ -61,5 +61,12 @@
     "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
     "sql": "dcba95923d2421c9e40d5efa32b61e22bc8bc937ddc011971dbdefed587f5508",
     "reason": "İzin kapsamı sürümünü mevcut tablo kısıtına ekler. Eski izinler korunur ve yeni kapsam otomatik verilmez. Geri dönüş, yeni izin kaydı varken veri kaybına izin vermez."
+  },
+  "20261218223746_TenantWhatsAppStatusJobs": {
+    "mode": "maintenance",
+    "source": "76f06d769e1270ac8870117672efbf691fe6840ae92c93723979fb66db104691",
+    "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
+    "sql": "0e67127bc225fd18d01b775b115463092e0d64c2ed1dcc7594c85d2524e0c725",
+    "reason": "Mevcut WhatsApp işlerine durum olayı türü ve randevu sürümü başına benzersiz indeks eklenir. Eski hatırlatmalar aynı kalır. Durum işi oluşmuşsa Down engellenir. Bakım, yedek ve izole geri dönüş provası gerekir."
   }
 }

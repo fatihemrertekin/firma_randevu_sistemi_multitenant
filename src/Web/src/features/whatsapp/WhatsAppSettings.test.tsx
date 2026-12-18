@@ -133,6 +133,17 @@ it('DTO okuyucuları hatalı şemayı reddeder', () => {
   expect(isSettings({ ...value, dailyLimit: '100' })).toBe(false)
   expect(isHistory({ page: 1, pageSize: 20, total: 0, items: [{ id: 'bad' }] })).toBe(false)
 })
+it('durum bildirimi geçmişi kendi türüyle gösterilir', async () => {
+  const item = { id: value.version, appointmentId: value.version, startsAt: '2026-12-18T12:00:00Z', dueAt: '2026-12-18T10:00:00Z',
+    kind: 'Confirmation', leadMinutes: 0, status: 'Accepted', attempts: 1, estimatedMaximumCost: '0.02', currency: 'USD' }
+  const history = { page: 1, pageSize: 20, total: 2, items: [item, { ...item, id: '10000000-0000-0000-0000-000000000002', kind: 'Cancellation' }] }
+  expect(isHistory(history)).toBe(true)
+  expect(isHistory({ ...history, items: [{ ...item, leadMinutes: 120 }] })).toBe(false)
+  vi.mocked(fetch).mockImplementation(async url => Response.json(String(url).includes('/history') ? history : value))
+  await render()
+  expect(node.textContent).toContain('Randevu onayı')
+  expect(node.textContent).toContain('Randevu iptali')
+})
 it('hatırlatma tokenını router başlamadan URL ve history üzerinden çıkarır', () => {
   const token = 'a'.repeat(43)
   window.history.replaceState(null, '', `/hatirlatma/${value.version}#${token}`)
@@ -187,6 +198,7 @@ it('merkezi izin metninin sürümünü gönderir ve önceki izni genişletmez', 
     })
     await act(async () => root.render(<WhatsAppConsent id={value.version} token={'a'.repeat(43)} />))
     expect(node.textContent).toContain('talep, onay, iptal, değişiklik ve hatırlatma')
+    expect(node.textContent).not.toContain('Mesaj yalnız bu randevu için hatırlatma izni verir')
     await click('WhatsApp izin kodunu hazırla')
     expect(requested).toEqual([{ textVersion: utility }])
     expect(node.querySelector('code')?.textContent).toBe(message)

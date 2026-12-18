@@ -186,6 +186,16 @@ SELECT 1;
     require(result == ['', '1'], 'Platform Version/RoutingRevision geçişi uygulanamadı.')
 
 
+def utility_consent_constraint(container, database, *, scoped):
+    expected = 'IS NOT NULL' if scoped else 'IS NULL'
+    return one(container, database, f"""
+SELECT EXISTS(SELECT FROM pg_constraint WHERE conrelid='public."WhatsAppConsents"'::regclass
+    AND conname='CK_WhatsAppConsents_Proof' AND contype='c' AND convalidated
+    AND pg_get_constraintdef(oid) LIKE '%whatsapp-appointment-v2%'
+    AND (NULLIF(strpos(pg_get_constraintdef(oid), 'whatsapp-appointment-v3'), 0) {expected}));
+""") == 't'
+
+
 def identity(container, tenant, state, history, *, historical=True):
     spec = tenant_spec(tenant)
     proof = backup.metadata(container, 'tenant', spec, state['provision'], history)
@@ -194,14 +204,15 @@ def identity(container, tenant, state, history, *, historical=True):
         require(one(container, state['db'], """
 SELECT to_regclass('public."TenantSessions"') IS NOT NULL
  AND to_regclass('public."PublicBookingBlocks"') IS NOT NULL
- AND to_regclass('public."PublicBookingOtpChallenges"') IS NULL
- AND to_regclass('public."PublicBookingOtpRestoreGate"') IS NULL
+ AND to_regclass('public."PublicBookingOtpChallenges"') IS NOT NULL
+ AND EXISTS (SELECT FROM public."PublicBookingOtpRestoreGate" WHERE "Id"=1)
  AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='public."PublicBookingQuotaEvents"'::regclass
      AND attname='SessionHash' AND NOT attisdropped)
  AND to_regclass('public."IX_AppointmentMoveCommands_AuditSnapshot"') IS NOT NULL
  AND EXISTS(SELECT FROM pg_constraint WHERE conrelid='public."AppointmentMoveCommands"'::regclass
      AND conname='CK_AppointmentMoveCommands_Previous' AND convalidated);
 """) == 't', 'Kaynak şema gözden geçirilmiş migration ile uyuşmuyor.')
+        require(utility_consent_constraint(container, state['db'], scoped=False), 'Kaynak WhatsApp izin sürümü uyuşmuyor.')
     return proof
 
 
@@ -342,11 +353,7 @@ def target_proof(container, tenant, state, manifest, old_data):
     require(actual['rows'] == old_data['rows'] and set(old_data['sequences']) <= set(actual['sequences']),
             'İş, Identity, oturum veya mali veriler önceki şema projeksiyonuyla uyuşmuyor.')
     if manifest['format'] == 'mt08b-package-1':
-        require(one(container, state['db'], """
-SELECT to_regclass('public."IX_Appointments_CustomerPhone"') IS NOT NULL
- AND NOT EXISTS (SELECT FROM public."PublicBookingOtpChallenges")
- AND EXISTS (SELECT FROM public."PublicBookingOtpRestoreGate" WHERE "Id"=1 AND "SuspendedUntil" IS NULL);
-""") == 't', 'Telefon doğrulama hedef şeması veya başlangıç kayıtları uyuşmuyor.')
+        require(utility_consent_constraint(container, state['db'], scoped=True), 'Hedef WhatsApp izin sürümü doğrulanamadı.')
     return backup.fingerprint(container, 'tenant', state['db'])
 
 

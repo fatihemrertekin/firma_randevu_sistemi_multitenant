@@ -1,5 +1,7 @@
 # STATUS — Güncel durum ve sıradaki iş
 
+**FIR-71 yerel kabulü geçti.** Rezervasyon OTP'si ilk müşteri profilinde kapalıdır. Sentetik merkezi WhatsApp, OTP olmadan mevcut izinli hatırlatmaları işleyebilir. 76 hedefli sunucu, 9 ayrı tenant yönlendirme ve worker, 2 gerçek Chrome profil testi ve 72 rezervasyon arayüz testi geçti. Sıradaki adım taslak PR'ın hedefli CI ve ürün sahibi birleştirme onayıdır. [Kapsam ve yerel kabul](plans/MT12.md#fir-71--ilk-müşteri-rezervasyonunda-otp-kapalı)
+
 **FIR-65 kaynak kabulü tamamlandı.** PR #42 onaylanan kaynak tree ile main'e squash edildi. PostgreSQL CI imajı resmî ECR Public digest'ine sabitlendi. [PR #42](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/42) · [PR CI #97](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/49914639549) · [Main CI #98](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/49919035602)
 
 **FIR-52 kaynak kabulü tamamlandı.** PR #43 onaylanan tree ile `cc00c259` olarak main'e squash edildi. Yerel 44 → 45 şema geçişi, kota, tenant ayrımı ve Owner engel yönetimi kanıtları ile FIR-4 geri dönüş kapısı korunur. [PR #43](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/43) · [Main CI #104](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/50050128579) · [FIR-52 kapsamı ve kabul](plans/MT12.md#fir-52--rezervasyon-kötüye-kullanım-kontrolü)

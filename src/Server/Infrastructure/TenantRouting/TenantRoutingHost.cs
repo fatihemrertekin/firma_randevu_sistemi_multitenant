@@ -51,7 +51,7 @@ internal static class TenantRoutingHost
     {
         var mode = builder.Configuration["TenantRouting:Mode"];
         if (CentralWhatsAppDispatch.Enabled(builder.Configuration) &&
-            (!PublicBookingOtpEndpoints.IsRequired(builder.Environment, builder.Configuration) ||
+            (!builder.Environment.IsDevelopment() || mode != "SyntheticManagement" ||
              !builder.Configuration.GetValue<bool>(TenantPublicBookingEndpoints.ConfigurationKey) ||
              !builder.Configuration.GetValue<bool>(TenantWorkers.ConfigurationKey)))
             throw new InvalidOperationException("Merkezi WhatsApp yalnız açık rezervasyon ve worker içeren sentetik yerel profilde çalışır.");
@@ -135,7 +135,8 @@ internal static class TenantRoutingHost
             builder.Services.AddSingleton<ICentralWhatsAppDatabase>(services => services.GetRequiredService<TenantResolver>());
             builder.Services.AddSingleton<CentralWhatsAppLedger>();
             builder.Services.AddSingleton<CentralWhatsAppDispatch>();
-            builder.Services.AddSingleton<IBookingOtpTransport>(services => services.GetRequiredService<CentralWhatsAppDispatch>());
+            if (PublicBookingOtpEndpoints.IsRequired(builder.Environment, builder.Configuration))
+                builder.Services.AddSingleton<IBookingOtpTransport>(services => services.GetRequiredService<CentralWhatsAppDispatch>());
         }
         builder.Services.AddScoped<TenantRequest>();
         builder.Services.AddScoped(services => services.GetRequiredService<TenantRequest>().CreateDbContext());

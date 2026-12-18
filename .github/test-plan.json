@@ -1,29 +1,20 @@
 {
   "files": [
-    "deploy/Test-Mt04aPerformanceBudget.ps1",
-    "deploy/mt08a_backup.py",
-    "src/Server/Features/Scheduling/PublicBookingOtp.cs",
-    "src/Server/Features/Scheduling/PublicBookingOtpEndpoints.cs",
-    "src/Server/Features/WhatsApp/CentralWhatsAppDispatch.cs",
-    "src/Server/Features/WhatsApp/WhatsAppReminders.cs",
-    "src/Server/Features/WhatsApp/WhatsAppWebhookEndpoints.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantResolver.cs",
     "src/Server/Infrastructure/TenantRouting/TenantRoutingHost.cs",
-    "tests/Deployment/fixtures/synthetic-central-whatsapp.sql",
-    "tests/Deployment/test_mt08a_backup.py",
     "tests/Server.Tests/CentralWhatsAppTests.cs",
-    "tests/Server.Tests/Invoke-Mt05aAcceptance.ps1",
     "tests/Server.Tests/PublicBookingOtpTests.cs",
-    "tests/Server.Tests/Support/Initialize-MtRoutingTestTenants.ps1"
+    "tests/Web.E2E/fir53-booking-otp.cjs"
   ],
-  "reason": "FIR-59 mevcut OTP ve WhatsApp worker yollarını, tenant yönlendirme kapılarını, platform bütçe SQL'ini ve MT08A restore karantinasını kapsar. İlgili tenant, OTP, imzalı webhook ve restore regresyonları seçilir.",
-  "web": [],
+  "reason": "FIR-71 TenantRoutingHost'ta merkezi WhatsApp ve rezervasyon OTP başlangıç koşullarını ayırır. Açık ve kapalı rezervasyon, tarayıcı sonucu, tenant yönlendirme, telefon ve ağ kotaları, worker ve WhatsApp izinleri sınanır. Değişen host için mevcut staging-linux kapısı çalışır. Chrome ve sahte taşıyıcı kabulü yerel HTTPS üzerinde ayrıca çalıştırılır.",
+  "web": ["src/features/public-booking/PublicBooking.test.tsx"],
   "server": [
     "Server.Tests.CentralWhatsAppTests",
+    "Server.Tests.PublicBookingAbuseTests",
     "Server.Tests.PublicBookingOtpTests",
+    "Server.Tests.PublicBookingQuotaTests",
     "Server.Tests.TenantRoutingTests",
     "Server.Tests.TenantWorkerTests",
     "Server.Tests.WhatsAppReminderTests"
   ],
-  "compose": true
+  "compose": false
 }

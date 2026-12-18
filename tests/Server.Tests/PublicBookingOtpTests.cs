@@ -438,7 +438,7 @@ public sealed class PublicBookingOtpTests
     public async Task RestoredProofCannotBookAndBudgetHistorySurvives()
     {
         await using var fixture = new BookingTestFixture.Fixture();
-        await PrepareAsync(fixture);
+        await PrepareAsync(fixture, otpMigrationOnly: true);
         fixture.Clock.Now = DateTimeOffset.UtcNow;
         var scope = NewScope(Guid.NewGuid(), 6);
         var keys = new PublicBookingQuotaKeys(RandomNumberGenerator.GetBytes(32));
@@ -515,7 +515,7 @@ public sealed class PublicBookingOtpTests
     private static Scope NewScope(Guid tenant, int number) =>
         new(tenant, Guid.NewGuid(), FormattableString.Invariant($"+9050000000{number:00}"), $"browser-{number}");
 
-    private static async Task PrepareAsync(BookingTestFixture.Fixture fixture)
+    private static async Task PrepareAsync(BookingTestFixture.Fixture fixture, bool otpMigrationOnly = false)
     {
         await fixture.StartAsync("20261216212357_TenantPublicBookingAbuse");
         await using var db = fixture.Db();
@@ -523,8 +523,8 @@ public sealed class PublicBookingOtpTests
         Assert.Equal(45, (await db.Database.GetAppliedMigrationsAsync(Token)).Count());
         Assert.False(await db.Database.SqlQueryRaw<bool>(
             """SELECT to_regclass('public."PublicBookingOtpChallenges"') IS NOT NULL AS "Value" """).SingleAsync(Token));
-        await db.GetService<IMigrator>().MigrateAsync(cancellationToken: Token);
-        Assert.Equal(46, (await db.Database.GetAppliedMigrationsAsync(Token)).Count());
+        await db.GetService<IMigrator>().MigrateAsync(otpMigrationOnly ? "20261217134431_TenantPublicBookingOtp" : null, Token);
+        Assert.Equal(otpMigrationOnly ? 46 : 47, (await db.Database.GetAppliedMigrationsAsync(Token)).Count());
     }
 
     private sealed class FakeTransport : IBookingOtpTransport

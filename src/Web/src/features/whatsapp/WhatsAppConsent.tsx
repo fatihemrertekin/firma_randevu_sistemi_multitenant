@@ -7,17 +7,22 @@ import { success } from './whatsappApi'
 import styles from './WhatsAppSettings.module.css'
 
 type Challenge = { message: string; url: string | null; expiresAt: string }
-export default function WhatsAppConsent({ id, token }: { id: string; token: string }) {
-  const [consent, setConsent] = useState<{ available: boolean; accepted: boolean; revoked: boolean } | null>(null)
+const utilityTextVersion = 'whatsapp-appointment-v3'
+export default function WhatsAppConsent({ id, token }: { id: string; token?: string }) {
+  const [consent, setConsent] = useState<{ available: boolean; accepted: boolean; revoked: boolean; utility: boolean; acceptedUtility: boolean } | null>(null)
   const [challenge, setChallenge] = useState<Challenge | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [revision, setRevision] = useState(0)
   const pending = useRef(false)
   const endpoint = `/api/public-booking/appointments/${id}/whatsapp-consent`
   useEffect(() => {
     const controller = new AbortController()
-    void getApi(endpoint, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    void getApi(endpoint, { cache: 'no-store', headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
       .then(async response => { await success(response); const value: unknown = await response.json()
         if (typeof value !== 'object' || value === null || !('available' in value) || typeof value.available !== 'boolean' || !('accepted' in value) || typeof value.accepted !== 'boolean' || !('revoked' in value) || typeof value.revoked !== 'boolean') throw new Error('İzin durumu doğrulanamadı.')
-        if (!controller.signal.aborted) setConsent({ available: value.available, accepted: value.accepted, revoked: value.revoked })
+        if (!controller.signal.aborted) setConsent({
+          available: value.available, accepted: value.accepted, revoked: value.revoked,
+          utility: 'textVersion' in value && value.textVersion === utilityTextVersion,
+          acceptedUtility: 'acceptedTextVersion' in value && value.acceptedTextVersion === utilityTextVersion,
+        })
       }).catch((failure: unknown) => { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'İzin yüklenemedi.') })
     return () => controller.abort()
   }, [endpoint, token, revision])
@@ -25,11 +30,15 @@ export default function WhatsAppConsent({ id, token }: { id: string; token: stri
     if (pending.current) return
     pending.current = true; setBusy(true); setError('')
     try {
-      const response = await postWithCsrf(endpoint + (start ? '/start' : ''), start ? {} : { accepted: false, textVersion: 'whatsapp-appointment-v2' }, AbortSignal.timeout(15000), token)
+      const startBody = consent?.utility ? { textVersion: utilityTextVersion } : {}
+      const response = await postWithCsrf(endpoint + (start ? '/start' : ''), start ? startBody : { accepted: false, textVersion: 'whatsapp-appointment-v2' }, AbortSignal.timeout(15000), token)
       await success(response)
       if (start) {
         const value: unknown = await response.json()
-        if (typeof value !== 'object' || value === null || !('message' in value) || typeof value.message !== 'string' || !/^RANDEVU IZIN [A-Za-z0-9_-]{43}$/.test(value.message) ||
+        const pattern = consent?.utility
+          ? /^RANDEVU IZIN [0-9a-f]{32}\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/
+          : /^RANDEVU IZIN [A-Za-z0-9_-]{43}$/
+        if (typeof value !== 'object' || value === null || !('message' in value) || typeof value.message !== 'string' || !pattern.test(value.message) ||
           !('url' in value) || !(hasSyntheticDelivery() && value.url === null) && (typeof value.url !== 'string' || !/^https:\/\/wa\.me\/[1-9][0-9]{7,14}\?text=/.test(value.url)) || !('expiresAt' in value) || typeof value.expiresAt !== 'string' || !Number.isFinite(Date.parse(value.expiresAt))) throw new Error('İzin bağlantısı doğrulanamadı.')
         setChallenge({ message: value.message, url: value.url, expiresAt: value.expiresAt })
       } else setChallenge(null)
@@ -37,9 +46,11 @@ export default function WhatsAppConsent({ id, token }: { id: string; token: stri
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'İşlem doğrulanamadı. Durumu yenileyin.') }
     finally { setBusy(false); pending.current = false }
   }
-  return <section className={styles.section} aria-labelledby="whatsapp-consent-title"><h2 id="whatsapp-consent-title">WhatsApp hatırlatma tercihi</h2>
+  const utilityScope = consent?.accepted ? consent.acceptedUtility : consent?.utility
+  return <section className={styles.section} aria-labelledby="whatsapp-consent-title"><h2 id="whatsapp-consent-title">{utilityScope ? 'WhatsApp bildirim tercihi' : 'WhatsApp hatırlatma tercihi'}</h2>
     <ErrorMessage message={error} />
     {!consent && !error && <p role="status">Tercihiniz yükleniyor…</p>}
+    {utilityScope && <p>İzniniz bu randevuyla sınırlıdır. Rezervasyonda yazdığınız numaranın WhatsApp hesabından izin mesajını Firma Randevu’ya gönderdiğinizde talep, onay, iptal, değişiklik ve hatırlatma bildirimlerini alabilirsiniz. Randevunuz bu tercihten bağımsızdır.</p>}
     {hasSyntheticDelivery() ? <p>Sentetik izin denemesi. İzin kodu yalnız yerel kabulde kullanılır.</p> : <><p>Randevunuz bu tercihten bağımsızdır. Hatırlatma isterseniz kodu, rezervasyonda yazdığınız numaranın WhatsApp hesabından işletmeye gönderin. Mesaj yalnız bu randevu için hatırlatma izni verir; pazarlama izni değildir.</p>
     <p className={styles.help}>Telefon numaranız ve randevu bilgileriniz hatırlatma amacıyla Meta'ya iletilir. İşletmenin aydınlatma metnini inceleyin. Bağlantıyı açmak veya kodu hazırlamak izin sayılmaz.</p></>}
     {consent?.accepted && <p role="status">Bu randevu için WhatsApp izniniz gelen mesajla doğrulandı.</p>}

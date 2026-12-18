@@ -563,7 +563,7 @@ FROM "BusinessProfiles";''')==before, 'Benchmark dosya temizliği veya diğer te
                         (first/name).chmod(0o600)
 
     def migration_admin(self, profile, admin, command, key):
-        # İncelenen 45 → 46 geçişi için ayrı kaynak şeması.
+        # İncelenen 46 → 47 geçişi için ayrı kaynak şeması.
         sys.path.insert(0,str(ROOT/'deploy'))
         from staging_operations import Staging, APP_UID
         import mt08a_backup as backup
@@ -579,8 +579,8 @@ FROM "BusinessProfiles";''')==before, 'Benchmark dosya temizliği veya diğer te
         with stage.lease():
             stage.validate()
             package=stage.package('stg01-upgrade-package')
-            require(len(package['Migrations']) == 46 and package['Migrations'][-2:] == [
-                '20261216212357_TenantPublicBookingAbuse', '20261217134431_TenantPublicBookingOtp'],
+            require(len(package['Migrations']) == 47 and package['Migrations'][-2:] == [
+                '20261217134431_TenantPublicBookingOtp', '20261218194451_TenantWhatsAppUtilityConsent'],
                 'Fixture tenant migration source or target differs.')
             spec=backup.specs(tenant)['tenant']
             db, owner, *_=spec
@@ -622,7 +622,7 @@ _ = provider.CreateProtector("STG01.Fixture").Protect("synthetic");
 ''',encoding='utf-8')
             required(['dotnet','run','--file',str(generator),'--',str(directory),str(stage.app_config/'protection.crt'),
                       str(stage.app_config/'protection.key'),f'FirmaRandevu.MT04B.Tenant.{tenant}'],
-                     name='Ayrı sentetik 45 ring',timeout=90)
+                     name='Ayrı sentetik 46 ring',timeout=90)
             for path in directory.iterdir():
                 path.chmod(0o600); os.chown(path,APP_UID,APP_UID)
             os.chown(directory,APP_UID,APP_UID)
@@ -648,7 +648,7 @@ staging_operations.main()
 """
         interrupted=shell([sys.executable,'-B','-c',interrupt,str(ROOT/'deploy'),*command('migrate','apply',*options)[3:]],
                           timeout=180)
-        require(interrupted.returncode==73 and self.sql(db,'SELECT count(*) FROM "__EFMigrationsHistory";')=='46' and
+        require(interrupted.returncode==73 and self.sql(db,'SELECT count(*) FROM "__EFMigrationsHistory";')=='47' and
                 not (stage.backup_root/'migrations'/f'{operation.hex}-applied.json').exists(),
                 'Gerçek migration commitinden sonra işlem kesintisi kaydedilemedi.')
         self.https(BOOKING,f'/{slug}/api/public-booking/catalog',404)
@@ -656,7 +656,7 @@ staging_operations.main()
         require(applied['result']=='verified-applied' and applied['reconciled'],'Resume mevcut commit sonucunu uzlaştıramadı.')
         admin('migrate','finalize',*options)
         self.https(BOOKING,f'/{slug}/api/public-booking/catalog',200)
-        require(self.sql(db,'SELECT "Name" FROM "BusinessProfiles";')==source.name,'45 → 46 ürün satırı değişti.')
+        require(self.sql(db,'SELECT "Name" FROM "BusinessProfiles";')==source.name,'46 → 47 ürün satırı değişti.')
 
     def cleanup(self):
         if self.compose_started:

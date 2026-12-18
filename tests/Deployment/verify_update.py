@@ -61,6 +61,7 @@ def image_baselines(revision):
     reviewed = {
         BOOKING_ABUSE_MIGRATION: PRE_BOOKING_ABUSE_REVISION,
         BOOKING_OTP_MIGRATION: PRE_BOOKING_OTP_REVISION,
+        "20261218194451_TenantWhatsAppUtilityConsent": "a1828fb7ee9efaa468e2f1d2a22097dad4b4d5cb",
     }
     booked_previous = reviewed.get(current[-1]) if current else None
     if booked_previous:

@@ -66,7 +66,7 @@ public static class PublicAppointmentAccessEndpoints
             && PublicRequestSecurity.Secret(value[7..]) ? value[7..] : null;
     }
 
-    private static string? ResultToken(HttpContext ctx, Guid id) => ctx.Request.Headers.ContainsKey("Authorization")
+    internal static string? ResultToken(HttpContext ctx, Guid id) => ctx.Request.Headers.ContainsKey("Authorization")
         ? Bearer(ctx) : PublicBookingSession.Read(ctx, id);
     internal static bool Authorized(PublicAppointmentAccess? row, string? hash, DateTimeOffset now) =>
         row is not null && hash is not null && now < row.ExpiresAt && PublicRequestSecurity.Equal(row.TokenHash, hash);

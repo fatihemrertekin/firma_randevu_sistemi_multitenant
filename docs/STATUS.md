@@ -1,5 +1,7 @@
 # STATUS — Güncel durum ve sıradaki iş
 
+**FIR-59 — Merkezi Utility yerel kabulü geçti.** Beş şablonun gövdesi, iki tenant ile imzalı izin, 24/2 saat işçisi ve geri dönüş kontrolü doğrulandı. Gerçek Meta aktivasyonu, şablon onayları ve WABA aboneliği için FIR-58 açık. Sıradaki iş taslak PR'ın hedefli CI ve ürün sahibi birleştirme onayıdır. [Kapsam ve kabul](plans/MT12.md#fir-59--merkezi-utility-ve-iletişim-izni)
+
 **FIR-71 yerel kabulü geçti.** Rezervasyon OTP'si ilk müşteri profilinde kapalıdır. Sentetik merkezi WhatsApp, OTP olmadan mevcut izinli hatırlatmaları işleyebilir. 76 hedefli sunucu, 9 ayrı tenant yönlendirme ve worker, 2 gerçek Chrome profil testi ve 72 rezervasyon arayüz testi geçti. Sıradaki adım taslak PR'ın hedefli CI ve ürün sahibi birleştirme onayıdır. [Kapsam ve yerel kabul](plans/MT12.md#fir-71--ilk-müşteri-rezervasyonunda-otp-kapalı)
 
 **FIR-65 kaynak kabulü tamamlandı.** PR #42 onaylanan kaynak tree ile main'e squash edildi. PostgreSQL CI imajı resmî ECR Public digest'ine sabitlendi. [PR #42](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/42) · [PR CI #97](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/49914639549) · [Main CI #98](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/49919035602)

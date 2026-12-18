@@ -54,5 +54,12 @@
     "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
     "sql": "1acac7f07fc4ba97c4e5fc4d8973b8e03220f8f0b2872399df0cac6ece561438",
     "reason": "Telefon doğrulama ve restore karantinası tabloları eklenir. Tam şema kontrolü ve eski imajın OTP zorunluluğunu bilmemesi nedeniyle bakım ve izole geri dönüş provası gerekir."
+  },
+  "20261218194451_TenantWhatsAppUtilityConsent": {
+    "mode": "maintenance",
+    "source": "6e12c64790e67e3952abb6233ea7f93826f15908058ac1ea82998ef6c598ce51",
+    "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
+    "sql": "dcba95923d2421c9e40d5efa32b61e22bc8bc937ddc011971dbdefed587f5508",
+    "reason": "İzin kapsamı sürümünü mevcut tablo kısıtına ekler. Eski izinler korunur ve yeni kapsam otomatik verilmez. Geri dönüş, yeni izin kaydı varken veri kaybına izin vermez."
   }
 }

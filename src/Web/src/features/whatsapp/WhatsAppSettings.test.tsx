@@ -165,3 +165,35 @@ it('sabit Business numarasına mesaj bağlantısı hazırlanır ama izin verilmi
   expect(node.textContent).not.toContain('izniniz gelen mesajla doğrulandı')
   expect(sessionStorage.length).toBe(0); expect(localStorage.length).toBe(0)
 })
+
+it('merkezi izin metninin sürümünü gönderir ve önceki izni genişletmez', async () => {
+  const utility = 'whatsapp-appointment-v3'
+  const reminder = 'whatsapp-appointment-v2'
+  const marker = document.createElement('div')
+  marker.id = 'root'
+  marker.setAttribute('data-mt05c', '')
+  document.body.append(marker)
+  try {
+    const message = `RANDEVU IZIN ${'1'.repeat(32)}.${'a'.repeat(43)}.${'b'.repeat(43)}`
+    const requested: unknown[] = []
+    let accepted = false
+    vi.mocked(fetch).mockImplementation(async (path, options) => {
+      if (path === '/api/auth/csrf') return Response.json({ token: 'synthetic-csrf' })
+      if (options?.method === 'POST') {
+        requested.push(JSON.parse(String(options.body)))
+        return Response.json({ message, url: null, expiresAt: '2026-12-18T12:00:00Z' })
+      }
+      return Response.json({ available: true, accepted, revoked: false, textVersion: utility, acceptedTextVersion: accepted ? reminder : null })
+    })
+    await act(async () => root.render(<WhatsAppConsent id={value.version} token={'a'.repeat(43)} />))
+    expect(node.textContent).toContain('talep, onay, iptal, değişiklik ve hatırlatma')
+    await click('WhatsApp izin kodunu hazırla')
+    expect(requested).toEqual([{ textVersion: utility }])
+    expect(node.querySelector('code')?.textContent).toBe(message)
+    expect(node.textContent).not.toContain('izniniz gelen mesajla doğrulandı')
+    accepted = true
+    await click('İzin durumunu yenile')
+    expect(node.textContent).toContain('WhatsApp hatırlatma tercihi')
+    expect(node.textContent).not.toContain('talep, onay, iptal, değişiklik ve hatırlatma')
+  } finally { marker.remove() }
+})

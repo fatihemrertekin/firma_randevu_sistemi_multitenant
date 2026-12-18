@@ -44,7 +44,7 @@ public static class WhatsAppWebhookEndpoints
     }
 
     private static async Task<IResult> ReceiveCentralAsync(HttpContext ctx, CentralWhatsAppSender sender,
-        CentralWhatsAppLedger ledger, TenantResolver resolver, IServiceScopeFactory scopes)
+        CentralWhatsAppLedger ledger, TenantResolver resolver, IServiceScopeFactory scopes, TimeProvider clock)
     {
         using var timeout = AppointmentEndpoints.Timeout(ctx);
         var token = timeout.Token;
@@ -81,7 +81,23 @@ public static class WhatsAppWebhookEndpoints
                     await tx.CommitAsync(work);
                 }, token);
                 if (!handled) throw new TenantTargetException();
-            }, token);
+            }, token, async (value, message, tenantId) =>
+            {
+                var slug = await resolver.FindCentralWhatsAppSlugAsync(tenantId, token);
+                if (slug is null) return;
+                await using var scope = scopes.CreateAsyncScope();
+                var services = scope.ServiceProvider;
+                var handled = await resolver.ExecuteAsync(services, TenantSurface.Booking, slug, true, tenantId, async work =>
+                {
+                    var tenant = services.GetRequiredService<TenantRequest>();
+                    var db = services.GetRequiredService<AppDbContext>();
+                    var reminders = services.GetRequiredService<WhatsAppReminders>();
+                    await tenant.ConfirmCurrentAsync(work);
+                    await WhatsAppConsentEndpoints.AcceptAsync(sender.WabaId, sender.PhoneId, value, message, db,
+                        reminders, clock, work, centralTenant: tenant);
+                }, token);
+                if (!handled) throw new TenantTargetException();
+            });
         }
         catch (Exception e) when (TenantResolver.IsUnavailable(e, ctx.RequestAborted))
         {
@@ -90,13 +106,19 @@ public static class WhatsAppWebhookEndpoints
     }
 
     internal static Task<IResult> ReadCentralStatusesAsync(HttpContext ctx, CentralWhatsAppSender sender,
-        Func<Guid, string, CentralWhatsAppStatus, DateTimeOffset, Task> apply, CancellationToken token) =>
+        Func<Guid, string, CentralWhatsAppStatus, DateTimeOffset, Task> apply, CancellationToken token,
+        Func<JsonElement, JsonElement, Guid, Task>? acceptConsent = null) =>
         ReadSignedAsync(ctx, sender.SigningKey, token, async changes =>
         {
             if (changes.Any(change => change.Waba != sender.WabaId || change.Phone != sender.PhoneId))
                 return Results.Conflict();
             foreach (var change in changes)
             {
+                if (acceptConsent is not null)
+                    foreach (var message in WhatsAppConsentEndpoints.ConsentMessages(change.Value))
+                        if (WhatsAppConsentEndpoints.ConsentProof(message) is { } proof &&
+                            WhatsAppConsentEndpoints.UtilityTenant(proof, sender) is { } tenant)
+                            await acceptConsent(change.Value, message, tenant);
                 if (!change.Value.TryGetProperty("statuses", out var values) || values.ValueKind != JsonValueKind.Array) continue;
                 foreach (var value in values.EnumerateArray())
                 {

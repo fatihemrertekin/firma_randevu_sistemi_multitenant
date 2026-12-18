@@ -19,8 +19,8 @@ from production_release import guard, history_guard, transaction_sql
 
 
 AUDIT = 'MT08BMigration'
-SOURCE = '20261216212357_TenantPublicBookingAbuse'
-TARGET = '20261217134431_TenantPublicBookingOtp'
+SOURCE = '20261217134431_TenantPublicBookingOtp'
+TARGET = '20261218194451_TenantWhatsAppUtilityConsent'
 HISTORY = 'SELECT "MigrationId" FROM public."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C"'
 LOCK = '70808,1'
 CONTROL = 'firma_randevu_mt_platform'

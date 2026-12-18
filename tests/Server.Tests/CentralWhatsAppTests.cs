@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -9,7 +11,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Microsoft.AspNetCore.WebUtilities;
 using Npgsql;
 using Server.Features.Scheduling;
 using Server.Features.WhatsApp;
@@ -27,6 +31,61 @@ public sealed class CentralWhatsAppTests
     private static readonly CentralWhatsAppSender Sender = new("111000", "222000", "synthetic-signing-key-for-fir59",
         "synthetic-verification-key-for-fir59");
     private const string Phone = "905000000001";
+
+    [Theory]
+    [InlineData(nameof(CentralWhatsAppPurpose.Pending), "firma_randevu_beklemede")]
+    [InlineData(nameof(CentralWhatsAppPurpose.Confirmation), "firma_randevu_onay")]
+    [InlineData(nameof(CentralWhatsAppPurpose.Cancellation), "firma_randevu_iptal")]
+    [InlineData(nameof(CentralWhatsAppPurpose.Rescheduled), "firma_randevu_degisiklik")]
+    [InlineData(nameof(CentralWhatsAppPurpose.Reminder24h), "firma_randevu_hatirlatma")]
+    [InlineData(nameof(CentralWhatsAppPurpose.Reminder2h), "firma_randevu_hatirlatma")]
+    public async Task CentralUtilitySendsOnlyVerifiedBodyComponents(string purposeName, string template)
+    {
+        var purpose = Enum.Parse<CentralWhatsAppPurpose>(purposeName);
+        using var handler = new GraphHandler();
+        using var http = new HttpClient(handler);
+        var api = new MetaWhatsAppCloudApi(http, new WhatsAppOptions(new ConfigurationBuilder().Build()));
+        var receipt = Guid.NewGuid();
+        var appointment = new WhatsAppMessage("+" + Phone, "Sentetik müşteri", "Sentetik firma", "18.12.2026", "14:35",
+            "must-never-appear", Guid.NewGuid(), "Sentetik hizmet");
+        var request = new CentralWhatsAppMessage(purpose, appointment.Phone, Appointment: appointment,
+            PreviousDate: "17.12.2026", PreviousTime: "11:55");
+        Assert.Equal("Accepted", (await api.SendCentralUtilityAsync("v24.0", "synthetic-token", Sender, receipt, request, Token)).Outcome);
+        using var payload = JsonDocument.Parse(Assert.Single(handler.Bodies));
+        var root = payload.RootElement;
+        Assert.Equal(receipt.ToString("N"), root.GetProperty("biz_opaque_callback_data").GetString());
+        Assert.Equal(Phone, root.GetProperty("to").GetString());
+        var value = root.GetProperty("template");
+        Assert.Equal(template, value.GetProperty("name").GetString());
+        Assert.Equal("tr", value.GetProperty("language").GetProperty("code").GetString());
+        var body = Assert.Single(value.GetProperty("components").EnumerateArray());
+        Assert.Equal("body", body.GetProperty("type").GetString());
+        var expected = purpose == CentralWhatsAppPurpose.Rescheduled
+            ? new[] { "Sentetik müşteri", "Sentetik firma", "Sentetik hizmet", "17.12.2026", "11:55", "18.12.2026", "14:35" }
+            : ["Sentetik müşteri", "Sentetik firma", "Sentetik hizmet", "18.12.2026", "14:35"];
+        var parameters = body.GetProperty("parameters").EnumerateArray().ToArray();
+        Assert.Equal(expected, parameters.Select(p => p.GetProperty("text").GetString()));
+        Assert.All(parameters, p => Assert.Equal("text", p.GetProperty("type").GetString()));
+        Assert.DoesNotContain(appointment.LinkSuffix, root.GetRawText());
+        Assert.Equal("Failed", (await api.SendCentralUtilityAsync("v24.0", "synthetic-token", Sender, receipt,
+            request with { Phone = "+905000000099" }, Token)).Outcome);
+        Assert.Single(handler.Bodies);
+    }
+
+    private sealed class GraphHandler : HttpMessageHandler
+    {
+        internal List<string> Bodies { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.Equal(HttpMethod.Post, request.Method);
+            Assert.Equal($"https://graph.facebook.com/v24.0/{Sender.PhoneId}/messages", request.RequestUri?.AbsoluteUri);
+            Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+            using var payload = JsonDocument.Parse(Bodies[^1]);
+            var receipt = payload.RootElement.GetProperty("biz_opaque_callback_data").GetString();
+            return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { messages = new[] { new { id = "synthetic-" + receipt } } }) };
+        }
+    }
 
     [Theory]
     [InlineData(null)]
@@ -136,7 +195,8 @@ public sealed class CentralWhatsAppTests
         await f.ConfigureAsync();
         var carrier = new Carrier();
         var dispatch = new CentralWhatsAppDispatch(f.Ledger, Sender, carrier, TimeProvider.System);
-        foreach (var purpose in Enum.GetValues<CentralWhatsAppPurpose>())
+        var purposes = Enum.GetValues<CentralWhatsAppPurpose>();
+        foreach (var purpose in purposes)
         {
             var job = Guid.NewGuid();
             var tenant = purpose is CentralWhatsAppPurpose.Otp or CentralWhatsAppPurpose.Reminder24h ? f.A : f.B;
@@ -156,9 +216,9 @@ public sealed class CentralWhatsAppTests
         Assert.Equal("Cancelled", (await dispatch.SendAsync(f.A, pending, new(CentralWhatsAppPurpose.Reminder2h, Phone),
             _ => Task.FromResult(false), Token)).Outcome);
         Assert.False(await f.Ledger.StartAsync(f.A, reserved, Token));
-        Assert.Equal(6, carrier.Calls.Count);
+        Assert.Equal(purposes.Length + 1, carrier.Calls.Count);
         Assert.All(carrier.Calls, x => Assert.Equal((Sender.WabaId, Sender.PhoneId), (x.Sender.WabaId, x.Sender.PhoneId)));
-        Assert.Equal(7L, await f.ScalarAsync("""SELECT count(*) FROM control."CentralWhatsAppDispatches";"""));
+        Assert.Equal(purposes.LongLength + 2, await f.ScalarAsync("""SELECT count(*) FROM control."CentralWhatsAppDispatches";"""));
     }
 
     [Fact]
@@ -167,16 +227,22 @@ public sealed class CentralWhatsAppTests
         await using var f = new Fixture();
         await f.InitializeAsync();
         await f.ConfigureAsync();
-        var carrier = new Carrier();
+        using var handler = new GraphHandler();
+        using var http = new HttpClient(handler);
+        var carrier = new Carrier(new MetaWhatsAppCloudApi(http, new WhatsAppOptions(new ConfigurationBuilder().Build())));
         var dispatch = new CentralWhatsAppDispatch(f.Ledger, Sender, carrier, TimeProvider.System);
-        await WorkerAsync(f.A, f.ADb, 1440);
-        await WorkerAsync(f.B, f.BDb, 120);
+        var proofA = WhatsAppConsentEndpoints.UtilityProof(f.A, WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32)), Sender);
+        var proofB = WhatsAppConsentEndpoints.UtilityProof(f.B, WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32)), Sender);
+        await WorkerAsync(f.A, f.ADb, 1440, proofA, proofB);
+        await WorkerAsync(f.B, f.BDb, 120, proofB, proofA);
         Assert.Equal([CentralWhatsAppPurpose.Reminder24h, CentralWhatsAppPurpose.Reminder2h], carrier.Calls.Select(x => x.Purpose));
         Assert.All(carrier.Calls, x => Assert.Equal(Sender.PhoneId, x.Sender.PhoneId));
+        Assert.Equal(2, handler.Bodies.Count);
+        Assert.All(handler.Bodies, body => Assert.Contains("firma_randevu_hatirlatma", body));
 
-        async Task WorkerAsync(Guid tenant, string name, int lead)
+        async Task WorkerAsync(Guid tenant, string name, int lead, string proof, string otherProof)
         {
-            var now = DateTimeOffset.UtcNow;
+            var now = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
             var clock = new BookingTestFixture.Clock { Now = now };
             var generation = Guid.NewGuid();
             var slug = lead == 1440 ? "fir59-a" : "fir59-b";
@@ -220,6 +286,7 @@ public sealed class CentralWhatsAppTests
             var starts = now.AddMinutes(lead);
             await using (var admin = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(f.Connection(name)).Options))
             {
+                (await admin.BusinessProfiles.SingleAsync(Token)).Name = "Sentetik işletme " + slug;
                 admin.StaffMembers.Add(staff);
                 admin.ServiceDefinitions.Add(service);
                 await admin.SaveChangesAsync(Token);
@@ -241,17 +308,16 @@ public sealed class CentralWhatsAppTests
                 OccupiedEndsAt = starts.UtcDateTime.AddMinutes(30),
                 Status = "Confirmed"
             });
-            var consent = new WhatsAppConsent
+            db.WhatsAppConsentChallenges.Add(new()
             {
                 AppointmentId = appointment.Id,
                 Generation = generation,
-                AcceptedAt = now,
-                VerifiedAt = now,
                 PhoneHash = WhatsAppReminders.Hash(appointment.CustomerPhone),
-                ProviderMessageHash = WhatsAppReminders.Hash(Key()),
-                Source = "WhatsAppWebhook",
-                TextVersion = WhatsAppConsentEndpoints.TextVersion
-            };
+                TokenHash = WhatsAppReminders.Hash(proof),
+                ProtectedToken = worker.ProtectChallenge(appointment.Id, generation, proof),
+                CreatedAt = now.AddMinutes(-1),
+                ExpiresAt = now.AddMinutes(14)
+            });
             var settings = await db.WhatsAppSettings.SingleAsync(Token);
             settings.Enabled = true;
             settings.Status = "Connected";
@@ -272,13 +338,72 @@ public sealed class CentralWhatsAppTests
             Assert.DoesNotContain(carrier.Calls, call => call.Purpose == (lead == 1440
                 ? CentralWhatsAppPurpose.Reminder24h : CentralWhatsAppPurpose.Reminder2h));
 
-            db.WhatsAppConsents.Add(consent);
-            await db.SaveChangesAsync(Token);
-            await SyncAsync();
+            Assert.Equal(401, await ConsentWebhook(proof, Phone, signatureValid: false));
+            Assert.Equal(409, await ConsentWebhook(proof, Phone, phoneId: "999000"));
+            Assert.Equal(200, await ConsentWebhook(otherProof, Phone));
+            Assert.Equal(200, await ConsentWebhook(tenant.ToString("N") + otherProof[32..], Phone));
+            Assert.Equal(200, await ConsentWebhook(proof, "905000000099"));
+            Assert.False(await db.WhatsAppConsents.AnyAsync(Token));
+            Assert.Equal(200, await ConsentWebhook(proof, Phone));
+            Assert.Equal(200, await ConsentWebhook(proof, Phone));
+            var consent = await db.WhatsAppConsents.SingleAsync(Token);
+            Assert.Equal(WhatsAppConsentEndpoints.UtilityTextVersion, consent.TextVersion);
+            Assert.True(WhatsAppConsentEndpoints.Allows(consent, CentralWhatsAppPurpose.Confirmation));
+            Assert.False(WhatsAppConsentEndpoints.Allows(new()
+            {
+                TextVersion = WhatsAppConsentEndpoints.TextVersion,
+                Source = consent.Source,
+                VerifiedAt = consent.VerifiedAt
+            }, CentralWhatsAppPurpose.Confirmation));
             await worker.ProcessOneAsync(db, request, Token);
             var job = await db.WhatsAppJobs.AsNoTracking().SingleAsync(x => x.LeadMinutes == lead, Token);
             Assert.Equal("Accepted", job.Status);
             Assert.StartsWith("synthetic-", job.ProviderId);
+            Assert.Null(job.AccessHash);
+            await using (var transaction = await db.Database.BeginTransactionAsync(Token))
+            {
+                await WhatsAppReminders.RevokeConsentAsync(db, appointment, now, Token);
+                await db.SaveChangesAsync(Token);
+                await transaction.CommitAsync(Token);
+            }
+            Assert.Equal(200, await ConsentWebhook(proof, Phone));
+            Assert.False(WhatsAppConsentEndpoints.Allows(await db.WhatsAppConsents.SingleAsync(Token), CentralWhatsAppPurpose.Confirmation));
+            await worker.ProcessOneAsync(db, request, Token);
+            await using var migrationDb = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(f.Connection(name)).Options);
+            var rollback = await Assert.ThrowsAsync<PostgresException>(() => migrationDb.GetService<IMigrator>()
+                .MigrateAsync("20261217134431_TenantPublicBookingOtp", Token));
+            Assert.Equal(PostgresErrorCodes.CheckViolation, rollback.SqlState);
+            Assert.Equal(47, (await migrationDb.Database.GetAppliedMigrationsAsync(Token)).Count());
+
+            async Task<int> ConsentWebhook(string challenge, string phone, bool signatureValid = true, string? phoneId = null)
+            {
+                var value = new
+                {
+                    metadata = new { phone_number_id = phoneId ?? Sender.PhoneId },
+                    contacts = new[] { new { wa_id = phone } },
+                    messages = new[] { new { id = "synthetic-consent-message", from = phone, type = "text",
+                        timestamp = now.ToUnixTimeSeconds().ToString(), text = new { body = "RANDEVU IZIN " + challenge } } }
+                };
+                var bytes = JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    @object = "whatsapp_business_account",
+                    entry = new[] { new { id = Sender.WabaId, changes = new[] { new { field = "messages", value } } } }
+                });
+                var context = new DefaultHttpContext();
+                using var stream = new MemoryStream(bytes);
+                context.Request.Body = stream;
+                context.Request.Headers["X-Hub-Signature-256"] = "sha256=" + Convert.ToHexString(
+                    HMACSHA256.HashData(Encoding.UTF8.GetBytes(signatureValid ? Sender.SigningKey : "wrong-key"), bytes));
+                var response = await WhatsAppWebhookEndpoints.ReadCentralStatusesAsync(context, Sender,
+                    (_, _, _, _) => throw new InvalidOperationException("Unexpected status"), Token,
+                    async (payload, message, target) =>
+                    {
+                        if (target != tenant) return;
+                        await WhatsAppConsentEndpoints.AcceptAsync(Sender.WabaId, Sender.PhoneId, payload, message,
+                            db, worker, clock, Token, centralTenant: request);
+                    });
+                return Assert.IsAssignableFrom<IStatusCodeHttpResult>(response).StatusCode!.Value;
+            }
 
             async Task SyncAsync()
             {
@@ -349,7 +474,7 @@ public sealed class CentralWhatsAppTests
         await using var second = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(f.Connection(f.BDb)).Options);
         await first.Database.MigrateAsync(Token);
         await second.Database.MigrateAsync(Token);
-        Assert.Equal(46, (await first.Database.GetAppliedMigrationsAsync(Token)).Count());
+        Assert.Equal(47, (await first.Database.GetAppliedMigrationsAsync(Token)).Count());
         var key = RandomNumberGenerator.GetBytes(32);
         var a = new PublicBookingOtp(first, new PublicBookingQuotaKeys(key), TimeProvider.System);
         var b = new PublicBookingOtp(second, new PublicBookingQuotaKeys(key), TimeProvider.System);
@@ -385,7 +510,7 @@ public sealed class CentralWhatsAppTests
 
     private static Task<bool> Current(CancellationToken _) => Task.FromResult(true);
 
-    private sealed class Carrier : ISyntheticCentralWhatsAppTransport
+    private sealed class Carrier(MetaWhatsAppCloudApi? api = null) : ISyntheticCentralWhatsAppTransport
     {
         internal ConcurrentQueue<(CentralWhatsAppSender Sender, Guid Receipt, CentralWhatsAppPurpose Purpose)> Calls { get; } = new();
         internal bool FailAfterStart { get; set; }
@@ -395,7 +520,8 @@ public sealed class CentralWhatsAppTests
         {
             Calls.Enqueue((sender, receipt, message.Purpose));
             if (FailAfterStart) throw new IOException("Synthetic acknowledgement lost.");
-            return Task.FromResult(new WhatsAppSendResult("Accepted", "synthetic-" + receipt.ToString("N")));
+            return api?.SendCentralUtilityAsync("v24.0", "synthetic-token", sender, receipt, message, token) ??
+                Task.FromResult(new WhatsAppSendResult("Accepted", "synthetic-" + receipt.ToString("N")));
         }
     }
 

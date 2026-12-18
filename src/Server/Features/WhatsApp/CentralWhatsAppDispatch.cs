@@ -3,12 +3,12 @@ using Server.Features.Scheduling;
 
 namespace Server.Features.WhatsApp;
 
-internal enum CentralWhatsAppPurpose { Otp, Reminder24h, Reminder2h, Confirmation, Cancellation }
+internal enum CentralWhatsAppPurpose { Otp, Reminder24h, Reminder2h, Confirmation, Cancellation, Pending, Rescheduled }
 
 internal enum CentralWhatsAppStatus { Unknown, Accepted, Failed, Delivered, Read }
 
 internal sealed record CentralWhatsAppMessage(CentralWhatsAppPurpose Purpose, string Phone, string? Code = null,
-    WhatsAppMessage? Appointment = null)
+    WhatsAppMessage? Appointment = null, string? PreviousDate = null, string? PreviousTime = null)
 {
     // Message bodies and bearer links must never become log text.
     public override string ToString() => Purpose.ToString();
@@ -73,6 +73,7 @@ internal sealed class CentralWhatsAppDispatch(CentralWhatsAppLedger ledger, Cent
 {
     internal const string ConfigurationKey = "TenantRouting:EnableSyntheticCentralWhatsApp";
     internal static bool Enabled(IConfiguration config) => config.GetValue<bool>(ConfigurationKey);
+    internal CentralWhatsAppSender Sender => sender;
 
     public async Task DeliverAsync(Guid tenantId, Guid sendId, string phone, string code,
         Func<CancellationToken, Task<bool>> current, CancellationToken token)

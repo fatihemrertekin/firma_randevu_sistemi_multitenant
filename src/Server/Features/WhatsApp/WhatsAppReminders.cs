@@ -14,6 +14,7 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
     internal CentralWhatsAppDispatch? CentralDispatch { get; init; }
     private IDataProtector Protector => protection.CreateProtector("WhatsApp.Connection.v1", options.InstanceId);
     public bool Enabled => options.Enabled;
+    internal bool Matches(WhatsAppSettings settings) => options.Matches(settings);
     public string Protect(string value) => Protector.Protect(value);
     private IDataProtector ChallengeProtector(Guid appointment, Guid generation) => protection.CreateProtector("WhatsApp.ConsentChallenge.v1", options.InstanceId, appointment.ToString("N"), generation.ToString("N"));
     internal string ProtectChallenge(Guid appointment, Guid generation, string value) => ChallengeProtector(appointment, generation).Protect(value);
@@ -81,7 +82,8 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
         var consent = await db.WhatsAppConsents.SingleOrDefaultAsync(x => x.AppointmentId == appointment.Id, token);
         var jobs = await db.WhatsAppJobs.Where(x => x.AppointmentId == appointment.Id).ToArrayAsync(token);
         var starts = new DateTimeOffset(block.StartsAt);
-        var eligible = settings.Enabled && Ready(settings, now) && block.Status == "Confirmed" && consent is { RevokedAt: null, VerifiedAt: not null } && consent.Generation == settings.Generation &&
+        var eligible = settings.Enabled && Ready(settings, now) && block.Status == "Confirmed" &&
+            consent is not null && WhatsAppConsentEndpoints.Allows(consent, CentralWhatsAppPurpose.Reminder24h) && consent.Generation == settings.Generation &&
             consent.PhoneHash == Hash(appointment.CustomerPhone);
         var leads = Leads(settings.Schedule);
         foreach (var job in jobs.Where(x => x.Status == "Pending" || x.Status == "Processing"))
@@ -205,7 +207,8 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
             var review = Review(settings, now);
             if (!settings.Enabled || review is null || settings.Generation != connection.Generation || settings.Generation != job.Generation ||
                 appointment.Version != job.AppointmentVersion || block.Status != "Confirmed" || block.StartsAt != job.StartsAt.UtcDateTime ||
-                consent is null || consent.RevokedAt is not null || consent.VerifiedAt is null || consent.Generation != settings.Generation || consent.PhoneHash != Hash(appointment.CustomerPhone)) Finish(job, "Cancelled");
+                consent is null || !WhatsAppConsentEndpoints.Allows(consent, CentralWhatsAppPurpose.Reminder24h) ||
+                consent.Generation != settings.Generation || consent.PhoneHash != Hash(appointment.CustomerPhone)) Finish(job, "Cancelled");
             else if (account is not { Coexistence: true, TemplateApproved: true })
             {
                 settings.Enabled = false; settings.Status = "ReauthorizationRequired"; settings.Version = Guid.NewGuid();
@@ -232,19 +235,24 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
                     job.ReservedCost += review.MaximumUnitCost; job.Currency = review.Currency; job.RateReference = review.RateSource;
                     attempt = new() { Id = lease, JobId = job.Id, Number = job.Attempts, StartedAt = now, Currency = review.Currency, ReservedCost = review.MaximumUnitCost };
                     db.WhatsAppAttempts.Add(attempt);
-                    string secret;
-                    if (job.AccessHash is null)
+                    var linkSuffix = "";
+                    if (CentralDispatch is null)
                     {
-                        secret = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-                        job.AccessHash = AccessHash(tenant?.Route, job.Id, secret);
-                        job.ProtectedAccess = AccessProtector(job.Id).Protect(secret);
+                        string secret;
+                        if (job.AccessHash is null)
+                        {
+                            secret = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+                            job.AccessHash = AccessHash(tenant?.Route, job.Id, secret);
+                            job.ProtectedAccess = AccessProtector(job.Id).Protect(secret);
+                        }
+                        else secret = AccessProtector(job.Id).Unprotect(job.ProtectedAccess ?? "");
+                        linkSuffix = (tenant is null ? "" : $"{tenant.Route.Slug}/hatirlatma/") + job.Id + "#" + secret;
                     }
-                    else secret = AccessProtector(job.Id).Unprotect(job.ProtectedAccess ?? "");
                     var start = TimeZoneInfo.ConvertTime(job.StartsAt, zone);
                     var business = await db.BusinessProfiles.AsNoTracking().SingleAsync(token);
                     message = new(appointment.CustomerPhone, appointment.CustomerName, business.Name, start.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
                         start.ToString("HH:mm", CultureInfo.InvariantCulture),
-                        (tenant is null ? "" : $"{tenant.Route.Slug}/hatirlatma/") + job.Id + "#" + secret, job.Id);
+                        linkSuffix, job.Id, block.ServiceName);
                 }
             }
             await db.SaveChangesAsync(token); await transaction.CommitAsync(token);
@@ -266,14 +274,20 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
                                               current.LeaseUntil > now && current.DueAt.AddMinutes(15) > now && current.StartsAt > now &&
                                               settings.Enabled && settings.Status == "Connected" && settings.Version == connection.Version &&
                                               current.AppointmentVersion == appointment.Version && block.Status == "Confirmed" &&
-                                              consent.Generation == current.Generation && consent.RevokedAt == null && consent.VerifiedAt != null
-                                          select (DateTimeOffset?)consent.AcceptedAt).SingleOrDefaultAsync(cancellation);
+                                              block.StartsAt == current.StartsAt.UtcDateTime &&
+                                              consent.Generation == current.Generation && consent.RevokedAt == null && consent.VerifiedAt != null &&
+                                              consent.Source == "WhatsAppWebhook" &&
+                                              (consent.TextVersion == WhatsAppConsentEndpoints.TextVersion ||
+                                               consent.TextVersion == WhatsAppConsentEndpoints.UtilityTextVersion)
+                                          select new { consent.AcceptedAt, consent.PhoneHash, appointment.CustomerPhone })
+                    .SingleOrDefaultAsync(cancellation);
                 await tenant.ConfirmCurrentAsync(cancellation);
-                if (leaseCurrent is null || Review(connection, clock.GetUtcNow()) is null) return false;
+                if (leaseCurrent is null || leaseCurrent.CustomerPhone != message.Phone ||
+                    leaseCurrent.PhoneHash != Hash(message.Phone) || Review(connection, clock.GetUtcNow()) is null) return false;
                 if (CentralDispatch is null) return true;
                 var gate = await db.PublicBookingOtpRestoreGates.AsNoTracking().SingleOrDefaultAsync(cancellation);
                 return gate is not null && (gate.SuspendedUntil is null ||
-                    gate.SuspendedUntil <= now && leaseCurrent > gate.SuspendedUntil.Value.AddHours(-24));
+                    gate.SuspendedUntil <= now && leaseCurrent.AcceptedAt > gate.SuspendedUntil.Value.AddHours(-24));
             }
             if (CentralDispatch is not null && tenant is not null)
             {

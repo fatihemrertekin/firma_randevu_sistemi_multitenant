@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Server.Infrastructure;
 
 namespace Server.Features.WhatsApp;
 
@@ -82,23 +83,63 @@ public sealed class MetaWhatsAppCloudApi(HttpClient http, WhatsAppOptions option
     public async Task<WhatsAppSendResult> SendAsync(string accessToken, string phoneId, WhatsAppMessage message, CancellationToken token)
     {
         if (!options.DispatchEnabled || !options.Configured || !WhatsAppOptions.Identifier(phoneId)) return new("Failed");
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"https://graph.facebook.com/{options.Version}/{phoneId}/messages");
+        return await SendTemplateAsync(options.Version, accessToken, phoneId, message.Phone, message.CorrelationId,
+            options.Template,
+            [
+                new { type = "body", parameters = TextParameters([message.CustomerName, message.BusinessName, message.Date, message.Time]) },
+                new { type = "button", sub_type = "url", index = "0", parameters = TextParameters([message.LinkSuffix]) }
+            ], token);
+    }
+
+    internal async Task<WhatsAppSendResult> SendCentralUtilityAsync(string version, string accessToken,
+        CentralWhatsAppSender sender, Guid receipt, CentralWhatsAppMessage message, CancellationToken token)
+    {
+        var template = message.Purpose switch
+        {
+            CentralWhatsAppPurpose.Pending => "firma_randevu_beklemede",
+            CentralWhatsAppPurpose.Confirmation => "firma_randevu_onay",
+            CentralWhatsAppPurpose.Cancellation => "firma_randevu_iptal",
+            CentralWhatsAppPurpose.Rescheduled => "firma_randevu_degisiklik",
+            CentralWhatsAppPurpose.Reminder24h or CentralWhatsAppPurpose.Reminder2h => "firma_randevu_hatirlatma",
+            _ => null
+        };
+        if (template is null || receipt == Guid.Empty || !WhatsAppOptions.Identifier(sender.PhoneId) ||
+            !WhatsAppOptions.Identifier(sender.WabaId) || !WhatsAppOptions.ValidGraphVersion(version) ||
+            message.Appointment is not { ServiceName: { Length: > 0 } service } appointment ||
+            message.Phone != appointment.Phone || !TurkishPhone.TryNormalize(message.Phone, out var phone, out _) ||
+            phone != message.Phone)
+            return new("Failed");
+        string[] values = [appointment.CustomerName, appointment.BusinessName, service, appointment.Date, appointment.Time];
+        if (message.Purpose == CentralWhatsAppPurpose.Rescheduled)
+        {
+            if (message.PreviousDate is not { Length: > 0 } previousDate || message.PreviousTime is not { Length: > 0 } previousTime)
+                return new("Failed");
+            values = [appointment.CustomerName, appointment.BusinessName, service, previousDate, previousTime, appointment.Date, appointment.Time];
+        }
+        if (values.Any(string.IsNullOrWhiteSpace)) return new("Failed");
+        return await SendTemplateAsync(version, accessToken, sender.PhoneId, phone, receipt, template,
+            [new { type = "body", parameters = TextParameters(values) }], token);
+    }
+
+    private static object[] TextParameters(string[] values) =>
+        values.Select(text => (object)new { type = "text", text }).ToArray();
+
+    private async Task<WhatsAppSendResult> SendTemplateAsync(string version, string accessToken, string phoneId,
+        string phone, Guid correlation, string template, object[] components, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"https://graph.facebook.com/{version}/{phoneId}/messages");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         request.Content = JsonContent.Create(new
         {
             messaging_product = "whatsapp",
-            to = message.Phone.TrimStart('+'),
+            to = phone.TrimStart('+'),
             type = "template",
-            biz_opaque_callback_data = message.CorrelationId.ToString("N"),
+            biz_opaque_callback_data = correlation.ToString("N"),
             template = new
             {
-                name = options.Template,
+                name = template,
                 language = new { code = "tr" },
-                components = new object[]
-                {
-                    new { type = "body", parameters = new[] { message.CustomerName, message.BusinessName, message.Date, message.Time }.Select(text => new { type = "text", text }).ToArray() },
-                    new { type = "button", sub_type = "url", index = "0", parameters = new[] { new { type = "text", text = message.LinkSuffix } } }
-                }
+                components
             }
         });
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);

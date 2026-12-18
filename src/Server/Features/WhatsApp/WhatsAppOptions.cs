@@ -33,10 +33,11 @@ public sealed class WhatsAppOptions(IConfiguration config)
     public string Origin => config["WhatsApp:PublicOrigin"] ?? "";
     public string TimeZone => Synthetic ? "Europe/Istanbul" : config["Business:TimeZone"] ?? "Europe/Istanbul";
     public bool Configured => Synthetic ? Enabled : Enabled && InstanceId.Length > 0 && VerifyToken.Length >= 32 && Identifier(AppId) && Identifier(ConfigurationId) && Identifier(BusinessId) &&
-        AppSecret.Length >= 16 && System.Text.RegularExpressions.Regex.IsMatch(Version, "^v[0-9]{2}\\.0$") &&
+        AppSecret.Length >= 16 && ValidGraphVersion(Version) &&
         Uri.TryCreate(Origin, UriKind.Absolute, out var origin) && origin.Scheme == "https" && origin.AbsolutePath == "/" &&
         string.IsNullOrEmpty(origin.Query) && string.IsNullOrEmpty(origin.Fragment) && string.IsNullOrEmpty(origin.UserInfo);
     public static bool Identifier(string? value) => value is { Length: > 0 and <= 32 } && value.All(char.IsAsciiDigit);
+    internal static bool ValidGraphVersion(string value) => value is ['v', >= '0' and <= '9', >= '0' and <= '9', '.', '0'];
 
     public sealed record Review(string InstanceId, string WabaId, string PhoneId, string PaymentEvidenceReference,
         DateTimeOffset VerifiedAt, DateTimeOffset ExpiresAt, decimal MaximumUnitCost, string Currency, string RateSource,

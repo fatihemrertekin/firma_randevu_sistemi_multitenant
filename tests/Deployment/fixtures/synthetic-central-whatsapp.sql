@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS control."CentralWhatsAppDispatches" (
     "TenantId" uuid NOT NULL,
     "JobId" uuid NOT NULL,
     "ReceiptId" uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
-    "Purpose" text NOT NULL CHECK ("Purpose" IN ('Otp','Reminder24h','Reminder2h','Confirmation','Cancellation')),
+    "Purpose" text NOT NULL,
     "ReservedAt" timestamptz NOT NULL,
     "RateVersion" text NOT NULL,
     "Cost" numeric(12,4) NOT NULL CHECK ("Cost">0),
@@ -51,6 +51,9 @@ CREATE TABLE IF NOT EXISTS control."CentralWhatsAppDispatches" (
     "Abandoned" boolean NOT NULL DEFAULT false,
     PRIMARY KEY ("TenantId","JobId")
 );
+ALTER TABLE control."CentralWhatsAppDispatches" DROP CONSTRAINT IF EXISTS "CentralWhatsAppDispatches_Purpose_check";
+ALTER TABLE control."CentralWhatsAppDispatches" ADD CONSTRAINT "CentralWhatsAppDispatches_Purpose_check"
+    CHECK ("Purpose" IN ('Otp','Reminder24h','Reminder2h','Confirmation','Cancellation','Pending','Rescheduled'));
 CREATE INDEX IF NOT EXISTS "IX_CentralWhatsAppDispatches_ReservedAt"
     ON control."CentralWhatsAppDispatches" ("ReservedAt");
 
@@ -72,7 +75,7 @@ BEGIN
     SELECT * INTO limits FROM control."CentralWhatsAppTenantLimits" WHERE "TenantId"=tenant;
     IF policy."Enabled" IS DISTINCT FROM true OR policy."ResumeAfter">now_utc OR limits."TenantId" IS NULL
         OR job IS NULL OR job='00000000-0000-0000-0000-000000000000' OR purpose IS NULL
-        OR purpose NOT IN ('Otp','Reminder24h','Reminder2h','Confirmation','Cancellation') THEN RETURN NULL; END IF;
+        OR purpose NOT IN ('Otp','Reminder24h','Reminder2h','Confirmation','Cancellation','Pending','Rescheduled') THEN RETURN NULL; END IF;
     day_start := date_trunc('day',now_utc,'UTC');
     month_start := date_trunc('month',now_utc,'UTC');
     SELECT * INTO existing FROM control."CentralWhatsAppDispatches" WHERE "TenantId"=tenant AND "JobId"=job;

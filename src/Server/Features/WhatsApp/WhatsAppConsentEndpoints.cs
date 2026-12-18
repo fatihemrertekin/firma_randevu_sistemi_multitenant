@@ -193,7 +193,12 @@ public static class WhatsAppConsentEndpoints
         consent.PhoneHash = challenge.PhoneHash; consent.TextVersion = shared is null ? TextVersion : UtilityTextVersion; consent.Source = "WhatsAppWebhook";
         consent.AcceptedAt = now; consent.VerifiedAt = occurred; consent.ProviderMessageHash = providerHash; consent.Generation = settings.Generation;
         challenge.ConsumedAt = now; challenge.ProtectedToken = "";
-        await db.SaveChangesAsync(token); await reminders.SyncAsync(db, appointment, block, now, token);
+        // Yalnız güncel onay olayına izin ver; taşınmış veya geçmiş sürümleri tekrar üretme.
+        var currentConfirmation = centralTenant is not null && block.Status == "Confirmed" &&
+            await db.AppointmentAudits.AnyAsync(x => x.AppointmentId == appointment.Id && x.AppointmentVersion == appointment.Version &&
+                (x.Kind == "PublicCreated" || x.Kind == "Created" || x.Kind == "StaffCreated" ||
+                 x.Kind == "Confirmed" || x.Kind == "StaffConfirmed"), token);
+        await db.SaveChangesAsync(token); await reminders.SyncAsync(db, appointment, block, now, token, statusEvent: currentConfirmation);
         if (centralTenant is not null) await centralTenant.ConfirmCurrentAsync(token);
         await db.SaveChangesAsync(token); await transaction.CommitAsync(token);
         db.ChangeTracker.Clear();

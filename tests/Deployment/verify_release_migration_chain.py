@@ -16,7 +16,7 @@ SESSIONS = "20261201203123_TenantServerSessions"
 BOOKING_ABUSE = "20261216212357_TenantPublicBookingAbuse"
 BOOKING_OTP = "20261217134431_TenantPublicBookingOtp"
 STAFF_AUDIT_MIGRATIONS = [CREATION, STATUS, MOVE]
-CURRENT_MIGRATIONS = [*STAFF_AUDIT_MIGRATIONS, SESSIONS, BOOKING_ABUSE, BOOKING_OTP, "20261218194451_TenantWhatsAppUtilityConsent"]
+CURRENT_MIGRATIONS = [*STAFF_AUDIT_MIGRATIONS, SESSIONS, BOOKING_ABUSE, BOOKING_OTP, "20261218194451_TenantWhatsAppUtilityConsent", "20261218223746_TenantWhatsAppStatusJobs"]
 STAFF_KINDS = ("StaffCreated", "StaffConfirmed", "StaffCancelled", "StaffCompleted", "StaffNoShow", "StaffMoved")
 
 
@@ -107,10 +107,10 @@ def current_chain(package, baseline, context, manifest, grants):
                 "exec", "-u", "postgres", cid, "python3", "-B", "-c",
                 "import sys; from pathlib import Path; sys.path.insert(0, '/release');"
                 f"from release_restore import rehearse; rehearse(Path('{root}'), Path('/scratch'))",
-            ], stage="Gerçek ağsız restore ve 40–47 provası", timeout=120)
+            ], stage="Gerçek ağsız restore ve 40–48 provası", timeout=120)
             assert release.command(inside + ["cat", f"{root}/result/proof"], stage="Restore kanıtı").strip() == release.sha(request).encode()
         release.transition(db, package, grants, before, missing)
-        assert runtime.run(release.HISTORY, "47 geçmişi") == manifest["history"]
+        assert runtime.run(release.HISTORY, "48 geçmişi") == manifest["history"]
         assert db.run('SELECT count(*) FROM public."TenantSessions";', "Tek firma oturum tablosu boş") == ["0"]
         failed(lambda: runtime.run('SELECT * FROM public."TenantSessions";', "Tek firma runtime oturum ACL"), "42501")
         runtime.run("""INSERT INTO "PublicBookingBlocks" ("Phone", "CreatedAt")
@@ -141,7 +141,7 @@ def current_chain(package, baseline, context, manifest, grants):
         failed(lambda: write_move(10, "'2030-01-01 08:00+00'"), "23505")
         failed(lambda: runtime.run('UPDATE "AppointmentMoveCommands" SET "PreviousStartsAt"=NULL;',
                                    "Yetkisiz snapshot güncelleme"), "42501")
-        print("PASS: 40 → 47 yedek/restore, eski kayıtlar, denetim, taşıma, oturum ve rezervasyon engeli ACL", flush=True)
+        print("PASS: 40 → 48 yedek/restore, eski kayıtlar, denetim, taşıma, oturum ve rezervasyon engeli ACL", flush=True)
     finally:
         release.command(docker + ["rm", "-fv", cid], stage="İzole fixture temizliği")
 

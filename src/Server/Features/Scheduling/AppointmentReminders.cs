@@ -8,9 +8,9 @@ namespace Server.Features.Scheduling;
 
 public static class AppointmentReminders
 {
-    internal static Task SyncAsync(HttpContext context, AppDbContext db, Appointment appointment, AppointmentTimeBlock block, DateTimeOffset now, CancellationToken token) =>
+    internal static Task SyncAsync(HttpContext context, AppDbContext db, Appointment appointment, AppointmentTimeBlock block, DateTimeOffset now, CancellationToken token, bool statusEvent = false) =>
         context.RequestServices.GetService<Server.Features.WhatsApp.WhatsAppReminders>() is { } reminders
-            ? reminders.SyncAsync(db, appointment, block, now, token)
+            ? reminders.SyncAsync(db, appointment, block, now, token, statusEvent)
             : Task.CompletedTask;
 
     public sealed record DisableRequest(Guid Version);
@@ -31,7 +31,7 @@ public static class AppointmentReminders
             if (appointment is null) return Results.NotFound();
             var settings = await db.WhatsAppSettings.AsNoTracking().SingleAsync(timeout.Token);
             var consent = await db.WhatsAppConsents.AsNoTracking().SingleOrDefaultAsync(x => x.AppointmentId == id, timeout.Token);
-            var jobs = await db.WhatsAppJobs.AsNoTracking().Where(x => x.AppointmentId == id).ToArrayAsync(timeout.Token);
+            var jobs = await db.WhatsAppJobs.AsNoTracking().Where(x => x.AppointmentId == id && x.Kind == "Reminder").ToArrayAsync(timeout.Token);
             return Results.Ok(new
             {
                 appointmentVersion = appointment.Version,

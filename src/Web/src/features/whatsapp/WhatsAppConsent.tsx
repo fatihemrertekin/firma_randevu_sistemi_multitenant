@@ -51,8 +51,9 @@ export default function WhatsAppConsent({ id, token }: { id: string; token?: str
     <ErrorMessage message={error} />
     {!consent && !error && <p role="status">Tercihiniz yükleniyor…</p>}
     {utilityScope && <p>İzniniz bu randevuyla sınırlıdır. Rezervasyonda yazdığınız numaranın WhatsApp hesabından izin mesajını Firma Randevu’ya gönderdiğinizde talep, onay, iptal, değişiklik ve hatırlatma bildirimlerini alabilirsiniz. Randevunuz bu tercihten bağımsızdır.</p>}
-    {hasSyntheticDelivery() ? <p>Sentetik izin denemesi. İzin kodu yalnız yerel kabulde kullanılır.</p> : <><p>Randevunuz bu tercihten bağımsızdır. Hatırlatma isterseniz kodu, rezervasyonda yazdığınız numaranın WhatsApp hesabından işletmeye gönderin. Mesaj yalnız bu randevu için hatırlatma izni verir; pazarlama izni değildir.</p>
-    <p className={styles.help}>Telefon numaranız ve randevu bilgileriniz hatırlatma amacıyla Meta'ya iletilir. İşletmenin aydınlatma metnini inceleyin. Bağlantıyı açmak veya kodu hazırlamak izin sayılmaz.</p></>}
+    {hasSyntheticDelivery() ? <p>Sentetik izin denemesi. İzin kodu yalnız yerel kabulde kullanılır.</p> : <>
+      {!utilityScope && <p>Randevunuz bu tercihten bağımsızdır. Hatırlatma isterseniz kodu, rezervasyonda yazdığınız numaranın WhatsApp hesabından işletmeye gönderin. Mesaj yalnız bu randevu için hatırlatma izni verir; pazarlama izni değildir.</p>}
+      <p className={styles.help}>Telefon numaranız ve randevu bilgileriniz {utilityScope ? 'izinli randevu bildirimleri' : 'hatırlatma'} amacıyla Meta'ya iletilir. {utilityScope && 'Bu izin pazarlamayı kapsamaz. '}İşletmenin aydınlatma metnini inceleyin. Bağlantıyı açmak veya kodu hazırlamak izin sayılmaz.</p></>}
     {consent?.accepted && <p role="status">Bu randevu için WhatsApp izniniz gelen mesajla doğrulandı.</p>}
     {consent?.revoked && <p role="status">Bu randevu için izniniz geri alındı; yeniden açılamaz.</p>}
     {consent && !consent.available && <p>WhatsApp bağlantısı kullanıma açık değil. Randevunuz etkilenmez.</p>}

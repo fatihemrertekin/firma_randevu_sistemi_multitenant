@@ -171,9 +171,11 @@ public sealed class CentralWhatsAppTests
         Assert.Equal(0.03m, await f.ScalarAsync("""SELECT sum("Cost") FROM control."CentralWhatsAppDispatches";"""));
         await f.ExecuteAsync("""UPDATE control."CentralWhatsAppPolicy" SET "DailyLimit"=100 WHERE "Id"=1;""");
         Assert.Null(await f.Ledger.ReserveAsync(tenant, Guid.NewGuid(), CentralWhatsAppPurpose.Otp, Token));
+        Assert.Null(await f.Ledger.ReserveAsync(tenant, Guid.NewGuid(), CentralWhatsAppPurpose.Confirmation, Token));
         await f.ExecuteAsync("""UPDATE control."CentralWhatsAppPolicy" SET "MonthlyBudget"=100 WHERE "Id"=1;""");
         await f.ExecuteAsync("""UPDATE control."CentralWhatsAppTenantLimits" SET "DailyLimit"=100,"MonthlyBudget"=0.01;""");
         Assert.Null(await f.Ledger.ReserveAsync(tenant, Guid.NewGuid(), CentralWhatsAppPurpose.Otp, Token));
+        Assert.Null(await f.Ledger.ReserveAsync(tenant, Guid.NewGuid(), CentralWhatsAppPurpose.Cancellation, Token));
         await f.InstallAsync();
         Assert.Equal(0.03m, await f.ScalarAsync("""SELECT sum("Cost") FROM control."CentralWhatsAppDispatches";"""));
         await f.ExecuteAsync("COMMENT ON DATABASE firma_randevu_mt_platform IS NULL;");
@@ -205,24 +207,30 @@ public sealed class CentralWhatsAppTests
             Assert.Equal("Accepted", result.Outcome);
             Assert.Equal("Unknown", (await dispatch.SendAsync(tenant, job, message, Current, Token)).Outcome);
         }
-        var unknown = Guid.NewGuid();
-        carrier.FailAfterStart = true;
-        Assert.Equal("Unknown", (await dispatch.SendAsync(f.A, unknown, new(CentralWhatsAppPurpose.Otp, Phone), Current, Token)).Outcome);
-        carrier.FailAfterStart = false;
         var restarted = new CentralWhatsAppDispatch(f.Ledger, Sender, carrier, TimeProvider.System);
-        Assert.Equal("Unknown", (await restarted.SendAsync(f.A, unknown, new(CentralWhatsAppPurpose.Otp, Phone), Current, Token)).Outcome);
+        foreach (var purpose in new[] { CentralWhatsAppPurpose.Otp, CentralWhatsAppPurpose.Confirmation, CentralWhatsAppPurpose.Cancellation })
+        {
+            var unknown = Guid.NewGuid();
+            carrier.FailAfterStart = true;
+            Assert.Equal("Unknown", (await dispatch.SendAsync(f.A, unknown, new(purpose, Phone), Current, Token)).Outcome);
+            carrier.FailAfterStart = false;
+            Assert.Equal("Unknown", (await restarted.SendAsync(f.A, unknown, new(purpose, Phone), Current, Token)).Outcome);
+        }
         var pending = Guid.NewGuid();
         var reserved = Assert.IsType<Guid>(await f.Ledger.ReserveAsync(f.A, pending, CentralWhatsAppPurpose.Reminder2h, Token));
         Assert.Equal("Cancelled", (await dispatch.SendAsync(f.A, pending, new(CentralWhatsAppPurpose.Reminder2h, Phone),
             _ => Task.FromResult(false), Token)).Outcome);
         Assert.False(await f.Ledger.StartAsync(f.A, reserved, Token));
-        Assert.Equal(purposes.Length + 1, carrier.Calls.Count);
+        Assert.Equal(purposes.Length + 3, carrier.Calls.Count);
         Assert.All(carrier.Calls, x => Assert.Equal((Sender.WabaId, Sender.PhoneId), (x.Sender.WabaId, x.Sender.PhoneId)));
-        Assert.Equal(purposes.LongLength + 2, await f.ScalarAsync("""SELECT count(*) FROM control."CentralWhatsAppDispatches";"""));
+        Assert.Equal(purposes.LongLength + 4, await f.ScalarAsync("""SELECT count(*) FROM control."CentralWhatsAppDispatches";"""));
     }
 
-    [Fact]
-    public async Task ExistingTenantWorkerDispatchesDayAndTwoHourOutboxJobsThroughOneCarrier()
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ExistingTenantWorkerDispatchesDayAndTwoHourOutboxJobsThroughOneCarrier(bool statusEvents, bool superseded)
     {
         await using var f = new Fixture();
         await f.InitializeAsync();
@@ -235,10 +243,32 @@ public sealed class CentralWhatsAppTests
         var proofB = WhatsAppConsentEndpoints.UtilityProof(f.B, WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32)), Sender);
         await WorkerAsync(f.A, f.ADb, 1440, proofA, proofB);
         await WorkerAsync(f.B, f.BDb, 120, proofB, proofA);
-        Assert.Equal([CentralWhatsAppPurpose.Reminder24h, CentralWhatsAppPurpose.Reminder2h], carrier.Calls.Select(x => x.Purpose));
+        if (superseded) Assert.Equal([CentralWhatsAppPurpose.Cancellation], carrier.Calls.Select(x => x.Purpose));
+        else if (statusEvents)
+            Assert.Equal([CentralWhatsAppPurpose.Confirmation, CentralWhatsAppPurpose.Cancellation,
+                CentralWhatsAppPurpose.Confirmation, CentralWhatsAppPurpose.Cancellation], carrier.Calls.Select(x => x.Purpose));
+        else Assert.Equal([CentralWhatsAppPurpose.Reminder24h, CentralWhatsAppPurpose.Reminder2h], carrier.Calls.Select(x => x.Purpose));
         Assert.All(carrier.Calls, x => Assert.Equal(Sender.PhoneId, x.Sender.PhoneId));
-        Assert.Equal(2, handler.Bodies.Count);
-        Assert.All(handler.Bodies, body => Assert.Contains("firma_randevu_hatirlatma", body));
+        Assert.Equal(superseded ? 1 : statusEvents ? 4 : 2, handler.Bodies.Count);
+        if (superseded) Assert.Contains("firma_randevu_iptal", handler.Bodies[0]);
+        else if (statusEvents)
+        {
+            Assert.Contains("firma_randevu_onay", handler.Bodies[0]);
+            Assert.Contains("firma_randevu_iptal", handler.Bodies[1]);
+            Assert.Contains("firma_randevu_onay", handler.Bodies[2]);
+            Assert.Contains("firma_randevu_iptal", handler.Bodies[3]);
+        }
+        else Assert.All(handler.Bodies, body => Assert.Contains("firma_randevu_hatirlatma", body));
+        var businesses = handler.Bodies.Select(body =>
+        {
+            using var payload = JsonDocument.Parse(body);
+            Assert.Equal(Phone, payload.RootElement.GetProperty("to").GetString());
+            return payload.RootElement.GetProperty("template").GetProperty("components")[0]
+                .GetProperty("parameters")[1].GetProperty("text").GetString();
+        }).ToArray();
+        Assert.Equal(superseded ? ["Sentetik işletme fir59-a"] : statusEvents
+            ? ["Sentetik işletme fir59-a", "Sentetik işletme fir59-a", "Sentetik işletme fir59-b", "Sentetik işletme fir59-b"]
+            : ["Sentetik işletme fir59-a", "Sentetik işletme fir59-b"], businesses);
 
         async Task WorkerAsync(Guid tenant, string name, int lead, string proof, string otherProof)
         {
@@ -283,7 +313,8 @@ public sealed class CentralWhatsAppTests
                 CreatedAt = now.UtcDateTime,
                 Version = Guid.NewGuid()
             };
-            var starts = now.AddMinutes(lead);
+            var starts = now.AddMinutes(lead + (statusEvents ? 60 : 0));
+            var manual = statusEvents && lead == 120;
             await using (var admin = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(f.Connection(name)).Options))
             {
                 (await admin.BusinessProfiles.SingleAsync(Token)).Name = "Sentetik işletme " + slug;
@@ -306,7 +337,17 @@ public sealed class CentralWhatsAppTests
                 EndsAt = starts.UtcDateTime.AddMinutes(30),
                 OccupiedStartsAt = starts.UtcDateTime,
                 OccupiedEndsAt = starts.UtcDateTime.AddMinutes(30),
-                Status = "Confirmed"
+                Status = manual ? "Pending" : "Confirmed",
+                PendingExpiresAt = manual ? now.UtcDateTime.AddMinutes(30) : null
+            });
+            // Hatırlatma regresyonunda oluşturma olayı önceki sürüme aittir.
+            db.AppointmentAudits.Add(new()
+            {
+                Id = Guid.NewGuid(),
+                AppointmentId = appointment.Id,
+                AppointmentVersion = statusEvents ? appointment.Version : Guid.NewGuid(),
+                Kind = "PublicCreated",
+                OccurredAt = now.UtcDateTime
             });
             db.WhatsAppConsentChallenges.Add(new()
             {
@@ -355,6 +396,53 @@ public sealed class CentralWhatsAppTests
                 Source = consent.Source,
                 VerifiedAt = consent.VerifiedAt
             }, CentralWhatsAppPurpose.Confirmation));
+            if (statusEvents)
+            {
+                Assert.DoesNotContain(await db.WhatsAppJobs.ToArrayAsync(Token), x => x.Kind == "Pending");
+                if (manual)
+                {
+                    Assert.Empty(await db.WhatsAppJobs.ToArrayAsync(Token));
+                    await TransitionAsync("Confirmed");
+                }
+                Assert.Single(await db.WhatsAppJobs.Where(x => x.Kind == "Confirmation").ToArrayAsync(Token));
+                if (superseded)
+                {
+                    if (manual)
+                    {
+                        await using var tx = await db.Database.BeginTransactionAsync(Token);
+                        var current = await db.Appointments.FromSqlInterpolated($"SELECT * FROM \"Appointments\" WHERE \"Id\"={appointment.Id} FOR UPDATE").SingleAsync(Token);
+                        await WhatsAppReminders.LockAsync(db, Token);
+                        await WhatsAppReminders.RevokeConsentAsync(db, current, now, Token);
+                        await db.SaveChangesAsync(Token);
+                        await tx.CommitAsync(Token);
+                    }
+                    else await TransitionAsync("Cancelled");
+                    await worker.ProcessOneAsync(db, request, Token);
+                    await worker.ProcessOneAsync(db, request, Token);
+                    Assert.Equal("Cancelled", (await db.WhatsAppJobs.AsNoTracking().SingleAsync(x => x.Kind == "Confirmation", Token)).Status);
+                    Assert.Equal(manual ? 0 : 1, await db.WhatsAppAttempts.CountAsync(Token));
+                    if (!manual) Assert.Equal("Accepted", (await db.WhatsAppJobs.AsNoTracking().SingleAsync(x => x.Kind == "Cancellation", Token)).Status);
+                    return;
+                }
+                await worker.ProcessOneAsync(db, request, Token);
+                Assert.Equal("Accepted", (await db.WhatsAppJobs.AsNoTracking().SingleAsync(x => x.Kind == "Confirmation", Token)).Status);
+                if (manual) clock.Now = starts.AddMinutes(-1);
+                await TransitionAsync("Cancelled");
+                if (manual) clock.Now = starts.AddSeconds(1);
+                await worker.ProcessOneAsync(db, request, Token);
+                var cancellation = await db.WhatsAppJobs.AsNoTracking().SingleAsync(x => x.Kind == "Cancellation", Token);
+                Assert.Equal("Accepted", cancellation.Status);
+                Assert.Null(cancellation.AccessHash);
+                Assert.All(await db.WhatsAppJobs.AsNoTracking().Where(x => x.Kind == "Reminder").ToArrayAsync(Token), x => Assert.Equal("Cancelled", x.Status));
+                await worker.ProcessOneAsync(db, request, Token);
+                Assert.Equal(2, await db.WhatsAppAttempts.CountAsync(Token));
+                await using var statusMigrationDb = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(f.Connection(name)).Options);
+                var statusRollback = await Assert.ThrowsAsync<PostgresException>(() => statusMigrationDb.GetService<IMigrator>()
+                    .MigrateAsync("20261218194451_TenantWhatsAppUtilityConsent", Token));
+                Assert.Equal(PostgresErrorCodes.CheckViolation, statusRollback.SqlState);
+                Assert.Equal(48, (await statusMigrationDb.Database.GetAppliedMigrationsAsync(Token)).Count());
+                return;
+            }
             await worker.ProcessOneAsync(db, request, Token);
             var job = await db.WhatsAppJobs.AsNoTracking().SingleAsync(x => x.LeadMinutes == lead, Token);
             Assert.Equal("Accepted", job.Status);
@@ -373,7 +461,27 @@ public sealed class CentralWhatsAppTests
             var rollback = await Assert.ThrowsAsync<PostgresException>(() => migrationDb.GetService<IMigrator>()
                 .MigrateAsync("20261217134431_TenantPublicBookingOtp", Token));
             Assert.Equal(PostgresErrorCodes.CheckViolation, rollback.SqlState);
+            // Durum işi yokken 48 geri alınabilir, v3 izin varken 47 → 46 durur.
             Assert.Equal(47, (await migrationDb.Database.GetAppliedMigrationsAsync(Token)).Count());
+            await migrationDb.GetService<IMigrator>().MigrateAsync(null, Token);
+            var preserved = await migrationDb.WhatsAppJobs.AsNoTracking().SingleAsync(x => x.Id == job.Id, Token);
+            Assert.Equal((job.AppointmentVersion, job.LeadMinutes, job.Status, job.Attempts, job.ReservedCost, "Reminder"),
+                (preserved.AppointmentVersion, preserved.LeadMinutes, preserved.Status, preserved.Attempts, preserved.ReservedCost, preserved.Kind));
+
+            async Task TransitionAsync(string status)
+            {
+                db.ChangeTracker.Clear();
+                await using var tx = await db.Database.BeginTransactionAsync(Token);
+                var current = await db.Appointments.FromSqlInterpolated($"SELECT * FROM \"Appointments\" WHERE \"Id\"={appointment.Id} FOR UPDATE").SingleAsync(Token);
+                var block = await db.AppointmentTimeBlocks.SingleAsync(x => x.AppointmentId == appointment.Id, Token);
+                current.Version = Guid.NewGuid();
+                block.Status = status;
+                await worker.SyncAsync(db, current, block, clock.Now, Token, statusEvent: true);
+                await db.SaveChangesAsync(Token);
+                await worker.SyncAsync(db, current, block, clock.Now, Token, statusEvent: true);
+                await db.SaveChangesAsync(Token);
+                await tx.CommitAsync(Token);
+            }
 
             async Task<int> ConsentWebhook(string challenge, string phone, bool signatureValid = true, string? phoneId = null)
             {
@@ -474,7 +582,7 @@ public sealed class CentralWhatsAppTests
         await using var second = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(f.Connection(f.BDb)).Options);
         await first.Database.MigrateAsync(Token);
         await second.Database.MigrateAsync(Token);
-        Assert.Equal(47, (await first.Database.GetAppliedMigrationsAsync(Token)).Count());
+        Assert.Equal(48, (await first.Database.GetAppliedMigrationsAsync(Token)).Count());
         var key = RandomNumberGenerator.GetBytes(32);
         var a = new PublicBookingOtp(first, new PublicBookingQuotaKeys(key), TimeProvider.System);
         var b = new PublicBookingOtp(second, new PublicBookingQuotaKeys(key), TimeProvider.System);

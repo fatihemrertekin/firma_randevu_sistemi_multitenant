@@ -432,7 +432,7 @@ public sealed class WhatsAppReminderTests
     [Fact]
     public async Task MigrationIsRepeatableEmptyDownWorksAndPopulatedDownRejectsDataLoss()
     {
-        await using var f = new Fixture(); await f.Start(BookingTestFixture.BeforeSmsCleanup);
+        await using var f = new Fixture { Feature = false }; await f.Start(BookingTestFixture.BeforeSmsCleanup);
         await using (var db = f.Base.Db())
         {
             await db.GetService<IMigrator>().MigrateAsync(BookingTestFixture.BeforeSmsCleanup, Token);
@@ -441,11 +441,28 @@ public sealed class WhatsAppReminderTests
             await db.GetService<IMigrator>().MigrateAsync(BookingTestFixture.BeforeSmsCleanup, Token);
             Assert.False((await db.WhatsAppSettings.SingleAsync(Token)).Enabled);
         }
-        using var owner = await f.Owner(); await f.Connect(owner); await f.Enable(owner); await f.Book(owner); await f.Work();
+        // Tarihsel şema, güncel sender modelindeki Kind sütunundan önceye aittir.
+        // Eski iş biçimini doğrudan fixture şemasına yaz, sonra gerçek migration zincirini çalıştır.
+        using var owner = await f.Owner(); var appointment = await f.Book(owner, consent: false);
         await using var final = f.Base.Db();
+        var block = await final.AppointmentTimeBlocks.SingleAsync(x => x.AppointmentId == appointment.Id, Token);
+        var generation = await final.WhatsAppSettings.Select(x => x.Generation).SingleAsync(Token);
+        foreach (var lead in WhatsAppReminders.Leads("Both"))
+        {
+            var due = block.StartsAt.AddMinutes(-lead);
+            await final.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO "WhatsAppJobs" ("Id", "AppointmentId", "AppointmentVersion", "Generation", "StartsAt", "LeadMinutes",
+                    "DueAt", "NextAttemptAt", "Status", "Attempts", "ReservedCost")
+                VALUES ({Guid.NewGuid()}, {appointment.Id}, {appointment.Version}, {generation}, {block.StartsAt}, {lead},
+                    {due}, {due}, 'Pending', 0, 0)
+                """, Token);
+        }
         await Assert.ThrowsAnyAsync<Exception>(() => final.GetService<IMigrator>().MigrateAsync("20261028232456_SubscriptionRecords", Token));
-        Assert.Equal(2, await final.WhatsAppJobs.CountAsync(Token));
+        Assert.Equal(2, await final.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM \"WhatsAppJobs\"").SingleAsync(Token));
         await final.Database.MigrateAsync(Token);
+        var jobs = await final.WhatsAppJobs.AsNoTracking().ToArrayAsync(Token);
+        Assert.Equal(2, jobs.Length);
+        Assert.All(jobs, job => Assert.Equal("Reminder", job.Kind));
         await BookingTestFixture.AssertNoLegacySchemaAsync(final);
     }
 

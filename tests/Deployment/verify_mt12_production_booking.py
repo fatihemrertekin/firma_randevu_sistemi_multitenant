@@ -34,7 +34,7 @@ class BookingRun(ProductionRun):
 
     def verify_booking(self):
         package = json.loads(self.operation('stg01-package'))
-        require(len(package['Migrations']) == 47, 'Tenant migration fixture differs.')
+        require(len(package['Migrations']) == 48, 'Tenant migration fixture differs.')
         for ddl in ('onboarding', 'lifecycle', 'owner-access', 'release-routing'):
             sql = (ROOT/'deploy/operator-control'/f'{ddl}.sql').read_text(encoding='utf-8-sig')
             self.sql(PLATFORM, sql, 'operator_control_migrator', name=f'Fixture {ddl} schema')

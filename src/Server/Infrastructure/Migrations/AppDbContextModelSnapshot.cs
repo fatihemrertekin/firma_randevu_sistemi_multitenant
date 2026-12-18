@@ -2252,6 +2252,13 @@ namespace Server.Infrastructure.Migrations
                     b.Property<Guid>("Generation")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Reminder");
+
                     b.Property<int>("LeadMinutes")
                         .HasColumnType("integer");
 
@@ -2298,8 +2305,13 @@ namespace Server.Infrastructure.Migrations
 
                     b.HasIndex("Status", "NextAttemptAt");
 
+                    b.HasIndex("AppointmentId", "AppointmentVersion", "Kind")
+                        .IsUnique()
+                        .HasFilter("\"Kind\" <> 'Reminder'");
+
                     b.HasIndex("AppointmentId", "StartsAt", "LeadMinutes")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"Kind\" = 'Reminder'");
 
                     b.ToTable("WhatsAppJobs", null, t =>
                         {
@@ -2307,7 +2319,7 @@ namespace Server.Infrastructure.Migrations
 
                             t.HasCheckConstraint("CK_WhatsAppJobs_Status", "\"Status\" IN ('Pending','Processing','Accepted','Delivered','Read','Unknown','Failed','Cancelled','Expired','Budget') AND \"Attempts\" BETWEEN 0 AND 3 AND \"ReservedCost\" >= 0");
 
-                            t.HasCheckConstraint("CK_WhatsAppJobs_Time", "\"LeadMinutes\" IN (120,1440) AND isfinite(\"StartsAt\") AND \"DueAt\" = \"StartsAt\" - \"LeadMinutes\" * INTERVAL '1 minute' AND isfinite(\"NextAttemptAt\")");
+                            t.HasCheckConstraint("CK_WhatsAppJobs_Time", "isfinite(\"StartsAt\") AND isfinite(\"DueAt\") AND isfinite(\"NextAttemptAt\") AND ((\"Kind\" = 'Reminder' AND \"LeadMinutes\" IN (120,1440) AND \"DueAt\" = \"StartsAt\" - \"LeadMinutes\" * INTERVAL '1 minute') OR (\"Kind\" IN ('Confirmation','Cancellation') AND \"LeadMinutes\" = 0 AND \"DueAt\" < \"StartsAt\" AND \"AccessHash\" IS NULL AND \"ProtectedAccess\" IS NULL))");
                         });
                 });
 

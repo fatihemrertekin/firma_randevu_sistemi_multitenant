@@ -93,7 +93,7 @@ public static class WhatsAppEndpoints
         if (current is < 1 or > 10000) return Results.Problem(statusCode: 400, title: "Geçerli sayfa gerekli.");
         var total = await db.WhatsAppJobs.CountAsync(token);
         var rows = await db.WhatsAppJobs.AsNoTracking().OrderByDescending(x => x.DueAt).ThenBy(x => x.Id).Skip((current - 1) * 20).Take(20)
-            .Select(x => new { x.Id, x.AppointmentId, x.StartsAt, x.DueAt, x.LeadMinutes, x.Status, x.Attempts, x.ReservedCost, x.Currency }).ToArrayAsync(token);
+            .Select(x => new { x.Id, x.AppointmentId, x.StartsAt, x.DueAt, x.LeadMinutes, x.Kind, x.Status, x.Attempts, x.ReservedCost, x.Currency }).ToArrayAsync(token);
         return Results.Ok(new
         {
             page = current,
@@ -106,6 +106,7 @@ public static class WhatsAppEndpoints
                 x.StartsAt,
                 x.DueAt,
                 x.LeadMinutes,
+                x.Kind,
                 x.Status,
                 x.Attempts,
                 estimatedMaximumCost = x.ReservedCost.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -204,7 +205,7 @@ public static class WhatsAppEndpoints
         else if (s.Schedule != body.Schedule)
         {
             var leads = WhatsAppReminders.Leads(body.Schedule);
-            var obsolete = await db.WhatsAppJobs.Where(x => (x.Status == "Pending" || x.Status == "Processing") && !leads.Contains(x.LeadMinutes)).ToArrayAsync(token);
+            var obsolete = await db.WhatsAppJobs.Where(x => x.Kind == "Reminder" && (x.Status == "Pending" || x.Status == "Processing") && !leads.Contains(x.LeadMinutes)).ToArrayAsync(token);
             foreach (var job in obsolete) WhatsAppReminders.Finish(job, job.Status == "Processing" ? "Unknown" : "Cancelled");
         }
         s.Enabled = body.Enabled; s.Schedule = body.Schedule; s.DailyLimit = body.DailyLimit; s.MonthlyLimit = body.MonthlyLimit;

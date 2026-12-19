@@ -68,5 +68,12 @@
     "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
     "sql": "0e67127bc225fd18d01b775b115463092e0d64c2ed1dcc7594c85d2524e0c725",
     "reason": "Mevcut WhatsApp işlerine durum olayı türü ve randevu sürümü başına benzersiz indeks eklenir. Eski hatırlatmalar aynı kalır. Durum işi oluşmuşsa Down engellenir. Bakım, yedek ve izole geri dönüş provası gerekir."
+  },
+  "20261219210325_TenantWhatsAppRemainingEvents": {
+    "mode": "maintenance",
+    "source": "cfa550f96c794f87ce5d01b28f2d1b69d7f81662e5a56ad547a91dfbba3a1593",
+    "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
+    "sql": "e4f5f6ec7b0edea12647f56021857c18992632ab4a14f69dccd740842f7ececf",
+    "reason": "Bekleyen talep ve zaman değişikliği Utility türlerini mevcut iş kısıtına ekler, sona erme iptalinin geçerli olay zamanını destekler. Eski kayıtlar korunur. Yeni tür veya uyumsuz iptal geçmişi varsa Down engellenir."
   }
 }

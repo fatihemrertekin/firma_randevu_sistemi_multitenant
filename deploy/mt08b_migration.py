@@ -19,8 +19,8 @@ from production_release import guard, history_guard, transaction_sql
 
 
 AUDIT = 'MT08BMigration'
-SOURCE = '20261218194451_TenantWhatsAppUtilityConsent'
-TARGET = '20261218223746_TenantWhatsAppStatusJobs'
+SOURCE = '20261218223746_TenantWhatsAppStatusJobs'
+TARGET = '20261219210325_TenantWhatsAppRemainingEvents'
 HISTORY = 'SELECT "MigrationId" FROM public."__EFMigrationsHistory" ORDER BY "MigrationId" COLLATE "C"'
 LOCK = '70808,1'
 CONTROL = 'firma_randevu_mt_platform'
@@ -199,17 +199,19 @@ SELECT EXISTS(SELECT FROM pg_constraint WHERE conrelid='public."WhatsAppConsents
 def status_jobs_schema(container, database, *, expanded):
     expected = 'IS NOT NULL' if expanded else 'IS NULL'
     return one(container, database, f"""
-SELECT (to_regclass('public."IX_WhatsAppJobs_AppointmentId_AppointmentVersion_Kind"') {expected})
+SELECT to_regclass('public."IX_WhatsAppJobs_AppointmentId_AppointmentVersion_Kind"') IS NOT NULL
  AND EXISTS(SELECT FROM pg_index WHERE indexrelid='public."IX_WhatsAppJobs_AppointmentId_StartsAt_LeadMinutes"'::regclass
-     AND indisunique AND indisvalid AND indpred {expected})
- AND ({'FALSE' if expanded else 'TRUE'} OR EXISTS(SELECT FROM pg_index
+     AND indisunique AND indisvalid AND indpred IS NOT NULL)
+ AND EXISTS(SELECT FROM pg_index
      WHERE indexrelid=to_regclass('public."IX_WhatsAppJobs_AppointmentId_AppointmentVersion_Kind"')
-       AND indisunique AND indisvalid AND indpred IS NOT NULL))
+       AND indisunique AND indisvalid AND indpred IS NOT NULL)
  AND EXISTS(SELECT FROM pg_constraint WHERE conrelid='public."WhatsAppJobs"'::regclass
      AND conname='CK_WhatsAppJobs_Time' AND convalidated
-     AND (NULLIF(strpos(pg_get_constraintdef(oid), 'Confirmation'), 0) {expected}))
+     AND strpos(pg_get_constraintdef(oid), 'Confirmation') > 0
+     AND (NULLIF(strpos(pg_get_constraintdef(oid), 'Pending'), 0) {expected})
+     AND (NULLIF(strpos(pg_get_constraintdef(oid), 'Rescheduled'), 0) {expected}))
  AND ((SELECT count(*) FROM pg_attribute WHERE attrelid='public."WhatsAppJobs"'::regclass
-       AND attname='Kind' AND NOT attisdropped) = {1 if expanded else 0});
+       AND attname='Kind' AND NOT attisdropped) = 1);
 """) == 't'
 
 

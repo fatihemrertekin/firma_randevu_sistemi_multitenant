@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Server.Features.WhatsApp;
 using Server.Infrastructure;
 
 namespace Server.Features.Scheduling;
@@ -33,7 +34,7 @@ public sealed class AppointmentPendingWorker(IServiceScopeFactory scopes, TimePr
         return await ProcessBatchAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), null, token);
     }
 
-    internal async Task<int> ProcessBatchAsync(AppDbContext db, TenantRequest? tenant, CancellationToken token)
+    internal async Task<int> ProcessBatchAsync(AppDbContext db, TenantRequest? tenant, CancellationToken token, WhatsAppReminders? reminders = null)
     {
         var now = clock.GetUtcNow().UtcDateTime;
         var ids = await db.AppointmentTimeBlocks.AsNoTracking().Where(item => item.Status == "Pending" && item.PendingExpiresAt <= now)
@@ -43,7 +44,7 @@ public sealed class AppointmentPendingWorker(IServiceScopeFactory scopes, TimePr
         {
             token.ThrowIfCancellationRequested();
             if (tenant is not null) await tenant.ConfirmCurrentAsync(token);
-            try { if (await ExpireAsync(db, id, token)) changed++; }
+            try { if (await ExpireAsync(db, id, reminders, token)) changed++; }
             catch (Exception error) when (error is NpgsqlException or DbUpdateException or OperationCanceledException or InvalidOperationException { InnerException: NpgsqlException })
             {
                 token.ThrowIfCancellationRequested();
@@ -57,7 +58,7 @@ public sealed class AppointmentPendingWorker(IServiceScopeFactory scopes, TimePr
         return changed;
     }
 
-    private async Task<bool> ExpireAsync(AppDbContext db, Guid id, CancellationToken token)
+    private async Task<bool> ExpireAsync(AppDbContext db, Guid id, WhatsAppReminders? reminders, CancellationToken token)
     {
         var memberId = await db.AppointmentTimeBlocks.AsNoTracking().Where(item => item.AppointmentId == id).Select(item => (Guid?)item.StaffMemberId).SingleOrDefaultAsync(token);
         if (memberId is null) return false;
@@ -70,6 +71,9 @@ public sealed class AppointmentPendingWorker(IServiceScopeFactory scopes, TimePr
         if (block.StaffMemberId != memberId || block.Status != "Pending" || block.PendingExpiresAt is not { } deadline || deadline > now) return false;
         block.Status = "Cancelled"; appointment.Version = Guid.NewGuid();
         db.AppointmentAudits.Add(new() { Id = Guid.NewGuid(), AppointmentId = id, ActorId = null, AppointmentVersion = appointment.Version, OccurredAt = now, Kind = "Expired" });
+        if (reminders?.CentralDispatch is not null)
+            await reminders.SyncAsync(db, appointment, block, new DateTimeOffset(now), token,
+                statusEvent: now < deadline.AddMinutes(15), statusDueAt: new DateTimeOffset(deadline));
         await db.SaveChangesAsync(token); await transaction.CommitAsync(token);
         return true;
     }

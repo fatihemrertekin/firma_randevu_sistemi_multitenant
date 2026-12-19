@@ -8,9 +8,10 @@ namespace Server.Features.Scheduling;
 
 public static class AppointmentReminders
 {
-    internal static Task SyncAsync(HttpContext context, AppDbContext db, Appointment appointment, AppointmentTimeBlock block, DateTimeOffset now, CancellationToken token, bool statusEvent = false) =>
+    internal static Task SyncAsync(HttpContext context, AppDbContext db, Appointment appointment, AppointmentTimeBlock block, DateTimeOffset now,
+        CancellationToken token, bool statusEvent = false, bool timeChanged = false) =>
         context.RequestServices.GetService<Server.Features.WhatsApp.WhatsAppReminders>() is { } reminders
-            ? reminders.SyncAsync(db, appointment, block, now, token, statusEvent)
+            ? reminders.SyncAsync(db, appointment, block, now, token, statusEvent, timeChanged)
             : Task.CompletedTask;
 
     public sealed record DisableRequest(Guid Version);

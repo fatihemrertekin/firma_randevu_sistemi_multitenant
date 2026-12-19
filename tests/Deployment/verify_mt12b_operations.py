@@ -84,7 +84,7 @@ def verify(profile, archive_root, image, tenants):
     full = operation(*selected)
     other = operation(*restore, '--archive', b_archive, '--tenant', b, '--key', key, '--tenant-only')
     require(set(full['databases']) == {'tenant', 'platform', 'operator'} and full['identitySeparateCluster']
-            and full['databases']['tenant']['migrations'] == 48 and full['databases']['platform']['migrations'] == 4
+            and full['databases']['tenant']['migrations'] == 49 and full['databases']['platform']['migrations'] == 4
             and full['databases']['operator']['operatorAccessQuarantined'] and set(other['databases']) == {'tenant'},
             'Full and per-tenant quarantine scope differs.')
     for result in (full, other):

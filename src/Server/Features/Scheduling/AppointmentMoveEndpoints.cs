@@ -137,7 +137,8 @@ public static class AppointmentMoveEndpoints
             if (block.StaffMemberId != target.Id) block.StaffName = target.Name;
             block.StaffMemberId = target.Id; block.StartsAt = start; block.EndsAt = end; block.OccupiedStartsAt = occupiedStart; block.OccupiedEndsAt = occupiedEnd;
             appointment.Version = Guid.NewGuid(); auditId = Guid.NewGuid();
-            await AppointmentReminders.SyncAsync(context, db, appointment, block, clock.GetUtcNow(), token);
+            await AppointmentReminders.SyncAsync(context, db, appointment, block, clock.GetUtcNow(), token,
+                statusEvent: previousStartsAt != start, timeChanged: previousStartsAt != start);
             db.AppointmentAudits.Add(new() { Id = auditId, AppointmentId = id, ActorId = actor.Id, AppointmentVersion = appointment.Version, OccurredAt = now, Kind = isOwner ? "Moved" : "StaffMoved" });
         }
         db.AppointmentMoveCommands.Add(new()

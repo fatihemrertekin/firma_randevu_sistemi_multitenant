@@ -54,7 +54,8 @@ public static class WhatsAppWebhookEndpoints
             {
                 var route = await ledger.RecordAsync(receipt, provider, status, occurred, token);
                 if (route is null || route.Purpose is not (CentralWhatsAppPurpose.Reminder24h or CentralWhatsAppPurpose.Reminder2h or
-                    CentralWhatsAppPurpose.Confirmation or CentralWhatsAppPurpose.Cancellation)) return;
+                    CentralWhatsAppPurpose.Confirmation or CentralWhatsAppPurpose.Cancellation or CentralWhatsAppPurpose.Pending or
+                    CentralWhatsAppPurpose.Rescheduled)) return;
                 var slug = await resolver.FindCentralWhatsAppSlugAsync(route.TenantId, token);
                 if (slug is null) return;
                 await using var scope = scopes.CreateAsyncScope();

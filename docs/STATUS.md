@@ -1,6 +1,6 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**FIR-25 — Kalan Utility olayları yerel kabulde.** Bekleyen talep, tarih/saat değişikliği ve otomatik süre dolumu mevcut merkezi kuyruk, v3 izin ve maliyet sınırlarına bağlı. 48 → 49 migration kısıt genişlemesi ve 24 merkezi test geçti. Gerçek teslim FIR-58/FIR-60 açık kabulüne bağlı. [Kapsam](plans/MT12.md#fir-25--kalan-whatsapp-utility-olayları)
+**FIR-25 — WhatsApp Utility dilimi yerel kabulünü geçti.** Bekleyen talep, tarih/saat değişikliği ve otomatik süre dolumu mevcut merkezi kuyruk, v3 izin ve maliyet sınırlarıyla doğrulandı. 192 standart sunucu testi, 3 ayrı kabul senaryosu, 88 web testi ve 11 migration aracı testi geçti. Sıradaki adım taslak PR ve main birleştirme onayı. Gerçek teslim için FIR-58/FIR-60 açık. [Kapsam ve kanıt](plans/MT12.md#fir-25--kalan-whatsapp-utility-olayları)
 
 **FIR-70 — Main kaynak kabulü tamamlandı.** PR #49 `f13ae210` olarak squash edildi, kabul tree `195ba6c908246e0be007fa723c234adac01e0cb7` aynı. CI #119 ve #120 başarılı. [PR #49](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/49) · [Main CI #120](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/50412975248) · [Kapsam ve kanıt](plans/MT12.md#fir-70--onay-ve-iptal-utility-olayları)
 

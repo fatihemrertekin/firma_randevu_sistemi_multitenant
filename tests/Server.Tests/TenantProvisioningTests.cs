@@ -50,10 +50,11 @@ public sealed class TenantProvisioningTests
             Assert.EndsWith(first.ToString("N"), name);
         }
         Assert.NotEqual(ProvisionedTenantCredential.Database(first), ProvisionedTenantCredential.Database(second));
-        Assert.Equal(48, TenantDatabaseVerification.TenantMigrations.Length);
-        Assert.Equal("20261217134431_TenantPublicBookingOtp", TenantDatabaseVerification.TenantMigrations[^3]);
-        Assert.Equal("20261218194451_TenantWhatsAppUtilityConsent", TenantDatabaseVerification.TenantMigrations[^2]);
-        Assert.Equal("20261218223746_TenantWhatsAppStatusJobs", TenantDatabaseVerification.TenantMigrations[^1]);
+        Assert.Equal(49, TenantDatabaseVerification.TenantMigrations.Length);
+        Assert.Equal("20261217134431_TenantPublicBookingOtp", TenantDatabaseVerification.TenantMigrations[^4]);
+        Assert.Equal("20261218194451_TenantWhatsAppUtilityConsent", TenantDatabaseVerification.TenantMigrations[^3]);
+        Assert.Equal("20261218223746_TenantWhatsAppStatusJobs", TenantDatabaseVerification.TenantMigrations[^2]);
+        Assert.Equal("20261219210325_TenantWhatsAppRemainingEvents", TenantDatabaseVerification.TenantMigrations[^1]);
     }
 
     [Fact]

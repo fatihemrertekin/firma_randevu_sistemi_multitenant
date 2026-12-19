@@ -16,6 +16,7 @@ const schedules = [
   ['TwoHours', 'Randevudan 2 saat önce'],
   ['Both', 'Her iki zamanda da'],
 ]
+const eventLabels = { Confirmation: 'Randevu onayı', Cancellation: 'Randevu iptali', Pending: 'Randevu talebi', Rescheduled: 'Randevu değişikliği' }
 
 export default function WhatsAppSettings({ post, onDirtyChange, onBusyChange, onUnauthorized }: Props) {
   const [settings, setSettings] = useState<Settings | null>(null), [draft, setDraft] = useState<Settings | null>(null)
@@ -116,7 +117,7 @@ export default function WhatsAppSettings({ post, onDirtyChange, onBusyChange, on
           <span className={styles.status}>{settings.enabled ? 'Kayıtlı: Etkin' : 'Kayıtlı: Kapalı'}</span>
         </header>
         {dirty && <p className={styles.help} role="status">Kaydedilmemiş değişiklikler var.</p>}
-        <p className={styles.help} id="whatsapp-permission">Rezervasyon WhatsApp bağlantısı olmadan da çalışır. Yalnız müşterinin WhatsApp üzerinden doğrulanmış izninin kapsadığı bildirimler gönderilir. Onay ve iptal bildirimleri de gönderim ve maliyet sınırlarına dahildir.</p>
+        <p className={styles.help} id="whatsapp-permission">Rezervasyon WhatsApp bağlantısı olmadan da çalışır. Yalnız müşterinin WhatsApp üzerinden doğrulanmış izninin kapsadığı bildirimler gönderilir. Talep, onay, değişiklik ve iptal bildirimleri de gönderim ve maliyet sınırlarına dahildir.</p>
         <form onSubmit={event => { event.preventDefault(); void run('reminders', async () => { await success(await post(endpoint + '/settings', { version: settings.version, enabled: draft.enabled, schedule: draft.schedule,
           dailyLimit: draft.dailyLimit, monthlyLimit: draft.monthlyLimit, monthlyCostLimit: draft.monthlyCostLimit, acceptCosts: costAccepted, rateVersion: settings.rateVersion ?? null }, AbortSignal.timeout(15000))); setNotice({ section: 'reminders', message: 'Hatırlatma ayarları kaydedildi.' }) }) }}>
           <label className={styles.check}><input type="checkbox" aria-describedby={settings.ready ? 'whatsapp-permission' : 'whatsapp-permission whatsapp-readiness'}
@@ -161,7 +162,7 @@ export default function WhatsAppSettings({ post, onDirtyChange, onBusyChange, on
       </aside>
     </div><section className={`${styles.paper} ${styles.history}`} aria-labelledby="whatsapp-history-title" aria-busy={historyLoading && !historyError}><h2 id="whatsapp-history-title">Gönderim geçmişi</h2><ErrorMessage message={historyError} />
       {historyLoading && !historyError && <p role="status">Geçmiş yükleniyor…</p>}
-      {history && <><p className={styles.help}>{history.total} kayıt · yalnız bu işletmenin gönderimleri</p>{history.items.length === 0 ? <p>Henüz gönderim yok. Hesap bağlamak hatırlatmaları kendiliğinden açmaz.</p> : <ul>{history.items.map(item => <li key={item.id}><div><strong>{dateTime(item.startsAt, settings.timeZone)}</strong><small>{item.kind === 'Confirmation' ? 'Randevu onayı' : item.kind === 'Cancellation' ? 'Randevu iptali' : item.leadMinutes === 1440 ? '24 saat önce' : '2 saat önce'}</small></div><div>{(settings.synthetic && item.status === 'Accepted' ? 'Test sağlayıcısı kabul etti' : statusLabels[item.status]) ?? 'Durum doğrulanamadı'}<small>{item.attempts} deneme</small></div><div>{item.currency ? `${item.estimatedMaximumCost} ${item.currency}` : 'Maliyet bilinmiyor'}</div></li>)}</ul>}
+      {history && <><p className={styles.help}>{history.total} kayıt · yalnız bu işletmenin gönderimleri</p>{history.items.length === 0 ? <p>Henüz gönderim yok. Hesap bağlamak hatırlatmaları kendiliğinden açmaz.</p> : <ul>{history.items.map(item => <li key={item.id}><div><strong>{dateTime(item.startsAt, settings.timeZone)}</strong><small>{item.kind && item.kind !== 'Reminder' ? eventLabels[item.kind] : item.leadMinutes === 1440 ? '24 saat önce' : '2 saat önce'}</small></div><div>{(settings.synthetic && item.status === 'Accepted' ? 'Test sağlayıcısı kabul etti' : statusLabels[item.status]) ?? 'Durum doğrulanamadı'}<small>{item.attempts} deneme</small></div><div>{item.currency ? `${item.estimatedMaximumCost} ${item.currency}` : 'Maliyet bilinmiyor'}</div></li>)}</ul>}
       <div className={styles.actions}><Button disabled={locked || historyLoading || page <= 1} onClick={() => setPage(v => v - 1)}>Önceki sayfa</Button><span>Sayfa {history.page}</span><Button disabled={locked || historyLoading || page * history.pageSize >= history.total} onClick={() => setPage(v => v + 1)}>Sonraki sayfa</Button></div></>}
       <div className={styles.actions}><Button disabled={locked} onClick={() => { if (!dirty || window.confirm('Kaydedilmemiş değişiklikler bırakılsın mı?')) reload() }}>Yeniden yükle</Button></div>
     </section></>}

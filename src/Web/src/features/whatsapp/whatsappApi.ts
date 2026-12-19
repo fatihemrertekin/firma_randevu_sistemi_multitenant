@@ -12,7 +12,7 @@ export type Settings = {
   usage?: { attempts: number; accepted: number; delivered: number }
   rateVersion?: string | null
 }
-export type History = { page: number; pageSize: number; total: number; items: { id: string; appointmentId: string; startsAt: string; dueAt: string; leadMinutes: number; kind?: 'Reminder' | 'Confirmation' | 'Cancellation'; status: string; attempts: number; estimatedMaximumCost: string; currency: string | null }[] }
+export type History = { page: number; pageSize: number; total: number; items: { id: string; appointmentId: string; startsAt: string; dueAt: string; leadMinutes: number; kind?: 'Reminder' | 'Confirmation' | 'Cancellation' | 'Pending' | 'Rescheduled'; status: string; attempts: number; estimatedMaximumCost: string; currency: string | null }[] }
 const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const nullableText = (v: unknown) => v === null || typeof v === 'string'
 export function isSettings(v: unknown): v is Settings {
@@ -29,7 +29,7 @@ export function isHistory(v: unknown): v is History {
   return record(v) && Number.isInteger(v.page) && Number.isInteger(v.pageSize) && Number.isInteger(v.total) && Array.isArray(v.items) && v.items.every(x => record(x) &&
     isId(x.id) && isId(x.appointmentId) && typeof x.startsAt === 'string' && Number.isFinite(Date.parse(x.startsAt)) && typeof x.dueAt === 'string' && Number.isFinite(Date.parse(x.dueAt)) &&
     ((x.kind === undefined || x.kind === 'Reminder') && [120, 1440].includes(Number(x.leadMinutes)) ||
-      (x.kind === 'Confirmation' || x.kind === 'Cancellation') && x.leadMinutes === 0) && typeof x.status === 'string' && Number.isInteger(x.attempts) && typeof x.estimatedMaximumCost === 'string' && nullableText(x.currency))
+      typeof x.kind === 'string' && ['Confirmation', 'Cancellation', 'Pending', 'Rescheduled'].includes(x.kind) && x.leadMinutes === 0) && typeof x.status === 'string' && Number.isInteger(x.attempts) && typeof x.estimatedMaximumCost === 'string' && nullableText(x.currency))
 }
 export async function read<T>(response: Response, valid: (v: unknown) => v is T): Promise<T> {
   await success(response)

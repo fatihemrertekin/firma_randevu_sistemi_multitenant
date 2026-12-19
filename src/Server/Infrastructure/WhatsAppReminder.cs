@@ -139,7 +139,7 @@ internal static class WhatsAppModel
         var job = builder.Entity<WhatsAppJob>();
         job.ToTable("WhatsAppJobs", t =>
         {
-            t.HasCheckConstraint("CK_WhatsAppJobs_Time", "isfinite(\"StartsAt\") AND isfinite(\"DueAt\") AND isfinite(\"NextAttemptAt\") AND ((\"Kind\" = 'Reminder' AND \"LeadMinutes\" IN (120,1440) AND \"DueAt\" = \"StartsAt\" - \"LeadMinutes\" * INTERVAL '1 minute') OR (\"Kind\" IN ('Confirmation','Cancellation') AND \"LeadMinutes\" = 0 AND \"DueAt\" < \"StartsAt\" AND \"AccessHash\" IS NULL AND \"ProtectedAccess\" IS NULL))");
+            t.HasCheckConstraint("CK_WhatsAppJobs_Time", "isfinite(\"StartsAt\") AND isfinite(\"DueAt\") AND isfinite(\"NextAttemptAt\") AND ((\"Kind\" = 'Reminder' AND \"LeadMinutes\" IN (120,1440) AND \"DueAt\" = \"StartsAt\" - \"LeadMinutes\" * INTERVAL '1 minute') OR (\"Kind\" IN ('Confirmation','Cancellation','Pending','Rescheduled') AND \"LeadMinutes\" = 0 AND (\"DueAt\" < \"StartsAt\" OR (\"Kind\" = 'Cancellation' AND \"DueAt\" = \"StartsAt\")) AND \"AccessHash\" IS NULL AND \"ProtectedAccess\" IS NULL))");
             t.HasCheckConstraint("CK_WhatsAppJobs_Status", "\"Status\" IN ('Pending','Processing','Accepted','Delivered','Read','Unknown','Failed','Cancelled','Expired','Budget') AND \"Attempts\" BETWEEN 0 AND 3 AND \"ReservedCost\" >= 0");
             t.HasCheckConstraint("CK_WhatsAppJobs_Lease", "(\"Status\" = 'Processing') = (\"LeaseId\" IS NOT NULL AND \"LeaseUntil\" IS NOT NULL)");
         });

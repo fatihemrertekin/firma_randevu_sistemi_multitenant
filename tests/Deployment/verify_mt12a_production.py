@@ -204,7 +204,7 @@ head -n 1 <&3""",'probe',panel if kind=='app' else operator)
             require(b'403' in code,'Direct product access was not refused.')
         self.startup_negatives()
         package=json.loads(self.operation('stg01-package'))
-        require(len(package['Migrations'])==48 and len(package['PlatformMigrations'])==3,'Migration package mismatch.')
+        require(len(package['Migrations'])==49 and len(package['PlatformMigrations'])==3,'Migration package mismatch.')
         owners=[]
         for suffix in ('a','b'):
             password='Aa!9'+secrets.token_hex(20)
@@ -240,7 +240,7 @@ head -n 1 <&3""",'probe',panel if kind=='app' else operator)
 WHERE "Code"='{slug}';''').split('|')
         settings = json.dumps({SECTION: {'Enabled': False, 'Tenants': [owner]}})
         self.private_write(f'app-config/{NAME}', settings)
-        require(self.sql(database, 'SELECT count(*) FROM public."__EFMigrationsHistory";') == '48', 'Fixture tenant migration count differs.')
+        require(self.sql(database, 'SELECT count(*) FROM public."__EFMigrationsHistory";') == '49', 'Fixture tenant migration count differs.')
         def database_identity(kind):
             container = self.proof(kind)
             identity = '{{.Id}}|{{.State.StartedAt}}|{{json .Mounts}}'

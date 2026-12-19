@@ -78,7 +78,8 @@ public static class WhatsAppConsentEndpoints
             return Results.Problem(statusCode: 503, title: "WhatsApp bağlantısı kullanıma açık değil; rezervasyonunuz etkilenmez.");
         var consent = await db.WhatsAppConsents.SingleOrDefaultAsync(x => x.AppointmentId == id, token);
         var block = await db.AppointmentTimeBlocks.SingleAsync(x => x.AppointmentId == id, token);
-        if (consent is not null || block.Status is not ("Pending" or "Confirmed") || block.StartsAt <= now.UtcDateTime) return Results.Conflict();
+        if (consent is not null || block.Status is not ("Pending" or "Confirmed") || block.StartsAt <= now.UtcDateTime ||
+            block.Status == "Pending" && (block.PendingExpiresAt is null || block.PendingExpiresAt <= now.UtcDateTime)) return Results.Conflict();
         var challenge = await db.WhatsAppConsentChallenges.SingleOrDefaultAsync(x => x.AppointmentId == id, token);
         string? secret = challenge is { ConsumedAt: null } && challenge.ExpiresAt > now && challenge.Generation == settings.Generation && challenge.PhoneHash == WhatsAppReminders.Hash(appointment.CustomerPhone)
             ? reminders.UnprotectChallenge(challenge) : null;
@@ -188,17 +189,22 @@ public static class WhatsAppConsentEndpoints
         var providerHash = WhatsAppReminders.Hash(providerId);
         if (consent is not null || await db.WhatsAppConsents.AnyAsync(x => x.ProviderMessageHash == providerHash, token)) return;
         var block = await db.AppointmentTimeBlocks.SingleAsync(x => x.AppointmentId == appointment.Id, token);
-        if (block.Status is not ("Pending" or "Confirmed") || block.StartsAt <= now.UtcDateTime) return;
+        if (block.Status is not ("Pending" or "Confirmed") || block.StartsAt <= now.UtcDateTime ||
+            block.Status == "Pending" && (block.PendingExpiresAt is null || block.PendingExpiresAt <= now.UtcDateTime)) return;
         consent = new() { AppointmentId = appointment.Id }; db.WhatsAppConsents.Add(consent);
         consent.PhoneHash = challenge.PhoneHash; consent.TextVersion = shared is null ? TextVersion : UtilityTextVersion; consent.Source = "WhatsAppWebhook";
         consent.AcceptedAt = now; consent.VerifiedAt = occurred; consent.ProviderMessageHash = providerHash; consent.Generation = settings.Generation;
         challenge.ConsumedAt = now; challenge.ProtectedToken = "";
-        // Yalnız güncel onay olayına izin ver; taşınmış veya geçmiş sürümleri tekrar üretme.
-        var currentConfirmation = centralTenant is not null && block.Status == "Confirmed" &&
-            await db.AppointmentAudits.AnyAsync(x => x.AppointmentId == appointment.Id && x.AppointmentVersion == appointment.Version &&
-                (x.Kind == "PublicCreated" || x.Kind == "Created" || x.Kind == "StaffCreated" ||
-                 x.Kind == "Confirmed" || x.Kind == "StaffConfirmed"), token);
-        await db.SaveChangesAsync(token); await reminders.SyncAsync(db, appointment, block, now, token, statusEvent: currentConfirmation);
+        // İlk izin yalnız güncel sürümün kalıcı olayını uygun hale getirir.
+        var auditKind = centralTenant is null ? null : await db.AppointmentAudits.AsNoTracking()
+            .Where(x => x.AppointmentId == appointment.Id && x.AppointmentVersion == appointment.Version)
+            .Select(x => x.Kind).SingleOrDefaultAsync(token);
+        var timeChanged = block.Status == "Confirmed" && (auditKind is "Moved" or "StaffMoved") &&
+            await WhatsAppReminders.PreviousStartAsync(db, appointment, block, token) is not null;
+        var currentEvent = timeChanged || auditKind is "PublicCreated" or "Created" or "StaffCreated" ||
+            block.Status == "Confirmed" && (auditKind is "Confirmed" or "StaffConfirmed");
+        await db.SaveChangesAsync(token); await reminders.SyncAsync(db, appointment, block, now, token,
+            statusEvent: currentEvent, timeChanged: timeChanged);
         if (centralTenant is not null) await centralTenant.ConfirmCurrentAsync(token);
         await db.SaveChangesAsync(token); await transaction.CommitAsync(token);
         db.ChangeTracker.Clear();

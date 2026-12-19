@@ -70,7 +70,7 @@ internal sealed class TenantWorkers(TenantResolver resolver, IServiceScopeFactor
                     try
                     {
                         await TenantSessions.PurgeExpiredAsync(db, clock.GetUtcNow(), token);
-                        await pending.ProcessBatchAsync(db, tenant, token);
+                        await pending.ProcessBatchAsync(db, tenant, token, reminders);
                         if (runOwner)
                         {
                             db.ChangeTracker.Clear();

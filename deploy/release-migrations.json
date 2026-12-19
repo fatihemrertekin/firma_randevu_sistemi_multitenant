@@ -71,9 +71,9 @@
   },
   "20261219210325_TenantWhatsAppRemainingEvents": {
     "mode": "maintenance",
-    "source": "cfa550f96c794f87ce5d01b28f2d1b69d7f81662e5a56ad547a91dfbba3a1593",
+    "source": "b183f5cbb83607287efda39b3dd9b6766f39e8dfc0f4c6d514e4d3a9709a8787",
     "grants": "ad229f9f4e275116c0533461f5c062b6a765836a929daab8957b4b3a8c36367f",
-    "sql": "e4f5f6ec7b0edea12647f56021857c18992632ab4a14f69dccd740842f7ececf",
+    "sql": "a531a9a702beebe6aae8b95e2751141b732dea67fffd02d4a3d1b1783e075d7d",
     "reason": "Bekleyen talep ve zaman değişikliği Utility türlerini mevcut iş kısıtına ekler, sona erme iptalinin geçerli olay zamanını destekler. Eski kayıtlar korunur. Yeni tür veya uyumsuz iptal geçmişi varsa Down engellenir."
   }
 }

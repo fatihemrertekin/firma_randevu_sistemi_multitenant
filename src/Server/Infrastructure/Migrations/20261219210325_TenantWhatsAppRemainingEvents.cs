@@ -17,7 +17,7 @@ namespace Server.Infrastructure.Migrations
             migrationBuilder.AddCheckConstraint(
                 name: "CK_WhatsAppJobs_Time",
                 table: "WhatsAppJobs",
-                sql: "isfinite(\"StartsAt\") AND isfinite(\"DueAt\") AND isfinite(\"NextAttemptAt\") AND ((\"Kind\" = 'Reminder' AND \"LeadMinutes\" IN (120,1440) AND \"DueAt\" = \"StartsAt\" - \"LeadMinutes\" * INTERVAL '1 minute') OR (\"Kind\" IN ('Confirmation','Cancellation','Pending','Rescheduled') AND \"LeadMinutes\" = 0 AND (\"Kind\" = 'Cancellation' OR \"DueAt\" < \"StartsAt\") AND \"AccessHash\" IS NULL AND \"ProtectedAccess\" IS NULL))");
+                sql: "isfinite(\"StartsAt\") AND isfinite(\"DueAt\") AND isfinite(\"NextAttemptAt\") AND ((\"Kind\" = 'Reminder' AND \"LeadMinutes\" IN (120,1440) AND \"DueAt\" = \"StartsAt\" - \"LeadMinutes\" * INTERVAL '1 minute') OR (\"Kind\" IN ('Confirmation','Cancellation','Pending','Rescheduled') AND \"LeadMinutes\" = 0 AND (\"DueAt\" < \"StartsAt\" OR (\"Kind\" = 'Cancellation' AND \"DueAt\" = \"StartsAt\")) AND \"AccessHash\" IS NULL AND \"ProtectedAccess\" IS NULL))");
         }
 
         /// <inheritdoc />

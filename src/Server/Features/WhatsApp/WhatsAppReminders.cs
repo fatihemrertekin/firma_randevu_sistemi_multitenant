@@ -131,7 +131,8 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
                 Finish(job, job.Status == "Processing" ? "Unknown" : "Cancelled");
             else job.AppointmentVersion = appointment.Version;
         }
-        if (statusEvent && kind is not null && StatusEligible(kind) && (kind == "Cancellation" || starts > now) &&
+        var eventDue = statusDueAt ?? now;
+        if (statusEvent && kind is not null && StatusEligible(kind) && (kind == "Cancellation" ? eventDue <= starts : starts > now) &&
             !jobs.Any(x => x.Kind == kind && x.AppointmentVersion == appointment.Version))
             db.WhatsAppJobs.Add(new()
             {
@@ -140,7 +141,7 @@ public sealed class WhatsAppReminders(WhatsAppOptions options, IDataProtectionPr
                 Generation = settings.Generation,
                 Kind = kind,
                 StartsAt = starts,
-                DueAt = statusDueAt ?? now,
+                DueAt = eventDue,
                 NextAttemptAt = now
             });
         if (!eligible) return;

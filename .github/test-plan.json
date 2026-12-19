@@ -5,6 +5,7 @@
     "src/Server/Features/Scheduling/AppointmentMoveEndpoints.cs",
     "src/Server/Features/Scheduling/AppointmentPendingWorker.cs",
     "src/Server/Features/Scheduling/AppointmentReminders.cs",
+    "src/Server/Features/Scheduling/AppointmentStatusEndpoints.cs",
     "src/Server/Features/WhatsApp/WhatsAppConsentEndpoints.cs",
     "src/Server/Features/WhatsApp/WhatsAppReminders.cs",
     "src/Server/Features/WhatsApp/WhatsAppWebhookEndpoints.cs",

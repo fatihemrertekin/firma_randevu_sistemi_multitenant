@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -5,8 +6,11 @@ using Server.Infrastructure;
 
 namespace Server.Features.WhatsApp;
 
-public sealed class MetaWhatsAppCloudApi(HttpClient http, WhatsAppOptions options) : IWhatsAppCloudApi
+public sealed class MetaWhatsAppCloudApi(HttpClient http, WhatsAppOptions options, ILoggerFactory? loggerFactory = null) : IWhatsAppCloudApi
 {
+    private readonly MetaWhatsAppDiagnostics? diagnostics =
+        loggerFactory is null ? null : new(loggerFactory, options.SupportTraceLoggingEnabled);
+
     private static async Task<JsonDocument?> ReadBoundedAsync(HttpResponseMessage response, CancellationToken token)
     {
         if (response.Content.Headers.ContentLength > 65536) return null;
@@ -82,9 +86,11 @@ public sealed class MetaWhatsAppCloudApi(HttpClient http, WhatsAppOptions option
 
     public async Task<WhatsAppSendResult> SendAsync(string accessToken, string phoneId, WhatsAppMessage message, CancellationToken token)
     {
-        if (!options.DispatchEnabled || !options.Configured || !WhatsAppOptions.Identifier(phoneId)) return new("Failed");
+        const string purpose = "Reminder";
+        if (!options.DispatchEnabled || !options.Configured || !WhatsAppOptions.Identifier(phoneId))
+            return LocalRejection(purpose, message.CorrelationId);
         return await SendTemplateAsync(options.Version, accessToken, phoneId, message.Phone, message.CorrelationId,
-            options.Template,
+            options.Template, purpose,
             [
                 new { type = "body", parameters = TextParameters([message.CustomerName, message.BusinessName, message.Date, message.Time]) },
                 new { type = "button", sub_type = "url", index = "0", parameters = TextParameters([message.LinkSuffix]) }
@@ -94,6 +100,7 @@ public sealed class MetaWhatsAppCloudApi(HttpClient http, WhatsAppOptions option
     internal async Task<WhatsAppSendResult> SendCentralUtilityAsync(string version, string accessToken,
         CentralWhatsAppSender sender, Guid receipt, CentralWhatsAppMessage message, CancellationToken token)
     {
+        var purpose = message.Purpose.ToString();
         var template = message.Purpose switch
         {
             CentralWhatsAppPurpose.Pending => "firma_randevu_beklemede",
@@ -108,24 +115,30 @@ public sealed class MetaWhatsAppCloudApi(HttpClient http, WhatsAppOptions option
             message.Appointment is not { ServiceName: { Length: > 0 } service } appointment ||
             message.Phone != appointment.Phone || !TurkishPhone.TryNormalize(message.Phone, out var phone, out _) ||
             phone != message.Phone)
-            return new("Failed");
+            return LocalRejection(purpose, receipt);
         string[] values = [appointment.CustomerName, appointment.BusinessName, service, appointment.Date, appointment.Time];
         if (message.Purpose == CentralWhatsAppPurpose.Rescheduled)
         {
             if (message.PreviousDate is not { Length: > 0 } previousDate || message.PreviousTime is not { Length: > 0 } previousTime)
-                return new("Failed");
+                return LocalRejection(purpose, receipt);
             values = [appointment.CustomerName, appointment.BusinessName, service, previousDate, previousTime, appointment.Date, appointment.Time];
         }
-        if (values.Any(string.IsNullOrWhiteSpace)) return new("Failed");
-        return await SendTemplateAsync(version, accessToken, sender.PhoneId, phone, receipt, template,
+        if (values.Any(string.IsNullOrWhiteSpace)) return LocalRejection(purpose, receipt);
+        return await SendTemplateAsync(version, accessToken, sender.PhoneId, phone, receipt, template, purpose,
             [new { type = "body", parameters = TextParameters(values) }], token);
     }
 
     private static object[] TextParameters(string[] values) =>
         values.Select(text => (object)new { type = "text", text }).ToArray();
 
+    private WhatsAppSendResult LocalRejection(string purpose, Guid correlation)
+    {
+        diagnostics?.LocalRejection(purpose, correlation);
+        return new("Failed");
+    }
+
     private async Task<WhatsAppSendResult> SendTemplateAsync(string version, string accessToken, string phoneId,
-        string phone, Guid correlation, string template, object[] components, CancellationToken token)
+        string phone, Guid correlation, string template, string purpose, object[] components, CancellationToken token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"https://graph.facebook.com/{version}/{phoneId}/messages");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
@@ -142,14 +155,26 @@ public sealed class MetaWhatsAppCloudApi(HttpClient http, WhatsAppOptions option
                 components
             }
         });
-        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
-        if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests) return new("TemporaryFailure");
-        if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden) return new("InvalidToken");
-        using var result = await ReadBoundedAsync(response, token);
+        using var response = await SendMessageHttpAsync(request, purpose, correlation, token);
+        var knownOutcome = response.StatusCode switch
+        {
+            HttpStatusCode.TooManyRequests => "TemporaryFailure",
+            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "InvalidToken",
+            _ => null
+        };
+        if (knownOutcome is not null)
+        {
+            await DiagnoseKnownRejectionAsync(response, purpose, correlation, token);
+            return new(knownOutcome);
+        }
+        using var result = await ReadSendBodyAsync(response, purpose, correlation, token);
         if (!response.IsSuccessStatusCode)
         {
-            if (result?.RootElement.TryGetProperty("error", out var error) == true && error.ValueKind == JsonValueKind.Object &&
-                error.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.Number && code.TryGetInt32(out var number) && number == 190) return new("InvalidToken");
+            var failure = ErrorObject(result);
+            diagnostics?.RejectedByMeta(purpose, correlation, (int)response.StatusCode, failure);
+            if (failure is { } error && error.TryGetProperty("code", out var code) &&
+                code.ValueKind == JsonValueKind.Number && code.TryGetInt32(out var number) && number == 190)
+                return new("InvalidToken");
             return new((int)response.StatusCode >= 500 ? "Unknown" : "Failed");
         }
         if (result is null) return new("Unknown");
@@ -160,6 +185,52 @@ public sealed class MetaWhatsAppCloudApi(HttpClient http, WhatsAppOptions option
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException) { return new("Unknown"); }
     }
+
+    private async Task<HttpResponseMessage> SendMessageHttpAsync(HttpRequestMessage request, string purpose,
+        Guid correlation, CancellationToken token)
+    {
+        try { return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token); }
+        catch (Exception error) when (error is HttpRequestException or IOException or TimeoutException or OperationCanceledException)
+        {
+            diagnostics?.TransportFailure(purpose, correlation);
+            throw;
+        }
+    }
+
+    private async Task DiagnoseKnownRejectionAsync(HttpResponseMessage response, string purpose, Guid correlation,
+        CancellationToken token)
+    {
+        if (diagnostics is null) return;
+        // These HTTP statuses already determine the outcome. A slow error body cannot change it.
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(1));
+        JsonElement? failure = null;
+        try
+        {
+            using var result = await ReadBoundedAsync(response, deadline.Token);
+            failure = ErrorObject(result)?.Clone();
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or TimeoutException or OperationCanceledException)
+        {
+            // Preserve the existing status-based result when error metadata is unavailable.
+        }
+        diagnostics.RejectedByMeta(purpose, correlation, (int)response.StatusCode, failure);
+    }
+
+    private async Task<JsonDocument?> ReadSendBodyAsync(HttpResponseMessage response, string purpose, Guid correlation,
+        CancellationToken token)
+    {
+        try { return await ReadBoundedAsync(response, token); }
+        catch (Exception error) when (!response.IsSuccessStatusCode &&
+            error is HttpRequestException or IOException or TimeoutException or OperationCanceledException)
+        {
+            diagnostics?.RejectedByMeta(purpose, correlation, (int)response.StatusCode, null);
+            throw;
+        }
+    }
+
+    private static JsonElement? ErrorObject(JsonDocument? result) =>
+        result?.RootElement.TryGetProperty("error", out var error) == true && error.ValueKind == JsonValueKind.Object ? error : null;
 
     public async Task<bool> DisconnectAsync(string accessToken, string wabaId, CancellationToken token)
     {

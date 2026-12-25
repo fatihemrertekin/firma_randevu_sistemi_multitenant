@@ -43,9 +43,9 @@ public sealed class WhatsAppReminderTests
         { Sent.Enqueue(message); return await SendResult(token); }
         public Task<bool> DisconnectAsync(string access, string waba, CancellationToken token) => Task.FromResult(!DisconnectFails);
     }
-    internal sealed class Fixture : IAsyncDisposable
+    internal sealed class Fixture(BookingTestFixture.Fixture? booking = null) : IAsyncDisposable
     {
-        public BookingTestFixture.Fixture Base { get; } = new() { AccessEnabled = true };
+        public BookingTestFixture.Fixture Base { get; } = booking ?? new() { AccessEnabled = true };
         public FakeMeta Meta { get; } = new();
         public string ReviewPath { get; } = Path.Combine(Path.GetTempPath(), "whatsapp-review-" + Guid.NewGuid() + ".json");
         public string InstanceId { get; } = "whatsapp-test-" + Guid.NewGuid().ToString("N");
@@ -148,9 +148,20 @@ public sealed class WhatsAppReminderTests
         public Task Work() => Reminders.ProcessOneAsync(Token);
         public async Task Due()
         { await Work(); await using var db = Base.Db(); Base.Clock.Now = await db.WhatsAppJobs.MinAsync(x => x.DueAt, Token); }
-        public async Task<HttpResponseMessage> Webhook(Guid jobId, string state, string waba = "200", string phone = "300", bool signed = true)
+        public async Task<HttpResponseMessage> Webhook(Guid jobId, string state, string waba = "200", string phone = "300",
+            bool signed = true, string providerId = "wamid.synthetic", object[]? errors = null)
         {
-            var payload = JsonSerializer.Serialize(new { @object = "whatsapp_business_account", entry = new[] { new { id = waba, changes = new[] { new { field = "messages", value = new { metadata = new { phone_number_id = phone }, statuses = new[] { new { id = "wamid.synthetic", status = state, timestamp = Base.Clock.Now.ToUnixTimeSeconds().ToString(), biz_opaque_callback_data = jobId.ToString("N") } } } } } } } });
+            var value = new
+            {
+                metadata = new { phone_number_id = phone },
+                statuses = new[] { new { id = providerId, status = state, timestamp = Base.Clock.Now.ToUnixTimeSeconds().ToString(),
+                    biz_opaque_callback_data = jobId.ToString("N"), errors } }
+            };
+            var payload = JsonSerializer.Serialize(new
+            {
+                @object = "whatsapp_business_account",
+                entry = new[] { new { id = waba, changes = new[] { new { field = "messages", value } } } }
+            });
             using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint + "/webhook") { Content = new StringContent(payload, Encoding.UTF8, "application/json") };
             if (signed) request.Headers.Add("X-Hub-Signature-256", "sha256=" + Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes("synthetic-app-secret-32-characters"), Encoding.UTF8.GetBytes(payload))));
             using var client = Base.Client(); return await client.SendAsync(request, Token);

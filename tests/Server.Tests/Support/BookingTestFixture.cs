@@ -28,9 +28,10 @@ internal static class BookingTestFixture
         public DateTimeOffset Now { get; set; } = new(2026, 10, 17, 6, 0, 0, TimeSpan.Zero);
         public override DateTimeOffset GetUtcNow() => Now;
     }
-    internal sealed class Fixture : IAsyncDisposable
+    internal sealed class Fixture(PostgreSqlContainer? database = null) : IAsyncDisposable
     {
-        public PostgreSqlContainer Database { get; } = RecoveryDatabase();
+        public PostgreSqlContainer Database { get; } = database ?? RecoveryDatabase();
+        internal Func<PostgreSqlContainer, Task>? VerifyDatabaseBeforeMigration { get; init; }
         public Clock Clock { get; } = new();
 
         public WebApplicationFactory<Program> App { get; internal set; } = new();
@@ -47,6 +48,7 @@ internal static class BookingTestFixture
         public async Task StartAsync(string? migration = null)
         {
             await Database.StartAsync(Token);
+            if (VerifyDatabaseBeforeMigration is not null) await VerifyDatabaseBeforeMigration(Database);
             await using var db = Db();
             await db.GetService<IMigrator>().MigrateAsync(migration, Token);
             db.StaffMembers.Add(new() { Id = StaffId, Name = "Sentetik çalışan", Version = Guid.NewGuid() });

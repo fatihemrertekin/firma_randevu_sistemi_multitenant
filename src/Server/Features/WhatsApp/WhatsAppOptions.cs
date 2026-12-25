@@ -22,6 +22,7 @@ public sealed class WhatsAppOptions(IConfiguration config)
 
     public bool Enabled => Synthetic ? account is not null : config.GetValue<bool>("WhatsApp:Enabled");
     public bool DispatchEnabled => Enabled && (Synthetic || config.GetValue<bool>("WhatsApp:DispatchEnabled"));
+    internal bool SupportTraceLoggingEnabled => config.GetValue<bool>("WhatsApp:SupportTraceLoggingEnabled");
     public string InstanceId => tenantInstance ?? config["Auth:InstanceId"] ?? "";
     public string AppId => config["WhatsApp:AppId"] ?? "";
     public string AppSecret => config["WhatsApp:AppSecret"] ?? "";

@@ -1,51 +1,20 @@
 {
   "files": [
-    "deploy/mt08b_migration.py",
-    "deploy/release-migrations.json",
-    "src/Server/Features/Scheduling/AppointmentMoveEndpoints.cs",
-    "src/Server/Features/Scheduling/AppointmentPendingWorker.cs",
-    "src/Server/Features/Scheduling/AppointmentReminders.cs",
-    "src/Server/Features/Scheduling/AppointmentStatusEndpoints.cs",
-    "src/Server/Features/WhatsApp/WhatsAppConsentEndpoints.cs",
-    "src/Server/Features/WhatsApp/WhatsAppReminders.cs",
+    "src/Server/Features/WhatsApp/MetaWhatsAppCloudApi.cs",
+    "src/Server/Features/WhatsApp/MetaWhatsAppDiagnostics.cs",
+    "src/Server/Features/WhatsApp/WhatsAppOptions.cs",
     "src/Server/Features/WhatsApp/WhatsAppWebhookEndpoints.cs",
-    "src/Server/Infrastructure/Migrations/20261219210325_TenantWhatsAppRemainingEvents.Designer.cs",
-    "src/Server/Infrastructure/Migrations/20261219210325_TenantWhatsAppRemainingEvents.cs",
-    "src/Server/Infrastructure/Migrations/AppDbContextModelSnapshot.cs",
-    "src/Server/Infrastructure/TenantRouting/TenantWorkers.cs",
-    "src/Server/Infrastructure/WhatsAppReminder.cs",
-    "src/Web/src/features/whatsapp/WhatsAppSettings.test.tsx",
-    "src/Web/src/features/whatsapp/WhatsAppSettings.tsx",
-    "src/Web/src/features/whatsapp/whatsappApi.ts",
-    "tests/Deployment/verify_mt12_production_booking.py",
-    "tests/Deployment/verify_mt12a_production.py",
-    "tests/Deployment/verify_mt12b_operations.py",
-    "tests/Deployment/verify_mt12c_release.py",
-    "tests/Deployment/verify_release_migration_chain.py",
-    "tests/Deployment/verify_stg01_compose.py",
-    "tests/Deployment/verify_stg01_linux.py",
-    "tests/Deployment/verify_update.py",
-    "tests/Server.Tests/CentralWhatsAppTests.cs",
-    "tests/Server.Tests/PublicBookingOtpTests.cs",
-    "tests/Server.Tests/TenantProvisioningTests.cs"
+    "tests/Server.Tests/MetaWhatsAppDiagnosticsTests.cs",
+    "tests/Server.Tests/Support/BookingTestFixture.cs",
+    "tests/Server.Tests/WhatsAppReminderTests.cs"
   ],
-  "reason": "FIR-25 mevcut appointment move/expiry, consent ve WhatsApp job worker olaylarını genişletir. İzin, eski işlerin sürüm kontrolü, 48→49 migration ve iki tenant için seçili gerçek PostgreSQL ve web geçmişi regresyonları gerekli.",
-  "web": [
-    "src/features/whatsapp/WhatsAppSettings.test.tsx",
-    "src/features/public-booking/PublicBooking.test.tsx"
-  ],
+  "reason": "FIR-95 Meta HTTP hata kaydı ve eşleşen imzalı webhook tanılaması için sağlayıcı adaptörü, gerçek PostgreSQL teslimat kaydı ve merkezi tenant eşleşmesi hedeflenir. Şema, ücret politikası ve web değişmez.",
+  "web": [],
   "server": [
-    "Server.Tests.CentralWhatsAppTests",
+    "Server.Tests.MetaWhatsAppDiagnosticsTests",
+    "Server.Tests.MetaWhatsAppCloudApiTests",
     "Server.Tests.WhatsAppReminderTests",
-    "Server.Tests.TenantWorkerTests",
-    "Server.Tests.TenantProvisioningTests",
-    "Server.Tests.PublicBookingOtpTests",
-    "Server.Tests.AppointmentPendingTests",
-    "Server.Tests.AppointmentMoveTests",
-    "Server.Tests.StaffAppointmentMoveTests",
-    "Server.Tests.AppointmentStatusTests",
-    "Server.Tests.PublicAppointmentTests",
-    "Server.Tests.PublicAppointmentAccessTests"
+    "Server.Tests.CentralWhatsAppTests"
   ],
-  "compose": true
+  "compose": false
 }

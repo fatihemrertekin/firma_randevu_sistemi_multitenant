@@ -44,13 +44,16 @@ public static class WhatsAppWebhookEndpoints
     }
 
     private static async Task<IResult> ReceiveCentralAsync(HttpContext ctx, CentralWhatsAppSender sender,
-        CentralWhatsAppLedger ledger, TenantResolver resolver, IServiceScopeFactory scopes, TimeProvider clock)
+        CentralWhatsAppLedger ledger, TenantResolver resolver, IServiceScopeFactory scopes, TimeProvider clock,
+        ILoggerFactory loggerFactory, IConfiguration configuration)
     {
         using var timeout = AppointmentEndpoints.Timeout(ctx);
         var token = timeout.Token;
+        var diagnostics = new MetaWhatsAppDiagnostics(loggerFactory,
+            configuration.GetValue<bool>("WhatsApp:SupportTraceLoggingEnabled"));
         try
         {
-            return await ReadCentralStatusesAsync(ctx, sender, async (receipt, provider, status, occurred) =>
+            return await ReadCentralStatusesCoreAsync(ctx, sender, async (receipt, provider, status, occurred, envelope) =>
             {
                 var route = await ledger.RecordAsync(receipt, provider, status, occurred, token);
                 if (route is null || route.Purpose is not (CentralWhatsAppPurpose.Reminder24h or CentralWhatsAppPurpose.Reminder2h or
@@ -81,6 +84,9 @@ public static class WhatsAppWebhookEndpoints
                         await db.SaveChangesAsync(work);
                     }
                     await tx.CommitAsync(work);
+                    if (status == CentralWhatsAppStatus.Failed && route.Status == CentralWhatsAppStatus.Failed &&
+                        route.Status > previous)
+                        diagnostics.SignedFailure(route.Purpose.ToString(), receipt, envelope);
                 }, token);
                 if (!handled) throw new TenantTargetException();
             }, token, async (value, message, tenantId) =>
@@ -110,6 +116,12 @@ public static class WhatsAppWebhookEndpoints
     internal static Task<IResult> ReadCentralStatusesAsync(HttpContext ctx, CentralWhatsAppSender sender,
         Func<Guid, string, CentralWhatsAppStatus, DateTimeOffset, Task> apply, CancellationToken token,
         Func<JsonElement, JsonElement, Guid, Task>? acceptConsent = null) =>
+        ReadCentralStatusesCoreAsync(ctx, sender, (receipt, provider, status, occurred, _) =>
+            apply(receipt, provider, status, occurred), token, acceptConsent);
+
+    private static Task<IResult> ReadCentralStatusesCoreAsync(HttpContext ctx, CentralWhatsAppSender sender,
+        Func<Guid, string, CentralWhatsAppStatus, DateTimeOffset, JsonElement, Task> apply, CancellationToken token,
+        Func<JsonElement, JsonElement, Guid, Task>? acceptConsent = null) =>
         ReadSignedAsync(ctx, sender.SigningKey, token, async changes =>
         {
             if (changes.Any(change => change.Waba != sender.WabaId || change.Phone != sender.PhoneId))
@@ -137,7 +149,7 @@ public static class WhatsAppWebhookEndpoints
                         _ => CentralWhatsAppStatus.Unknown
                     };
                     if (status > CentralWhatsAppStatus.Unknown)
-                        await apply(receipt, provider, status, DateTimeOffset.FromUnixTimeSeconds(seconds));
+                        await apply(receipt, provider, status, DateTimeOffset.FromUnixTimeSeconds(seconds), value);
                 }
             }
             return Results.Ok();
@@ -155,14 +167,15 @@ public static class WhatsAppWebhookEndpoints
     }
 
     private static async Task<IResult> ReceiveAsync(HttpContext ctx, WhatsAppOptions options, AppDbContext db,
-        WhatsAppReminders reminders, TimeProvider clock)
+        WhatsAppReminders reminders, TimeProvider clock, ILoggerFactory loggerFactory)
     {
         using var timeout = AppointmentEndpoints.Timeout(ctx);
         return await ReadSignedAsync(ctx, options.Enabled ? options.AppSecret : "", timeout.Token, async changes =>
         {
             foreach (var change in changes)
                 await WhatsAppConsentEndpoints.ReceiveAsync(change.Waba, change.Phone, change.Value, db, reminders, clock, timeout.Token);
-            await ApplyStatusesAsync(changes, db, clock, timeout.Token);
+            await ApplyStatusesAsync(changes, db, clock, timeout.Token,
+                diagnostics: new MetaWhatsAppDiagnostics(loggerFactory, options.SupportTraceLoggingEnabled));
             return Results.Ok();
         });
     }
@@ -270,13 +283,14 @@ public static class WhatsAppWebhookEndpoints
     }
 
     private static async Task<bool> ApplyStatusesAsync(IReadOnlyList<Change> changes, AppDbContext db, TimeProvider clock,
-        CancellationToken token, Guid? expectedGeneration = null)
+        CancellationToken token, Guid? expectedGeneration = null, MetaWhatsAppDiagnostics? diagnostics = null)
     {
         db.ChangeTracker.Clear();
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         var settings = await WhatsAppReminders.LockAsync(db, token);
         if (expectedGeneration is not null && (settings.Generation != expectedGeneration || settings.Status != "Connected"))
             return false;
+        List<(Guid Job, CentralWhatsAppPurpose Purpose, JsonElement Status)>? failures = diagnostics is null ? null : [];
         foreach (var change in changes)
         {
             if (change.Waba != settings.WabaId || change.Phone != settings.PhoneId ||
@@ -299,11 +313,16 @@ public static class WhatsAppWebhookEndpoints
                 db.WhatsAppDeliveryEvents.Add(new() { Id = eventId, JobId = job.Id, Status = state.GetString()!, OccurredAt = occurred });
                 job.ProviderId ??= providerId;
                 var next = state.GetString() switch { "delivered" => "Delivered", "read" => "Read", "failed" => "Failed", _ => "Accepted" };
+                if (next == "Failed" && job.Status is not ("Failed" or "Delivered" or "Read"))
+                    failures?.Add((job.Id, WhatsAppReminders.Purpose(job), status));
                 if (job.Status != "Read" && (job.Status != "Delivered" || next == "Read")) WhatsAppReminders.Finish(job, next);
             }
         }
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
+        if (failures is not null)
+            foreach (var failure in failures)
+                diagnostics!.SignedFailure(failure.Purpose.ToString(), failure.Job, failure.Status);
         return true;
     }
 

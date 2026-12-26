@@ -52,6 +52,61 @@ public sealed class OwnerRecoveryEmailTests
     }
 
     [Fact]
+    public async Task VerificationRejectsTruncatedOrEncodedClipboardProofButPassiveGetLeavesCorrectProofUsable()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var run = Guid.NewGuid().ToString("N");
+        await using var database = MtPostgres().WithTmpfsMount("/var/lib/postgresql")
+            .WithLabel("tr.firmarandevu.fir6-link-test", run).WithDatabase("p02_recovery").WithUsername("postgres")
+            .WithPassword(Guid.NewGuid().ToString("N")).WithCommand("-c", $"app.fir6_link_run={run}").Build();
+        await database.StartAsync(cancellation);
+        var marker = await database.ExecAsync(["psql", "-X", "-U", "postgres", "-d", "p02_recovery", "-Atc",
+            "SELECT current_setting('app.fir6_link_run');"], cancellation);
+        Assert.Equal(0, marker.ExitCode);
+        Assert.Equal(run, marker.Stdout.Trim());
+        var connection = new Npgsql.NpgsqlConnectionStringBuilder(database.GetConnectionString());
+        Assert.Equal(database.GetMappedPublicPort(5432), connection.Port);
+        Assert.True(connection.Host is "localhost" or "127.0.0.1");
+
+        var seed = await CreateRecoveryAppAsync(connection.ConnectionString);
+        await using var original = seed.App;
+        var delivery = new EmailDelivery();
+        await using var app = EmailApp(seed, delivery);
+        using var owner = await InviteOwnerAsync(seed with { App = app });
+        using var requested = await RequestEmailAsync(owner);
+        Assert.Equal(HttpStatusCode.OK, requested.StatusCode);
+        var token = Assert.Single(delivery.Tokens);
+        var path = "/isletme/pilot-a/eposta-dogrula";
+        using var message = SmtpOwnerEmailDelivery.Compose("sender@example.test", "synthetic-instance",
+            new Uri("https://fir6.fixture.test"), path, Email, token, DateTimeOffset.UtcNow.AddMinutes(30),
+            "verify-owner-email", Guid.NewGuid());
+        var link = new Uri(message.TextBody!.Split('\n').Single(line => line.StartsWith("https://", StringComparison.Ordinal)));
+        Assert.Equal(path, link.AbsolutePath);
+        Assert.Empty(link.Query);
+        const string purpose = "#verify-owner-email=";
+        Assert.StartsWith(purpose, link.Fragment);
+        var proof = Uri.UnescapeDataString(link.Fragment[purpose.Length..]);
+
+        using var visitor = app.CreateClient();
+        using var scanner = await visitor.GetAsync(VerifyEmailPath + link.Fragment, cancellation);
+        Assert.Equal(HttpStatusCode.NotFound, scanner.StatusCode);
+        Assert.Null((await EmailStatusAsync(owner)).VerifiedAt);
+        using var missingCsrf = await PostAsync(visitor, VerifyEmailPath, new { token = proof }, null);
+        Assert.Equal(HttpStatusCode.BadRequest, missingCsrf.StatusCode);
+        Assert.Contains("csrf_invalid", await missingCsrf.Content.ReadAsStringAsync(cancellation));
+        foreach (var malformed in new[] { proof[..^1], $"%{(int)proof[0]:X2}{proof[1..]}" })
+        {
+            using var rejected = await VerifyEmailAsync(visitor, malformed);
+            Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+            Assert.DoesNotContain("csrf_invalid", await rejected.Content.ReadAsStringAsync(cancellation));
+        }
+        Assert.Null((await EmailStatusAsync(owner)).VerifiedAt);
+        using var confirmed = await VerifyEmailAsync(visitor, proof);
+        Assert.Equal(HttpStatusCode.NoContent, confirmed.StatusCode);
+        Assert.NotNull((await EmailStatusAsync(owner)).VerifiedAt);
+    }
+
+    [Fact]
     public async Task RecoveryEmailRequiresMfaOwnerCsrfAndDoesNotTrustLegacyEmailConfirmed()
     {
         await using var database = RecoveryDatabase();

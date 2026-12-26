@@ -146,8 +146,14 @@ class Production(Staging):
             self.verify_tls_role(kind, db, role, password)
 
     def optional_app_mounts(self, mounts, expected):
-        from mt12_smtp_runtime import socket_directory, RELAY_MOUNT
-        return not self.test_hosts and mounts == expected | {f'{RELAY_MOUNT} {socket_directory(self)} false'}
+        from mt12_smtp_runtime import app_mounts, socket_directory, RELAY_MOUNT
+        if self.test_hosts:
+            return False
+        # The disabled legacy socket layout remains readable.
+        if mounts == expected | {f'{RELAY_MOUNT} {socket_directory(self)} false'}:
+            return True
+        return mounts == expected | app_mounts(self)
+
 
     def verify_server_id(self):
         path = self.app_config / 'server-id'

@@ -1,0 +1,19 @@
+[Unit]
+Description=Fetch and validate the Firma Randevu Gmail CRL snapshot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+StateDirectory=firma-randevu-smtp-crl
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -B /usr/local/libexec/firma-randevu-mt/maintain_smtp_crls.py --state /var/lib/firma-randevu-smtp-crl --active /var/lib/firma-randevu-mt-production/smtp-crls refresh --probe /etc/firma-randevu/smtp-crl/gmail-probe.log --app-trust /etc/firma-randevu/smtp-crl/app-trust.pem
+TimeoutStartSec=120
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

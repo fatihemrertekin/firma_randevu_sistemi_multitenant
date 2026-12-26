@@ -1,6 +1,8 @@
 # STATUS — Güncel durum ve sıradaki iş
 
-**26 Aralık 2026 — FIR-95 yerel kabulü geçti.** Meta HTTP ve imzalı teslimat hata günlükleri eklendi. 26 hedefli sunucu testi geçti. 555 gönderici için tenant'lar arası kayan kota tasarımı kayda alındı. PR, CI ve canlı pilot ayrı onay bekliyor. [Kapsam ve kanıt](plans/MT12.md#fir-95--meta-hata-kayıtları-ve-555-gönderici-kotası)
+**27 Aralık 2026 — FIR-6 izole gerçek Gmail kabulü geçti.** Tek izinli posta kutusuna iki gönderim yapıldı. Her iki gönderim SMTP kabulü ve gelen kutusundan bağlantı kullanımıyla doğrulandı. Hesap doğrulama, parola sıfırlama, yeni parolayla MFA, tenant sınırı ve kapatma geçti. CRL yenileme ve alarm yerel kanıtları korunuyor. Kaynak birleşim adayı inceleme, CI ve ayrı birleştirme onayı bekliyor. [FIR-6 kanıtı](plans/MT12.md#fir-6--izole-gerçek-gmail-kabulü-ve-crl-işletimi)
+
+**26 Aralık 2026 — FIR-95 kaynak kabulü tamamlandı.** [PR #51](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/pull/51) main `f1920c2b` ile squash edildi. Onaylı tree eşleşti. [PR CI #123](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/51857109262) ve [main CI #124](https://github.com/fatihemrertekin/firma_randevu_sistemi_multitenant/actions/runs/51858704942) başarılı. FIR-96 Backlog ve WhatsApp hatırlatma pilotu açık.
 
 **FIR-25 — WhatsApp Utility dilimi yerel kabulünü geçti.** Bekleyen talep, tarih/saat değişikliği ve otomatik süre dolumu mevcut merkezi kuyruk, v3 izin ve maliyet sınırlarıyla doğrulandı. 192 standart sunucu testi, 3 ayrı kabul senaryosu, 88 web testi ve 11 migration aracı testi geçti. Sıradaki adım taslak PR ve main birleştirme onayı. Gerçek teslim için FIR-58/FIR-60 açık. [Kapsam ve kanıt](plans/MT12.md#fir-25--kalan-whatsapp-utility-olayları)
 

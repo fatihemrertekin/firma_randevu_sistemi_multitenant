@@ -48,7 +48,7 @@ def read(path):
 def verify_static():
     platform = backup.migration_contract('platform', 'HEAD')
     tenant_chain = backup.migration_contract('tenant', 'HEAD')
-    assert len(platform) == 4 and len(tenant_chain) == 44
+    assert len(platform) == 4 and len(tenant_chain) == 49
     base, target = map(lambda ref: release.migration.git('rev-parse', ref).decode().strip(), ('3b9afa98', 'HEAD'))
     original_git = release.migration.git
     a, b = 'sha256:' + 'a' * 64, 'sha256:' + 'b' * 64
@@ -224,6 +224,10 @@ if __name__ == '__main__':
     args = parser.parse_args()
     assert Path.cwd() == ROOT and not any(os.getenv(env) for env in ('DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG'))
     (ROOT / '.local').mkdir(exist_ok=True)
+    for suite in ('test_smtp_crl_maintenance.py', 'test_owner_email_pilot_link.py'):
+        subprocess.run((sys.executable, '-B', '-m', 'unittest', 'discover',
+                        '-s', str(ROOT / 'tests/Deployment'), '-p', suite),
+                       check=True, timeout=60)
     program = verify_static()
     result = {'packageHash': True, 'dnsFailClosed': True, 'recoveryKit': True}
     if args.postgres:

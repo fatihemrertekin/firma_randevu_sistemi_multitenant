@@ -1,0 +1,20 @@
+[Unit]
+Description=Check Gmail CRL validity, recent refresh and active snapshot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+StateDirectory=firma-randevu-smtp-crl
+StateDirectoryMode=0700
+UMask=0077
+LoadCredential=smtp-crl-healthchecks:/etc/firma-randevu/healthchecks/smtp-crl.url
+ExecStart=/usr/bin/python3 -B /usr/local/libexec/firma-randevu-mt/maintain_smtp_crls.py --state /var/lib/firma-randevu-smtp-crl --active /var/lib/firma-randevu-mt-production/smtp-crls monitor --systemd-heartbeat
+TimeoutStartSec=25
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

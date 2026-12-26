@@ -14,9 +14,16 @@ from mt08a_backup import atomic, packed, require, sha
 NAME = 'owner-smtp-settings.json'
 SECTION = 'TenantOwnerEmail'
 RELAY_MOUNT = '/run/mt-owner-smtp'
+CRL_MOUNT = '/home/app/.dotnet/corefx/cryptography/crls'
 RELAY_UNIT = 'firma-randevu-mt-smtp-relay'
 ARTIFACTS = (
     'deploy/compose.mt-production.smtp.yaml', 'deploy/mt12_smtp_egress.py',
+    'deploy/prepare_smtp_crl_snapshot.py',
+    'deploy/maintain_smtp_crls.py',
+    'deploy/systemd/firma-randevu-mt-smtp-crl-refresh.service',
+    'deploy/systemd/firma-randevu-mt-smtp-crl-refresh.timer',
+    'deploy/systemd/firma-randevu-mt-smtp-crl-monitor.service',
+    'deploy/systemd/firma-randevu-mt-smtp-crl-monitor.timer',
     f'deploy/systemd/{RELAY_UNIT}.socket', f'deploy/systemd/{RELAY_UNIT}.service',
     'deploy/operator-control/owner-email-quota.sql',
     'docs/MT12C-RELEASE.md',
@@ -71,6 +78,20 @@ def socket_directory(stage):
     return path
 
 
+def crl_directory(stage):
+    path = stage.root / 'smtp-crls'
+    entry = path.lstat()
+    require(path.resolve() == path and stat.S_ISDIR(entry.st_mode) and
+            (entry.st_uid, entry.st_gid, stat.S_IMODE(entry.st_mode)) == (0, 0, 0o755),
+            'SMTP CRL dizini root:root ve 0755 olmalı.')
+    return path
+
+
+def app_mounts(stage):
+    return {f'{RELAY_MOUNT} {socket_directory(stage)} false',
+            f'{CRL_MOUNT} {crl_directory(stage)} false'}
+
+
 def service_state(suffix):
     unit = f'{RELAY_UNIT}.{suffix}'
     result = subprocess.run(('/usr/bin/systemctl', 'show', '--property=ActiveState', '--value', unit),
@@ -101,8 +122,9 @@ def proof(stage, *, closed=False):
                     (entry.st_uid, entry.st_gid, stat.S_IMODE(entry.st_mode)) == (1654, 1654, 0o600),
                     'App SMTP soketi etkin veya güvenli değil.')
             mounts = json.loads(stage.engine('inspect', '--format', '{{json .Mounts}}', app, stage='SMTP App mount'))
-            require(any(item['Destination'] == RELAY_MOUNT and item['Source'] == str(socket.parent) and not item['RW']
-                        for item in mounts), 'SMTP soketi yalnız App salt okunur mount gerektirir.')
+            actual = {f"{item['Destination']} {item['Source']} {str(item['RW']).lower()}"
+                      for item in mounts if item['Type'] == 'bind'}
+            require(app_mounts(stage) <= actual, 'SMTP soketi ve CRL App salt okunur bağlama gerektirir.')
         else:
             require(listener in ('inactive', 'failed') and relay in ('inactive', 'failed') and
                     not socket.exists() and not socket.is_symlink(), 'SMTP soketi ve açık geçit oturumları kapatılmalı.')

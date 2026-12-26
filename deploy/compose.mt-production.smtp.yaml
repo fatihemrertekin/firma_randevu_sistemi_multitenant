@@ -1,9 +1,14 @@
-# Optional App-only mount. The base production networks remain internal.
+# Optional App-only mounts. The base production networks remain internal.
 services:
   app:
     volumes:
       - type: bind
         source: /var/lib/firma-randevu-mt-production/smtp-relay
         target: /run/mt-owner-smtp
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: /var/lib/firma-randevu-mt-production/smtp-crls
+        target: /home/app/.dotnet/corefx/cryptography/crls
         read_only: true
         bind: {create_host_path: false}

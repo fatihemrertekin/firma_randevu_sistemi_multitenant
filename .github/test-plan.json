@@ -1,20 +1,25 @@
 {
   "files": [
-    "src/Server/Features/WhatsApp/MetaWhatsAppCloudApi.cs",
-    "src/Server/Features/WhatsApp/MetaWhatsAppDiagnostics.cs",
-    "src/Server/Features/WhatsApp/WhatsAppOptions.cs",
-    "src/Server/Features/WhatsApp/WhatsAppWebhookEndpoints.cs",
-    "tests/Server.Tests/MetaWhatsAppDiagnosticsTests.cs",
-    "tests/Server.Tests/Support/BookingTestFixture.cs",
-    "tests/Server.Tests/WhatsAppReminderTests.cs"
+    "deploy/compose.mt-production.smtp.yaml",
+    "deploy/maintain_smtp_crls.py",
+    "deploy/mt12_smtp_runtime.py",
+    "deploy/prepare_smtp_crl_snapshot.py",
+    "deploy/production_operations.py",
+    "deploy/systemd/firma-randevu-mt-smtp-crl-monitor.service",
+    "deploy/systemd/firma-randevu-mt-smtp-crl-monitor.timer",
+    "deploy/systemd/firma-randevu-mt-smtp-crl-refresh.service",
+    "deploy/systemd/firma-randevu-mt-smtp-crl-refresh.timer",
+    "tests/Deployment/owner_email_pilot_link.py",
+    "tests/Deployment/test_owner_email_pilot_link.py",
+    "tests/Deployment/test_smtp_crl_maintenance.py",
+    "tests/Deployment/verify_mt12_smtp_network.py",
+    "tests/Deployment/verify_mt12_smtp_operations.py",
+    "tests/Server.Tests/OwnerRecoveryEmailTests.cs"
   ],
-  "reason": "FIR-95 Meta HTTP hata kaydı ve eşleşen imzalı webhook tanılaması için sağlayıcı adaptörü, gerçek PostgreSQL teslimat kaydı ve merkezi tenant eşleşmesi hedeflenir. Şema, ücret politikası ve web değişmez.",
+  "reason": "FIR-6 CRL işletimi App soket ve Compose güvenliğini, release paketi bütünlüğünü, e-posta doğrulama bağlantısı ve HTTP reddini etkiler. Mevcut SMTP işlem kabulü içinde CRL bakım ve bağlantı yardımcı testleri çalıştırılır; ilgili Owner test sınıfı ve Compose kapısı seçilir.",
   "web": [],
   "server": [
-    "Server.Tests.MetaWhatsAppDiagnosticsTests",
-    "Server.Tests.MetaWhatsAppCloudApiTests",
-    "Server.Tests.WhatsAppReminderTests",
-    "Server.Tests.CentralWhatsAppTests"
+    "Server.Tests.OwnerRecoveryEmailTests"
   ],
-  "compose": false
+  "compose": true
 }

@@ -49,7 +49,10 @@ def verify_static():
     platform = backup.migration_contract('platform', 'HEAD')
     tenant_chain = backup.migration_contract('tenant', 'HEAD')
     assert len(platform) == 4 and len(tenant_chain) == 49
-    base, target = map(lambda ref: release.migration.git('rev-parse', ref).decode().strip(), ('3b9afa98', 'HEAD'))
+    # This SMTP-only package starts after quota installation and the 49 tenant migrations.
+    base, target = map(lambda ref: release.migration.git('rev-parse', ref).decode().strip(), ('f1920c2b', 'HEAD'))
+    assert backup.migration_contract('tenant', base) == tenant_chain
+    assert release.migration.git('diff', '--name-only', '3b9afa98', base, '--', release.QUOTA_SQL)
     original_git = release.migration.git
     a, b = 'sha256:' + 'a' * 64, 'sha256:' + 'b' * 64
     def engine(*args, **_):
@@ -69,7 +72,7 @@ def verify_static():
     args = SimpleNamespace(source=base, target=target, previous=(a, a), images=(b, b))
     with patch.object(release.migration, 'git', side_effect=fixture_git), patch.object(release.migration, 'reviewed_bytes', side_effect=read):
         manifest, _, _ = release.package(SimpleNamespace(engine=engine), args)
-        assert manifest['ownerEmailQuotaChanged'] and manifest['packageSha'] == backup.sha(backup.packed(
+        assert not manifest['ownerEmailQuotaChanged'] and manifest['packageSha'] == backup.sha(backup.packed(
             {key: value for key, value in manifest.items() if key != 'packageSha'}))
     assert manifest['platformDdl'][-1]['name'] == 'owner-email-quota'
     assert manifest['ownerSmtpArtifacts'] == {path: backup.sha(read(path)) for path in runtime.ARTIFACTS}

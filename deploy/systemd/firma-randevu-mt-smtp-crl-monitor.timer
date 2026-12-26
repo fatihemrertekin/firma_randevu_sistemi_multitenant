@@ -1,0 +1,9 @@
+[Unit]
+Description=Check the active Gmail CRL snapshot and report a heartbeat
+
+[Timer]
+OnCalendar=*-*-* *:03/10:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

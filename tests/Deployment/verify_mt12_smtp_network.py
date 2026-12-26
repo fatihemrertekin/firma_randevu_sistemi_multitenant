@@ -27,13 +27,17 @@ def assert_compose():
     for key, service in previous['services'].items():
         updated = merged['services'][key].copy()
         if key == 'app':
-            mount, = [item for item in updated['volumes'] if item['target'] == '/run/mt-owner-smtp']
-            assert mount['type'] == 'bind' and mount['read_only'] is True
-            assert mount['source'] == '/var/lib/firma-randevu-mt-production/smtp-relay'
-            # Some Compose versions omit false values or render extra default bind options.
-            assert mount.get('bind', {}).get('create_host_path', False) is False
-            assert 'create_host_path: false' in (ROOT / 'deploy/compose.mt-production.smtp.yaml').read_text()
-            updated['volumes'].remove(mount)
+            allowed_mounts = {
+                '/run/mt-owner-smtp': '/var/lib/firma-randevu-mt-production/smtp-relay',
+                '/home/app/.dotnet/corefx/cryptography/crls': '/var/lib/firma-randevu-mt-production/smtp-crls',
+            }
+            for target, source in allowed_mounts.items():
+                mount, = [item for item in updated['volumes'] if item['target'] == target]
+                assert mount['type'] == 'bind' and mount['read_only'] is True
+                assert mount['source'] == source
+                assert mount.get('bind', {}).get('create_host_path', False) is False
+                updated['volumes'].remove(mount)
+            assert (ROOT / 'deploy/compose.mt-production.smtp.yaml').read_text().count('create_host_path: false') == 2
             assert not updated.get('ports') and not updated.get('dns')
         assert updated == service
 
